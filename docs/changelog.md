@@ -8091,6 +8091,10 @@
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
 
+## [2.3.1] — 2026-12-08
+
+_(rien en attente — les nouvelles entrées de session se mettent ici)_
+
 ## [2.3.0] — 2026-11-26
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_

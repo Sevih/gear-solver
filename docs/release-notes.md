@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.3.1] — 2026-12-08
+
 ### Capture — game update of December 8
 
 - Captures made after the December 8 update read correctly: Singularity passives on ascended gear are kept (the game renamed the field that carries them).
