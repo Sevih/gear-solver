@@ -7,9 +7,27 @@ import type { Character, GearPiece, Inventory, Preset, RolledStat, Rarity, GearS
 import type { EnhanceData, EquipmentDef, GameData } from "./gamedata.js";
 import { resolveOption, resolveStat } from "./stats.js";
 
-/** True when a RawItem is an equippable gear piece. */
+/** The 8 gear slots the engine models. Chaos reactor / module (client
+ *  1.4.23) are not among them: a contract that one day lists them under
+ *  another slot still leaves them out of the inventory until they are
+ *  modelled. */
+const GEAR_SLOTS: ReadonlySet<string> = new Set<GearSlot>([
+  "weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "ooparts",
+]);
+
+/** Entries of a preset's `ItemUIDList` that keep their meaning: Weapon,
+ *  Accessory, Helmet, Armor, Gloves, Boots, EE, Talisman. Client 1.4.23 adds
+ *  the Chaos reactor and module after them (10 entries); those are ignored. */
+export const PRESET_GEAR_SLOTS = 8;
+
+/** True when a RawItem is an equippable gear piece: a template the contract
+ *  lists under one of the 8 gear slots. Stackables, Chaos equipment and Astral
+ *  Prisms are not in `game.equipment`, so they are left out. Without game data
+ *  the wire carries no item type: any item with a SubOptionList passes (a
+ *  Chaos piece with prism slots included — every piece is then of unknown
+ *  slot anyway). */
 export function isGear(item: RawItem, game?: GameData): boolean {
-  if (game) return Boolean(game.equipment[String(item.ItemID)]);
+  if (game) return GEAR_SLOTS.has(game.equipment[String(item.ItemID)]?.slot ?? "");
   return Array.isArray(item.SubOptionList) && item.SubOptionList.length > 0;
 }
 
@@ -205,7 +223,7 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
     : (meta && enhance ? levelFromExp(meta, enhance, item.Exp) : 0);
 
   const subs: RolledStat[] = [];
-  for (const s of item.SubOptionList) {
+  for (const s of item.SubOptionList ?? []) {
     // Skip empty padding slots only (OptionID=0). The captured `Level` is the
     // number of procs ABOVE the initial rolled tick — in-game displays
     // `LV (Level + 1)`. So Level=0 means a real sub with 1 proc (its base
@@ -224,6 +242,11 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
     const totalTicks = isGem ? 1 : s.Level + 1;
     const reforgeTicks = isGem ? 0 : s.Level - s.BaseLevel;
     const r = toRolled(s.OptionID, totalTicks, game);
+    // An option the game data doesn't know is left out, as the client does
+    // (`CItem.InitializeOptionData` skips a sub line whose ItemOptionTemplet is
+    // missing). Without game data nothing resolves: the line stays as a 0
+    // placeholder so its ticks still show.
+    if (!r && game) continue;
     if (r) {
       // EFF / RES rate substats: keep the RAW per-mille display value (no bt
       // scaling). The in-game CalcFinalStat consumes these as `ItemOptionValueRate`
@@ -238,7 +261,7 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
   }
 
   const main: RolledStat[] = [];
-  for (const oid of item.OptionList) {
+  for (const oid of item.OptionList ?? []) {
     if (!oid) continue;
     // Talisman main stats are IOT_BUFF — they're already per-level (no scaling
     // applied on top). Try the buff path first; fall back to the standard IOT_STAT
@@ -269,7 +292,7 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
   // the piece, off the character sheet and the CP (the client counts neither),
   // hence `combatOnly` so every stat aggregator skips it.
   if (game && meta?.slot === "exclusive" && enhanceLevel > 0) {
-    for (const oid of item.OptionList) {
+    for (const oid of item.OptionList ?? []) {
       const def = oid ? game.options[String(oid)] : undefined;
       if (!def || !("buffId" in def) || !def.st || !def.ap || def.f == null || def.max == null) continue;
       const r = resolveOption({ st: def.st, ap: def.ap, v: Math.min(enhanceLevel * def.f, def.max) }, 1);
@@ -279,13 +302,18 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
 
   // Singularity-ascended pieces (weapon / accessory / armor 4-piece) roll an
   // unconditional `BT_STAT_PREMIUM` unique option captured as
-  // `SingularityOptionID`. The unconditional variants are unconditional
+  // `SpecialOptionID` (client 1.4.23+; `SingularityOptionID` in older
+  // captures). The unconditional variants are unconditional
   // DMG_BOOST (weapon/acc) or DMG_REDUCE_RATE (armor) — always on the
   // character sheet, routed through BuffValueRate (fromBuff=true). The
   // conditional `BT_STAT|TARGET_ELEMENT` and `BT_STAT|TARGET_HAS_BUFF`
   // variants (combat-only) are filtered out by the solver generator.
-  if (game && item.SingularityOptionID) {
-    const sopt = game.singularityOptions?.[String(item.SingularityOptionID)];
+  // On a Chaos module the same field is the module's Unique Effect, never a
+  // singularity option (`CItem.InitializeOptionData`): only a piece of one
+  // of the 8 gear slots reads it.
+  const specialOptionId = item.SpecialOptionID ?? item.SingularityOptionID;
+  if (game && specialOptionId && GEAR_SLOTS.has(meta?.slot ?? "")) {
+    const sopt = game.singularityOptions?.[String(specialOptionId)];
     if (sopt) {
       const resolved = resolveOption(sopt, 1);
       if (resolved) main.push({
@@ -344,7 +372,7 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
   // Talisman / EE gem slots — raw OptionIDs preserved at slot position
   // (length always 5, 0 = empty). Other gear slots leave gemSlots undefined.
   const gemSlots = (meta?.slot === "ooparts" || meta?.slot === "exclusive")
-    ? Array.from({ length: 5 }, (_, i) => item.SubOptionList[i]?.OptionID ?? 0)
+    ? Array.from({ length: 5 }, (_, i) => item.SubOptionList?.[i]?.OptionID ?? 0)
     : undefined;
 
   return {
@@ -398,7 +426,9 @@ export function parseInventory(
   const presets: Preset[] = (userItem.PresetList ?? []).map((p) => ({
     num: p.Num,
     name: decodeBase64Utf8(p.Name),
-    itemUids: p.ItemUIDList.map(String),
+    // Client 1.4.23 lists 10 slots (Chaos reactor and module last): the 8
+    // first keep their meaning, the rest is ignored.
+    itemUids: (p.ItemUIDList ?? []).slice(0, PRESET_GEAR_SLOTS).map(String),
     favorite: (p.Favorites ?? 0) !== 0,
     presetType: Number(p.PresetType ?? 0) || 0,
     sortOrder: sortOrderOf(p.Num),

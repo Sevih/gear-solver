@@ -8,6 +8,60 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Captures du jeu 1.4.23 : SpecialOptionID, équipement Chaos écarté, presets à 10 emplacements (G147) (2026-12-08)
+- ✅ **Pourquoi.** Le patch du 08/12/2026 (client 1.4.23) change ce que le serveur renvoie dans `/user/item` ;
+  la première capture après la maintenance doit encore donner un inventaire juste. Sans changement, les passifs
+  de singularité disparaissaient sans erreur (champ renommé). L'équipement Chaos, les Astral Prisms et le
+  Personal Gift ne sont pas modélisés ici : seulement ne rien casser et ne rien perdre en silence.
+- ✅ **Ce que dit le client (vérifié dans le client décompilé 1.4.23).** `WSItemData.SingularityOptionID` est
+  renommé `SpecialOptionID` ; deux champs nouveaux, `SelectOptionNum` (99 par défaut) et `DurabilityUseCount`.
+  `CItem.InitializeOptionData` range `SpecialOptionID` dans `m_ChaosModuleOption` pour un
+  `ITS_EQUIP_CHAOS_MODULE`, dans `m_SingularityOption` sinon. `CCharacterData.EquipSlotOrder` passe à 10 :
+  Weapon, Accessory, Helmet, Armor, Gloves, Shoes, Exclusive, Ooparts (ordre des 8 premiers inchangé), puis
+  `ITS_EQUIP_CHAOS_REACTOR` et `ITS_EQUIP_CHAOS_MODULE` ; `CEquipPresetData` copie `ItemUIDList` dans un tableau
+  de cette taille. Une ligne de sous-option dont l'`ItemOptionTemplet` manque est sautée (`continue`).
+- ✅ **Wire (`packages/core/src/raw.ts`).** `RawItem` : `SpecialOptionID` et `SingularityOptionID` tous deux
+  optionnels, `SelectOptionNum` et `DurabilityUseCount` optionnels et non lus ; la doc de `RawPreset` dit 8 ou
+  10 entrées.
+- ✅ **Parser (`packages/core/src/parse.ts`).** Passif de singularité lu sur `SpecialOptionID ??
+  SingularityOptionID`, et seulement pour une pièce d'un des 8 slots du moteur (`GEAR_SLOTS`) : jamais l'Unique
+  Effect d'un module Chaos, même quand son id existe aussi dans `singularityOptions`. `isGear` exige désormais
+  un slot du contrat parmi ces 8 : réacteur, module et prismes (absents d'`equipment.json`, que le générateur
+  d'outerpedia restreint aux 8 slots) restent hors de l'inventaire, et le resteraient si un contrat les listait
+  un jour sous un autre slot avant qu'ils soient modélisés. Tout ce qui lit l'inventaire (grille, comptages,
+  Overview, vente / dissolution du journal, équiper / déséquiper) part de `parseInventory().gear` ou du `slot`
+  du contrat : rien d'autre à changer ; le pli du journal (`equip-events.ts`) garde les pièces Chaos dans le
+  `user_item.json` brut, par uid, sans les lire. Presets : `itemUids` = les 8 premières entrées
+  (`PRESET_GEAR_SLOTS`, exporté) ; chaque lecteur du renderer (`presetRows.ts`, `localPresets.ts`,
+  `presetHolds.ts`, signature des presets) reçoit donc toujours ses 8 emplacements et sa position de repli. Une
+  sous-option inconnue des données de jeu n'était **pas** ignorée avant ce lot : elle devenait une ligne
+  « ATK 0 » (sans exception, mais comptée comme ligne, et visible par un filtre de sous-stat ATK) ; elle est
+  désormais écartée comme dans le client ; sans données de jeu, chaque ligne reste un placeholder à 0 qui garde
+  ses ticks (inchangé). Défensif : `OptionList` / `SubOptionList` / `ItemUIDList` absents lus comme vides.
+- ✅ **Sans contrat (repli d'`isGear`).** Le fil ne dit pas le type d'item : tout item à `SubOptionList` non
+  vide passe, donc une pièce Chaos à emplacements de prisme aussi, de slot inconnu comme toutes les pièces dans
+  ce mode, sans erreur et sans passif (le passif exige les données de jeu) ; un prisme empilé (liste vide) est
+  écarté. Pas de meilleur critère sans `ItemTemplet`.
+- ✅ **Docs.** `docs/data-schema.md` et son miroir `wiki/Data-Schema.md` (tableau des champs, gear vs
+  stackable, sous-option inconnue, singularité, presets à 10) ; commentaires de `types.ts` (`Preset`) et
+  `lib/singularityPassives.ts`.
+- ✅ **Tests** (`packages/core/test/client-1-4-23.test.ts`, objets bruts construits à la main, aucune capture
+  1.4.23 n'existe encore) : `SpecialOptionID` seul → passif présent ; `SingularityOptionID` seul → inchangé ; 0
+  ou absent → rien ; module Chaos portant un `SpecialOptionID` présent dans `singularityOptions` → aucun
+  passif, hors inventaire ; réacteur, module et prisme dans `ItemList` → écartés, l'arme voisine garde son
+  passif ; contrat fictif listant le module sous `chaosModule` → toujours écarté ; sans données de jeu → pas
+  d'erreur, prisme écarté ; preset à 10 emplacements → les 8 premiers ; preset à 8 → inchangé ; sous-option
+  inconnue → écartée avec données de jeu, placeholder sans. `npm run typecheck` : `> tsc --noEmit` (code 0) ;
+  `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)` (les 6 avertissements d'avant, renderer) ; `npm
+  test` : core `Tests 194 passed (194)`, renderer `Tests 1385 passed (1385)`, desktop `Tests 1 failed | 272
+  passed (273)` : l'échec est `game-client.test.ts`, qui compare `apps/desktop/src/game-client.json` au
+  `data/curated/game-client.json` de la copie de travail d'outerpedia voisine, où la mise à jour 1.4.23 n'est
+  pas encore commitée (la copie commitée d'outerpedia est identique à la nôtre ; test ignoré en CI, sans
+  checkout). Hors périmètre : `npm run data:sync` l'alignera une fois la référence publiée.
+- ⏳ **Sevih :** première capture après la maintenance : vérifier qu'une pièce ascendue montre toujours son
+  passif de singularité (carte de la pièce, filtre « +15 passives »), que l'inventaire (compte de l'Overview,
+  grille Pieces) ne compte ni réacteur ni module, et qu'un preset garde ses 7 pièces dans l'onglet Presets.
+
 ### 🩸 Solveur : réglage « Simulate 50% HP » pour Revenge, Patience et Swiftness (G146) (2026-11-26)
 - ✅ **Pourquoi.** Demande de Sevih du 26/11. Depuis la session du 2026-06-27 (« sets conditionnels faussement
   aplatis »), les trois sets à PV perdus (`BT_STAT_OWNER_LOST_HP_RATE` / `_HALF`) ne comptent plus rien : ils

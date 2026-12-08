@@ -1,10 +1,11 @@
 /**
  * +15 passives — the Singularity option a piece rolls at +15
- * (`SingularityOptionID`), read as a FAMILY (the option's `name` in
- * `game.singularityOptions`, 15 of them) and a GRADE (the `C` … `S+` letter its
- * `desc` opens with). Pure: shared by the Optimizer's passive picks (the engine
- * reads `GearPiece.main`) and Gear's Filter modal (`UiPiece.effects`). A piece
- * that isn't +15 has no passive; nothing here projects one.
+ * (`SpecialOptionID`, `SingularityOptionID` before client 1.4.23), read as a
+ * FAMILY (the option's `name` in `game.singularityOptions`, 15 of them) and a
+ * GRADE (the `C` … `S+` letter its `desc` opens with). Pure: shared by the
+ * Optimizer's passive picks (the engine reads `GearPiece.main`) and Gear's
+ * Filter modal (`UiPiece.effects`). A piece that isn't +15 has no passive;
+ * nothing here projects one.
  */
 import type { GameData, GearPiece } from "@gear-solver/core";
 import type { UiPiece } from "../design/adapter.js";

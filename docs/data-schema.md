@@ -19,7 +19,9 @@ Pour le **mapping OptionID/ItemID/CharID → tables dérivées** et les
 | `ItemID` | template id → `data/derived/equipment.json` (slot, setId, grade, image, effectIcon, classLimit, …) — le champ domaine `GearPiece.rarity` est mappé depuis `grade` par `parse.ts` |
 | `BreakLimitLevel` | breakthrough T0–T4 |
 | `SmeltingCount` | nombre de reforges déjà spent |
-| `SingularityLevel` / `Step` / `OptionID` | Singularity Ascension (+11→+15) |
+| `SingularityLevel` / `Step` | Singularity Ascension (+11→+15) |
+| `SpecialOptionID` | option unique de singularité (client 1.4.23 ; `SingularityOptionID` dans les captures plus anciennes, lu en repli). Sur un module Chaos, c'est l'Unique Effect du module, jamais une option de singularité |
+| `SelectOptionNum`, `DurabilityUseCount` | client 1.4.23 (changement d'option Chaos, durabilité d'une pièce Chaos) : non lus |
 | `IsLock` | 1 = pièce verrouillée |
 | `Exp` | XP cumulée — résolue en `enhanceLevel` via la courbe `ItemEnchantTemplet` (`slot\|grade\|star` d'`enhance.json`), chaque seuil mis à l'échelle par l'`enchantCostRate` du modèle quand `equipment.json` en porte un (voir ci-dessous) |
 | `OptionList[]` | OptionIDs du main stat (1-2 entrées) |
@@ -35,8 +37,13 @@ pièces « Settlement » 6★ (9950001-9950016) à 300, l'arme débutant 650 à 
 Une arme Festival à Exp 3 750 est à +10 (courbe brute : +6).
 
 **Gear vs item stackable** : `isGear(item, game)` retourne vrai ssi
-`game.equipment[ItemID]` existe (i.e. la template est connue comme une
-pièce d'équipement). Les stackables (orbes / matériaux) sont droppés.
+`game.equipment[ItemID]` existe sous l'un des 8 slots du moteur (weapon … boots,
+exclusive, ooparts). Les stackables (orbes / matériaux) sont droppés, comme
+l'équipement Chaos (réacteur, module) et les Astral Prisms du client 1.4.23,
+absents du contrat (et écartés même si un contrat les listait un jour sous un
+autre slot). Sans données de jeu, le repli garde tout item à `SubOptionList`
+non vide : le fil ne dit pas le type d'item, une pièce Chaos à emplacements de
+prisme y passe alors, de slot inconnu comme toutes les autres.
 
 ### Substats / gems
 
@@ -47,6 +54,9 @@ pièce d'équipement). Les stackables (orbes / matériaux) sont droppés.
 - Valeur résolue = `(Level + 1) × per-tick value` (de `ItemOptionTemplet.v`,
   divisé par 10 si percent display).
 - `OptionID = 0` = padding (skippé).
+- OptionID inconnu des données de jeu : ligne écartée, comme le fait le client
+  (`CItem.InitializeOptionData` saute une ligne sans `ItemOptionTemplet`). Sans
+  données de jeu, chaque ligne reste un placeholder à 0 qui garde ses ticks.
 - **Pour Talisman/EE** : `SubOptionList[i]` = OptionID du gem socketé au
   slot `i`. Convention `gemSlots: number[]` length 5 (`0` = empty slot,
   5e gated par `enhanceLevel ≥ 5` en jeu).
@@ -65,7 +75,9 @@ pièce d'équipement). Les stackables (orbes / matériaux) sont droppés.
   et la stat (CRC/CHD/DMG sont percent même en OAT_ADD).
 - IOT_BUFF (Talisman) → indirection via `BuffTemplet[buffId][enhanceLevel]`
   pour avoir le row matching le niveau de la pièce.
-- Singularity (`SingularityOptionID`) → ajouté en `fromBuff: true, source: "singularity"`.
+- Singularity (`SpecialOptionID`, ou `SingularityOptionID` avant le client
+  1.4.23) → ajouté en `fromBuff: true, source: "singularity"`, sur une pièce
+  d'un des 8 slots seulement (jamais sur un module Chaos).
 - EE level-gated passives (`game.eePassives[ItemID]`) → ajoutés quand
   `levelThreshold <= 1 || enhanceLevel >= levelThreshold` (un passif à seuil 1
   est toujours actif dès qu'équipé, même à +0 — cf. `parse.ts`),
@@ -116,13 +128,15 @@ variante) et `FusionLevel` (palier 1..5). Les EE se retrouvent dans
 du `CharUID` de chaque item (`parse.ts` : `equippedBy = CharUID === "0" ? null : CharUID`).
 
 **Presets** : `PresetList` vit dans **`/user/item`** (pas `/user/character`) —
-array de `{PresetType, Num, Name (base64), ItemUIDList[8], Favorites}` (shape complète
+array de `{PresetType, Num, Name (base64), ItemUIDList[8 ou 10], Favorites}` (shape complète
 dans `raw.ts` `RawPreset` ; le parser lit `Num` (→ `Preset.num`), `Name`, `ItemUIDList`, `Favorites`
 (≠ 0 → `Preset.favorite`, le ★ de l'onglet Presets) et `PresetType` (→ `Preset.presetType`, 1 = Master League)).
 `PresetOrderList`, à côté, porte l'ordre donné par le joueur dans l'éditeur du jeu :
 `[{ PresetType, SortOrder: [{ Num, SortOrder }] }]` (`RawPresetOrder`, forme lue dans le client décompilé,
 pas encore vue dans une capture) → `Preset.sortOrder` (0 sans entrée), trié par `comparePresets`.
-Ordre des 8 slots : Weapon, Accessory, Helmet, Armor, Gloves, Boots, EE, Talisman.
+Ordre des 8 slots : Weapon, Accessory, Helmet, Armor, Gloves, Boots, EE, Talisman. Depuis le client
+1.4.23 la liste en compte 10, réacteur et module Chaos après les 8 (`CCharacterData.EquipSlotOrder`) :
+le parser garde les 8 premiers (`PRESET_GEAR_SLOTS`), `Preset.itemUids` a donc toujours 8 entrées.
 Les noms sont base64-encoded UTF-8 (Cf. `decodeBase64Utf8` dans parse.ts).
 
 ---

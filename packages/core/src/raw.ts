@@ -32,18 +32,33 @@ export interface RawItem {
   SmeltingCount: number;
   IsLock: number;
   SelectSubOptionNum: number;
-  SingularityOptionID: number;
+  /** Client 1.4.23+: main-option slot picked for a Chaos option change (99 =
+   *  all). Not read. */
+  SelectOptionNum?: number;
+  /** The piece's special option, client 1.4.23+ (the old name is
+   *  `SingularityOptionID`, which older captures keep). On a regular piece it
+   *  is the singularity unique option; on a Chaos module
+   *  (`ITS_EQUIP_CHAOS_MODULE`) it is the module's Unique Effect
+   *  (`m_ChaosModuleOption`), never a singularity option. */
+  SpecialOptionID?: number;
+  /** Captures before client 1.4.23: the singularity unique option (renamed
+   *  `SpecialOptionID` since). */
+  SingularityOptionID?: number;
   SingularityStep: number;
   SingularityLevel: number;
+  /** Client 1.4.23+: durability spent on a Chaos piece. Not read. */
+  DurabilityUseCount?: number;
   /** Main stat option id(s). */
   OptionList: number[];
   SubOptionList: RawSubOption[];
 }
 
 /** One saved equipment preset (PresetList entry in /user/item). `Name` is
- *  base64-encoded UTF-8; `ItemUIDList` is always length 8 covering every gear
- *  slot incl. the EE (Exclusive), in the order Weapon, Accessory, Helmet,
- *  Armor, Gloves, Boots, EE, Talisman. */
+ *  base64-encoded UTF-8; `ItemUIDList` covers every gear slot incl. the EE
+ *  (Exclusive), in the order Weapon, Accessory, Helmet, Armor, Gloves, Boots,
+ *  EE, Talisman — 8 entries before client 1.4.23, then 10 with the Chaos
+ *  reactor and the Chaos module after them (`CCharacterData.EquipSlotOrder`).
+ *  The parser keeps the first 8 (`PRESET_GEAR_SLOTS`). */
 export interface RawPreset {
   PresetType: number;
   Num: number;

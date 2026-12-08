@@ -1,0 +1,126 @@
+// Captures of game client 1.4.23 (patch of 2026-12-08), built by hand from the
+// decompiled client — no real 1.4.23 capture yet:
+// - `WSItemData.SingularityOptionID` is renamed `SpecialOptionID`; older
+//   captures keep the old name, both are read.
+// - On a Chaos module (`ITS_EQUIP_CHAOS_MODULE`) `SpecialOptionID` is the
+//   module's Unique Effect, never a singularity option.
+// - Chaos reactor / module and Astral Prisms are not in the contract: left out
+//   of the inventory, never an unknown piece nor an error.
+// - `WSItemPresetData.ItemUIDList` grows to 10 (Chaos reactor and module after
+//   the 8 regular slots, `CCharacterData.EquipSlotOrder`): the 8 first are kept.
+// - A sub option the game data doesn't know is left out, as the client does.
+import { describe, expect, it } from "vitest";
+import { isGear, parseGearPiece, parseInventory, PRESET_GEAR_SLOTS } from "../src/parse.js";
+import type { RawItem, RawPreset } from "../src/raw.js";
+import type { GameData } from "../src/gamedata.js";
+
+const SING = 300121;
+const REACTOR = 9100001; // made-up ids: the contract doesn't list Chaos items
+const MODULE = 9100002;
+const PRISM = 9100003;
+
+const game = {
+  options: {
+    "160009": { st: "ST_CRITICAL_RATE", ap: "OAT_ADD", v: 30 },
+    "160013": { st: "ST_SPEED", ap: "OAT_ADD", v: 3 },
+  },
+  equipment: {
+    "754": { slot: "weapon", grade: "unique", star: 6, classLimit: null, setId: "5", armorSetId: null, name: "Surefire Greatsword", mainGroup: "1,1001", subGroup: "101", image: null, effectIcon: null, armorSetIcon: null, class: "Striker" },
+  },
+  gems: {},
+  singularityOptions: {
+    [String(SING)]: { st: "ST_DMG_BOOST", ap: "OAT_ADD", v: 120, name: "DMG Increase", desc: null, combatOnly: false },
+  },
+  equipmentPassives: {},
+  eePassives: {},
+  buffs: {},
+} as unknown as GameData;
+
+const item = (over: Partial<RawItem>): RawItem => ({
+  ItemUID: "u", CharUID: "0", ItemID: 754, Exp: 0, BreakLimitLevel: 0, Quantity: 1,
+  SmeltingCount: 0, IsLock: 0, SelectSubOptionNum: 99,
+  SingularityStep: 0, SingularityLevel: 0, OptionList: [], SubOptionList: [],
+  ...over,
+});
+const ascended = { SingularityStep: 1, SingularityLevel: 5 };
+const singularity = (it: RawItem) => parseGearPiece(it, game).main.filter((m) => m.source === "singularity");
+const SING_MAIN = [{ stat: "dmgUp", value: 12, percent: true, fromBuff: true, source: "singularity", name: "DMG Increase", desc: null, combatOnly: false }];
+
+describe("singularity passive — SpecialOptionID (1.4.23) and SingularityOptionID (older captures)", () => {
+  it("SpecialOptionID alone → the singularity passive", () => {
+    expect(singularity(item({ ...ascended, SpecialOptionID: SING, SelectOptionNum: 99, DurabilityUseCount: 0 }))).toEqual(SING_MAIN);
+  });
+
+  it("SingularityOptionID alone → unchanged", () => {
+    expect(singularity(item({ ...ascended, SingularityOptionID: SING }))).toEqual(SING_MAIN);
+  });
+
+  it("neither, or 0 → no passive", () => {
+    expect(singularity(item(ascended))).toEqual([]);
+    expect(singularity(item({ ...ascended, SpecialOptionID: 0 }))).toEqual([]);
+  });
+});
+
+describe("Chaos equipment and Astral Prisms — left out", () => {
+  const module = item({ ItemUID: "mod", ItemID: MODULE, CharUID: "77", SpecialOptionID: SING, OptionList: [160009], SubOptionList: [{ OptionID: 0, Level: 0, BaseLevel: 0 }] });
+  const reactor = item({ ItemUID: "rea", ItemID: REACTOR, CharUID: "77", OptionList: [160013], SubOptionList: [{ OptionID: 15001, Level: 0, BaseLevel: 0 }, { OptionID: 0, Level: 0, BaseLevel: 0 }, { OptionID: 0, Level: 0, BaseLevel: 0 }], DurabilityUseCount: 3 });
+  const prism = item({ ItemUID: "pri", ItemID: PRISM, Quantity: 4 });
+  const weapon = item({ ItemUID: "w", ...ascended, SpecialOptionID: SING });
+  const raw = { ItemList: [module, reactor, prism, weapon] };
+
+  it("a Chaos module whose SpecialOptionID is also a singularity option gets no passive", () => {
+    expect(singularity(module)).toEqual([]);
+    expect(isGear(module, game)).toBe(false);
+  });
+
+  it("reactor, module and prism stay out of the inventory; the weapon keeps its passive", () => {
+    const inv = parseInventory(raw, undefined, game);
+    expect(inv.gear.map((g) => g.uid)).toEqual(["w"]);
+    expect(inv.gear[0]!.main.filter((m) => m.source === "singularity")).toEqual(SING_MAIN);
+  });
+
+  it("a contract listing them under a slot the engine doesn't model still leaves them out", () => {
+    const later = { ...game, equipment: { ...game.equipment, [String(MODULE)]: { ...game.equipment["754"]!, slot: "chaosModule" } } } as GameData;
+    expect(isGear(module, later)).toBe(false);
+    expect(parseGearPiece(module, later).main.filter((m) => m.source === "singularity")).toEqual([]);
+  });
+
+  it("without game data: no error, a prism (no SubOptionList) is left out", () => {
+    const bare = { ItemList: [...raw.ItemList, item({ ItemUID: "nul", ItemID: MODULE, OptionList: null, SubOptionList: [{ OptionID: 0, Level: 0, BaseLevel: 0 }] } as unknown as Partial<RawItem>)] };
+    const inv = parseInventory(bare);
+    expect(inv.gear.map((g) => g.uid)).not.toContain("pri");
+    expect(inv.gear.every((g) => g.slot === null && g.main.every((m) => m.source !== "singularity"))).toBe(true);
+  });
+});
+
+describe("presets — 10 slots since 1.4.23", () => {
+  const preset = (ItemUIDList: number[]): RawPreset => ({ PresetType: 0, Num: 1, Name: btoa("P1"), ItemUIDList, Favorites: 0 });
+
+  it("the 8 first entries keep their meaning, the Chaos reactor and module are dropped", () => {
+    const inv = parseInventory({ ItemList: [], PresetList: [preset([11, 12, 13, 14, 15, 16, 17, 18, 19, 20])] });
+    expect(PRESET_GEAR_SLOTS).toBe(8);
+    expect(inv.presets[0]!.itemUids).toEqual(["11", "12", "13", "14", "15", "16", "17", "18"]);
+  });
+
+  it("an 8-entry list (older captures) is unchanged", () => {
+    const inv = parseInventory({ ItemList: [], PresetList: [preset([11, 0, 0, 0, 0, 0, 0, 18])] });
+    expect(inv.presets[0]!.itemUids).toEqual(["11", "0", "0", "0", "0", "0", "0", "18"]);
+  });
+});
+
+describe("a sub option unknown to the game data", () => {
+  const subs = [
+    { OptionID: 160009, Level: 1, BaseLevel: 0 },
+    { OptionID: 169999, Level: 2, BaseLevel: 1 },
+    { OptionID: 160013, Level: 0, BaseLevel: 0 },
+  ];
+
+  it("is left out, without error, as the client does", () => {
+    const g = parseGearPiece(item({ SubOptionList: subs }), game);
+    expect(g.subs.map((s) => [s.stat, s.value, s.ticks])).toEqual([["critRate", 6, 2], ["spd", 3, 1]]);
+  });
+
+  it("without game data every line stays a 0 placeholder (its ticks still show)", () => {
+    expect(parseGearPiece(item({ SubOptionList: subs })).subs.map((s) => [s.value, s.ticks])).toEqual([[0, 2], [0, 3], [0, 1]]);
+  });
+});

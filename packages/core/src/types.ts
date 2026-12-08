@@ -145,7 +145,8 @@ export interface Character {
 
 /** Saved equipment preset (PresetList from /user/item). Name is decoded from
  *  the base64-encoded wire format; `itemUids` keeps the raw 8-slot order from
- *  the game so consumers can match against equipped gear without re-sorting. */
+ *  the game so consumers can match against equipped gear without re-sorting
+ *  (the Chaos reactor / module slots client 1.4.23 appends are dropped). */
 export interface Preset {
   num: number;
   name: string;
