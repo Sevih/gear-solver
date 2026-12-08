@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.3.2] — 2026-12-08
+
 ### Steam setup — game update of December 8
 
 - The app now knows game version 1.4.23: the Steam setup page no longer says your game build differs from the one Outerpedia read.
