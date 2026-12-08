@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎮 Référence du client Steam passée à 1.4.23 (2026-12-08)
+- ✅ **Pourquoi.** La 2.3.1 embarquait `game-client.json` au client 1.4.22 : après la maintenance du 08/12,
+  Settings › Setup affichait « This game build differs from the client outerpedia last read ».
+- ✅ **Fait.** Synchro `data-sync.yml` lancée à la main après le push d'outerpedia (7ff1de9, tables 1.11.801) :
+  bloc `client` = 1.4.23, build 27219326, dump du 2026-12-08. Aucun code changé.
+
 ### 🌀 Captures du jeu 1.4.23 : SpecialOptionID, équipement Chaos écarté, presets à 10 emplacements (G147) (2026-12-08)
 - ✅ **Pourquoi.** Le patch du 08/12/2026 (client 1.4.23) change ce que le serveur renvoie dans `/user/item` ;
   la première capture après la maintenance doit encore donner un inventaire juste. Sans changement, les passifs
