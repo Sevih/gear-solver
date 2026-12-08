@@ -36,8 +36,11 @@
   `presetHolds.ts`, signature des presets) reçoit donc toujours ses 8 emplacements et sa position de repli. Une
   sous-option inconnue des données de jeu n'était **pas** ignorée avant ce lot : elle devenait une ligne
   « ATK 0 » (sans exception, mais comptée comme ligne, et visible par un filtre de sous-stat ATK) ; elle est
-  désormais écartée comme dans le client ; sans données de jeu, chaque ligne reste un placeholder à 0 qui garde
-  ses ticks (inchangé). Défensif : `OptionList` / `SubOptionList` / `ItemUIDList` absents lus comme vides.
+  désormais écartée comme dans le client, mais seulement quand son id n'est ni dans `game.options` ni dans
+  `game.gems` (le client n'écarte qu'une ligne dont l'`ItemOptionTemplet` est introuvable) ; une option connue
+  que `toRolled` ne résout pas (ligne IOT_BUFF, 167 dans `options.json`, ou stat non mappée) reste un
+  placeholder à 0, comme avant ; sans données de jeu, chaque ligne reste un placeholder à 0 qui garde ses ticks
+  (inchangé). Défensif : `OptionList` / `SubOptionList` / `ItemUIDList` absents lus comme vides.
 - ✅ **Sans contrat (repli d'`isGear`).** Le fil ne dit pas le type d'item : tout item à `SubOptionList` non
   vide passe, donc une pièce Chaos à emplacements de prisme aussi, de slot inconnu comme toutes les pièces dans
   ce mode, sans erreur et sans passif (le passif exige les données de jeu) ; un prisme empilé (liste vide) est
@@ -51,9 +54,9 @@
   passif, hors inventaire ; réacteur, module et prisme dans `ItemList` → écartés, l'arme voisine garde son
   passif ; contrat fictif listant le module sous `chaosModule` → toujours écarté ; sans données de jeu → pas
   d'erreur, prisme écarté ; preset à 10 emplacements → les 8 premiers ; preset à 8 → inchangé ; sous-option
-  inconnue → écartée avec données de jeu, placeholder sans. `npm run typecheck` : `> tsc --noEmit` (code 0) ;
+  inconnue → écartée avec données de jeu, placeholder sans ; sous-option connue en IOT_BUFF → placeholder. `npm run typecheck` : `> tsc --noEmit` (code 0) ;
   `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)` (les 6 avertissements d'avant, renderer) ; `npm
-  test` : core `Tests 194 passed (194)`, renderer `Tests 1385 passed (1385)`, desktop `Tests 1 failed | 272
+  test` : core `Tests 195 passed (195)`, renderer `Tests 1385 passed (1385)`, desktop `Tests 1 failed | 272
   passed (273)` : l'échec est `game-client.test.ts`, qui compare `apps/desktop/src/game-client.json` au
   `data/curated/game-client.json` de la copie de travail d'outerpedia voisine, où la mise à jour 1.4.23 n'est
   pas encore commitée (la copie commitée d'outerpedia est identique à la nôtre ; test ignoré en CI, sans

@@ -23,6 +23,7 @@ const game = {
   options: {
     "160009": { st: "ST_CRITICAL_RATE", ap: "OAT_ADD", v: 30 },
     "160013": { st: "ST_SPEED", ap: "OAT_ADD", v: 3 },
+    "10207": { buffId: "BID_ITEM_STAT_OOPARTS_DMG_6" }, // known IOT_BUFF row: toRolled can't resolve it
   },
   equipment: {
     "754": { slot: "weapon", grade: "unique", star: 6, classLimit: null, setId: "5", armorSetId: null, name: "Surefire Greatsword", mainGroup: "1,1001", subGroup: "101", image: null, effectIcon: null, armorSetIcon: null, class: "Striker" },
@@ -118,6 +119,11 @@ describe("a sub option unknown to the game data", () => {
   it("is left out, without error, as the client does", () => {
     const g = parseGearPiece(item({ SubOptionList: subs }), game);
     expect(g.subs.map((s) => [s.stat, s.value, s.ticks])).toEqual([["critRate", 6, 2], ["spd", 3, 1]]);
+  });
+
+  it("a KNOWN option that doesn't resolve (IOT_BUFF row) stays a 0 placeholder; an unknown one is left out", () => {
+    const g = parseGearPiece(item({ SubOptionList: [{ OptionID: 10207, Level: 1, BaseLevel: 0 }, { OptionID: 169999, Level: 0, BaseLevel: 0 }] }), game);
+    expect(g.subs.map((s) => [s.value, s.ticks])).toEqual([[0, 2]]);
   });
 
   it("without game data every line stays a 0 placeholder (its ticks still show)", () => {

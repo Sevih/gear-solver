@@ -242,11 +242,12 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
     const totalTicks = isGem ? 1 : s.Level + 1;
     const reforgeTicks = isGem ? 0 : s.Level - s.BaseLevel;
     const r = toRolled(s.OptionID, totalTicks, game);
-    // An option the game data doesn't know is left out, as the client does
-    // (`CItem.InitializeOptionData` skips a sub line whose ItemOptionTemplet is
-    // missing). Without game data nothing resolves: the line stays as a 0
-    // placeholder so its ticks still show.
-    if (!r && game) continue;
+    // An option the game data doesn't know at all (neither an option nor a
+    // gem) is left out, as the client does (`CItem.InitializeOptionData` skips
+    // a sub line whose ItemOptionTemplet is missing). A known option that
+    // doesn't resolve to a stat (an IOT_BUFF row, an unmapped stat), or any
+    // line without game data, stays a 0 placeholder so its ticks still show.
+    if (!r && game && game.options[String(s.OptionID)] == null && !isGem) continue;
     if (r) {
       // EFF / RES rate substats: keep the RAW per-mille display value (no bt
       // scaling). The in-game CalcFinalStat consumes these as `ItemOptionValueRate`
