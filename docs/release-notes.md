@@ -12,7 +12,11 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Capture — game update of December 8
+
+- Captures made after the December 8 update read correctly: Singularity passives on ascended gear are kept (the game renamed the field that carries them).
+- Chaos Reactors, Chaos Modules and Astral Prisms are left out of the inventory for now; they are not modelled yet.
+- Presets keep working with the two new Chaos gear slots (those slots are ignored).
 
 ## [2.3.0] — 2026-11-26
 
