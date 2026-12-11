@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.4.0] — 2026-12-11
+
 ### Chaos Reactor and Chaos Module
 - **Read from your captures**: Chaos Reactors and Chaos Modules are back in the inventory, under a new **Chaos** tab
   of Gear › Pieces (worn ones first, with who wears them).
