@@ -65,7 +65,7 @@ function makeCtx(pools: Pools, setPlans: SetPlan[], mode: SolveMode): SolveConte
     filters: { ...FILTERS, setPlans }, topK: 1000, chunkIndex: 0, chunkCount: 1,
   };
   return {
-    req, pools, baseline: BASELINE, scaling: SCALING, ee: null,
+    req, pools, baseline: BASELINE, scaling: SCALING, ee: null, chaos: [],
     poolSizes: {}, scoredGems: [],
     gemDeltaByTalismanSlots: new Map([[4, null], [5, null]]),
     gemAllocByTalismanSlots: new Map([[4, { talisman: [], ee: [] }], [5, { talisman: [], ee: [] }]]),

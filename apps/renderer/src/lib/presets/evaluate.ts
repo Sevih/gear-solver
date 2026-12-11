@@ -1,7 +1,7 @@
 /**
  * Preset evaluation — how a preset's outfit plays on one hero. The preset's
  * pieces + the hero's OWN current EE (gems as socketed, or the EE gems
- * `bestEeGemsFor` proposes — `eeGems`) are composed through
+ * `bestEeGemsFor` proposes — `eeGems`) and Chaos reactor / module are composed through
  * the same pipeline as the Builds tab (`computeFinalStats`), then rated
  * (`computeCheapRatings`, the hero's skill factors) and scored
  * (`computeScore`, the hero's Builder priority).
@@ -17,7 +17,7 @@
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { composeCharStats, effectiveCharacter, expToLevel, gameRulesOf, resolveStat } from "@gear-solver/core";
+import { composeCharStats, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
 import { computeCheapRatings, computeScore, type CheapRatings } from "../solver/ratings.js";
 import { dmgSkillInfo } from "../dmgSkill.js";
@@ -77,9 +77,14 @@ function rate(hero: HeroBase, finalStats: FinalStats): PresetEval {
 /** Compose `pieces` for the hero in inventory order — the order the Builds
  *  tab composes equipped gear in, so a preset identical to the hero's gear
  *  gives the very same stats (the in-game truncations are order-sensitive).
+ *  A Chaos slot `uids` leaves empty takes the reactor / module the hero wears
+ *  today, like the EE: a preset is read on its 8 regular slots, so every side
+ *  of the comparison carries the same Chaos pieces.
  *  `gems` swaps the socketed gems of the slots it lists (`gemAllocationOverride`). */
 function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick): FinalStats {
-  const pieces = ctx.inventory.gear.filter((g) => uids.has(g.uid));
+  const filled = new Set(ctx.inventory.gear.filter((g) => uids.has(g.uid) && isChaosSlot(g.slot)).map((g) => g.slot));
+  const pieces = ctx.inventory.gear.filter((g) => uids.has(g.uid)
+    || (isChaosSlot(g.slot) && g.equippedBy === hero.uid && !filled.has(g.slot)));
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
   return computeFinalStats(hero.baseline, hero.scaling, pieces, ctx.game, override);
 }

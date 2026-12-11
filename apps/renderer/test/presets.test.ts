@@ -102,6 +102,11 @@ describe("presetRows", () => {
     const slots = new Map(GEAR.map((g) => [g.uid, g.slot]));
     expect(presetSignature(["h1", "eeA", "0", "w1"], slots)).toBe(presetSignature(["w1", "h1"], slots));
   });
+
+  it("presetSignature skips the Chaos reactor / module a hero wears (a preset is read on 8 slots)", () => {
+    const slots = new Map<string, GearPiece["slot"]>([...GEAR.map((g) => [g.uid, g.slot] as const), ["rea", "chaosReactor"], ["mod", "chaosModule"]]);
+    expect(presetSignature(["w1", "h1", "rea", "mod"], slots)).toBe(presetSignature(["w1", "h1"], slots));
+  });
 });
 
 describe("presetRows — the in-game editor's order", () => {

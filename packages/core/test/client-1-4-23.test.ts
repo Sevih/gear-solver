@@ -4,8 +4,9 @@
 //   captures keep the old name, both are read.
 // - On a Chaos module (`ITS_EQUIP_CHAOS_MODULE`) `SpecialOptionID` is the
 //   module's Unique Effect, never a singularity option.
-// - Chaos reactor / module and Astral Prisms are not in the contract: left out
-//   of the inventory, never an unknown piece nor an error.
+// - Without `chaos-equipment.json` (a cache synced before it), Chaos reactor /
+//   module are left out of the inventory, never an unknown piece nor an error;
+//   with it, they are read (last block). Astral Prisms always stay out.
 // - `WSItemPresetData.ItemUIDList` grows to 10 (Chaos reactor and module after
 //   the 8 regular slots, `CCharacterData.EquipSlotOrder`): the 8 first are kept.
 // - A sub option the game data doesn't know is left out, as the client does.
@@ -62,7 +63,7 @@ describe("singularity passive — SpecialOptionID (1.4.23) and SingularityOption
   });
 });
 
-describe("Chaos equipment and Astral Prisms — left out", () => {
+describe("Chaos equipment and Astral Prisms — left out without chaos-equipment.json", () => {
   const module = item({ ItemUID: "mod", ItemID: MODULE, CharUID: "77", SpecialOptionID: SING, OptionList: [160009], SubOptionList: [{ OptionID: 0, Level: 0, BaseLevel: 0 }] });
   const reactor = item({ ItemUID: "rea", ItemID: REACTOR, CharUID: "77", OptionList: [160013], SubOptionList: [{ OptionID: 15001, Level: 0, BaseLevel: 0 }, { OptionID: 0, Level: 0, BaseLevel: 0 }, { OptionID: 0, Level: 0, BaseLevel: 0 }], DurabilityUseCount: 3 });
   const prism = item({ ItemUID: "pri", ItemID: PRISM, Quantity: 4 });
@@ -128,5 +129,90 @@ describe("a sub option unknown to the game data", () => {
 
   it("without game data every line stays a 0 placeholder (its ticks still show)", () => {
     expect(parseGearPiece(item({ SubOptionList: subs })).subs.map((s) => [s.value, s.ticks])).toEqual([[0, 2], [0, 3], [0, 1]]);
+  });
+});
+
+// Chaos equipment read through `chaos-equipment.json` (outerpedia datagen,
+// 1.11.804). Ids, lines and values from the tables; the items from a capture
+// of the fixe (user_item.json, 11/12).
+describe("Chaos equipment — with chaos-equipment.json", () => {
+  const chaosGame = {
+    ...game,
+    options: {
+      ...game.options,
+      "320019": { st: "ST_DEF", ap: "OAT_RATE", v: 40 },
+      "320004": { st: "ST_ATK", ap: "OAT_RATE", v: 140 },
+      "320141": { buffId: "BID_CHAOS_REACTOR_ELEMENT_FIRE_DMG_REDUCE_1" },
+    },
+    buffs: {
+      BID_CHAOS_REACTOR_ELEMENT_FIRE_DMG_REDUCE_1: [{ st: "ST_DMG_REDUCE_RATE", ap: "OAT_ADD", v: 400, combatOnly: true, name: "Damage Reduction Against Fire Targets", targetElement: "CET_FIRE" }],
+    },
+    items: {
+      "300000": { name: "Chaos Reactor", icon: "TI_Reactor_Attack", itemType: "IT_EQUIP", itemSubType: "ITS_EQUIP_CHAOS_REACTOR", grade: "IG_UNIQUE", canSell: true, sellPrice: 20000 },
+      "310001": { name: "Defender Module", icon: "TI_Module_Defence", itemType: "IT_EQUIP", itemSubType: "ITS_EQUIP_CHAOS_MODULE", grade: "IG_UNIQUE", canSell: true, sellPrice: 20000 },
+    },
+    chaosEquipment: {
+      reactors: { "300000": { grade: "IG_UNIQUE", slots: ["32000", "32000", "32000"] } },
+      reactorGroups: { "32000": [{ id: "320004", grade: 4, weight: 27 }, { id: "320019", grade: 9, weight: 112 }, { id: "320141", grade: 1, weight: 5 }] },
+      modules: {
+        "310000": { grade: "IG_UNIQUE", classLimit: "CCT_ATTACKER", group: "33000" },
+        "310001": { grade: "IG_UNIQUE", classLimit: "CCT_DEFENDER", group: "33100" },
+      },
+    },
+    chaosModuleOptions: {
+      "331011": {
+        group: "33100", classLimit: "CCT_DEFENDER", effect: "UO_MODULE_DEFFENDER_02", level: 1, weight: 25, buffId: "BID_CHAOS_MODULE_DEFENDER_02_1",
+        name: "Module Effects", desc: "Reduces damage taken by <color=#0D99DA>50%</color>.", combatOnly: false,
+        combatEffects: [{ buffId: "BID_CHAOS_MODULE_DEFENDER_02_1", type: "BT_STAT_PREMIUM", st: "ST_DMG_REDUCE_RATE", ap: "OAT_ADD", v: 500, target: "ME" }],
+      },
+      "330010": {
+        group: "33000", classLimit: "CCT_ATTACKER", effect: "UO_MODULE_ATTACKER_01", level: 10, weight: 750, buffId: "BID_CHAOS_MODULE_ATTACKER_01_10",
+        name: "Module Effects", desc: "Increases Ultimate Skill damage by <color=#0D99DA>3%</color>.", combatOnly: true,
+        combatEffects: [{ buffId: "BID_CHAOS_MODULE_ATTACKER_01_10", type: "BT_DMG", ap: "OAT_RATE", v: 30, target: "ME" }],
+      },
+    },
+  } as unknown as GameData;
+  const pad = { OptionID: 0, Level: 0, BaseLevel: 0 };
+  const reactor = item({
+    ItemUID: "6166829587", CharUID: "6010732059", ItemID: 300000, IsLock: 1, SelectOptionNum: 99, SpecialOptionID: 0, DurabilityUseCount: 1,
+    OptionList: [320019, 320004, 320141], SubOptionList: [{ OptionID: 16102, Level: 0, BaseLevel: 0 }, pad, pad, pad, pad],
+  });
+  const defModule = item({ ItemUID: "m1", CharUID: "6010732059", ItemID: 310001, SpecialOptionID: 331011, OptionList: [0, 0, 0], SubOptionList: [{ OptionID: 16315, Level: 0, BaseLevel: 0 }, pad, pad, pad, pad] });
+  const atkModule = item({ ItemUID: "m2", ItemID: 310000, SpecialOptionID: 330010, OptionList: [0, 0, 0], SubOptionList: [pad, pad, pad, pad, pad] });
+
+  it("a reactor: its lines at table value, the ELEM line combat-only, prisms left out", () => {
+    const g = parseGearPiece(reactor, chaosGame);
+    expect(isGear(reactor, chaosGame)).toBe(true);
+    expect(g).toMatchObject({ slot: "chaosReactor", rarity: "unique", name: "Chaos Reactor", equippedBy: "6010732059", locked: true, enhanceLevel: 0, star: null, subs: [] });
+    expect(g.main).toEqual([
+      { stat: "defPct", value: 4, percent: true, source: "option" },
+      { stat: "atkPct", value: 14, percent: true, source: "option" },
+      { stat: "dmgReduce", value: 40, percent: true, fromBuff: true, source: "option", combatOnly: true, name: "Damage Reduction Against Fire Targets" },
+    ]);
+  });
+
+  it("a module whose effect lands on the sheet: a fromBuff main, plus its effect", () => {
+    const g = parseGearPiece(defModule, chaosGame);
+    expect(g).toMatchObject({ slot: "chaosModule", classLimit: "CCT_DEFENDER", subs: [] });
+    expect(g.main).toEqual([{ stat: "dmgReduce", value: 50, percent: true, fromBuff: true, source: "chaosModule", name: "Module Effects", desc: "Reduces damage taken by <color=#0D99DA>50%</color>." }]);
+    expect(g.chaosEffect).toEqual({ effect: "UO_MODULE_DEFFENDER_02", level: 1, name: "Module Effects", desc: "Reduces damage taken by <color=#0D99DA>50%</color>.", combatOnly: false });
+  });
+
+  it("a combat-only module effect: described, no main; never a singularity passive", () => {
+    const g = parseGearPiece(atkModule, chaosGame);
+    expect(g.main).toEqual([]);
+    expect(g.chaosEffect).toMatchObject({ effect: "UO_MODULE_ATTACKER_01", level: 10, combatOnly: true });
+    expect(g.main.some((m) => m.source === "singularity")).toBe(false);
+  });
+
+  it("parseInventory keeps them beside the gear; a prism stays out", () => {
+    const inv = parseInventory({ ItemList: [reactor, defModule, atkModule, item({ ItemUID: "pri", ItemID: 16102, Quantity: 4 }), item({ ItemUID: "w" })] }, undefined, chaosGame);
+    expect(inv.gear.map((g) => [g.uid, g.slot])).toEqual([["6166829587", "chaosReactor"], ["m1", "chaosModule"], ["m2", "chaosModule"], ["w", "weapon"]]);
+  });
+
+  it("a module with an unknown SpecialOptionID: no effect, no error", () => {
+    const g = parseGearPiece({ ...defModule, SpecialOptionID: 399999 }, chaosGame);
+    expect(g.main).toEqual([]);
+    expect(g.chaosEffect).toBeUndefined();
   });
 });

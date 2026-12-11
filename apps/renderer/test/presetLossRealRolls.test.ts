@@ -96,6 +96,17 @@ describe("Presets loss in real rolls on both sides", () => {
     expect(presetLoss(preset.score, best.score)!).toBeGreaterThan(0);
   });
 
+  it("(e) the Chaos reactor A wears counts on every side: preset, saved build and current gear", () => {
+    const reactor = piece("chaosReactor", "rea", "A", [{ stat: "atkPct", value: 10, percent: true, source: "option" }]);
+    const c = { ...ctx({ A: [saved(SAVED_UIDS)] }), inventory: { ...INVENTORY, gear: [...GEAR, reactor] } };
+    const best = bestKnownFor("A", c)!;
+    const preset = evaluatePresetFor("A", byUid("w1", "a1", "t1"), c)!;
+    const current = bestKnownFor("A", { ...c, savedBuilds: {} })!;
+    expect(best.finalStats.atk).toBeGreaterThan(bestKnownFor("A", ctx({ A: [saved(SAVED_UIDS)] }))!.finalStats.atk);
+    expect(preset.finalStats.atk).toBeCloseTo(best.finalStats.atk, 9);
+    expect(current.finalStats.atk).toBeCloseTo(best.finalStats.atk, 9);
+  });
+
   it("(c) a saved build with a piece no longer in the inventory no longer counts", () => {
     const best = bestKnownFor("A", ctx({ A: [saved(["w1", "a1", "eeA", "soldTalisman"])] }))!;
     expect(best.source).toBe("current");

@@ -1614,7 +1614,7 @@ describe("solveChunk — the gems serve a stat filter's minimum before the prior
     };
     const def = allocateGems(scored, 5, 0);
     return {
-      req, baseline: BASELINE, scaling: SCALING, ee: null, poolSizes: {}, scoredGems: scored,
+      req, baseline: BASELINE, scaling: SCALING, ee: null, chaos: [], poolSizes: {}, scoredGems: scored,
       pools: {
         weapon: [piece("weapon", "w1", [roll("atk", 200, false)]), piece("weapon", "w2", [roll("atk", 500, false)])],
         helmet: [piece("helmet", "h")], armor: [piece("armor", "a")], gloves: [piece("gloves", "g")],
@@ -1647,6 +1647,20 @@ describe("solveChunk — the gems serve a stat filter's minimum before the prior
     // w2 passes with the priority's allocation: untouched.
     expect(out.get("w2")!.gemAllocation.talisman).toEqual([CHD_GEM, CHD_GEM, CHD_GEM, CHD_GEM, CHD_GEM]);
     expect(out.get("w2")!.finalStats.atk).toBe(1500);
+  });
+
+  it("the worn Chaos reactor / module count on every build; a combat-only line does not", async () => {
+    const ctx = ctxFor({});
+    const reactor = piece("chaosReactor", "r", [roll("atkPct", 10, true), { stat: "dmgUp", value: 40, percent: true, fromBuff: true, combatOnly: true, source: "option" }]);
+    const module = piece("chaosModule", "m", [{ stat: "dmgReduce", value: 50, percent: true, fromBuff: true, source: "chaosModule" }]);
+    const without = byWeapon((await solveChunk(ctx, 0, 1, 100)).builds).get("w1")!;
+    const withChaos = byWeapon((await solveChunk({ ...ctx, chaos: [reactor, module] }, 0, 1, 100)).builds).get("w1")!;
+    expect(without.finalStats.atk).toBe(1200);
+    expect(withChaos.finalStats.atk).toBe(1300);
+    expect(withChaos.finalStats.dmgUp).toBe(without.finalStats.dmgUp);
+    expect(withChaos.finalStats.dmgReduce).toBeGreaterThan(without.finalStats.dmgReduce);
+    // They stay out of the build's pieces (kept as worn, not enumerated).
+    expect(withChaos.pieceUids).toEqual(without.pieceUids);
   });
 
   it("SOLVE CP without a priority keeps its allocation, and falls back on the socketed gems", async () => {

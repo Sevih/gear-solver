@@ -12,7 +12,7 @@
  *
  * Pure: no React, no storage — the screen feeds it the inventory.
  */
-import { comparePresets, type GearPiece, type GearSlot, type Inventory, type Preset } from "@gear-solver/core";
+import { comparePresets, isChaosSlot, type GearPiece, type GearSlot, type Inventory, type Preset } from "@gear-solver/core";
 
 /** Wire order of `ItemUIDList` (see `RawPreset` in core's raw.ts). Used for
  *  the slot of a uid the inventory no longer holds. */
@@ -28,14 +28,16 @@ export const PRESET_SLOTS: readonly GearSlot[] = [
 /** An empty preset slot comes as uid 0 on the wire. */
 export const isEmptyUid = (uid: string): boolean => uid === "" || uid === "0";
 
-/** Sorted, comma-joined UID key for a set of gear pieces, EE pieces and empty
- *  slots excluded. Same routine on both sides (preset vs hero) keeps the
- *  comparison order-independent and EE-agnostic: same preset, different EE is
- *  still the same preset (the in-game editor swaps the EE independently). */
+/** Sorted, comma-joined UID key for a set of gear pieces, EE pieces, Chaos
+ *  pieces and empty slots excluded. Same routine on both sides (preset vs
+ *  hero) keeps the comparison order-independent and EE-agnostic: same preset,
+ *  different EE is still the same preset (the in-game editor swaps the EE
+ *  independently). A preset is read on its 8 regular slots (`PRESET_GEAR_SLOTS`),
+ *  so the Chaos reactor / module a hero wears never counts either. */
 export function presetSignature(uids: Iterable<string>, slotByUid: ReadonlyMap<string, GearPiece["slot"]>): string {
   const out: string[] = [];
   for (const u of uids) {
-    if (isEmptyUid(u) || slotByUid.get(u) === "exclusive") continue;
+    if (isEmptyUid(u) || slotByUid.get(u) === "exclusive" || isChaosSlot(slotByUid.get(u))) continue;
     out.push(u);
   }
   return out.sort().join(",");

@@ -205,7 +205,7 @@ function makeCtx(opts: {
   };
   const { ee, ...pools } = inv;
   return {
-    req, pools, baseline: BASELINE, scaling: SCALING, ee: opts.withEe ? ee : null,
+    req, pools, baseline: BASELINE, scaling: SCALING, ee: opts.withEe ? ee : null, chaos: [],
     poolSizes: {}, scoredGems: SCORED,
     gemDeltaByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.delta])),
     gemAllocByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.alloc])),

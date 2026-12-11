@@ -3,14 +3,15 @@
  * domain model (types.ts). Stat values are fully resolved here.
  */
 import type { RawItem, RawUserItem, RawUserCharacter } from "./raw.js";
-import type { Character, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
+import type { Character, ChaosEffect, ChaosSlot, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
+import { isChaosSlot } from "./types.js";
 import type { EnhanceData, EquipmentDef, GameData } from "./gamedata.js";
 import { resolveOption, resolveStat } from "./stats.js";
 
-/** The 8 gear slots the engine models. Chaos reactor / module (client
- *  1.4.23) are not among them: a contract that one day lists them under
- *  another slot still leaves them out of the inventory until they are
- *  modelled. */
+/** The 8 regular gear slots of `equipment.json`. The Chaos reactor / module
+ *  (client 1.4.23) come from their own table (`chaos-equipment.json`,
+ *  `chaosSlotOf`): one listed in `equipment.json` under any other slot is
+ *  still left out. */
 const GEAR_SLOTS: ReadonlySet<string> = new Set<GearSlot>([
   "weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "ooparts",
 ]);
@@ -20,15 +21,104 @@ const GEAR_SLOTS: ReadonlySet<string> = new Set<GearSlot>([
  *  the Chaos reactor and module after them (10 entries); those are ignored. */
 export const PRESET_GEAR_SLOTS = 8;
 
+/** The Chaos slot of an item id: a reactor or a module of
+ *  `chaos-equipment.json`, null otherwise (or without the table — a cache
+ *  synced before it). */
+export function chaosSlotOf(itemId: number, game: GameData | undefined): ChaosSlot | null {
+  const chaos = game?.chaosEquipment;
+  if (!chaos) return null;
+  const id = String(itemId);
+  if (chaos.reactors[id]) return "chaosReactor";
+  if (chaos.modules[id]) return "chaosModule";
+  return null;
+}
+
 /** True when a RawItem is an equippable gear piece: a template the contract
- *  lists under one of the 8 gear slots. Stackables, Chaos equipment and Astral
- *  Prisms are not in `game.equipment`, so they are left out. Without game data
- *  the wire carries no item type: any item with a SubOptionList passes (a
- *  Chaos piece with prism slots included — every piece is then of unknown
+ *  lists under one of the 8 gear slots, or a Chaos reactor / module of
+ *  `chaos-equipment.json`. Stackables and Astral Prisms are in neither, so
+ *  they are left out, as is Chaos equipment without that table. Without game
+ *  data the wire carries no item type: any item with a SubOptionList passes
+ *  (a Chaos piece with prism slots included — every piece is then of unknown
  *  slot anyway). */
 export function isGear(item: RawItem, game?: GameData): boolean {
-  if (game) return GEAR_SLOTS.has(game.equipment[String(item.ItemID)]?.slot ?? "");
+  if (game) return GEAR_SLOTS.has(game.equipment[String(item.ItemID)]?.slot ?? "") || chaosSlotOf(item.ItemID, game) != null;
   return Array.isArray(item.SubOptionList) && item.SubOptionList.length > 0;
+}
+
+/** `IG_UNIQUE` → `unique`; null for a grade outside the four rarities. */
+function rarityOfGrade(grade: string | undefined): Rarity | null {
+  const r = grade?.replace(/^IG_/, "").toLowerCase();
+  return r === "normal" || r === "magic" || r === "rare" || r === "unique" ? r : null;
+}
+
+/** A Chaos reactor or module (`chaosSlotOf` ≠ null). Neither enhances nor
+ *  breaks through: the client's `CItemMainOption.OptionValue` is the table
+ *  value (`trunc(f32(1 + 0 + 0) × v × f32(1 + 0))`), and `SetItemOptionsValue`
+ *  adds a reactor's lines to `ItemOptionValue` / `ItemOptionValueRate` like
+ *  any main stat (outside PvP / RTA, `IsChaosGrowthExcludedContent`).
+ *  - Reactor: one main per `OptionList` id. A stat line resolves from
+ *    `options.json`; an ELEM line (`IOT_BUFF`) from `buffs.json`, combat-only
+ *    (it only applies against a target of one element).
+ *  - Module: its Unique Effect (`SpecialOptionID`, `m_ChaosModuleOption`) in
+ *    `chaosEffect`; a `BT_STAT_PREMIUM` part is a `fromBuff` main too (the
+ *    client's item buffs feed `SetBuffPremiumValue`).
+ *  The `SubOptionList` of a Chaos piece holds its Astral Prisms: not
+ *  modelled, left out (no subs). */
+function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPiece {
+  const id = String(item.ItemID);
+  const chaos = game.chaosEquipment!;
+  const info = game.items[id];
+  const main: RolledStat[] = [];
+  let chaosEffect: ChaosEffect | undefined;
+  let classLimit: string | null = null;
+  let grade: string | undefined;
+  if (slot === "chaosReactor") {
+    grade = chaos.reactors[id]?.grade;
+    for (const oid of item.OptionList ?? []) {
+      if (!oid) continue;
+      const buffMain = resolveBuffMain(oid, 0, game);
+      if (buffMain) { main.push(buffMain); continue; }
+      const def = game.options[String(oid)];
+      if (!def || "buffId" in def) continue;
+      const r = resolveOption(def, 1);
+      if (r) main.push({ stat: r.stat, value: r.value, percent: r.percent, source: "option" });
+    }
+  } else {
+    const mod = chaos.modules[id];
+    grade = mod?.grade;
+    classLimit = mod?.classLimit ?? null;
+    const specialOptionId = item.SpecialOptionID ?? item.SingularityOptionID;
+    const opt = specialOptionId ? game.chaosModuleOptions?.[String(specialOptionId)] : undefined;
+    if (opt) {
+      chaosEffect = { effect: opt.effect, level: opt.level, name: opt.name ?? null, desc: opt.desc ?? null, combatOnly: opt.combatOnly };
+      for (const e of opt.combatEffects) {
+        if (e.type !== "BT_STAT_PREMIUM" || e.target !== "ME" || e.cond || !e.st || !e.ap || e.v == null) continue;
+        const r = resolveOption({ st: e.st, ap: e.ap, v: e.v }, 1);
+        if (r) main.push({ ...r, fromBuff: true, source: "chaosModule", name: opt.name ?? null, desc: opt.desc ?? null });
+      }
+    }
+  }
+  return {
+    uid: item.ItemUID,
+    itemId: item.ItemID,
+    slot,
+    setId: null,
+    armorSetId: null,
+    rarity: rarityOfGrade(grade ?? info?.grade),
+    star: null,
+    name: info?.name ?? null,
+    classLimit,
+    breakthrough: 0,
+    reforgeCount: 0,
+    enhanceLevel: 0,
+    singularityLevel: 0,
+    ascended: false,
+    locked: item.IsLock === 1,
+    equippedBy: item.CharUID === "0" ? null : item.CharUID,
+    main,
+    subs: [],
+    ...(chaosEffect ? { chaosEffect } : {}),
+  };
 }
 
 function toRolled(optionId: number, ticks: number, game: GameData | undefined): RolledStat | null {
@@ -61,7 +151,8 @@ function resolveBuffMain(optionId: number, enhanceLevel: number, game: GameData)
     source: "option",
     // EE conditional mains are real on the gear (and surface in the UI's
     // main-stat panel) but don't apply to the character sheet — combat-only.
-    ...(row.combatOnly ? { combatOnly: true } : {}),
+    // A TARGET_ELEMENT buff (Chaos reactor ELEM line) is combat-only too.
+    ...(row.combatOnly || row.targetElement ? { combatOnly: true } : {}),
     // EE main label resolved at build time ("DMG Increase vs Water", …).
     ...(row.name ? { name: row.name } : {}),
   };
@@ -189,7 +280,7 @@ export interface ReforgeCeiling {
  *  projection happened). */
 export function projectMainToCeiling(piece: GearPiece, game: GameData, target: ReforgeCeiling): GearPiece {
   const e = game.enhance;
-  if (!e || !piece.slot || piece.slot === "ooparts" || piece.slot === "exclusive") return piece;
+  if (!e || !piece.slot || piece.slot === "ooparts" || piece.slot === "exclusive" || isChaosSlot(piece.slot)) return piece;
   const tier = piece.breakthrough;
   const curMult = mainMult(piece.slot, piece.enhanceLevel, tier, piece.ascended, piece.singularityLevel, e);
   const tgtMult = mainMult(piece.slot, target.enhanceLevel, tier, target.ascended, target.singularityLevel, e);
@@ -214,6 +305,8 @@ export function projectMainToCeiling(piece: GearPiece, game: GameData, target: R
 }
 
 export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
+  const chaosSlot = chaosSlotOf(item.ItemID, game);
+  if (chaosSlot && game) return parseChaosPiece(item, chaosSlot, game);
   const meta = game?.equipment[String(item.ItemID)];
   const enhance = game?.enhance;
 

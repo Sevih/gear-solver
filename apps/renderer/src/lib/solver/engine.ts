@@ -14,7 +14,7 @@
  * into postMessage events.
  */
 import type { GameData, GearPiece, ReforgeCeiling, RolledStat } from "@gear-solver/core";
-import { composeCharStats, DEFAULT_RULES, effectiveCharacter, expToLevel, gameRulesOf, pieceSetLevel, projectMainToCeiling, resolveStat, type GameRules } from "@gear-solver/core";
+import { composeCharStats, DEFAULT_RULES, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, pieceSetLevel, projectMainToCeiling, resolveStat, type GameRules } from "@gear-solver/core";
 import {
   aggregatePrefixBuckets,
   applyBucketAdds,
@@ -262,6 +262,11 @@ export interface PrecomputedSolveContext {
   scaling: ScalingMap;
   /** Hero's own EE — solver doesn't enumerate EE pieces, just gem-fills this. */
   ee: GearPiece | null;
+  /** The Chaos reactor / module the hero wears, kept as they are in every
+   *  build (not enumerated): their lines count on each sheet, as on the
+   *  current one. Empty when the hero wears none (or the game data has no
+   *  Chaos table). */
+  chaos: GearPiece[];
   /** Per-slot pre-filtered pools (after options + class + main + effect drops). */
   pools: {
     weapon: GearPiece[];
@@ -388,6 +393,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   });
 
   const ee = inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
+  const chaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
   const heroClass = meta.cls ?? null;
   const excludedSet = new Set(filters.excludedHeroes);
 
@@ -834,7 +840,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
         capSlots.forEach((slot, i) => { slices[slot] = kept[i]!; });
         const bound = sheetUpperBound(
           composed.noGearStats, composed.scaling, slices, ee, game.sets ?? null, gems, gemSlots, req.teamTalismanBuffs ?? [],
-          req.lostHpFraction ?? null,
+          req.lostHpFraction ?? null, chaos,
         ) as unknown as Record<string, number>;
         // A key the sheet doesn't carry has no bound: its floor scorer stays.
         const short = minBounds.filter((m) => !engaged.has(m) && !(bound[m.key]! >= m.min));
@@ -1012,6 +1018,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     baseline: composed.noGearStats,
     scaling: composed.scaling,
     ee,
+    chaos,
     pools,
     poolSizes,
     scoredGems,
@@ -1343,6 +1350,8 @@ export function sheetUpperBound(
   gemSlots: number,
   teamBuffs: readonly TeamBuff[],
   lostHpFraction: LostHpFraction = null,
+  /** The worn Chaos pieces (`PrecomputedSolveContext.chaos`), in every build. */
+  chaos: readonly GearPiece[] = [],
 ): FinalStats {
   const L = BUCKET_ARRAY_LENGTH;
   const arrOf = (adds: BucketAdds): Float64Array => {
@@ -1365,6 +1374,8 @@ export function sheetUpperBound(
   };
   const total = new Float64Array(L);
   for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const) addInto(total, bestOf(pools[slot], false));
+  // The worn Chaos pieces are in every build.
+  for (const p of chaos) addInto(total, arrOf(pieceBucketAdds(p, false)));
 
   // Talisman + EE: socketed gems, or the gem override in their place.
   const socketed = bestOf(pools.ooparts, false);
@@ -1834,7 +1845,7 @@ export async function solveChunk(
   topK: number,
   options: SolveChunkOptions = {},
 ): Promise<SolveChunkResult> {
-  const { req, pools, baseline, scaling, ee, gemDeltaByTalismanSlots, gemAllocByTalismanSlots,
+  const { req, pools, baseline, scaling, ee, chaos, gemDeltaByTalismanSlots, gemAllocByTalismanSlots,
           scoredGems, setPlans, allowBrokenSets, skills, starMeta, dmgStat, dmgSec, noCrit, skillFactor, turnFactor } = ctx;
   const { mode, filters, game } = req;
   const rules = gameRulesOf(game);
@@ -1898,6 +1909,8 @@ export async function solveChunk(
   const glovesAdds = addsOfPool(glovesPool), bootsAdds = addsOfPool(bootsPool), accessoryAdds = addsOfPool(accessories);
   const talismanAdds = talismans.map((p) => [pieceBucketAdds(p, false), pieceBucketAdds(p, true)] as const);
   const eeAdds = ee ? [pieceBucketAdds(ee, false), pieceBucketAdds(ee, true)] as const : null;
+  // The worn Chaos pieces, the same in every combo (no gem slot).
+  const chaosAdds = chaos.map((p) => pieceBucketAdds(p, false));
   const prefix = Array.from({ length: 6 }, () => new Float64Array(BUCKET_ARRAY_LENGTH));
   const prefixAcc = prefix[5]!;
   const comboBuckets = new Float64Array(BUCKET_ARRAY_LENGTH);
@@ -1939,6 +1952,7 @@ export async function solveChunk(
     const variant = delta ? 1 : 0;
     applyBucketAdds(arr, talismanAdds[curTalisman]![variant]);
     if (eeAdds) applyBucketAdds(arr, eeAdds[variant]);
+    for (const a of chaosAdds) applyBucketAdds(arr, a);
     if (delta) applyBucketAdds(arr, deltaAddsOf(delta));
     applyBucketAdds(arr, curSetAdds);
   };

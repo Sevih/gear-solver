@@ -8,6 +8,28 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Pièces Chaos : Réacteur et Module lus et comptés (2026-12-11, série en cours)
+- ✅ **Pourquoi.** Demande du 11/12 : Gear Solver = « reco + stats » pour l'équipement Chaos du client 1.4.23,
+  écarté depuis G147. Données d'outerpedia (datagen, ajouts au contrat, `schema` inchangé) : `chaos-equipment.json`
+  (réacteurs et leurs groupes de lignes, modules, prismes), `chaos-module-options.json` (effets de module par
+  `SpecialOptionID`), `buffs.json` + les buffs ELEM du réacteur (`targetElement`).
+- ✅ **Ce que dit le client.** `CStatValue.SetItemOptionsValue` additionne les lignes d'un réacteur comme les stats
+  principales des autres pièces, à leur valeur de table (pas de courbe d'amélioration), sauf en PvP / RTA. Les buffs
+  du module et des prismes passent par `CSkillManager.InitializeItemChaosBuff` ; `BT_STAT_PREMIUM` seul touche la
+  fiche (`GetStatPremiumBuffList`). `CalcBattlePower` lit la fiche : la CP suit.
+- ✅ **Parser.** `chaosSlotOf` / `isGear` : réacteur et module entrent dans `inventory.gear` (slots `chaosReactor`,
+  `chaosModule`) quand `chaos-equipment.json` est chargé ; sans lui, écartés comme avant. Réacteur : une main par
+  ligne, les lignes ELEM `combatOnly`. Module : `chaosEffect` (effet, niveau, texte du jeu) et, pour
+  UO_MODULE_DEFFENDER_02 (réduction de dégâts, seul effet de fiche), une main `fromBuff`. Prismes astraux : non
+  modélisés, pas de subs.
+- ✅ **Compositions.** Tout ce qui compose « l'équipement porté » les compte d'office. Le solveur garde le réacteur
+  et le module portés dans chaque build (`PrecomputedSolveContext.chaos`, hors `pieceUids`, borne de feuille
+  comprise) ; l'évaluation d'un preset (8 emplacements) les ajoute de même ; `presetSignature` les ignore, sinon
+  un héros ne retrouvait plus son preset.
+- ✅ **Contrat.** `solver-files.json` + les deux tables, optionnelles (`solver-files-optional.json`).
+- ⏳ **Reste.** Affichage (inventaire, héros), conseils `Reactor` / `Module` de `/api/reco`, choix du réacteur par
+  le solveur.
+
 ### 🎮 Référence du client Steam passée à 1.4.23 (2026-12-08)
 - ✅ **Pourquoi.** La 2.3.1 embarquait `game-client.json` au client 1.4.22 : après la maintenance du 08/12,
   Settings › Setup affichait « This game build differs from the client outerpedia last read ».

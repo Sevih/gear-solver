@@ -110,7 +110,7 @@ describe("2. CHC bounded to [0, 100] on the sheet, the raw sum kept apart", () =
       filters, topK: 10, chunkIndex: 0, chunkCount: 1,
     };
     const ctx: SolveContext = {
-      req, baseline: baseline(95), scaling: SCALING, ee: null, poolSizes: {}, scoredGems,
+      req, baseline: baseline(95), scaling: SCALING, ee: null, chaos: [], poolSizes: {}, scoredGems,
       pools: Object.fromEntries((["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ooparts"] as const)
         .map((s) => [s, [{ ...piece(s, []), uid: s }]])) as SolveContext["pools"],
       gemDeltaByTalismanSlots: new Map([[5, defaultDelta]]),

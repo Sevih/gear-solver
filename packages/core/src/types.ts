@@ -24,7 +24,17 @@ export type StatType =
 
 export type GearSlot =
   | "weapon" | "helmet" | "armor" | "gloves" | "boots"
-  | "accessory" | "exclusive" | "ooparts";
+  | "accessory" | "exclusive" | "ooparts"
+  | ChaosSlot;
+
+/** The Chaos equipment of client 1.4.23 (`ITS_EQUIP_CHAOS_REACTOR` /
+ *  `ITS_EQUIP_CHAOS_MODULE`), worn beside the 8 regular slots. */
+export type ChaosSlot = "chaosReactor" | "chaosModule";
+
+/** True for a Chaos reactor or module. */
+export function isChaosSlot(slot: string | null | undefined): slot is ChaosSlot {
+  return slot === "chaosReactor" || slot === "chaosModule";
+}
 
 /** Game grades: normal < magic < rare < unique. */
 export type Rarity = "normal" | "magic" | "rare" | "unique";
@@ -54,8 +64,10 @@ export interface RolledStat {
    *    - "eePassive"  → EE level-gated permanent stat passive
    *    - "uniquePassive" → weapon / accessory unique-option passive that hits
    *                     the sheet (`equipmentPassives[id].statsByTier`)
+   *    - "chaosModule" → a Chaos module's Unique Effect, when it lands on
+   *                     the sheet (`BT_STAT_PREMIUM`)
    *  Substats don't carry this — they always come from the substat pool. */
-  source?: "option" | "singularity" | "eePassive" | "uniquePassive";
+  source?: "option" | "singularity" | "eePassive" | "uniquePassive" | "chaosModule";
   /** Regular mains only (`source: "option"`, non-buff), set by the parser: the
    *  raw +0 `OptionValue` from `options.json` (‰ for a percent stat) the value
    *  was scaled from. Lets `projectMainToCeiling` re-run the game's exact
@@ -115,6 +127,24 @@ export interface GearPiece {
    *  greys it out based on `enhanceLevel`). Undefined on other gear
    *  slots (their `subs` carry rolled stats instead of gem references). */
   gemSlots?: number[];
+  /** Chaos module only: its Unique Effect (`SpecialOptionID` →
+   *  `chaos-module-options.json`). Its sheet part, if any, is also in
+   *  `main` (`source: "chaosModule"`); a combat-only effect is described
+   *  here alone. */
+  chaosEffect?: ChaosEffect;
+}
+
+/** A Chaos module's Unique Effect as the UI shows it. */
+export interface ChaosEffect {
+  /** Effect id without the level (`UO_MODULE_ATTACKER_01`). */
+  effect: string;
+  /** 1 = the strongest. */
+  level: number;
+  name: string | null;
+  /** Rich text with `<color=#hex>…</color>` tags, as the game words it. */
+  desc: string | null;
+  /** True when no part of it lands on the stat sheet. */
+  combatOnly: boolean;
 }
 
 export interface Character {

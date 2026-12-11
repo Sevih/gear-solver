@@ -91,7 +91,7 @@ function makeCtx(scoredGems: ScoredGem[]): SolveContext {
   };
   const defaults = new Map([4, 5].map((n) => [n, allocateGems(scoredGems, n, 0)]));
   return {
-    req, pools: pools(), baseline: BASELINE, scaling: SCALING, ee: null,
+    req, pools: pools(), baseline: BASELINE, scaling: SCALING, ee: null, chaos: [],
     poolSizes: {}, scoredGems,
     gemDeltaByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.delta])),
     gemAllocByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.alloc])),

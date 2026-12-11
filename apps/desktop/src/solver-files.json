@@ -1,6 +1,8 @@
 [
   "archive-bonus.json",
   "buffs.json",
+  "chaos-equipment.json",
+  "chaos-module-options.json",
   "char-level-max.json",
   "characters.json",
   "codex-curve.json",

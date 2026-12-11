@@ -24,7 +24,8 @@
  *    installer. Every download must parse as JSON, else nothing is written.
  *    Degrades cleanly offline (uses the cached derived tree, when complete).
  *
- * OPTIONAL artifacts (`solver-files-optional.json`, today `items.json`) are
+ * OPTIONAL artifacts (`solver-files-optional.json`: `items.json` and the two
+ * Chaos tables, `chaos-equipment.json` / `chaos-module-options.json`) are
  * tables the app can live without, listed before outerpedia publishes them:
  * absent from the source (missing file / 404) they are skipped and the result
  * message says so, the other tables are delivered as usual (a cached copy
@@ -52,9 +53,9 @@ import optionalSolverFiles from "./solver-files-optional.json" with { type: "jso
 /** Repo-relative dir holding the solver artifacts. */
 const SOLVER_DIR = "data/generated/solver";
 
-/** The 22 derived tables — the set outerpedia's solver generator emits
- *  (and the committed `data/derived/` tree mirrors), `items.json` included
- *  ahead of its publication (see OPTIONAL_SOLVER_FILES). All but two feed the
+/** The 24 derived tables — the set outerpedia's solver generator emits
+ *  (and the committed `data/derived/` tree mirrors), the optional ones
+ *  included ahead of their publication (see OPTIONAL_SOLVER_FILES). All but two feed the
  *  engine: `stat-keys.json` (`ST_*` / `OAT_*` → contract stat key, % nature,
  *  abbreviation) is downloaded like the others but never loaded — only
  *  `packages/core/test/stat-keys.test.ts` reads it, to hold `GAME_STAT`

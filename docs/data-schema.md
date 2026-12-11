@@ -38,12 +38,37 @@ Une arme Festival à Exp 3 750 est à +10 (courbe brute : +6).
 
 **Gear vs item stackable** : `isGear(item, game)` retourne vrai ssi
 `game.equipment[ItemID]` existe sous l'un des 8 slots du moteur (weapon … boots,
-exclusive, ooparts). Les stackables (orbes / matériaux) sont droppés, comme
-l'équipement Chaos (réacteur, module) et les Astral Prisms du client 1.4.23,
-absents du contrat (et écartés même si un contrat les listait un jour sous un
-autre slot). Sans données de jeu, le repli garde tout item à `SubOptionList`
-non vide : le fil ne dit pas le type d'item, une pièce Chaos à emplacements de
-prisme y passe alors, de slot inconnu comme toutes les autres.
+exclusive, ooparts), ou que l'`ItemID` est un réacteur ou un module Chaos de
+`chaos-equipment.json` (`chaosSlotOf` → slot `chaosReactor` / `chaosModule`).
+Les stackables (orbes / matériaux) et les Astral Prisms sont droppés ; sans
+`chaos-equipment.json` (cache synchronisé avant la table, fichier optionnel),
+l'équipement Chaos l'est aussi, comme avant. Une pièce Chaos qu'`equipment.json`
+listerait sous un autre slot reste écartée. Sans données de jeu, le repli garde
+tout item à `SubOptionList` non vide : le fil ne dit pas le type d'item, une
+pièce Chaos à emplacements de prisme y passe alors, de slot inconnu comme toutes
+les autres.
+
+**Équipement Chaos (client 1.4.23)** : ni amélioration ni percée, une ligne vaut
+la valeur de sa table (`CItemMainOption.OptionValue` = `trunc(f32(1 + 0 + 0) × v
+× f32(1 + 0))`), et `CStatValue.SetItemOptionsValue` ajoute les lignes d'un
+réacteur à `ItemOptionValue` / `ItemOptionValueRate` comme toute stat principale
+(sauf en PvP / RTA, `IsChaosGrowthExcludedContent`, contexte que l'outil n'a pas).
+- Réacteur : une main par id d'`OptionList` (un groupe `MainOptionGroupID` par
+  emplacement, `chaos-equipment.json › reactors[id].slots`). Ligne de stat →
+  `options.json` ; ligne ELEM (`IOT_BUFF`) → `buffs.json`, `combatOnly` (condition
+  TARGET_ELEMENT, `targetElement` ; ne jamais lire l'élément dans le `buffId`, les
+  buffs `…_DARK_…` portent CET_LIGHT et inversement).
+- Module : `SpecialOptionID` → `chaos-module-options.json` (`effect`, `level`,
+  1 = le plus fort) dans `GearPiece.chaosEffect`. Sa part `BT_STAT_PREMIUM` (sans
+  condition, sur soi : seul UO_MODULE_DEFFENDER_02 au 1.11.802) est aussi une
+  main `fromBuff: true, source: "chaosModule"` (le client verse les buffs des
+  objets Chaos dans `SetBuffPremiumValue`) ; le reste est un effet de combat, décrit
+  seulement.
+- `SubOptionList` d'une pièce Chaos = ses Astral Prisms : non modélisés (leurs
+  buffs ne valent que dans un contenu chacun), pas de subs.
+- Le solveur garde le réacteur et le module que porte le héros dans chaque build
+  (`PrecomputedSolveContext.chaos`), hors de `pieceUids` ; un preset, lu sur ses 8
+  emplacements, est évalué avec eux aussi (`presets/evaluate.ts`).
 
 ### Substats / gems
 

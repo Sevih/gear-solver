@@ -41,6 +41,12 @@ export type OptionsTable = Record<string, OptionDef>;
 export interface BuffLevelEntry extends StatOption {
   combatOnly?: boolean;
   name?: string;
+  /** Raw `CET_*` element of a buff under `BuffConditionType` TARGET_ELEMENT
+   *  (EE mains, Chaos reactor ELEM lines): it only applies against a target
+   *  of that element. Never deduce it from the buff id (the reactor's
+   *  `…_DARK_…` buffs carry CET_LIGHT and vice versa). Absent from tables
+   *  synced before the Chaos equipment. */
+  targetElement?: string;
 }
 /** Per-buff stat table: BuffID → [stat entry at enhance level 0..N]. Used
  *  to resolve IOT_BUFF main stats on talismans + EE. */
@@ -289,6 +295,55 @@ export interface SingularityOption extends StatOption {
   combatOnly: boolean;
 }
 export type SingularityOptionsTable = Record<string, SingularityOption>;
+
+/** Chaos equipment (client 1.4.23, `chaos-equipment.json`). A reactor rolls
+ *  one line per `slots` entry (`MainOptionGroupID`, one group per slot) from
+ *  `reactorGroups`; the line ids are `WSItemData.OptionList` and their values
+ *  live in `options.json` (stat lines) / `buffs.json` (ELEM lines). A module
+ *  carries one Unique Effect (`WSItemData.SpecialOptionID`), described in
+ *  `chaos-module-options.json`. Neither has an enhance curve: a line is worth
+ *  its table value. */
+export interface ChaosEquipmentData {
+  reactors: Record<string, { grade: string; slots: string[] }>;
+  /** Group id → its lines; `grade` = `OptionGrade` (1 = the strongest). */
+  reactorGroups: Record<string, Array<{ id: string; grade: number; weight: number }>>;
+  modules: Record<string, { grade: string; classLimit: string; group: string }>;
+  /** Astral Prisms by sub-option id (a Chaos piece's `SubOptionList`). Not
+   *  modelled yet: their buffs only apply in one content each
+   *  (`BT_STAT_SINGULARITY`, `BT_STAT_CHAOS_LIFT`, `BT_STAT_WORLD_BOSS`). */
+  prisms?: Record<string, { item: string; element: string; buffId: string }>;
+}
+
+/** One effect of a Chaos module's Unique Effect (`BuffTemplet` row). */
+export interface ChaosModuleEffect {
+  buffId: string;
+  /** `BuffTemplet.Type`: `BT_STAT_PREMIUM` lands on the stat sheet, the rest
+   *  is combat-only. */
+  type: string;
+  st?: string;
+  ap?: string;
+  v?: number;
+  target: string;
+  cond?: string;
+}
+
+/** A module Unique Effect line, keyed by its `SpecialOptionID`. `effect` is
+ *  the game's effect id without the level (`UO_MODULE_ATTACKER_01`, the
+ *  DEFFENDER / PREIST typos kept), the key a reco's `Module` names; `level`
+ *  1 is the strongest. */
+export interface ChaosModuleOption {
+  group: string;
+  classLimit: string;
+  effect: string;
+  level: number;
+  weight: number;
+  buffId: string;
+  name: string | null;
+  desc: string | null;
+  combatOnly: boolean;
+  combatEffects: ChaosModuleEffect[];
+}
+export type ChaosModuleOptionsTable = Record<string, ChaosModuleOption>;
 
 /** EE level-gated permanent passive — `StatOption` plus an enhance-level
  *  unlock threshold. Two observed thresholds: `1` (always-on once equipped —
@@ -566,6 +621,13 @@ export interface GameData {
    *  consumables… by item id, to name them in the UI. Empty until the table
    *  is published and synced (it is an optional artifact of the contract). */
   items: ItemsTable;
+  /** Chaos reactors and modules (`chaos-equipment.json`). Optional: absent
+   *  from a cache synced before the table existed — the Chaos pieces are then
+   *  left out of the inventory, as before. */
+  chaosEquipment?: ChaosEquipmentData;
+  /** Module Unique Effects by `SpecialOptionID` (`chaos-module-options.json`),
+   *  optional like `chaosEquipment`. */
+  chaosModuleOptions?: ChaosModuleOptionsTable;
 }
 
 /** `{ "<star>": { "<engine stat key>": { step, percent } } }` — `step` is the

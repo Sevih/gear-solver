@@ -16,13 +16,13 @@
  *
  * Pure: the table is plain JSON (it rides in the solve request to the workers).
  */
-import { comparePresets, type Inventory, type Preset } from "@gear-solver/core";
+import { comparePresets, isChaosSlot, type Inventory, type Preset } from "@gear-solver/core";
 import { isLowerPriority, rankOrder } from "../storage/rankPriority.js";
 import type { PresetRank } from "../storage/presetPriority.js";
 import { isEmptyUid } from "./presetRows.js";
 
 export interface PresetHolds {
-  /** pieceUid → nums of the presets holding it (EE and empty slots left out). */
+  /** pieceUid → nums of the presets holding it (EE, Chaos and empty slots left out). */
   holders: Record<string, number[]>;
   /** Preset ranks (`gs.presets.rank`, key = num as a string). */
   rank: PresetRank;
@@ -36,7 +36,7 @@ export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank
   const holders: Record<string, number[]> = {};
   for (const p of inventory.presets) {
     for (const uid of p.itemUids) {
-      if (isEmptyUid(uid) || slotByUid.get(uid) === "exclusive") continue;
+      if (isEmptyUid(uid) || slotByUid.get(uid) === "exclusive" || isChaosSlot(slotByUid.get(uid))) continue;
       const list = (holders[uid] ??= []);
       if (!list.includes(p.num)) list.push(p.num);
     }
