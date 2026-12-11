@@ -1,0 +1,160 @@
+/// <reference types="node" />
+// The Chaos reactor and module a solve puts on the hero (client 1.4.23):
+// `pickChaos` on its own, then through `precomputeContext` on the real
+// contract (`data/derived/`) — availability, keep-current, and the build's
+// sheet counting the picked reactor.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { ChaosEffect, GameData, GearPiece, Inventory, RolledStat } from "@gear-solver/core";
+import { pickChaos, reactorTierScores } from "../src/lib/chaos/chaosPick.js";
+import { precomputeContext } from "../src/lib/solver/engine.js";
+import type { SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
+
+const line = (stat: string, value: number, elem = false): RolledStat =>
+  (elem
+    ? { stat, value, percent: true, fromBuff: true, combatOnly: true, source: "option", name: `${stat} vs Fire` }
+    : { stat, value, percent: true, source: "option" }) as RolledStat;
+
+function reactor(uid: string, main: RolledStat[], equippedBy: string | null = null): GearPiece {
+  return {
+    uid, itemId: 300000, slot: "chaosReactor", setId: null, armorSetId: null, rarity: "unique", star: null, name: "Chaos Reactor",
+    classLimit: null, breakthrough: 0, reforgeCount: 0, enhanceLevel: 0, singularityLevel: 0, ascended: false, locked: false,
+    equippedBy, main, subs: [],
+  } as unknown as GearPiece;
+}
+
+function module(uid: string, effect: string, level: number, cls = "CCT_DEFENDER", equippedBy: string | null = null): GearPiece {
+  const chaosEffect: ChaosEffect = { effect, level, name: "Module Effects", desc: effect, combatOnly: true };
+  return {
+    uid, itemId: 310001, slot: "chaosModule", setId: null, armorSetId: null, rarity: "unique", star: null, name: "Chaos Module",
+    classLimit: cls, breakthrough: 0, reforgeCount: 0, enhanceLevel: 0, singularityLevel: 0, ascended: false, locked: false,
+    equippedBy, main: [], subs: [], chaosEffect,
+  } as unknown as GearPiece;
+}
+
+const uids = (list: GearPiece[]) => list.map((p) => p.uid);
+/** Objective = the reactor's ATK% line (a Score on ATK). */
+const atkObjective = (r: GearPiece) => r.main.filter((m) => m.stat === "atkPct" && !m.combatOnly).reduce((s, m) => s + m.value, 0);
+
+describe("pickChaos — reactor", () => {
+  const atk = reactor("atk", [line("atkPct", 14), line("defPct", 4)]);
+  const crit = reactor("crit", [line("critDmg", 16), line("atkPct", 6)]);
+  const elem = reactor("elem", [line("dmgUp", 40, true), line("atkPct", 7)]);
+
+  it("without reco tiers: the best objective", () => {
+    expect(uids(pickChaos({ candidates: [crit, atk, elem], heroUid: "H", prefs: undefined, reactorObjective: atkObjective }))).toEqual(["atk"]);
+  });
+
+  it("with tiers: the lines the reco asks for, ELEM lines included", () => {
+    const pick = (reactorTiers: string[][]) =>
+      uids(pickChaos({ candidates: [crit, atk, elem], heroUid: "H", prefs: { reactor: reactorTiers, module: [] }, reactorObjective: atkObjective }));
+    expect(pick([["critDmg"]])).toEqual(["crit"]);
+    expect(pick([["dmgUp@elem"], ["atkPct"]])).toEqual(["elem"]);
+    // A plain dmgUp tier does not match an ELEM line: every reactor scores 0, the objective decides.
+    expect(pick([["dmgUp"]])).toEqual(["atk"]);
+  });
+
+  it("tier score: Σ tier weight × value over the best value of the line", () => {
+    const s = reactorTierScores([atk, crit], [["atkPct"], ["critDmg"]]);
+    expect(s.get("atk")).toBeCloseTo(3 * 1);
+    expect(s.get("crit")).toBeCloseTo(3 * (6 / 14) + 2 * 1);
+  });
+
+  it("a tie keeps the worn reactor", () => {
+    const worn = reactor("z-worn", [line("atkPct", 14)], "H");
+    const free = reactor("a-free", [line("atkPct", 14)]);
+    expect(uids(pickChaos({ candidates: [free, worn], heroUid: "H", prefs: undefined, reactorObjective: atkObjective }))).toEqual(["z-worn"]);
+  });
+});
+
+describe("pickChaos — module", () => {
+  const lv3 = module("lv3", "UO_MODULE_DEFFENDER_01", 3);
+  const lv1 = module("lv1", "UO_MODULE_DEFFENDER_03", 1);
+  const lv2 = module("lv2", "UO_MODULE_DEFFENDER_01", 2);
+  const pick = (modulePrefs: string[] | null, list = [lv3, lv1, lv2]) => uids(pickChaos({
+    candidates: list, heroUid: "H", prefs: modulePrefs ? { reactor: [], module: modulePrefs } : undefined, reactorObjective: () => 0,
+  }));
+
+  it("without reco: the best level, whatever the effect", () => {
+    expect(pick(null)).toEqual(["lv1"]);
+  });
+
+  it("with reco: the first effect owned, at its best level", () => {
+    expect(pick(["UO_MODULE_DEFFENDER_01", "UO_MODULE_DEFFENDER_03"])).toEqual(["lv2"]);
+    // The first effect isn't owned: the next one.
+    expect(pick(["UO_MODULE_DEFFENDER_04", "UO_MODULE_DEFFENDER_03"])).toEqual(["lv1"]);
+    // None owned: the best level.
+    expect(pick(["UO_MODULE_DEFFENDER_04"])).toEqual(["lv1"]);
+  });
+});
+
+// ── through the engine ───────────────────────────────────────────────────
+
+const derived = (f: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../../../data/derived/${f}`, import.meta.url), "utf8"));
+
+const GAME = {
+  options: derived("options.json"), equipment: derived("equipment.json"), sets: derived("sets.json"),
+  equipmentPassives: derived("equipment-passives.json"), multiTierPassives: derived("multi-tier-passives.json"),
+  gems: derived("gems.json"), singularityOptions: derived("singularity-options.json"),
+  eePassives: derived("ee-passives.json"), characters: derived("characters.json"), enhance: derived("enhance.json"),
+  buffs: derived("buffs.json"), expCharacter: derived("exp-character.json"), charLevelMax: derived("char-level-max.json"),
+  codexCurve: derived("codex-curve.json"), archiveBonus: derived("archive-bonus.json"),
+  trustCharacter: derived("trust-character.json"), trustBuffs: derived("trust-buffs.json"), subTicks: derived("sub-ticks.json"),
+} as unknown as GameData;
+
+/** Hero "H" = charId 2000001, a Defender; "O" another hero. */
+function precompute(gear: GearPiece[], filters: Partial<SolveFilters> = {}, priority: Record<string, number> = { atk: 3 }) {
+  const hero = (uid: string) => ({
+    uid, charId: 2000001, name: uid, stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
+    skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
+  });
+  const base: SolveFilters = {
+    options: { onlyMaxed: false, reforgeMode: "disable", equippedScope: "all", keepCurrent: false, allowBrokenSets: true },
+    excludedHeroes: [], statFilters: {}, ratingFilters: {}, priority, topPct: 100, mainPicks: {},
+    setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
+  };
+  const h = hero("H");
+  const req: SolveRequest = {
+    type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME,
+    inventory: { characters: [h, hero("O")], gear, presets: [] } as unknown as Inventory,
+    userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: h.skills,
+    topK: 10, chunkIndex: 0, chunkCount: 1,
+    filters: { ...base, ...filters, options: { ...base.options, ...filters.options } },
+  };
+  return precomputeContext(req);
+}
+
+describe("precomputeContext — the solve's Chaos pieces", () => {
+  const worn = reactor("worn", [line("defPct", 10)], "H");
+  const better = reactor("better", [line("atkPct", 14)]);
+  const onOther = reactor("other", [line("atkPct", 20)], "O");
+
+  it("an ATK priority swaps the worn DEF% reactor for the free ATK% one", () => {
+    expect(uids(precompute([worn, better]).chaos)).toEqual(["better"]);
+  });
+
+  it("the owner scope gates a reactor another hero wears", () => {
+    expect(uids(precompute([worn, better, onOther]).chaos)).toEqual(["other"]);
+    expect(uids(precompute([worn, better, onOther], { options: { equippedScope: "none" } as SolveFilters["options"] }).chaos)).toEqual(["better"]);
+    expect(uids(precompute([worn, better, onOther], { excludedHeroes: ["O"] }).chaos)).toEqual(["better"]);
+  });
+
+  it("keep-current keeps the worn reactor; a module of another class never enters", () => {
+    const keep = precompute([worn, better], { options: { keepCurrent: true } as SolveFilters["options"] });
+    expect(uids(keep.chaos)).toEqual(["worn"]);
+    const striker = module("striker", "UO_MODULE_ATTACKER_01", 1, "CCT_ATTACKER");
+    const defender = module("def", "UO_MODULE_DEFFENDER_01", 4);
+    expect(uids(precompute([striker, defender]).chaos)).toEqual(["def"]);
+    expect(uids(precompute([striker]).chaos)).toEqual([]);
+  });
+
+  it("\"Maxed only\" doesn't drop a Chaos piece (no enhancement)", () => {
+    expect(uids(precompute([better], { options: { onlyMaxed: true, reforgeMode: "classic" } as SolveFilters["options"] }).chaos)).toEqual(["better"]);
+  });
+
+  it("the reco's tiers win over the priority", () => {
+    const def = reactor("def", [line("defPct", 12)]);
+    expect(uids(precompute([def, better], { chaos: { reactor: [["defPct"]], module: [] } }).chaos)).toEqual(["def"]);
+  });
+});

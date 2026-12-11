@@ -40,6 +40,7 @@ import {
   type ScalingMap,
   type TeamBuff,
 } from "../composeBuild.js";
+import { pickChaos } from "../chaos/chaosPick.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
@@ -262,10 +263,10 @@ export interface PrecomputedSolveContext {
   scaling: ScalingMap;
   /** Hero's own EE — solver doesn't enumerate EE pieces, just gem-fills this. */
   ee: GearPiece | null;
-  /** The Chaos reactor / module the hero wears, kept as they are in every
-   *  build (not enumerated): their lines count on each sheet, as on the
-   *  current one. Empty when the hero wears none (or the game data has no
-   *  Chaos table). */
+  /** The Chaos reactor / module of the solve, picked once
+   *  (`lib/chaos/chaosPick.ts`) and in every build (not enumerated): their
+   *  lines count on each sheet, as on the current one. Empty when none is
+   *  available (or the game data has no Chaos table). */
   chaos: GearPiece[];
   /** Per-slot pre-filtered pools (after options + class + main + effect drops). */
   pools: {
@@ -393,7 +394,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   });
 
   const ee = inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
-  const chaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
+  const wornChaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
   const heroClass = meta.cls ?? null;
   const excludedSet = new Set(filters.excludedHeroes);
 
@@ -481,6 +482,16 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const mainExcludedDrops: Record<string, number> = {};
   // Pieces `allow` rejected for their +15 passive, per engine slot — same use.
   const passiveExcludedDrops: Record<string, number> = {};
+  // Owner gate shared by `allow` and the Chaos candidates — see below.
+  const ownerAllowed = (g: GearPiece): boolean => {
+    const owner = worklistClaims[g.uid] ?? g.equippedBy;
+    if (owner && owner !== heroUid) {
+      if (equippedScope === "none") return false;
+      if (equippedScope === "lower" && !isLowerPriority(heroPriority, owner, heroUid)) return false;
+      if (excludedSet.has(owner)) return false;
+    }
+    return true;
+  };
   // Per-slot filter helper. Returns true if the piece is allowed in this slot.
   const allow = (g: GearPiece, slot: string): boolean => {
     if (g.slot !== slot) return false;
@@ -494,12 +505,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     // from both checks — the picker lists every character so the user CAN tick
     // himself, but doing so must not drop his own equipped gear (invariant:
     // own gear is always in). The gem pool mirrors this via its own opts.
-    const owner = worklistClaims[g.uid] ?? g.equippedBy;
-    if (owner && owner !== heroUid) {
-      if (equippedScope === "none") return false;
-      if (equippedScope === "lower" && !isLowerPriority(heroPriority, owner, heroUid)) return false;
-      if (excludedSet.has(owner)) return false;
-    }
+    if (!ownerAllowed(g)) return false;
     if (!meetsMaxedFloor(g, slot, maxedFloor, game.enhance.maxEnhanceLevel, rules)) return false;
     // Quality gate — only on slots that have a quality tier (null → keep).
     if (minQualityRank >= 0) {
@@ -626,6 +632,31 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     chainPassive: req.userSkills.chainPassive,
   };
   const prioritized = hasPriority(filters.priority);
+
+  // Chaos reactor / module (client 1.4.23): picked once per solve
+  // (`lib/chaos/chaosPick.ts`: the reco's lines and effects, else the
+  // objective on the equipped build and the best module level), then in every
+  // build like the EE. Candidates: the exclusions and the owner scope of
+  // `allow`, the module's class; no "Maxed only" floor (a Chaos piece has no
+  // enhancement). Keep-current keeps the worn ones.
+  const chaosCandidates = inv.gear.filter((g) => isChaosSlot(g.slot)
+    && !excludedPieces.has(g.uid) && !presetBlocked.has(g.uid) && ownerAllowed(g)
+    && !(heroClass && g.classLimit && g.classLimit !== heroClass));
+  const withoutReactor = inv.gear.filter((g) => g.equippedBy === heroUid && g.slot !== "chaosReactor");
+  const chaosCpEval = makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused });
+  const chaosTalisman = withoutReactor.find((g) => g.slot === "ooparts") ?? null;
+  const picked = pickChaos({
+    candidates: chaosCandidates,
+    heroUid,
+    prefs: filters.chaos,
+    reactorObjective: (r) => {
+      const fs = computeFinalStats(composed.noGearStats, composed.scaling, [...withoutReactor, r], game);
+      return req.mode !== "cp" && prioritized ? computeScore(fs, filters.priority) : chaosCpEval(fs, chaosTalisman);
+    },
+  });
+  const chaos = filters.options.keepCurrent
+    ? [...wornChaos, ...picked.filter((p) => !wornChaos.some((w) => w.slot === p.slot))]
+    : picked;
 
   // Reforge simulation — if the user toggled "Use reforged stats", clone
   // each piece with its remaining reforge attempts greedily allocated to
@@ -1350,7 +1381,7 @@ export function sheetUpperBound(
   gemSlots: number,
   teamBuffs: readonly TeamBuff[],
   lostHpFraction: LostHpFraction = null,
-  /** The worn Chaos pieces (`PrecomputedSolveContext.chaos`), in every build. */
+  /** The solve's Chaos pieces (`PrecomputedSolveContext.chaos`), in every build. */
   chaos: readonly GearPiece[] = [],
 ): FinalStats {
   const L = BUCKET_ARRAY_LENGTH;
@@ -1374,7 +1405,7 @@ export function sheetUpperBound(
   };
   const total = new Float64Array(L);
   for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const) addInto(total, bestOf(pools[slot], false));
-  // The worn Chaos pieces are in every build.
+  // The solve's Chaos pieces are in every build.
   for (const p of chaos) addInto(total, arrOf(pieceBucketAdds(p, false)));
 
   // Talisman + EE: socketed gems, or the gem override in their place.
@@ -1909,7 +1940,7 @@ export async function solveChunk(
   const glovesAdds = addsOfPool(glovesPool), bootsAdds = addsOfPool(bootsPool), accessoryAdds = addsOfPool(accessories);
   const talismanAdds = talismans.map((p) => [pieceBucketAdds(p, false), pieceBucketAdds(p, true)] as const);
   const eeAdds = ee ? [pieceBucketAdds(ee, false), pieceBucketAdds(ee, true)] as const : null;
-  // The worn Chaos pieces, the same in every combo (no gem slot).
+  // The solve's Chaos pieces, the same in every combo (no gem slot).
   const chaosAdds = chaos.map((p) => pieceBucketAdds(p, false));
   const prefix = Array.from({ length: 6 }, () => new Float64Array(BUCKET_ARRAY_LENGTH));
   const prefixAcc = prefix[5]!;
@@ -2476,6 +2507,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   // hero's current loadout). We apply them here once we have both values.
   const cpFilter = req.filters.ratingFilters.cp;
   const upgFilter = req.filters.ratingFilters.upg;
+  const chaosUids = ctx.chaos.map((p) => p.uid);
   const out: SolveBuild[] = [];
   for (const b of builds) {
     let cp = b.cp;
@@ -2502,7 +2534,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     }
     if (upgFilter && !inMinMax(upg, upgFilter)) continue;
     const ratings = ratingsDeferred ? computeCheapRatings(b.finalStats, dmgStat, dmgSec, noCrit, skillFactor, turnFactor) : b.ratings;
-    out.push({ ...b, cp, upg, ratings });
+    out.push({ ...b, cp, upg, ratings, chaosUids });
   }
   return out;
 }

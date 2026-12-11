@@ -66,9 +66,10 @@ RTA, `IsChaosGrowthExcludedContent`, a context the tool doesn't have).
   to `SetBuffPremiumValue`); the rest is a combat effect, described only.
 - A Chaos piece's `SubOptionList` holds its Astral Prisms: not modelled (their
   buffs apply in one content each), no subs.
-- The solver keeps the reactor and module the hero wears in every build
-  (`PrecomputedSolveContext.chaos`), out of `pieceUids`; a preset, read on its 8
-  slots, is evaluated with them too (`presets/evaluate.ts`).
+- The solver picks one reactor and one module per solve (`lib/chaos/chaosPick.ts`,
+  `PrecomputedSolveContext.chaos`) and puts them in every build, out of
+  `pieceUids` (`SolveBuild.chaosUids`); a preset, read on its 8 slots, is
+  evaluated with the ones the hero wears (`presets/evaluate.ts`).
 
 ### Substats / gems
 

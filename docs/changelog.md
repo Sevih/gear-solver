@@ -22,8 +22,8 @@
   ligne, les lignes ELEM `combatOnly`. Module : `chaosEffect` (effet, niveau, texte du jeu) et, pour
   UO_MODULE_DEFFENDER_02 (réduction de dégâts, seul effet de fiche), une main `fromBuff`. Prismes astraux : non
   modélisés, pas de subs.
-- ✅ **Compositions.** Tout ce qui compose « l'équipement porté » les compte d'office. Le solveur garde le réacteur
-  et le module portés dans chaque build (`PrecomputedSolveContext.chaos`, hors `pieceUids`, borne de feuille
+- ✅ **Compositions.** Tout ce qui compose « l'équipement porté » les compte d'office. Le solveur met un réacteur
+  et un module dans chaque build (`PrecomputedSolveContext.chaos`, hors `pieceUids`, borne de feuille
   comprise) ; l'évaluation d'un preset (8 emplacements) les ajoute de même ; `presetSignature` les ignore, sinon
   un héros ne retrouvait plus son preset.
 - ✅ **Contrat.** `solver-files.json` + les deux tables, optionnelles (`solver-files-optional.json`).
@@ -37,8 +37,15 @@
   `atkPct`, `dmgUp@elem`…) ; une ligne ou un effet inconnu est écarté et signalé dans le statut « Load reco ».
   Builder : dixième popover « Chaos » (lecture seule, « (clear) ») ; le champ `chaos` des filtres suit la reco,
   les presets de filtres le gardent (jetons inconnus retirés au chargement).
-- ⏳ **Reste.** Choix du réacteur et du module par le solveur (sans reco : module de meilleur niveau, accord de
-  sevih du 11/12), montrés dans les résultats.
+- ✅ **Choix par le solveur** (`lib/chaos/chaosPick.ts`, une fois par résolution dans `precomputeContext`).
+  Candidats : exclusions et règle de propriétaire de `allow`, classe du module ; pas de plancher « Maxed only »
+  (pas d'amélioration) ; Keep current garde ceux portés. Réacteur : avec la reco, la somme poids de palier (3, 2,
+  puis 1) × valeur de la ligne / meilleure valeur de cette ligne parmi les candidats, lignes ELEM comprises ;
+  sans, l'objectif (score de priorité, ou CP) du build porté avec ce réacteur. Module (sevih, 11/12 21:19) : avec
+  la reco, le premier effet possédé au meilleur niveau ; sans, le meilleur niveau. Égalité : la pièce portée.
+  `SolveBuild.chaosUids` ; Builder › Effects les montre (« swap » quand le héros ne les porte pas). Hors
+  `pieceUids` et `upg` : la Worklist et les presets ne les déplacent pas.
+- ⏳ **Reste.** Notes de version.
 
 ### 🎮 Référence du client Steam passée à 1.4.23 (2026-12-08)
 - ✅ **Pourquoi.** La 2.3.1 embarquait `game-client.json` au client 1.4.22 : après la maintenance du 08/12,

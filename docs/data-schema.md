@@ -66,9 +66,10 @@ réacteur à `ItemOptionValue` / `ItemOptionValueRate` comme toute stat principa
   seulement.
 - `SubOptionList` d'une pièce Chaos = ses Astral Prisms : non modélisés (leurs
   buffs ne valent que dans un contenu chacun), pas de subs.
-- Le solveur garde le réacteur et le module que porte le héros dans chaque build
-  (`PrecomputedSolveContext.chaos`), hors de `pieceUids` ; un preset, lu sur ses 8
-  emplacements, est évalué avec eux aussi (`presets/evaluate.ts`).
+- Le solveur choisit un réacteur et un module par résolution (`lib/chaos/chaosPick.ts`,
+  `PrecomputedSolveContext.chaos`) et les met dans chaque build, hors de `pieceUids`
+  (`SolveBuild.chaosUids`) ; un preset, lu sur ses 8 emplacements, est évalué avec
+  ceux que porte le héros (`presets/evaluate.ts`).
 
 ### Substats / gems
 

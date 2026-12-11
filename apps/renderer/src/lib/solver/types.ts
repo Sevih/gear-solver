@@ -295,6 +295,11 @@ export interface SolveBuild {
    *  0 = the build IS the current loadout (only the gem reallocation might
    *  differ). Filled in by `finalizeBuilds` on the top-N. */
   upg: number;
+  /** The Chaos reactor / module the build was scored with (reactor first),
+   *  the same for every build of a solve (`precomputeContext`, `chaosPick.ts`);
+   *  outside `pieceUids` and `upg`. Filled in by `finalizeBuilds`; absent on
+   *  builds saved before the field. */
+  chaosUids?: string[];
 }
 
 /** Per-slot pool stats for the footer. Sent once at the start of each solve

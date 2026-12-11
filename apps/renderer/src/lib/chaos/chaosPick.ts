@@ -1,0 +1,122 @@
+/**
+ * The Chaos reactor and module a solve puts on the hero (client 1.4.23). Pure:
+ * the engine (`precomputeContext`) passes the available pieces and an
+ * objective, and every build of the solve carries the pair picked here.
+ *
+ * Reactor:
+ *   - with the reco's line tiers (`ChaosPrefs.reactor`): the reactor whose
+ *     lines best fill the tiers — Σ tier weight (3, 2, then 1, as the substat
+ *     tiers) × the line's value over the best value of that line among the
+ *     candidates; ELEM lines count here (the reco asks for them), though they
+ *     apply in battle only;
+ *   - without: the reactor that gives the best objective (the solve's
+ *     priority score, or the CP) on the hero's equipped build.
+ * Module (sevih, 11/12): with the reco's effects, the first one the hero owns
+ * on a module of their class, at its best level owned; without, the module
+ * of best level whatever its effect. Level 1 is the strongest.
+ *
+ * Ties keep the worn piece (no needless swap), then the lower uid.
+ */
+import type { GearPiece } from "@gear-solver/core";
+import { tokenOfLine, type ChaosPrefs } from "./chaosPrefs.js";
+
+/** Tier rank → weight, as `translateReco`'s substat tiers. */
+function tierWeight(i: number): number {
+  return i <= 0 ? 3 : i === 1 ? 2 : 1;
+}
+
+/** Ordering helper: the higher `a`, the earlier; ties → worn, then uid. */
+function bestBy<T extends GearPiece>(list: readonly T[], value: (p: T) => number, heroUid: string): T | null {
+  let best: T | null = null;
+  let bestValue = -Infinity;
+  for (const p of list) {
+    const v = value(p);
+    if (best == null || v > bestValue + 1e-9
+      || (Math.abs(v - bestValue) <= 1e-9 && (
+        (p.equippedBy === heroUid && best.equippedBy !== heroUid)
+        || ((p.equippedBy === heroUid) === (best.equippedBy === heroUid) && p.uid < best.uid)))) {
+      best = p;
+      bestValue = v;
+    }
+  }
+  return best;
+}
+
+/** The reco's tier score of each reactor, its lines over the best value of
+ *  each line among `reactors`. */
+export function reactorTierScores(reactors: readonly GearPiece[], tiers: readonly (readonly string[])[]): Map<string, number> {
+  const best = new Map<string, number>();
+  for (const r of reactors) {
+    for (const m of r.main) {
+      const t = tokenOfLine(m);
+      best.set(t, Math.max(best.get(t) ?? 0, m.value));
+    }
+  }
+  const weightOf = new Map<string, number>();
+  tiers.forEach((tier, i) => {
+    for (const t of tier) if (!weightOf.has(t)) weightOf.set(t, tierWeight(i));
+  });
+  const out = new Map<string, number>();
+  for (const r of reactors) {
+    let s = 0;
+    for (const m of r.main) {
+      const t = tokenOfLine(m);
+      const w = weightOf.get(t);
+      const top = best.get(t) ?? 0;
+      if (w && top > 0) s += w * (m.value / top);
+    }
+    out.set(r.uid, s);
+  }
+  return out;
+}
+
+/** The best module level owned (1 = strongest); Infinity without effect read. */
+function levelOf(p: GearPiece): number {
+  return p.chaosEffect?.level ?? Infinity;
+}
+
+export interface ChaosPickInput {
+  /** The reactors / modules the hero may wear (availability already applied:
+   *  exclusions, owner scope, the module's class). */
+  candidates: readonly GearPiece[];
+  heroUid: string;
+  prefs: ChaosPrefs | undefined;
+  /** The objective (higher is better) of the hero's equipped build with this
+   *  reactor in place of the worn one — read without reactor tiers, and to
+   *  break a tie between them. */
+  reactorObjective: (reactor: GearPiece) => number;
+}
+
+/** The reactor and the module to wear (each absent when none is available),
+ *  reactor first. */
+export function pickChaos({ candidates, heroUid, prefs, reactorObjective }: ChaosPickInput): GearPiece[] {
+  const reactors = candidates.filter((p) => p.slot === "chaosReactor");
+  const modules = candidates.filter((p) => p.slot === "chaosModule");
+  const out: GearPiece[] = [];
+
+  if (reactors.length > 0) {
+    const tiers = (prefs?.reactor ?? []).filter((t) => t.length > 0);
+    let reactor: GearPiece | null;
+    if (tiers.length > 0) {
+      const scores = reactorTierScores(reactors, tiers);
+      const top = Math.max(...reactors.map((r) => scores.get(r.uid) ?? 0));
+      // The objective breaks a tie between the reactors filling the tiers best.
+      const tied = reactors.filter((r) => Math.abs((scores.get(r.uid) ?? 0) - top) <= 1e-9);
+      reactor = tied.length === 1 ? tied[0]! : bestBy(tied, reactorObjective, heroUid);
+    } else {
+      reactor = bestBy(reactors, reactorObjective, heroUid);
+    }
+    if (reactor) out.push(reactor);
+  }
+
+  if (modules.length > 0) {
+    let pool: GearPiece[] = modules;
+    for (const effect of prefs?.module ?? []) {
+      const carrying = modules.filter((m) => m.chaosEffect?.effect === effect);
+      if (carrying.length > 0) { pool = carrying; break; }
+    }
+    const module = bestBy(pool, (m) => -levelOf(m), heroUid);
+    if (module) out.push(module);
+  }
+  return out;
+}
