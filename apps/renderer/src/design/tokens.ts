@@ -13,7 +13,7 @@
  *   legendary) — we adapt our core `Rarity` type (normal/magic/rare/unique).
  */
 
-import type { GearSlot } from "@gear-solver/core";
+import { isChaosSlot, type GearSlot } from "@gear-solver/core";
 
 export type DesignRarity = "normal" | "superior" | "epic" | "legendary";
 export type SlotId =
@@ -129,9 +129,10 @@ export function toDesignRarity(r: string | null | undefined): DesignRarity {
   }
 }
 
-/** Engine slot ("ooparts" / "shoes" / …) → design slot ID. */
+/** Engine slot ("ooparts" / "shoes" / …) → design slot ID. Null for a Chaos
+ *  reactor / module: they live outside the 8-slot design (`ChaosCard`). */
 export function toDesignSlot(s: string | null | undefined): SlotId | null {
-  if (!s) return null;
+  if (!s || isChaosSlot(s)) return null;
   if (s === "ooparts") return "talisman";
   if (s === "shoes") return "boots";
   // weapon | helmet | armor | gloves | boots | accessory | talisman | exclusive

@@ -162,11 +162,14 @@ export const FILTERS_STORAGE_KEY = "gs.inv.filters.v3";
 // Gear" isolates the gem-bearing slots (talisman + EE) whose detail view is
 // fundamentally different (gems vs subs, no Quality score, multi-tier
 // passives). "All" stays as a no-filter escape hatch.
-export type InvTab = "all" | "gear" | "special";
+/** `chaos` lists the Chaos reactors and modules (`ChaosList`), outside the
+ *  grid: no slot chip, no grid piece. */
+export type InvTab = "all" | "gear" | "special" | "chaos";
 export const TAB_SLOTS: Record<InvTab, SlotId[]> = {
   all:     ["weapon", "accessory", "helmet", "armor", "gloves", "boots", "exclusive", "talisman"],
   gear:    ["weapon", "accessory", "helmet", "armor", "gloves", "boots"],
   special: ["exclusive", "talisman"],
+  chaos:   [],
 };
 export function matchesTab(p: UiPiece, tab: InvTab): boolean {
   if (tab === "all") return true;

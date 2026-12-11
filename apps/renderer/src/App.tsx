@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
-import type { GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
+import { isChaosSlot, type GameData, type GearPiece, type Inventory, type UserGeasLevels } from "@gear-solver/core";
 import { autoImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, type KeptGameData } from "./data.js";
 import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.js";
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
@@ -507,7 +507,8 @@ export function App() {
           // Total piece count is the more useful at-a-glance figure than
           // "equipped/total" (we always know it from inv.gear.length without
           // resolving char ownership). Null while no capture has loaded yet.
-          Gear: inv ? inv.gear.length : null,
+          // The Chaos pieces are left out, like Gear › Pieces › All.
+          Gear: inv ? inv.gear.filter((g) => !isChaosSlot(g.slot)).length : null,
           // Heroes = number of distinct equipped characters — the keys of
           // the memoized `equipped` map.
           Heroes: inv ? equipped.size : null,

@@ -4,7 +4,7 @@
  * loaded inventory + game data. Pure (no React); `computeStats` is covered by
  * `test/overviewSets.test.ts`.
  */
-import type { GameData, Inventory } from "@gear-solver/core";
+import { isChaosSlot, type GameData, type Inventory } from "@gear-solver/core";
 import { SLOTS, STAT, toDesignSlot, type SlotId } from "../../design/tokens.js";
 import { gearPieceQualityTier, QUALITY_COLOR, type QualityTier } from "../quality.js";
 
@@ -103,13 +103,16 @@ function stripTags(s: string): string {
 /** Read by Gear › Overview; exported for `overviewSets.test.ts` too. */
 export function computeStats(inv: Inventory, game: GameData | null): OverviewStats {
   const heroes = inv.characters.length;
-  const gear = inv.gear.length;
+  // The grid's pieces: the Chaos reactors / modules are counted apart (Gear ›
+  // Pieces › Chaos), like the Pieces tab's All.
+  const pieces = inv.gear.filter((p) => !isChaosSlot(p.slot));
+  const gear = pieces.length;
 
   // Quality distribution — the hero stat. Talisman/EE return null (no rolled
   // subs to grade); they're left out of the graded pool.
   const tierCount = new Map<QualityTier, number>();
   let totalGraded = 0;
-  for (const p of inv.gear) {
+  for (const p of pieces) {
     const t = gearPieceQualityTier(p);
     if (!t) continue;
     tierCount.set(t, (tierCount.get(t) ?? 0) + 1);
@@ -197,7 +200,7 @@ export function computeStats(inv: Inventory, game: GameData | null): OverviewSta
   const talCount = new Map<string, Map<string, number>>();
 
   let ascended = 0, maxed = 0, locked = 0;
-  for (const p of inv.gear) {
+  for (const p of pieces) {
     const sid = toDesignSlot(p.slot);
     if (sid) slotCount.set(sid, (slotCount.get(sid) ?? 0) + 1);
     if (sid === "talisman") {

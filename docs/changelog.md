@@ -27,8 +27,13 @@
   comprise) ; l'évaluation d'un preset (8 emplacements) les ajoute de même ; `presetSignature` les ignore, sinon
   un héros ne retrouvait plus son preset.
 - ✅ **Contrat.** `solver-files.json` + les deux tables, optionnelles (`solver-files-optional.json`).
-- ⏳ **Reste.** Affichage (inventaire, héros), conseils `Reactor` / `Module` de `/api/reco`, choix du réacteur par
-  le solveur.
+- ✅ **Affichage.** Gear › Pieces : onglet « Chaos » (réacteurs puis modules, portés d'abord), hors de la grille,
+  de ses filtres et du Scrap ; les lignes de combat seul (ELEM, effets de module hors fiche) grisées et dites
+  « battle only ». Builds : réacteur et module portés en icônes sous la grille, la carte en infobulle ; ils comptent
+  dans la fiche et la CP du héros. Les compteurs (en-tête Gear, Overview) restent ceux des 8 emplacements.
+  `toDesignSlot` renvoie null pour une pièce Chaos (`lib/chaos/chaosView.ts`, `design/ChaosCard.tsx`).
+- ⏳ **Reste.** Conseils `Reactor` / `Module` de `/api/reco`, choix du réacteur et du module par le solveur (sans
+  reco : module de meilleur niveau, accord de sevih du 11/12).
 
 ### 🎮 Référence du client Steam passée à 1.4.23 (2026-12-08)
 - ✅ **Pourquoi.** La 2.3.1 embarquait `game-client.json` au client 1.4.22 : après la maintenance du 08/12,

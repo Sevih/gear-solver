@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
-import type { Character, GameData, Inventory } from "@gear-solver/core";
+import { isChaosSlot, type Character, type GameData, type Inventory } from "@gear-solver/core";
 import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
 import type { DesignRarity, SlotId } from "../../design/tokens.js";
 import { toUiPiece, type UiPiece } from "../../design/adapter.js";
@@ -11,6 +11,8 @@ import { SubTabBar, SlotBar } from "./InventoryTabs.js";
 import { FilterButton, FilterModal } from "./FilterModal.js";
 import { VirtualGearGrid } from "./VirtualGearGrid.js";
 import { ScrapCard } from "./ScrapCard.js";
+import { ChaosList } from "./ChaosList.js";
+import { chaosViews } from "../../lib/chaos/chaosView.js";
 import { hasScrapFields, scrapValue } from "../../lib/inventory/scrapValue.js";
 import { addAll, materialRows, pruneSelection, pruneShown, scrapScope, toggleSelection } from "../../lib/inventory/scrapCard.js";
 import { scrapDefaultPresets } from "../../lib/storage/inventoryFilterPresets.js";
@@ -113,7 +115,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const scrapDefaults = useMemo(() => (scrapMode ? scrapDefaultPresets() : null), [scrapMode, filterModalOpen]);
 
-  const ui = useMemo<UiPiece[]>(() => (inventory ? inventory.gear.map((g) => toUiPiece(g, game)) : []), [inventory, game]);
+  // The grid's pieces: the Chaos reactors / modules have their own tab (`ChaosList`).
+  const ui = useMemo<UiPiece[]>(() => (inventory ? inventory.gear.filter((g) => !isChaosSlot(g.slot)).map((g) => toUiPiece(g, game)) : []), [inventory, game]);
+  const chaos = useMemo(() => (inventory ? chaosViews(inventory.gear, game) : []), [inventory, game]);
   // No inventory yet is not an empty one: until it loads, `ui` is empty and
   // every availability with it, so the auto-prune below waits for this flag.
   const inventoryReady = inventory !== null;
@@ -131,7 +135,8 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     all:     ui.length,
     gear:    ui.filter((p) => matchesTab(p, "gear")).length,
     special: ui.filter((p) => matchesTab(p, "special")).length,
-  }), [ui]);
+    chaos:   chaos.length,
+  }), [ui, chaos]);
 
   // Switching tab prunes any slot chip that doesn't belong to the new tab —
   // otherwise a "weapon" chip selected on Gear would silently zero out the
@@ -501,6 +506,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
           <SubTabBar tab={tab} setTab={setTab} counts={tabCounts} />
           <FilterButton onClick={() => setFilterModalOpen(true)} count={filterCount} />
         </div>
+        {tab === "chaos" ? <ChaosList views={chaos} charsByUid={charsByUid} /> : <>
         <div className="flex items-center justify-between gap-3">
           <SlotBar tab={tab} selected={f.slots} onToggle={toggleSlot} />
           {scrapDefaults && (
@@ -580,6 +586,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
           selection={scrapReady ? selection : undefined}
           onToggleSelect={scrapReady ? onToggleSelect : undefined}
         />
+        </>}
       </div>
       <FilterModal
         open={filterModalOpen}

@@ -15,6 +15,8 @@ import { GearCardBody } from "../design/GearCard.js";
 import { Pill } from "../design/Chips.js";
 import { GAME_GEAR_GRID, TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
 import { toUiPiece } from "../design/adapter.js";
+import { ChaosMinis } from "../design/ChaosCard.js";
+import { chaosViews, type ChaosView } from "../lib/chaos/chaosView.js";
 import { presetSignature } from "../lib/presets/presetRows.js";
 import { RankDragHandle, RankInput } from "../design/RankInput.js";
 import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
@@ -500,6 +502,8 @@ interface ComposedEntry {
   claimedBy: Readonly<Record<string, string>>;
   /** `meta.dmgStat`, "atk" when absent — carried for the advice. */
   dmgStat: "atk" | "def" | "hp";
+  /** The worn Chaos reactor / module (in `rawPieces` too, outside the grid). */
+  chaos: ChaosView[];
 }
 
 // Per-card build advice (`computeAdvice` + `AdviceItem`) lives in
@@ -741,6 +745,7 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
               : <span key={id}>{mini}</span>;
           })}
         </div>
+        {entry.chaos.length > 0 && <div className="mt-1.5"><ChaosMinis views={entry.chaos} /></div>}
         {equipped.size === 0 && (
           // Roster lists every hero, so unequipped ones show an empty grid —
           // label it instead of leaving a silent blank.
@@ -920,14 +925,16 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
     for (const g of inventory.gear) {
       slotByUid.set(g.uid, g.slot);
       if (!g.equippedBy) continue;
+      // Every worn piece counts on the sheet, the Chaos reactor / module
+      // included; only the 8 grid slots get a tile.
+      let raws = rawByChar.get(g.equippedBy);
+      if (!raws) { raws = []; rawByChar.set(g.equippedBy, raws); }
+      raws.push(g);
       const slot = toDesignSlot(g.slot);
       if (!slot) continue;
       let m = gearByChar.get(g.equippedBy);
       if (!m) { m = new Map(); gearByChar.set(g.equippedBy, m); }
       m.set(slot, toUiPiece(g, game));
-      let raws = rawByChar.get(g.equippedBy);
-      if (!raws) { raws = []; rawByChar.set(g.equippedBy, raws); }
-      raws.push(g);
     }
     // Index presets by their EE-excluded UID signature so each hero can be
     // matched in O(1) instead of scanning the preset list per char.
@@ -988,6 +995,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
         meta, displayCharId, displayName, presetName,
         inventoryPieces: inventory.gear, heroUid: c.uid, claimedBy: worklistClaims,
         dmgStat: meta?.dmgStat ?? "atk",
+        chaos: chaosViews(raws, game),
       };
     });
   }, [inventory, game, userGeasLevels, userCodexLevel, worklistClaims]);
