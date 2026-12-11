@@ -32,8 +32,13 @@
   « battle only ». Builds : réacteur et module portés en icônes sous la grille, la carte en infobulle ; ils comptent
   dans la fiche et la CP du héros. Les compteurs (en-tête Gear, Overview) restent ceux des 8 emplacements.
   `toDesignSlot` renvoie null pour une pièce Chaos (`lib/chaos/chaosView.ts`, `design/ChaosCard.tsx`).
-- ⏳ **Reste.** Conseils `Reactor` / `Module` de `/api/reco`, choix du réacteur et du module par le solveur (sans
-  reco : module de meilleur niveau, accord de sevih du 11/12).
+- ✅ **Reco.** `StructuredRecoBuild.Reactor` (paliers de lignes, `element` sur dmgUp / dmgReduce) et `Module`
+  (effets `UO_MODULE_*`, liste ordonnée) traduits en `RecoFilterPatch.chaos` (`lib/chaos/chaosPrefs.ts` : jetons
+  `atkPct`, `dmgUp@elem`…) ; une ligne ou un effet inconnu est écarté et signalé dans le statut « Load reco ».
+  Builder : dixième popover « Chaos » (lecture seule, « (clear) ») ; le champ `chaos` des filtres suit la reco,
+  les presets de filtres le gardent (jetons inconnus retirés au chargement).
+- ⏳ **Reste.** Choix du réacteur et du module par le solveur (sans reco : module de meilleur niveau, accord de
+  sevih du 11/12), montrés dans les résultats.
 
 ### 🎮 Référence du client Steam passée à 1.4.23 (2026-12-08)
 - ✅ **Pourquoi.** La 2.3.1 embarquait `game-client.json` au client 1.4.22 : après la maintenance du 08/12,

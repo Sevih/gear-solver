@@ -2,6 +2,7 @@
  * Solver contract — the message shapes exchanged between the BuilderScreen
  * (main thread) and the worker pool. Pure types, no runtime code.
  */
+import type { ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import type { FinalStats, TeamBuff } from "../composeBuild.js";
 import type { PrecomputedSolveContext, ReforgeMode } from "./engine.js";
@@ -116,6 +117,10 @@ export interface SolveFilters {
    *  quality gate. One of "poor" | "decent" | "good" | "excellent" |
    *  "perfect" — pieces below it are dropped before the cartesian loop. */
   minQuality: string | null;
+  /** Chaos reactor / module preferences (a reco's `Reactor` / `Module`,
+   *  `lib/chaos/chaosPrefs.ts`). Absent → none: the reactor by the solve's
+   *  objective, the module of best level. */
+  chaos?: ChaosPrefs;
 }
 
 /** Solve request — main thread → worker. Each worker in the pool gets one

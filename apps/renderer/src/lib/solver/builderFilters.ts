@@ -9,6 +9,7 @@ import type { GearPiece } from "@gear-solver/core";
 import type { SlotId } from "../../design/tokens.js";
 import type { QualityTier } from "../quality.js";
 import { SINGULARITY_GRADES, type PassiveGroup, type SingularityGrade } from "../singularityPassives.js";
+import type { ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RecoFilterPatch } from "../reco/translateReco.js";
 import type { ReforgeMode } from "./engine.js";
 import { ARMOR_SLOTS } from "./setPlans.js";
@@ -94,6 +95,9 @@ export interface SolverFilters {
   /** Minimum gear quality tier admitted into the solve pool. Null = no gate.
    *  Talisman / EE have no quality and are always kept. */
   minQuality: QualityTier | null;
+  /** Chaos reactor / module preferences, set by a reco (`mergePreset`) and
+   *  cleared from the Chaos popover. Absent → none. */
+  chaos?: ChaosPrefs;
 }
 
 export type ChipState = "off" | "required" | "excluded" | "preferred";
@@ -169,6 +173,7 @@ export function buildSolveFilters(filters: SolverFilters): SolveFilters {
     talismanEffectPicks: filters.talismanEffectPicks as SolveFilters["talismanEffectPicks"],
     passivePicks: filters.passivePicks ?? emptyPassivePicks(),
     minQuality: filters.minQuality,
+    ...(filters.chaos ? { chaos: filters.chaos } : {}),
   };
 }
 
@@ -256,6 +261,8 @@ export type SolverAction =
    *  plans require (the reco's intent wins over a stale exclusion). Main
    *  exclusions are left as they are (the reco carries none). */
   | { type: "mergePreset"; patch: RecoFilterPatch }
+  /** Drop the Chaos reactor / module preferences (Chaos popover). */
+  | { type: "clearChaos" }
   /** Reset the excluded-heroes list (action button on the multi-select). */
   | { type: "clearExcludedHeroes" };
 
@@ -409,7 +416,13 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
         setPlans: p.setPlans.length > 0 ? p.setPlans : [[]],
         excludedSets: state.excludedSets.filter((id) => !required.has(id)),
         priority: { ...p.priority },
+        // A reco fully specifies its Chaos picks: one without leaves none.
+        chaos: p.chaos,
       };
+    }
+    case "clearChaos": {
+      const { chaos: _drop, ...rest } = state;
+      return rest;
     }
     case "clearExcludedHeroes":
       return { ...state, excludedHeroes: new Set() };

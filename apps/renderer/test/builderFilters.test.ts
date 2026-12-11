@@ -53,6 +53,25 @@ describe("solverFiltersReducer — mergePreset", () => {
   });
 });
 
+describe("solverFiltersReducer — Chaos picks", () => {
+  const chaos = { reactor: [["atkPct"]], module: ["UO_MODULE_ATTACKER_01"] };
+
+  it("a reco sets them, a reco without them clears them", () => {
+    const withChaos = solverFiltersReducer(INITIAL_FILTERS, { type: "mergePreset", patch: patch({ chaos }) });
+    expect(withChaos.chaos).toEqual(chaos);
+    const without = solverFiltersReducer(withChaos, { type: "mergePreset", patch: patch() });
+    expect(without.chaos).toBeUndefined();
+  });
+
+  it("clearChaos drops them, and the solve filters carry them only when set", () => {
+    const set: SolverFilters = { ...INITIAL_FILTERS, chaos };
+    expect(buildSolveFilters(set).chaos).toEqual(chaos);
+    const cleared = solverFiltersReducer(set, { type: "clearChaos" });
+    expect("chaos" in cleared).toBe(false);
+    expect("chaos" in buildSolveFilters(cleared)).toBe(false);
+  });
+});
+
 describe("solverFiltersReducer — cycleSetInPlan", () => {
   const cycle = (s: SolverFilters, setId: string, reach: SetChipReach = FULL_REACH) =>
     solverFiltersReducer(s, { type: "cycleSetInPlan", planIdx: 0, setId, reach });

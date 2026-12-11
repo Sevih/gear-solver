@@ -81,6 +81,20 @@ describe("filter presets — main exclusions", () => {
   });
 });
 
+describe("filter presets — Chaos picks", () => {
+  it("a preset saved before the field loads with none", () => {
+    expect(loadOne(legacyPreset({})).chaos).toBeUndefined();
+  });
+
+  it("saved picks come back, unknown reactor tokens dropped", () => {
+    const chaos = { reactor: [["atkPct", "spd"], ["dmgUp@elem"], ["nope"]], module: ["UO_MODULE_ATTACKER_01", 3] };
+    expect(loadOne(legacyPreset({}, { chaos })).chaos).toEqual({
+      reactor: [["atkPct"], ["dmgUp@elem"]],
+      module: ["UO_MODULE_ATTACKER_01"],
+    });
+  });
+});
+
 describe("filter presets — a malformed entry", () => {
   it("is skipped, the other presets still load", () => {
     store.set(FILTER_PRESETS_KEY, JSON.stringify({ h1: [legacyPreset({}), { id: "x", name: "no filters" }], h2: [legacyPreset({}, { topPct: 20 })] }));

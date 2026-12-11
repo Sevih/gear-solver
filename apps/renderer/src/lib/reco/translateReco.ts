@@ -21,6 +21,7 @@
 import type { GameData } from "@gear-solver/core";
 import { STAT_TO_PRIORITY } from "../solver/ratings.js";
 import type { SetPlan } from "../solver/types.js";
+import { isReactorToken, reactorToken, type ChaosPrefs } from "../chaos/chaosPrefs.js";
 
 /** One recommended weapon / amulet / talisman. `mainStat` is an OR-list of
  *  acceptable engine main-stat keys for that piece (e.g. `["pen","critDmg"]`);
@@ -39,6 +40,19 @@ export interface RecoSetStat {
   count: number;
 }
 
+/** One Chaos reactor line of a reco: an engine stat key, `element` for the
+ *  line against a target element (true on dmgUp / dmgReduce only). */
+export interface RecoReactorLine {
+  stat: string;
+  element: boolean;
+}
+
+/** One Chaos module effect of a reco (`UO_MODULE_*`), with the site's text. */
+export interface RecoModuleEffect {
+  effect: string;
+  desc: string | null;
+}
+
 /** A single named build of a reco (e.g. "Speed", "Burst"). `Set` is an OR-list
  *  of combos, each combo an AND of conds. `SubstatPrio` is an ordered list of
  *  tiers (each tier a list of tied engine stat keys). */
@@ -51,6 +65,10 @@ export interface StructuredRecoBuild {
   Talisman?: RecoGearStat[];
   Set?: RecoSetStat[][];
   SubstatPrio?: string[][];
+  /** Chaos reactor lines, ordered tiers (best first) like `SubstatPrio`. */
+  Reactor?: RecoReactorLine[][];
+  /** Chaos module effects, an ordered OR-list. */
+  Module?: RecoModuleEffect[];
 }
 
 export interface StructuredCharacterReco {
@@ -72,6 +90,9 @@ export interface RecoFilterPatch {
   talismanEffectPicks: Record<string, "required" | "preferred">;
   setPlans: SetPlan[];
   priority: Record<string, number>;
+  /** The reco's Chaos reactor / module (`lib/chaos/chaosPrefs.ts`); absent
+   *  when it names neither. */
+  chaos?: ChaosPrefs;
 }
 
 export interface RecoTranslation {
@@ -163,6 +184,9 @@ export function translateRecoBuild(
   build: StructuredRecoBuild,
   resolveEffectKey: ResolveEffectKey,
   resolveTalismanFamily?: ResolveEffectKeys,
+  /** The module effects the loaded game data knows (`chaos-module-options.json`);
+   *  an effect outside it is skipped and warned. Absent → every UO_MODULE_* kept. */
+  knownModuleEffects?: ReadonlySet<string>,
 ): RecoTranslation {
   const warnings: string[] = [];
   const single: ResolveEffectKeys = (itemId) => {
@@ -207,5 +231,45 @@ export function translateRecoBuild(
     }
   });
 
-  return { patch: { mainPicks, weaponEffectPicks, accessoryEffectPicks, talismanEffectPicks, setPlans, priority }, warnings };
+  const chaos = translateChaos(build, warnings, knownModuleEffects);
+
+  return {
+    patch: { mainPicks, weaponEffectPicks, accessoryEffectPicks, talismanEffectPicks, setPlans, priority, ...(chaos ? { chaos } : {}) },
+    warnings,
+  };
+}
+
+/** A reco's `Reactor` / `Module` → ChaosPrefs. An unknown line (stat outside
+ *  the reactor's, or `element` on a stat without ELEM line) or module effect is
+ *  skipped and warned; a tier left empty is dropped. Undefined when nothing is
+ *  left. */
+function translateChaos(
+  build: StructuredRecoBuild,
+  warnings: string[],
+  knownModuleEffects: ReadonlySet<string> | undefined,
+): ChaosPrefs | undefined {
+  const reactor: string[][] = [];
+  for (const tier of build.Reactor ?? []) {
+    const tokens: string[] = [];
+    for (const line of tier) {
+      const token = reactorToken(String(line?.stat), line?.element === true);
+      if (!isReactorToken(token)) {
+        warnings.push(`Reactor: unknown line "${String(line?.stat)}${line?.element ? " (element)" : ""}" — skipped.`);
+        continue;
+      }
+      if (!tokens.includes(token)) tokens.push(token);
+    }
+    if (tokens.length > 0) reactor.push(tokens);
+  }
+  const module: string[] = [];
+  for (const m of build.Module ?? []) {
+    const effect = String(m?.effect);
+    const known = knownModuleEffects ? knownModuleEffects.has(effect) : effect.startsWith("UO_MODULE_");
+    if (!known) {
+      warnings.push(`Module: unknown effect "${effect}" — skipped.`);
+      continue;
+    }
+    if (!module.includes(effect)) module.push(effect);
+  }
+  return reactor.length > 0 || module.length > 0 ? { reactor, module } : undefined;
 }

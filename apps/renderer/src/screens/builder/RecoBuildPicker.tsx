@@ -25,6 +25,8 @@ export function RecoBuildPicker({ reco, onPick, onClose }: {
     if (setN) parts.push(`${setN} set alt${setN > 1 ? "s" : ""}`);
     const prioN = (b.SubstatPrio ?? []).length;
     if (prioN) parts.push(`${prioN}-tier prio`);
+    if (b.Reactor?.length) parts.push("reactor");
+    if (b.Module?.length) parts.push("module");
     return parts.join(" · ") || "empty build";
   };
   return (
@@ -35,7 +37,7 @@ export function RecoBuildPicker({ reco, onPick, onClose }: {
           <button type="button" onClick={onClose} className="text-white/65 hover:text-white" aria-label="Close">✕</button>
         </div>
         <p className="mb-3 text-[11px] leading-snug text-white/70">
-          This hero has multiple recommended builds. Pick one to apply its mains, sets, effects and substat priority.
+          This hero has multiple recommended builds. Pick one to apply its mains, sets, effects, substat priority and Chaos picks.
         </p>
         <ul className="flex flex-col gap-1.5">
           {names.map((name) => {

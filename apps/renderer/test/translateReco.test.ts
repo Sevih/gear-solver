@@ -186,3 +186,40 @@ describe("translateRecoBuild — substat priority", () => {
     expect(warnings.some((w) => /unknown stat "bogus"/.test(w))).toBe(true);
   });
 });
+
+describe("translateRecoBuild — Chaos reactor and module", () => {
+  it("reads the reactor tiers (ELEM lines tagged) and the module effects in order", () => {
+    const build: StructuredRecoBuild = {
+      Reactor: [
+        [{ stat: "atkPct", element: false }, { stat: "critDmg", element: false }],
+        [{ stat: "dmgUp", element: true }],
+      ],
+      Module: [{ effect: "UO_MODULE_ATTACKER_01", desc: null }, { effect: "UO_MODULE_ATTACKER_03", desc: "x" }],
+    };
+    const { patch, warnings } = translateRecoBuild(build, resolve);
+    expect(patch.chaos).toEqual({
+      reactor: [["atkPct", "critDmg"], ["dmgUp@elem"]],
+      module: ["UO_MODULE_ATTACKER_01", "UO_MODULE_ATTACKER_03"],
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  it("skips and warns an unknown line, an ELEM flag on a stat without one, an unknown effect", () => {
+    const build: StructuredRecoBuild = {
+      Reactor: [[{ stat: "spd", element: false }], [{ stat: "atkPct", element: true }, { stat: "defPct", element: false }]],
+      Module: [{ effect: "UO_MODULE_NOPE", desc: null }, { effect: "UO_MODULE_DEFFENDER_02", desc: null }],
+    };
+    const { patch, warnings } = translateRecoBuild(build, resolve, undefined, new Set(["UO_MODULE_DEFFENDER_02"]));
+    // The empty first tier is dropped: defPct is the best tier left.
+    expect(patch.chaos).toEqual({ reactor: [["defPct"]], module: ["UO_MODULE_DEFFENDER_02"] });
+    expect(warnings).toEqual([
+      'Reactor: unknown line "spd" — skipped.',
+      'Reactor: unknown line "atkPct (element)" — skipped.',
+      'Module: unknown effect "UO_MODULE_NOPE" — skipped.',
+    ]);
+  });
+
+  it("a reco without Reactor / Module carries no Chaos pick", () => {
+    expect(translateRecoBuild({ SubstatPrio: [["atk"]] }, resolve).patch.chaos).toBeUndefined();
+  });
+});

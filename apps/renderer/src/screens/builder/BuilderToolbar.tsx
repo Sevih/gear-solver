@@ -23,6 +23,7 @@ import { AccessoryMainStatsPanel } from "./AccessoryMainStatsPanel.js";
 import { SetsPanel } from "./SetsPanel.js";
 import { EffectPanel } from "./EffectPanel.js";
 import { PassivesPanel } from "./PassivesPanel.js";
+import { ChaosPanel } from "./ChaosPanel.js";
 import { useClickOutside } from "./useClickOutside.js";
 import { REFORGE_MODES } from "../../lib/solver/reforge.js";
 import { PriorityBanner, type PriorityBannerState } from "./PriorityBanner.js";
@@ -107,6 +108,7 @@ export function BuilderToolbar({
   const accessoryCount = Object.keys(filters.accessoryEffectPicks).length;
   const talismanCount = Object.keys(filters.talismanEffectPicks).length;
   const passiveCount = passivePickCount(filters.passivePicks);
+  const chaosCount = (filters.chaos?.reactor.length ?? 0) + (filters.chaos?.module.length ?? 0);
   // Options badge counts only the constraints that deviate from the defaults
   // (equipped scope off its "lower" baseline either way, keep-current on,
   // broken-sets disallowed, min-quality set, plus each excluded hero).
@@ -125,7 +127,7 @@ export function BuilderToolbar({
   return (
     <div className="relative flex shrink-0 flex-col gap-2 rounded-lg border border-white/8 bg-bg-elev-2 px-2.5 py-2">
       {/* Row 1 — selected hero (portrait + search) and the primary actions on
-       *  the left, the nine filter popovers on one line on the right; a narrow
+       *  the left, the ten filter popovers on one line on the right; a narrow
        *  window wraps the popover group onto its own line rather than hiding
        *  any. */}
       <div className="flex flex-wrap items-center gap-2">
@@ -171,7 +173,7 @@ export function BuilderToolbar({
             ✕
           </button>
         )}
-        {/* The nine filter popovers, on one line on the right in toolbar order
+        {/* The ten filter popovers, on one line on the right in toolbar order
          *  (the group wraps under the hero in a narrow window, still flush
          *  right). Talismans and +15 passives open from their right edge so
          *  their panel stays inside the toolbar's width; the others fit from
@@ -203,6 +205,9 @@ export function BuilderToolbar({
           </PopoverButton>
           <PopoverButton label="+15 passives" count={passiveCount} align="right" openKey={openKey} myKey="passives" onToggle={toggle} onClose={close}>
             <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />
+          </PopoverButton>
+          <PopoverButton label="Chaos" count={chaosCount} align="right" openKey={openKey} myKey="chaos" onToggle={toggle} onClose={close}>
+            <ChaosPanel chaos={filters.chaos} game={game} dispatch={dispatch} />
           </PopoverButton>
         </div>
       </div>

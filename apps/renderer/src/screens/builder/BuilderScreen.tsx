@@ -30,6 +30,7 @@ import { presetHoldersOf, type PresetHolds } from "../../lib/presets/presetHolds
 import {
   filterDefaults, solverFiltersReducer, type SolverFilters,
 } from "../../lib/solver/builderFilters.js";
+import { knownModuleEffects } from "../../lib/chaos/chaosPrefs.js";
 import { talismanFamilyKeys, translateRecoBuild, type RecoFilterPatch, type StructuredCharacterReco, type StructuredRecoBuild } from "../../lib/reco/translateReco.js";
 import { fetchRecoForHero } from "../../lib/reco/fetchReco.js";
 import { equipPieces, type EquipOutcome } from "../../equip.js";
@@ -665,7 +666,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     // A talisman widens to its whole family (4★/5★/6★ share a name, not a setId).
     const resolveEffectKey = (itemId: number | null) =>
       itemId != null && game ? game.equipment[String(itemId)]?.setId ?? null : null;
-    const { patch, warnings } = translateRecoBuild(build, resolveEffectKey, game ? talismanFamilyKeys(game.equipment) : undefined);
+    const { patch, warnings } = translateRecoBuild(build, resolveEffectKey, game ? talismanFamilyKeys(game.equipment) : undefined, knownModuleEffects(game));
     dispatch({ type: "mergePreset", patch });
     setRecoPicker(null);
     // No member of a preferred family owned leaves the pool open — say so.

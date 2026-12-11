@@ -1,5 +1,5 @@
 // Optimizer toolbar rows: row 1 carries the hero, Score | CP, Solve and
-// Filter on the left and the nine filter popovers on one line on the right
+// Filter on the left and the ten filter popovers on one line on the right
 // (the group wraps onto its own line in a narrow window), row 2 the Options
 // popover first, then Reforge, Maxed only, Transistone potential and "reset
 // filters". Rendered server-side.
@@ -10,7 +10,7 @@ import { INITIAL_FILTERS, type SolverFilters } from "../src/lib/solver/builderFi
 import { BuilderToolbar } from "../src/screens/builder/BuilderToolbar.js";
 
 const noop = () => {};
-const POPOVERS = ["Stat filters", "Ratings", "Priority", "Mains", "Sets", "Weapons", "Accessories", "Talismans", "+15 passives"];
+const POPOVERS = ["Stat filters", "Ratings", "Priority", "Mains", "Sets", "Weapons", "Accessories", "Talismans", "+15 passives", "Chaos"];
 const POPOVER_GROUP = '<div class="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">';
 const ROW2 = '<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">';
 
@@ -34,7 +34,7 @@ const popovers = (html: string) => [...html.matchAll(/<button[^>]*aria-expanded=
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
 
 describe("Optimizer toolbar — rows", () => {
-  it("row 1: Score | CP, Solve, Filter, then the nine popovers on one line on the right", () => {
+  it("row 1: Score | CP, Solve, Filter, then the ten popovers on one line on the right", () => {
     const [row1] = rows();
     expect(row1).toContain('<div class="flex flex-wrap items-center gap-2">');
     expect(row1).toContain(POPOVER_GROUP);
