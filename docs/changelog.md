@@ -8,7 +8,7 @@
 
 ## Items de backlog clôturés (index)
 
-### 🌀 Pièces Chaos : Réacteur et Module lus et comptés (2026-12-11, série en cours)
+### 🌀 Pièces Chaos : Réacteur et Module lus et comptés (2026-12-11)
 - ✅ **Pourquoi.** Demande du 11/12 : Gear Solver = « reco + stats » pour l'équipement Chaos du client 1.4.23,
   écarté depuis G147. Données d'outerpedia (datagen, ajouts au contrat, `schema` inchangé) : `chaos-equipment.json`
   (réacteurs et leurs groupes de lignes, modules, prismes), `chaos-module-options.json` (effets de module par
@@ -45,7 +45,10 @@
   la reco, le premier effet possédé au meilleur niveau ; sans, le meilleur niveau. Égalité : la pièce portée.
   `SolveBuild.chaosUids` ; Builder › Effects les montre (« swap » quand le héros ne les porte pas). Hors
   `pieceUids` et `upg` : la Worklist et les presets ne les déplacent pas.
-- ⏳ **Reste.** Notes de version.
+- ✅ **Notes de version** (`[Unreleased]`).
+- ⏳ **Reste.** Contrôle en jeu par sevih (capture réelle : onglet Chaos, fiche et CP d'un héros équipé) ; la reco
+  `Reactor` / `Module` attend les séries quick et site 1112b ; les tables Chaos arrivent par data-sync après le
+  push d'outerpedia.
 
 ### 🎮 Référence du client Steam passée à 1.4.23 (2026-12-08)
 - ✅ **Pourquoi.** La 2.3.1 embarquait `game-client.json` au client 1.4.22 : après la maintenance du 08/12,

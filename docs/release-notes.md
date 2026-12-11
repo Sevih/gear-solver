@@ -12,7 +12,18 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Chaos Reactor and Chaos Module
+- **Read from your captures**: Chaos Reactors and Chaos Modules are back in the inventory, under a new **Chaos** tab
+  of Gear › Pieces (worn ones first, with who wears them). Astral Prisms are not read yet.
+- **Counted in stats and CP**: a reactor's lines add to the hero's stats like a main stat, and the CP follows. The
+  element lines ("against Fire targets"…) apply in battle only and are not counted; neither are the module effects,
+  except the Defender's damage taken reduction. Both kinds are shown, the battle-only ones greyed.
+- **Builds**: the worn reactor and module sit under each hero's gear, their details on hover.
+- **Optimizer**: each solve puts a reactor and a module on the hero, shown in the Effects card ("swap" when the hero
+  doesn't wear it yet). With an Outerpedia reco (**Load reco**), the reactor whose lines best match the reco and the
+  module with the first recommended effect you own, at its best level; the new **Chaos** filter shows what the
+  reco asks for. Without a reco, the reactor that scores best on the hero's current gear, and the module of best
+  level. Keep current keeps the worn ones. The Worklist and presets don't move Chaos gear.
 
 ## [2.3.2] — 2026-12-08
 
