@@ -14,10 +14,13 @@
 
 ### Chaos Reactor and Chaos Module
 - **Read from your captures**: Chaos Reactors and Chaos Modules are back in the inventory, under a new **Chaos** tab
-  of Gear › Pieces (worn ones first, with who wears them). Astral Prisms are not read yet.
+  of Gear › Pieces (worn ones first, with who wears them).
 - **Counted in stats and CP**: a reactor's lines add to the hero's stats like a main stat, and the CP follows. The
   element lines ("against Fire targets"…) apply in battle only and are not counted; neither are the module effects,
   except the Defender's damage taken reduction. Both kinds are shown, the battle-only ones greyed.
+- **Astral Prisms**: the prisms set in a reactor or module are shown with their bonus and level, marked with the
+  content they apply in ("Singularity only", "Chaos Rift only"). They don't count in the general stats or CP, and
+  the Optimizer never moves or suggests them: a prism stays on its piece.
 - **Builds**: the worn reactor and module sit under each hero's gear, their details on hover.
 - **Optimizer**: each solve puts a reactor and a module on the hero, shown in the Effects card ("swap" when the hero
   doesn't wear it yet). With an Outerpedia reco (**Load reco**), the reactor whose lines best match the reco and the

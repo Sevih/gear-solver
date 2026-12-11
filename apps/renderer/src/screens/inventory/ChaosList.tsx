@@ -28,8 +28,9 @@ export function ChaosList({
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2 pr-1">
       <p className="text-[11px] text-white/60">
         Reactor lines count in stats and CP, except the element lines (in battle only). A module effect counts only
-        when it is a plain stat (the Defender&apos;s damage taken reduction); the others apply in battle only. Astral
-        Prisms aren&apos;t read yet.
+        when it is a plain stat (the Defender&apos;s damage taken reduction); the others apply in battle only. An Astral
+        Prism applies only in its content (Singularity, Chaos Rift…): shown, not counted, and the Optimizer
+        never moves it.
       </p>
       {section("Reactors", reactors)}
       {section("Modules", modules)}

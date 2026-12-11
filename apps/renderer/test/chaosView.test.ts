@@ -48,6 +48,21 @@ describe("chaosViewOf — a Chaos piece as the UI words it", () => {
     expect(v.lines).toEqual([{ text: "Damage taken -50%", combatOnly: false }]);
   });
 
+  it("an Astral Prism follows, in its content only", () => {
+    const v = chaosViewOf(piece({
+      main: [{ stat: "atkPct", value: 14, percent: true, source: "option" }],
+      prisms: [
+        { itemId: 16101, element: "CET_FIRE", level: 2, content: "BT_STAT_SINGULARITY", stat: "atkPct", value: 6.2, percent: true },
+        { itemId: 16315, element: "CET_WATER", level: 1, content: "BT_STAT_CHAOS_LIFT", stat: "hpPct", value: 5, percent: true },
+      ],
+    } as Partial<GearPiece>), { items: { ...(game as { items: object }).items, "16101": { name: "Crimson Dimension: Smite" } } } as never)!;
+    expect(v.lines).toEqual([
+      { text: "Attack +14%", combatOnly: false },
+      { text: "Crimson Dimension: Smite: Attack +6.2% (Lv 2)", combatOnly: true, content: "Singularity" },
+      { text: "Prism #16315: HP +5% (Lv 1)", combatOnly: true, content: "Chaos Rift" },
+    ]);
+  });
+
   it("any other piece is not a Chaos view", () => {
     expect(chaosViewOf(piece({ slot: "weapon" }), game)).toBeNull();
   });

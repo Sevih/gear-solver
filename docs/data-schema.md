@@ -64,8 +64,12 @@ réacteur à `ItemOptionValue` / `ItemOptionValueRate` comme toute stat principa
   main `fromBuff: true, source: "chaosModule"` (le client verse les buffs des
   objets Chaos dans `SetBuffPremiumValue`) ; le reste est un effet de combat, décrit
   seulement.
-- `SubOptionList` d'une pièce Chaos = ses Astral Prisms : non modélisés (leurs
-  buffs ne valent que dans un contenu chacun), pas de subs.
+- `SubOptionList` d'une pièce Chaos = ses Astral Prisms, dans `GearPiece.prisms`
+  (`chaos-equipment.json › prisms` → buff de `buffs.json`, niveau = nombre de
+  prismes du même élément sur la pièce, au moins 1, `CItem.GetPrismBuffLevel`).
+  Jamais sur la fiche : BT_STAT_SINGULARITY / CHAOS_LIFT / WORLD_BOSS ne valent
+  que dans leur mode de donjon (`CBuff`) ; affichés « Singularity only »… Pas de
+  subs ; le solveur ne les touche pas, ils suivent leur pièce.
 - Le solveur choisit un réacteur et un module par résolution (`lib/chaos/chaosPick.ts`,
   `PrecomputedSolveContext.chaos`) et les met dans chaque build, hors de `pieceUids`
   (`SolveBuild.chaosUids`) ; un preset, lu sur ses 8 emplacements, est évalué avec

@@ -132,6 +132,28 @@ export interface GearPiece {
    *  `main` (`source: "chaosModule"`); a combat-only effect is described
    *  here alone. */
   chaosEffect?: ChaosEffect;
+  /** Chaos piece only: its Astral Prisms (`SubOptionList`), as they are —
+   *  never counted on the sheet (each applies in one content only) and never
+   *  touched by the solver; they follow their piece. */
+  prisms?: ChaosPrism[];
+}
+
+/** One Astral Prism on a Chaos piece (client 1.4.23). Its buff level is the
+ *  number of prisms of its element on the piece, at least 1
+ *  (`CItem.GetPrismBuffLevel`); the buff applies only in `content`
+ *  (`CBuff`: BT_STAT_SINGULARITY → Singularity, BT_STAT_CHAOS_LIFT → Chaos
+ *  Rift, BT_STAT_WORLD_BOSS → World Boss). */
+export interface ChaosPrism {
+  /** The prism's item id (`items.json`: name, icon). */
+  itemId: number;
+  /** Raw `CET_*`. */
+  element: string;
+  level: number;
+  /** Raw buff type (`BT_STAT_SINGULARITY`…), null when the table lacks it. */
+  content: string | null;
+  stat: string;
+  value: number;
+  percent: boolean;
 }
 
 /** A Chaos module's Unique Effect as the UI shows it. */

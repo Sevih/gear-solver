@@ -76,9 +76,9 @@ export const ChaosCard = memo(function ChaosCard({
         ) : (
           <ul className={cx("text-[11px] leading-snug", compact ? "mt-0" : "mt-0.5")}>
             {view.lines.map((l, i) => (
-              <li key={i} className={l.combatOnly ? "text-white/55" : "text-white"} title={l.combatOnly ? CHAOS_COMBAT_NOTE : undefined}>
+              <li key={i} className={l.combatOnly ? "text-white/55" : "text-white"} title={l.content ? `In ${l.content} only — not counted in stats or CP.` : l.combatOnly ? CHAOS_COMBAT_NOTE : undefined}>
                 <GameText text={l.text} />
-                {l.combatOnly && <span className="ml-1 text-[10px] text-white/45">(battle only)</span>}
+                {l.combatOnly && <span className="ml-1 text-[10px] text-white/45">({l.content ? `${l.content} only` : "battle only"})</span>}
               </li>
             ))}
           </ul>

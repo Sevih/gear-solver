@@ -3,7 +3,7 @@
  * domain model (types.ts). Stat values are fully resolved here.
  */
 import type { RawItem, RawUserItem, RawUserCharacter } from "./raw.js";
-import type { Character, ChaosEffect, ChaosSlot, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
+import type { Character, ChaosEffect, ChaosPrism, ChaosSlot, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
 import { isChaosSlot } from "./types.js";
 import type { EnhanceData, EquipmentDef, GameData } from "./gamedata.js";
 import { resolveOption, resolveStat } from "./stats.js";
@@ -62,8 +62,8 @@ function rarityOfGrade(grade: string | undefined): Rarity | null {
  *  - Module: its Unique Effect (`SpecialOptionID`, `m_ChaosModuleOption`) in
  *    `chaosEffect`; a `BT_STAT_PREMIUM` part is a `fromBuff` main too (the
  *    client's item buffs feed `SetBuffPremiumValue`).
- *  The `SubOptionList` of a Chaos piece holds its Astral Prisms: not
- *  modelled, left out (no subs). */
+ *  The `SubOptionList` of a Chaos piece holds its Astral Prisms, in `prisms`
+ *  (never subs, never on the sheet: each applies in one content only). */
 function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPiece {
   const id = String(item.ItemID);
   const chaos = game.chaosEquipment!;
@@ -98,6 +98,7 @@ function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPi
       }
     }
   }
+  const prisms = parsePrisms(item, game);
   return {
     uid: item.ItemUID,
     itemId: item.ItemID,
@@ -118,7 +119,33 @@ function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPi
     main,
     subs: [],
     ...(chaosEffect ? { chaosEffect } : {}),
+    ...(prisms.length > 0 ? { prisms } : {}),
   };
+}
+
+/** The Astral Prisms of a Chaos piece (`CItem.GetPrismBuffTempletList`):
+ *  each prism's buff at the level = the number of prisms of its element on
+ *  the piece, at least 1. An option outside `chaos-equipment.json › prisms`
+ *  (or a buff missing from `buffs.json`) is skipped. */
+function parsePrisms(item: RawItem, game: GameData): ChaosPrism[] {
+  const table = game.chaosEquipment?.prisms;
+  if (!table) return [];
+  const defs = (item.SubOptionList ?? [])
+    .map((s) => (s?.OptionID ? table[String(s.OptionID)] : undefined))
+    .filter((d): d is NonNullable<typeof d> => d != null);
+  const perElement = new Map<string, number>();
+  for (const d of defs) perElement.set(d.element, (perElement.get(d.element) ?? 0) + 1);
+  const out: ChaosPrism[] = [];
+  for (const d of defs) {
+    const levels = game.buffs[d.buffId];
+    if (!levels || levels.length === 0) continue;
+    const level = Math.max(1, perElement.get(d.element) ?? 1);
+    const row = levels[Math.min(level, levels.length) - 1];
+    const r = row ? resolveOption(row, 1) : null;
+    if (!r) continue;
+    out.push({ itemId: Number(d.item), element: d.element, level, content: row!.type ?? null, stat: r.stat, value: r.value, percent: r.percent });
+  }
+  return out;
 }
 
 function toRolled(optionId: number, ticks: number, game: GameData | undefined): RolledStat | null {

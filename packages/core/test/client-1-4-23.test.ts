@@ -180,7 +180,7 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
   const defModule = item({ ItemUID: "m1", CharUID: "6010732059", ItemID: 310001, SpecialOptionID: 331011, OptionList: [0, 0, 0], SubOptionList: [{ OptionID: 16315, Level: 0, BaseLevel: 0 }, pad, pad, pad, pad] });
   const atkModule = item({ ItemUID: "m2", ItemID: 310000, SpecialOptionID: 330010, OptionList: [0, 0, 0], SubOptionList: [pad, pad, pad, pad, pad] });
 
-  it("a reactor: its lines at table value, the ELEM line combat-only, prisms left out", () => {
+  it("a reactor: its lines at table value, the ELEM line combat-only", () => {
     const g = parseGearPiece(reactor, chaosGame);
     expect(isGear(reactor, chaosGame)).toBe(true);
     expect(g).toMatchObject({ slot: "chaosReactor", rarity: "unique", name: "Chaos Reactor", equippedBy: "6010732059", locked: true, enhanceLevel: 0, star: null, subs: [] });
@@ -208,6 +208,39 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
   it("parseInventory keeps them beside the gear; a prism stays out", () => {
     const inv = parseInventory({ ItemList: [reactor, defModule, atkModule, item({ ItemUID: "pri", ItemID: 16102, Quantity: 4 }), item({ ItemUID: "w" })] }, undefined, chaosGame);
     expect(inv.gear.map((g) => [g.uid, g.slot])).toEqual([["6166829587", "chaosReactor"], ["m1", "chaosModule"], ["m2", "chaosModule"], ["w", "weapon"]]);
+  });
+
+  it("Astral Prisms: read beside the piece, level = prisms of the element, never on the sheet", () => {
+    const lv = (type: string, st: string, ap: string) => [50, 62, 75].map((v) => ({ st, ap, v, combatOnly: true, type }));
+    const withPrisms = {
+      ...chaosGame,
+      buffs: {
+        ...chaosGame.buffs,
+        BID_ASTRAL_PRISM_SINGULARITY_ATK: lv("BT_STAT_SINGULARITY", "ST_ATK", "OAT_RATE"),
+        BID_ASTRAL_PRISM_SINGULARITY_DEF: lv("BT_STAT_SINGULARITY", "ST_DEF", "OAT_RATE"),
+        BID_ASTRAL_PRISM_CHAOS_LIFT_HP: lv("BT_STAT_CHAOS_LIFT", "ST_HP", "OAT_RATE"),
+      },
+      chaosEquipment: {
+        ...chaosGame.chaosEquipment!,
+        prisms: {
+          "16101": { item: "16101", element: "CET_FIRE", buffId: "BID_ASTRAL_PRISM_SINGULARITY_ATK" },
+          "16102": { item: "16102", element: "CET_FIRE", buffId: "BID_ASTRAL_PRISM_SINGULARITY_DEF" },
+          "16315": { item: "16315", element: "CET_WATER", buffId: "BID_ASTRAL_PRISM_CHAOS_LIFT_HP" },
+        },
+      },
+    } as unknown as GameData;
+    const sub = (OptionID: number) => ({ OptionID, Level: 0, BaseLevel: 0 });
+    const g = parseGearPiece({ ...reactor, SubOptionList: [sub(16101), sub(16315), sub(16102), pad, pad] }, withPrisms);
+    expect(g.prisms).toEqual([
+      { itemId: 16101, element: "CET_FIRE", level: 2, content: "BT_STAT_SINGULARITY", stat: "atkPct", value: 6.2, percent: true },
+      { itemId: 16315, element: "CET_WATER", level: 1, content: "BT_STAT_CHAOS_LIFT", stat: "hpPct", value: 5, percent: true },
+      { itemId: 16102, element: "CET_FIRE", level: 2, content: "BT_STAT_SINGULARITY", stat: "defPct", value: 6.2, percent: true },
+    ]);
+    // The sheet lines are the reactor's alone, as without the table.
+    expect(g.main).toEqual(parseGearPiece(reactor, chaosGame).main);
+    expect(g.subs).toEqual([]);
+    // Without the prisms table: none read.
+    expect(parseGearPiece(reactor, chaosGame).prisms).toBeUndefined();
   });
 
   it("a module with an unknown SpecialOptionID: no effect, no error", () => {

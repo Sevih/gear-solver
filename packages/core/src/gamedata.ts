@@ -47,6 +47,10 @@ export interface BuffLevelEntry extends StatOption {
    *  `…_DARK_…` buffs carry CET_LIGHT and vice versa). Absent from tables
    *  synced before the Chaos equipment. */
   targetElement?: string;
+  /** Raw `BUFF_TYPE` when not BT_STAT_PREMIUM (the datagen omits that one):
+   *  an Astral Prism's BT_STAT_SINGULARITY / BT_STAT_CHAOS_LIFT /
+   *  BT_STAT_WORLD_BOSS applies in that content only (`CBuff`, dungeon mode). */
+  type?: string;
 }
 /** Per-buff stat table: BuffID → [stat entry at enhance level 0..N]. Used
  *  to resolve IOT_BUFF main stats on talismans + EE. */

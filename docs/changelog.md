@@ -20,8 +20,8 @@
 - ✅ **Parser.** `chaosSlotOf` / `isGear` : réacteur et module entrent dans `inventory.gear` (slots `chaosReactor`,
   `chaosModule`) quand `chaos-equipment.json` est chargé ; sans lui, écartés comme avant. Réacteur : une main par
   ligne, les lignes ELEM `combatOnly`. Module : `chaosEffect` (effet, niveau, texte du jeu) et, pour
-  UO_MODULE_DEFFENDER_02 (réduction de dégâts, seul effet de fiche), une main `fromBuff`. Prismes astraux : non
-  modélisés, pas de subs.
+  UO_MODULE_DEFFENDER_02 (réduction de dégâts, seul effet de fiche), une main `fromBuff`. Prismes astraux : voir
+  plus bas.
 - ✅ **Compositions.** Tout ce qui compose « l'équipement porté » les compte d'office. Le solveur met un réacteur
   et un module dans chaque build (`PrecomputedSolveContext.chaos`, hors `pieceUids`, borne de feuille
   comprise) ; l'évaluation d'un preset (8 emplacements) les ajoute de même ; `presetSignature` les ignore, sinon
@@ -45,6 +45,10 @@
   la reco, le premier effet possédé au meilleur niveau ; sans, le meilleur niveau. Égalité : la pièce portée.
   `SolveBuild.chaosUids` ; Builder › Effects les montre (« swap » quand le héros ne les porte pas). Hors
   `pieceUids` et `upg` : la Worklist et les presets ne les déplacent pas.
+- ✅ **Prismes astraux** (demande de sevih, 11/12 21:37 et 21:39) : lus dans `GearPiece.prisms` (niveau = prismes
+  du même élément sur la pièce, `CItem.GetPrismBuffLevel`), affichés « Singularity only » / « Chaos Rift only »,
+  jamais comptés : `CBuff` n'applique BT_STAT_SINGULARITY / CHAOS_LIFT / WORLD_BOSS que dans leur mode de donjon.
+  Hors `main`, le solveur ne les voit pas. Vraie capture : 8 prismes sur 5 pièces.
 - ✅ **Notes de version** (`[Unreleased]`).
 - ⏳ **Reste.** Contrôle en jeu par sevih (capture réelle : onglet Chaos, fiche et CP d'un héros équipé) ; la reco
   `Reactor` / `Module` attend les séries quick et site 1112b ; les tables Chaos arrivent par data-sync après le

@@ -6,6 +6,7 @@
  * ELEM line (`combatOnly`, against a target of one element) applies in battle
  * only. A module shows its Unique Effect in the game's words; only an effect
  * landing on the sheet (`BT_STAT_PREMIUM`, a `chaosModule` main) counts.
+ * Astral Prisms follow, each in its content only (never counted).
  */
 import { isChaosSlot, type GameData, type GearPiece } from "@gear-solver/core";
 import { STAT } from "../../design/tokens.js";
@@ -16,6 +17,9 @@ export interface ChaosLine {
   text: string;
   /** Applies in battle only: not counted in stats or CP. */
   combatOnly: boolean;
+  /** An Astral Prism's content ("Singularity", "Chaos Rift"…): it applies
+   *  there only (combat-only too). */
+  content?: string;
 }
 
 export interface ChaosView {
@@ -41,6 +45,13 @@ export const CHAOS_CLASS_LABEL: Readonly<Record<string, string>> = {
   CCT_PRIEST: "Healer",
 };
 
+/** Raw prism buff type → the content it applies in (`CBuff`, dungeon mode). */
+export const PRISM_CONTENT_LABEL: Readonly<Record<string, string>> = {
+  BT_STAT_SINGULARITY: "Singularity",
+  BT_STAT_CHAOS_LIFT: "Chaos Rift",
+  BT_STAT_WORLD_BOSS: "World Boss",
+};
+
 /** `+14% Attack`, `+4% Defense`; a named line (ELEM) keeps the game's name. */
 function lineText(m: GearPiece["main"][number]): string {
   const value = `+${m.value}${m.percent ? "%" : ""}`;
@@ -59,6 +70,12 @@ export function chaosViewOf(g: GearPiece, game: Pick<GameData, "items"> | null |
     lines = [{ text: g.chaosEffect.desc ?? g.chaosEffect.effect, combatOnly: g.chaosEffect.combatOnly }];
   } else {
     lines = [];
+  }
+  for (const p of g.prisms ?? []) {
+    const prismName = game?.items[String(p.itemId)]?.name ?? `Prism #${p.itemId}`;
+    const stat = `${STAT[p.stat]?.longLabel ?? p.stat} +${p.value}${p.percent ? "%" : ""}`;
+    const content = p.content ? (PRISM_CONTENT_LABEL[p.content] ?? p.content) : "one content";
+    lines.push({ text: `${prismName}: ${stat} (Lv ${p.level})`, combatOnly: true, content });
   }
   return {
     uid: g.uid,

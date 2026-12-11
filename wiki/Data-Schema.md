@@ -64,8 +64,12 @@ RTA, `IsChaosGrowthExcludedContent`, a context the tool doesn't have).
   (unconditional, on self: only UO_MODULE_DEFFENDER_02 at 1.11.802) is also a
   `fromBuff: true, source: "chaosModule"` main (the client feeds Chaos item buffs
   to `SetBuffPremiumValue`); the rest is a combat effect, described only.
-- A Chaos piece's `SubOptionList` holds its Astral Prisms: not modelled (their
-  buffs apply in one content each), no subs.
+- A Chaos piece's `SubOptionList` holds its Astral Prisms, in `GearPiece.prisms`
+  (`chaos-equipment.json › prisms` → a `buffs.json` buff, level = the number of
+  prisms of the same element on the piece, at least 1, `CItem.GetPrismBuffLevel`).
+  Never on the sheet: BT_STAT_SINGULARITY / CHAOS_LIFT / WORLD_BOSS apply in their
+  dungeon mode only (`CBuff`); shown "Singularity only"… No subs; the solver never
+  touches them, they follow their piece.
 - The solver picks one reactor and one module per solve (`lib/chaos/chaosPick.ts`,
   `PrecomputedSolveContext.chaos`) and puts them in every build, out of
   `pieceUids` (`SolveBuild.chaosUids`); a preset, read on its 8 slots, is
