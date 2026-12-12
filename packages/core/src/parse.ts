@@ -139,8 +139,10 @@ function parsePrisms(item: RawItem, game: GameData): ChaosPrism[] {
   for (const d of defs) {
     const levels = game.buffs[d.buffId];
     if (!levels || levels.length === 0) continue;
-    const level = Math.max(1, perElement.get(d.element) ?? 1);
-    const row = levels[Math.min(level, levels.length) - 1];
+    // More prisms of one element than the buff has levels: the value stops at the
+    // last level, and so does the level shown.
+    const level = Math.min(Math.max(1, perElement.get(d.element) ?? 1), levels.length);
+    const row = levels[level - 1];
     const r = row ? resolveOption(row, 1) : null;
     if (!r) continue;
     out.push({ itemId: Number(d.item), element: d.element, level, content: row!.type ?? null, stat: r.stat, value: r.value, percent: r.percent });

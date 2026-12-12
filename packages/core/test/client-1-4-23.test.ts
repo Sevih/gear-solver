@@ -241,6 +241,9 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
     expect(g.subs).toEqual([]);
     // Without the prisms table: none read.
     expect(parseGearPiece(reactor, chaosGame).prisms).toBeUndefined();
+    // More prisms of one element than the buff has levels: value and level stop at the last one.
+    const four = parseGearPiece({ ...reactor, SubOptionList: [sub(16101), sub(16102), sub(16101), sub(16102), pad] }, withPrisms);
+    expect(four.prisms!.map((p) => [p.level, p.value])).toEqual([[3, 7.5], [3, 7.5], [3, 7.5], [3, 7.5]]);
   });
 
   it("a module with an unknown SpecialOptionID: no effect, no error", () => {
