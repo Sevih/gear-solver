@@ -347,7 +347,9 @@ export function App() {
 
   // Game data of the last import, with its `version.json` hash: a re-import
   // whose tables carry the same hash keeps it (no fetch of the 19 tables, and
-  // the same `game` reference keeps every memo built on it).
+  // the same `game` reference keeps every memo built on it). A data sync that
+  // wrote tables drops it: the hash doesn't cover an optional table added
+  // later to a cache.
   const keptGame = useRef<KeptGameData | null>(null);
   /** Re-import; resolves to the status message it reported ("" when silent).
    *  `seeded`: the snapshot follower already took the mtimes as seen (its own
@@ -386,7 +388,12 @@ export function App() {
   async function syncGameData(): Promise<DataSyncResult> {
     report("Syncing game data…");
     const r = await requestDataSync();
-    if (r.status === "synced") await refreshInventory("Game data synced");
+    if (r.status === "synced") {
+      // Tables were written: read them again even at an unchanged hash (an
+      // optional table the cache lacked, e.g. the Chaos ones, 12/12).
+      keptGame.current = null;
+      await refreshInventory("Game data synced");
+    }
     announce(describeDataSync(r));
     return r;
   }
@@ -429,7 +436,10 @@ export function App() {
     let alive = true;
     void waitForStartupSync().then((r) => {
       if (!alive || !r) return;
-      if (r.status === "synced") void refreshRef.current("Game data updated").then(notify);
+      if (r.status === "synced") {
+        keptGame.current = null; // tables written: read them again (see syncGameData)
+        void refreshRef.current("Game data updated").then(notify);
+      }
       else if (r.status === "unavailable" || r.status === "error") announce(`Game data: ${r.message}`);
     });
     return () => { alive = false; };

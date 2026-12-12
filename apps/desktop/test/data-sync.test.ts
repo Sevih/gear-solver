@@ -172,14 +172,77 @@ describe("syncGameData — items.json is optional (REPO mode)", () => {
     expectAllTablesIntact(derivedDir, shaStateFile);
   });
 
-  it("a cache without items.json is complete: fresh at the same hash, offline fallback", async () => {
+  it("a cache without items.json is complete: offline fallback", async () => {
     const { derivedDir, shaStateFile } = cache("h1");
     rmSync(join(derivedDir, "items.json"));
-    const urls = stubRemote("h1");
-    expect((await syncGameData({ derivedDir, shaStateFile, force: false })).status).toBe("fresh");
-    expect(tableUrls(urls)).toEqual([]);
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     expect(await syncGameData({ derivedDir, shaStateFile, force: false })).toEqual({ status: "offline", message: "offline — using cached game data" });
+  });
+});
+
+// The fixe on 12/12: an app older than the Chaos tables synced hash h1 (and
+// recorded the SHA), the updated app then met the same hash — and the same
+// SHA — and never asked for the tables it now knows.
+describe("syncGameData — an optional table the cache lacks, at an unchanged hash (REPO mode)", () => {
+  const CHAOS = ["chaos-equipment.json", "chaos-module-options.json"];
+  /** Cache h1 without the Chaos tables, its SHA state written by an older app (no list). */
+  function oldAppCache(sha: string) {
+    const c = cache("h1");
+    for (const f of CHAOS) rmSync(join(c.derivedDir, f));
+    writeFileSync(c.shaStateFile, JSON.stringify({ sha, resolvedAt: 0 }));
+    return c;
+  }
+  /** Remote at h1 (latest NEW_SHA) whose tables in `absent` answer 404. */
+  function remote(absent: readonly string[] = []) {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url.startsWith("https://api.github.com/")) return new Response(NEW_SHA);
+      if (url.endsWith("/version.json")) return Response.json({ hash: "h1", builtAt: "2026-02-02" });
+      if (absent.some((f) => url.endsWith(`/${f}`))) return new Response("nope", { status: 404 });
+      return Response.json({ from: "remote" });
+    }));
+    return urls;
+  }
+
+  it.each([["a new SHA", OLD_SHA], ["the same SHA", NEW_SHA]])("at %s: the missing tables alone are downloaded", async (_, sha) => {
+    const { derivedDir, shaStateFile } = oldAppCache(sha);
+    const urls = remote();
+    const r = await syncGameData({ derivedDir, shaStateFile, force: false });
+    expect(r).toEqual({ status: "synced", message: `synced 3 tables @ ${NEW_SHA.slice(0, 7)} (data h1, ${CHAOS.join(", ")} added)`, copied: 3 });
+    expect(tableUrls(urls).map((u) => u.split("/").pop()).sort()).toEqual(CHAOS);
+    for (const f of CHAOS) expect(JSON.parse(readFileSync(join(derivedDir, f), "utf-8"))).toEqual({ from: "remote" });
+    // The other tables stay as they were.
+    expect(readFileSync(join(derivedDir, "characters.json"), "utf-8")).toBe("{}");
+    expect(JSON.parse(readFileSync(shaStateFile, "utf-8"))).toMatchObject({ sha: NEW_SHA, files: SOLVER_FILES });
+    // Next launch: fresh, nothing asked.
+    const again = remote();
+    expect((await syncGameData({ derivedDir, shaStateFile, force: false })).status).toBe("fresh");
+    expect(again.filter((u) => !u.startsWith("https://api.github.com/"))).toEqual([]);
+  });
+
+  it("not published (404): fresh, and not asked again at the same SHA", async () => {
+    const { derivedDir, shaStateFile } = oldAppCache(OLD_SHA);
+    remote(CHAOS);
+    expect((await syncGameData({ derivedDir, shaStateFile, force: false })).status).toBe("fresh");
+    for (const f of CHAOS) expect(existsSync(join(derivedDir, f))).toBe(false);
+    const again = remote(CHAOS);
+    expect((await syncGameData({ derivedDir, shaStateFile, force: false })).status).toBe("fresh");
+    expect(again.filter((u) => !u.startsWith("https://api.github.com/"))).toEqual([]);
+  });
+
+  it("a missing table that fails otherwise than 404: error, cache and SHA kept", async () => {
+    const { derivedDir, shaStateFile } = oldAppCache(OLD_SHA);
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.startsWith("https://api.github.com/")) return new Response(NEW_SHA);
+      if (url.endsWith("/version.json")) return Response.json({ hash: "h1", builtAt: "2026-02-02" });
+      if (url.endsWith("/chaos-equipment.json")) return new Response("down", { status: 500 });
+      return Response.json({ from: "remote" });
+    }));
+    const r = await syncGameData({ derivedDir, shaStateFile, force: false });
+    expect(r).toEqual({ status: "error", message: "download failed: chaos-equipment.json (0) — keeping cached data" });
+    for (const f of CHAOS) expect(existsSync(join(derivedDir, f))).toBe(false);
+    expect(JSON.parse(readFileSync(shaStateFile, "utf-8")).sha).toBe(OLD_SHA);
   });
 });
 
@@ -497,6 +560,17 @@ describe("syncGameData — CHECKOUT mode reads every artifact before writing", (
     const r = await syncGameData({ derivedDir, shaStateFile, force: true });
     expect(r).toEqual({ status: "error", message: `${f} is missing from the outerpedia checkout; keeping the cached data` });
     expectAllTablesIntact(derivedDir, shaStateFile);
+  });
+
+  it("same data hash, an optional table the cache lacks: copied, with nothing else", async () => {
+    const { derivedDir, shaStateFile } = cache("h1");
+    rmSync(join(derivedDir, "chaos-equipment.json"));
+    checkoutMode({ schema: 2, hash: "h1", builtAt: "2026-02-02" });
+    const r = await syncGameData({ derivedDir, shaStateFile, force: false });
+    expect(r).toEqual({ status: "synced", message: "synced 2 tables (checkout h1, chaos-equipment.json added)", copied: 2 });
+    expect(JSON.parse(readFileSync(join(derivedDir, "chaos-equipment.json"), "utf-8"))).toEqual({ from: "checkout" });
+    expect(readFileSync(join(derivedDir, "characters.json"), "utf-8")).toBe("{}");
+    expect((await syncGameData({ derivedDir, shaStateFile, force: false })).status).toBe("fresh");
   });
 
   it("a checkout without items.json copies every other table, and says so", async () => {

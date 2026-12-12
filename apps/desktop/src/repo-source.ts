@@ -102,6 +102,10 @@ export async function resolveLatestSha(timeoutMs = 5_000): Promise<string | null
 export interface ShaState {
   sha: string;
   resolvedAt: number;
+  /** The table list of the app that recorded this SHA (data-sync.ts). Absent
+   *  in a state written before it existed: an optional table the cache lacks
+   *  was then never asked for at this SHA. */
+  files?: string[];
 }
 
 /** Read the persisted SHA state. Best-effort — returns null on any error. */
@@ -109,16 +113,18 @@ export function readShaState(file: string): ShaState | null {
   try {
     if (!existsSync(file)) return null;
     const s = JSON.parse(readFileSync(file, "utf-8")) as Partial<ShaState>;
-    return typeof s.sha === "string" ? { sha: s.sha, resolvedAt: s.resolvedAt ?? 0 } : null;
+    if (typeof s.sha !== "string") return null;
+    const files = Array.isArray(s.files) && s.files.every((f) => typeof f === "string") ? s.files : undefined;
+    return { sha: s.sha, resolvedAt: s.resolvedAt ?? 0, ...(files ? { files } : {}) };
   } catch {
     return null;
   }
 }
 
 /** Persist the SHA state. Best-effort — swallows write errors. */
-export function writeShaState(file: string, sha: string): void {
+export function writeShaState(file: string, sha: string, files?: readonly string[]): void {
   try {
-    writeAtomic(file, JSON.stringify({ sha, resolvedAt: Date.now() } satisfies ShaState));
+    writeAtomic(file, JSON.stringify({ sha, resolvedAt: Date.now(), ...(files ? { files: [...files] } : {}) } satisfies ShaState));
   } catch {
     /* best-effort */
   }

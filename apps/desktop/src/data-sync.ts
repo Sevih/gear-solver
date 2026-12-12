@@ -30,7 +30,12 @@
  * absent from the source (missing file / 404) they are skipped and the result
  * message says so, the other tables are delivered as usual (a cached copy
  * stays where it is); present, they are delivered — and refused — like any
- * other. A cache doesn't need them to count as complete.
+ * other. A cache doesn't need them to count as complete — but one it lacks is
+ * still asked for at an unchanged hash: an older app (whose list didn't have
+ * the table yet) may have synced that hash, and the hash gates alone would
+ * never fetch it (Chaos tables missing after the 2.4.0 update, 12/12). In REPO
+ * mode the SHA state keeps the list of the app that recorded it, so a table
+ * absent at the source is asked for once per SHA, not at every launch.
  *
  * Both modes write in two steps — every file to a temp file, then the renames,
  * version.json last — and report a write failure as a status. One sync runs at
@@ -210,6 +215,11 @@ function cacheComplete(derivedDir: string): boolean {
   return SOLVER_FILES.every((f) => isOptional(f) || existsSync(join(derivedDir, f)));
 }
 
+/** The optional tables this app knows that the cache lacks. */
+function missingOptional(derivedDir: string): string[] {
+  return OPTIONAL_SOLVER_FILES.filter((f) => !existsSync(join(derivedDir, f)));
+}
+
 export interface SyncResult {
   status: "synced" | "fresh" | "offline" | "unavailable" | "error";
   message: string;
@@ -276,6 +286,21 @@ async function runSync(opts: SyncOptions): Promise<SyncResult> {
     if (refusal) return refused(refusal, derivedReady);
     const srcHash = readVersionHash(checkout);
     if (!force && derivedReady && srcHash != null && srcHash === readVersionHash(derivedDir)) {
+      // Same hash: only the optional tables the cache lacks and the checkout
+      // has are copied (with the version.json stamp, when it moved).
+      const tables = new Map<string, string>();
+      for (const f of missingOptional(derivedDir)) {
+        const src = join(checkout, f);
+        if (!existsSync(src)) continue;
+        let text: string;
+        try { text = readFileSync(src, "utf-8"); } catch { return refused(`${f} is unreadable in the outerpedia checkout`, derivedReady); }
+        try { tables.set(f, JSON.stringify(JSON.parse(text))); } catch { return refused(`${f} is not valid JSON in the outerpedia checkout`, derivedReady); }
+      }
+      if (tables.size) {
+        const unwritten = commitFiles(derivedDir, tables, compact(body).toString());
+        if (unwritten) return refused(unwritten, derivedReady);
+        return { status: "synced", message: `synced ${tables.size + 1} tables (checkout ${srcHash}, ${[...tables.keys()].sort().join(", ")} added)`, copied: tables.size + 1 };
+      }
       const unwritten = refreshVersionStamp(derivedDir, body);
       if (unwritten) return refused(unwritten, derivedReady);
       return { status: "fresh", message: `data already up to date (checkout ${srcHash})` };
@@ -302,7 +327,10 @@ async function runSync(opts: SyncOptions): Promise<SyncResult> {
 
   // ── REPO mode ─────────────────────────────────────────────────────────────
   const latest = await resolveLatestSha();
-  const cached = readShaState(shaStateFile)?.sha ?? null;
+  const state = readShaState(shaStateFile);
+  const cached = state?.sha ?? null;
+  // Optional tables the cache lacks that no sync at this SHA asked for yet.
+  const unasked = missingOptional(derivedDir).filter((f) => !state?.files?.includes(f));
 
   if (latest == null) {
     // Offline or rate-limited — fall back to whatever's already cached.
@@ -310,7 +338,7 @@ async function runSync(opts: SyncOptions): Promise<SyncResult> {
       ? { status: "offline", message: "offline — using cached game data" }
       : { status: "unavailable", message: "offline and no cached game data" };
   }
-  if (!force && latest === cached && derivedReady) {
+  if (!force && latest === cached && derivedReady && unasked.length === 0) {
     return { status: "fresh", message: `data up to date (${latest.slice(0, 7)})` };
   }
 
@@ -334,9 +362,26 @@ async function runSync(opts: SyncOptions): Promise<SyncResult> {
   if (refusal) return refused(refusal, derivedReady);
   const remoteHash = hashOf(version.buf);
   if (!force && derivedReady && remoteHash != null && remoteHash === readVersionHash(derivedDir)) {
+    // Same hash: only the optional tables the cache lacks are downloaded (a
+    // 404 is "not published", skipped), with the version.json stamp.
+    const tables = new Map<string, string>();
+    for (const f of missingOptional(derivedDir)) {
+      const got = await fetchRepoFile(latest, `${SOLVER_DIR}/${f}`);
+      if (got.status === 404) continue;
+      if (got.status !== 200 || !got.buf) return { status: "error", message: `download failed: ${f} (${got.status}) — keeping cached data` };
+      try { tables.set(f, JSON.stringify(JSON.parse(got.buf.toString("utf-8")))); } catch {
+        return refused(`${f} downloaded from outerpedia is not valid JSON`, derivedReady);
+      }
+    }
+    if (tables.size) {
+      const unwritten = commitFiles(derivedDir, tables, compact(version.buf).toString());
+      if (unwritten) return refused(unwritten, derivedReady);
+      writeShaState(shaStateFile, latest, SOLVER_FILES);
+      return { status: "synced", message: `synced ${tables.size + 1} tables @ ${latest.slice(0, 7)} (data ${remoteHash}, ${[...tables.keys()].sort().join(", ")} added)`, copied: tables.size + 1 };
+    }
     const unwritten = refreshVersionStamp(derivedDir, version.buf);
     if (unwritten) return refused(unwritten, derivedReady);
-    writeShaState(shaStateFile, latest);
+    writeShaState(shaStateFile, latest, SOLVER_FILES);
     return { status: "fresh", message: `data up to date (${latest.slice(0, 7)}, data ${remoteHash})` };
   }
   bufs.set("version.json", version.buf);
@@ -373,7 +418,7 @@ async function runSync(opts: SyncOptions): Promise<SyncResult> {
   const unwritten = commitFiles(derivedDir, tables, compact(version.buf).toString());
   if (unwritten) return refused(unwritten, derivedReady);
   // Only record the SHA after a complete write — a failed sync retries next launch.
-  writeShaState(shaStateFile, latest);
+  writeShaState(shaStateFile, latest, SOLVER_FILES);
   skipped.sort();
   return { status: "synced", message: `synced ${bufs.size} tables @ ${latest.slice(0, 7)}${skippedNote(skipped)}`, copied: bufs.size };
 }

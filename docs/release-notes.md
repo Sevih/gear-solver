@@ -12,7 +12,12 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Fixes
+- **Chaos pieces missing after the update**: if the app had already fetched the latest game data before updating to
+  2.4.0, the Chaos tables were never downloaded, and the Chaos Reactors and Modules stayed out of the inventory. The
+  app now fetches them on its own at launch, and a game data sync takes them into account without restarting the app.
+- **Astral Prisms**: with more prisms of one element than the bonus has levels, the level shown now stops at the last
+  one, like the bonus itself.
 
 ## [2.4.0] — 2026-12-11
 
