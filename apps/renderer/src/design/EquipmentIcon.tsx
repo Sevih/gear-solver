@@ -362,23 +362,46 @@ function SlotMiniImpl({ slot, piece, size = 32 }: { slot: SlotId | string; piece
   );
 }
 
+/** Heroes whose face image failed to load, for the whole session: their
+ *  later portraits go straight to the caller's fallback (`isFaceMissing`)
+ *  instead of asking for the image again at every mount. */
+const MISSING_FACES = new Set<string>();
+
+/** True once the face of `charId` failed to load in this session. */
+export function isFaceMissing(charId: number | string): boolean {
+  return MISSING_FACES.has(String(charId));
+}
+
+/** Records that the face of `charId` has no image (CharFace's `onError`). */
+export function markFaceMissing(charId: number | string): void {
+  MISSING_FACES.add(String(charId));
+}
+
 /** Character face icon — small portrait pulled from /img/characters/faceicon/.
- *  `title` replaces the hover text (default: the name). An image that fails
- *  to load is hidden, and `onMissing` lets the caller draw a fallback. */
+ *  `title` replaces the hover text (default: the name). The corners are
+ *  `rounded-md` unless `className` brings its own `rounded*` (two radius
+ *  utilities would be settled by stylesheet order, not by the caller). An
+ *  image that fails to load is hidden, remembered (`isFaceMissing`), and
+ *  `onMissing` lets the caller draw a fallback. */
 export const CharFace = memo(CharFaceImpl);
 function CharFaceImpl({
   charId, name, title, size = 28, className, onMissing,
 }: { charId: number | string; name?: string; title?: string; size?: number; className?: string; onMissing?: () => void }) {
+  const ownRadius = /(^|\s)rounded(-|\s|$)/.test(className ?? "");
   return (
     <img
       src={`/img/characters/faceicon/FI_${charId}.webp`}
       alt={name ?? ""}
       title={title ?? name ?? ""}
-      className={cx("shrink-0 rounded-md object-cover", className)}
+      className={cx("shrink-0 object-cover", !ownRadius && "rounded-md", className)}
       style={{ width: size, height: size, border: "1px solid rgba(255,255,255,0.08)" }}
       loading="lazy"
       draggable={false}
-      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; onMissing?.(); }}
+      onError={(e) => {
+        (e.currentTarget as HTMLImageElement).style.display = "none";
+        markFaceMissing(charId);
+        onMissing?.();
+      }}
     />
   );
 }

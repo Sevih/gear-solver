@@ -14,6 +14,7 @@ vi.mock("../src/design/EquipmentIcon.js", async (importOriginal) => ({
 }));
 
 const { GearTile } = await import("../src/screens/inventory/VirtualGearGrid.js");
+const { CharFace, markFaceMissing } = await import("../src/design/EquipmentIcon.js");
 
 const pieceOf = (slot: string, equippedBy: string | null) => ({
   id: `p-${slot}`, slot, name: "Piece", locked: false, equippedBy,
@@ -50,5 +51,34 @@ describe("Inventory tile — wearer", () => {
     const html = tile(pieceOf("weapon", null), null);
     expect(html).not.toContain("faceicon");
     expect(html).not.toMatch(E_BADGE);
+  });
+});
+
+describe("Wearer face — shape and missing image", () => {
+  const classOf = (html: string) => /class="([^"]*)"/.exec(html.slice(html.indexOf("faceicon")))?.[1]?.split(" ") ?? [];
+
+  it("round on the tile: rounded-full alone, no rounded-md to win by stylesheet order (R-075)", () => {
+    const cls = classOf(tile(pieceOf("weapon", "h9"), ame));
+    expect(cls).toContain("rounded-full");
+    expect(cls).not.toContain("rounded-md");
+  });
+
+  it("CharFace: rounded-md by default only", () => {
+    const html = (className?: string) => renderToStaticMarkup(createElement(CharFace, { charId: 7, name: "Ame", className }));
+    expect(classOf(html())).toContain("rounded-md");
+    expect(classOf(html("rounded-full"))).toEqual(expect.not.arrayContaining(["rounded-md"]));
+    expect(classOf(html("absolute rounded-full bg-black/60"))).toEqual(expect.not.arrayContaining(["rounded-md"]));
+  });
+
+  it("a face known to have no image: every tile of that hero goes straight to the E, no new request (R-076)", () => {
+    const lost = { uid: "h7", charId: 2999999, name: "Lost" } as unknown as Character;
+    expect(tile(pieceOf("weapon", "h7"), lost)).toContain("FI_2999999");
+    markFaceMissing(2999999);
+    for (const slot of ["weapon", "helmet", "talisman", "chaosModule"]) {
+      const html = tile(pieceOf(slot, "h7"), lost);
+      expect(html).not.toContain("faceicon");
+      expect(html).toMatch(E_BADGE);
+      expect(html).toContain('title="Equipped on Lost"');
+    }
   });
 });

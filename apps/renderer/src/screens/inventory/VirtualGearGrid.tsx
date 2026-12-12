@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useRef, useState, type MouseEvent } from 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Character } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
-import { CharFace, EquipmentIcon } from "../../design/EquipmentIcon.js";
+import { CharFace, EquipmentIcon, isFaceMissing } from "../../design/EquipmentIcon.js";
 import type { UiPiece } from "../../design/adapter.js";
 
 /** Common props for the grid card — parent passes the resolved
@@ -51,10 +51,11 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
   }, [onSelect, onToggleSelect, piece.id]);
   // Right-click toggles global solver exclusion — the discoverable surface is
   // the detail panel's button, this is the power-user shortcut.
-  // The face of this wearer failed to load: the "E" stands in for it (kept
-  // per charId, a new wearer gets their own try).
+  // The face of this wearer failed to load: the "E" stands in for it. Known
+  // for the session (`isFaceMissing`, shared by every tile: no new request);
+  // the state only re-renders this tile on its own first failure.
   const [missingFaceOf, setMissingFaceOf] = useState<number | null>(null);
-  const faceMissing = equippedChar != null && missingFaceOf === equippedChar.charId;
+  const faceMissing = equippedChar != null && (missingFaceOf === equippedChar.charId || isFaceMissing(equippedChar.charId));
   const wearerCharId = equippedChar?.charId ?? null;
   const onFaceMissing = useCallback(() => setMissingFaceOf(wearerCharId), [wearerCharId]);
   const wearerName = equippedChar ? (equippedChar.name ?? `#${equippedChar.charId}`) : null;
