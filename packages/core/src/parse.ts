@@ -16,9 +16,14 @@ const GEAR_SLOTS: ReadonlySet<string> = new Set<GearSlot>([
   "weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "ooparts",
 ]);
 
+/** The two slots client 1.4.23 appends to a preset's `ItemUIDList`: Chaos
+ *  reactor, then Chaos module. */
+export const CHAOS_WIRE_SLOTS = ["chaosReactor", "chaosModule"] as const;
+
 /** Entries of a preset's `ItemUIDList` that keep their meaning: Weapon,
  *  Accessory, Helmet, Armor, Gloves, Boots, EE, Talisman. Client 1.4.23 adds
- *  the Chaos reactor and module after them (10 entries); those are ignored. */
+ *  the Chaos reactor and module after them (10 entries), read apart
+ *  (`Preset.chaosUids`). */
 export const PRESET_GEAR_SLOTS = 8;
 
 /** The Chaos slot of an item id: a reactor or a module of
@@ -550,8 +555,11 @@ export function parseInventory(
     num: p.Num,
     name: decodeBase64Utf8(p.Name),
     // Client 1.4.23 lists 10 slots (Chaos reactor and module last): the 8
-    // first keep their meaning, the rest is ignored.
+    // first keep their meaning…
     itemUids: (p.ItemUIDList ?? []).slice(0, PRESET_GEAR_SLOTS).map(String),
+    // …and the Chaos reactor and module apart ("0" = empty, or a capture
+    // from before 1.4.23).
+    chaosUids: CHAOS_WIRE_SLOTS.map((_, i) => String(p.ItemUIDList?.[PRESET_GEAR_SLOTS + i] ?? 0)),
     favorite: (p.Favorites ?? 0) !== 0,
     presetType: Number(p.PresetType ?? 0) || 0,
     sortOrder: sortOrderOf(p.Num),

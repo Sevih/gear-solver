@@ -194,7 +194,8 @@ export function projectPieceForReforge(
   /** Apply the Transistone potential (`SolverOptions.rerollPotential`). */
   reroll = false,
 ): GearPiece {
-  if (piece.slot === "ooparts" || piece.slot === "exclusive") return piece;
+  // No rolled subs to reforge: Talisman / EE, Chaos reactor / module.
+  if (piece.slot === "ooparts" || piece.slot === "exclusive" || isChaosSlot(piece.slot)) return piece;
   const base = reroll ? applyRerollPotential(piece, game, { priority }) : piece;
   if (mode === "disable") return base;
   const rules = gameRulesOf(game);

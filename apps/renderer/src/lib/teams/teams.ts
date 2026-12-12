@@ -45,6 +45,11 @@ export interface TeamBuild {
   /** The result's piece uids, engine order (`SolveBuild.pieceUids`: the 8
    *  slots, the EE included when the result carries one). */
   pieceUids: string[];
+  /** The Chaos reactor / module of the result (`SolveBuild.chaosUids`) —
+   *  pieces of the build like the others for the team (claims, exclusions,
+   *  staleness), left out of "+ Worklist" (`teamWorklist.ts` reads
+   *  `pieceUids`). */
+  chaosUids?: string[];
   /** Gems the result was scored with — the gem lines of "+ Worklist", as the
    *  Optimizer's own "+ Worklist" queues them. */
   gemAllocation?: SolveBuild["gemAllocation"];
@@ -153,12 +158,13 @@ export function clearBuild(team: Team, heroUid: string): Team {
 /** An Optimizer result as a member's retained build — "Use for team" and
  *  "Build team" both retain through it. */
 export function teamBuildOf(b: SolveBuild, mode: SolveMode, at: number): TeamBuild {
-  return { pieceUids: [...b.pieceUids], gemAllocation: b.gemAllocation, mode, cp: b.cp ?? null, at };
+  return { pieceUids: [...b.pieceUids], ...(b.chaosUids?.length ? { chaosUids: [...b.chaosUids] } : {}), gemAllocation: b.gemAllocation, mode, cp: b.cp ?? null, at };
 }
 
-/** A build's real pieces — an empty slot ("" or "0") holds none. */
+/** A build's real pieces, its Chaos reactor / module included — an empty
+ *  slot ("" or "0") holds none. */
 export function buildPieces(build: TeamBuild): string[] {
-  return build.pieceUids.filter((u) => u !== "" && u !== "0");
+  return [...build.pieceUids, ...(build.chaosUids ?? [])].filter((u) => u !== "" && u !== "0");
 }
 
 /** pieceUid → heroUid of the member placed before `heroUid` whose retained

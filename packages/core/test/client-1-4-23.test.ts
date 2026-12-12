@@ -98,15 +98,17 @@ describe("Chaos equipment and Astral Prisms — left out without chaos-equipment
 describe("presets — 10 slots since 1.4.23", () => {
   const preset = (ItemUIDList: number[]): RawPreset => ({ PresetType: 0, Num: 1, Name: btoa("P1"), ItemUIDList, Favorites: 0 });
 
-  it("the 8 first entries keep their meaning, the Chaos reactor and module are dropped", () => {
+  it("the 8 first entries keep their meaning, the Chaos reactor and module are read apart", () => {
     const inv = parseInventory({ ItemList: [], PresetList: [preset([11, 12, 13, 14, 15, 16, 17, 18, 19, 20])] });
     expect(PRESET_GEAR_SLOTS).toBe(8);
     expect(inv.presets[0]!.itemUids).toEqual(["11", "12", "13", "14", "15", "16", "17", "18"]);
+    expect(inv.presets[0]!.chaosUids).toEqual(["19", "20"]);
   });
 
-  it("an 8-entry list (older captures) is unchanged", () => {
+  it("an 8-entry list (older captures) is unchanged, no Chaos piece", () => {
     const inv = parseInventory({ ItemList: [], PresetList: [preset([11, 0, 0, 0, 0, 0, 0, 18])] });
     expect(inv.presets[0]!.itemUids).toEqual(["11", "0", "0", "0", "0", "0", "0", "18"]);
+    expect(inv.presets[0]!.chaosUids).toEqual(["0", "0"]);
   });
 });
 

@@ -1,14 +1,14 @@
 /**
  * Builder "Compare" panel — the result pinned in the table (left) next to the
  * selected one, or the hero's current loadout (right): every solver stat, the
- * table's ratings, the score and the CP with the Δ, then the eight slots as two
- * rows of tiles each, the slots whose piece differs highlighted and the
+ * table's ratings, the score and the CP with the Δ, then the ten slots as three
+ * rows of tiles each (the Chaos reactor and module in the third), the slots whose piece differs highlighted and the
  * identical ones dimmed. Logic in `compareBuilds`.
  */
 import { useMemo, type ReactNode } from "react";
 import type { GameData, GearPiece } from "@gear-solver/core";
 import { SlotMini, StatIcon } from "../../design/EquipmentIcon.js";
-import { GAME_GEAR_GRID, toEngineSlot, SLOT_BY } from "../../design/tokens.js";
+import { HERO_GRID, toEngineSlot, SLOT_BY } from "../../design/tokens.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { cx } from "../../design/cx.js";
 import { compareBuilds, type AxisCompare, type CompareSide, type SlotCompare } from "../../lib/solver/compareBuilds.js";
@@ -155,7 +155,8 @@ function AxisRow({ cmp, icon, unit, title, pinnedStats, otherStats }: {
   );
 }
 
-/** One side's eight slots in the game's equipment grid (two rows of four). */
+/** One side's slots in the game's equipment grid (two rows of four), then
+ *  the Chaos reactor and module (a third row). */
 function TileColumn({ title, swaps, side, bySlot, game, size }: {
   title: string;
   swaps: number;
@@ -171,7 +172,7 @@ function TileColumn({ title, swaps, side, bySlot, game, size }: {
         <span className="text-[9.5px] tabular-nums text-white/45">{swaps} swap{swaps === 1 ? "" : "s"}</span>
       </div>
       <div className="grid grid-cols-4 gap-1">
-        {GAME_GEAR_GRID.map((slot) => {
+        {HERO_GRID.map((slot) => {
           const s = bySlot.get(toEngineSlot(slot));
           const piece = s ? s[side] : null;
           const differs = s?.differs ?? false;

@@ -384,6 +384,13 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     () => (selectedBuild && selectedUid ? diffBuildVsLoadout(selectedBuild.pieceUids, selectedUid, pieceByUid) : []),
     [selectedBuild, selectedUid, pieceByUid],
   );
+  /** The same for the Chaos reactor / module the solve picked (`chaosUids`):
+   *  shown in the bottom band and Compare like the other slots, but apart from
+   *  `buildDiff` — Equip, + Worklist and `upg` don't move them. */
+  const chaosDiff = useMemo(
+    () => (selectedBuild && selectedUid ? diffBuildVsLoadout(selectedBuild.chaosUids ?? [], selectedUid, pieceByUid) : []),
+    [selectedBuild, selectedUid, pieceByUid],
+  );
 
   // ── Compare ──────────────────────────────────────────────────────────────
   // A result pinned from the table's row menu, compared with the selected row
@@ -1121,7 +1128,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                   onClose={closeCompare}
                 />
               )}
-              <BottomGearBand build={selectedBuild} diff={buildDiff} game={game} reforge={resultsReforge} sheet={composition?.sheet ?? null} charsByUid={charsByUid} presetsOf={presetsOf} excludedPieceUids={excludedPieceUids} onToggleExclude={onToggleExclude} compact={compactCards} />
+              <BottomGearBand build={selectedBuild} diff={buildDiff} chaosDiff={chaosDiff} game={game} reforge={resultsReforge} sheet={composition?.sheet ?? null} charsByUid={charsByUid} presetsOf={presetsOf} excludedPieceUids={excludedPieceUids} onToggleExclude={onToggleExclude} compact={compactCards} />
             </div>
           </div>
         </div>

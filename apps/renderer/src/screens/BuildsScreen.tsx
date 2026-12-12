@@ -13,10 +13,8 @@ import { CharacterPortrait, SlotMini, StatIcon } from "../design/EquipmentIcon.j
 import { RichTooltip } from "../design/RichTooltip.js";
 import { GearCardBody } from "../design/GearCard.js";
 import { Pill } from "../design/Chips.js";
-import { GAME_GEAR_GRID, TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
+import { HERO_GRID, TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
 import { toUiPiece } from "../design/adapter.js";
-import { ChaosMinis } from "../design/ChaosCard.js";
-import { chaosViews, type ChaosView } from "../lib/chaos/chaosView.js";
 import { presetSignature } from "../lib/presets/presetRows.js";
 import { RankDragHandle, RankInput } from "../design/RankInput.js";
 import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
@@ -502,8 +500,6 @@ interface ComposedEntry {
   claimedBy: Readonly<Record<string, string>>;
   /** `meta.dmgStat`, "atk" when absent — carried for the advice. */
   dmgStat: "atk" | "def" | "hp";
-  /** The worn Chaos reactor / module (in `rawPieces` too, outside the grid). */
-  chaos: ChaosView[];
 }
 
 // Per-card build advice (`computeAdvice` + `AdviceItem`) lives in
@@ -734,8 +730,8 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
       </div>
 
       <div className="relative shrink-0">
-        <div className={cx("grid grid-cols-4 grid-rows-2 gap-1.5", equipped.size === 0 && "opacity-40")}>
-          {GAME_GEAR_GRID.map((id) => {
+        <div className={cx("grid grid-cols-4 grid-rows-3 gap-1.5", equipped.size === 0 && "opacity-40")}>
+          {HERO_GRID.map((id) => {
             const p = equipped.get(id);
             const mini = <SlotMini slot={id} piece={p?.iconPiece ?? null} size={55} />;
             // Filled slots become inspectable on hover (main/subs/gems), the way
@@ -745,7 +741,6 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
               : <span key={id}>{mini}</span>;
           })}
         </div>
-        {entry.chaos.length > 0 && <div className="mt-1.5"><ChaosMinis views={entry.chaos} /></div>}
         {equipped.size === 0 && (
           // Roster lists every hero, so unequipped ones show an empty grid —
           // label it instead of leaving a silent blank.
@@ -925,8 +920,8 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
     for (const g of inventory.gear) {
       slotByUid.set(g.uid, g.slot);
       if (!g.equippedBy) continue;
-      // Every worn piece counts on the sheet, the Chaos reactor / module
-      // included; only the 8 grid slots get a tile.
+      // Every worn piece counts on the sheet and gets a tile, the Chaos
+      // reactor / module included (the grid's third row).
       let raws = rawByChar.get(g.equippedBy);
       if (!raws) { raws = []; rawByChar.set(g.equippedBy, raws); }
       raws.push(g);
@@ -995,7 +990,6 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
         meta, displayCharId, displayName, presetName,
         inventoryPieces: inventory.gear, heroUid: c.uid, claimedBy: worklistClaims,
         dmgStat: meta?.dmgStat ?? "atk",
-        chaos: chaosViews(raws, game),
       };
     });
   }, [inventory, game, userGeasLevels, userCodexLevel, worklistClaims]);

@@ -131,6 +131,14 @@ describe("teams — the piece rule", () => {
     expect(memberExclusion(t, "c", never)).toEqual(new Set(["junk", "w1", "h1", "w2"]));
   });
 
+  it("a build's Chaos reactor / module counts like its other pieces: excluded for the members after, stale when taken", () => {
+    const withChaos = team(["a", "b"], { a: { ...build("w1"), chaosUids: ["r1"] }, b: { ...build("w2"), chaosUids: ["r1", "m2"] } });
+    expect(memberExclusion(withChaos, "b", new Set())).toEqual(new Set(["w1", "r1"]));
+    const st = buildStaleness(withChaos, "b", pieces(["w1", "w2", "r1", "m2"]))!;
+    expect(st.stale).toBe(true);
+    expect(st.taken).toEqual([{ pieceUid: "r1", byHeroUid: "a" }]);
+  });
+
   it("an empty slot excludes nothing", () => {
     expect(memberExclusion(t, "b", new Set()).has("")).toBe(false);
   });
@@ -410,6 +418,13 @@ describe("teams — storage", () => {
     expect(back!.members[1]!.filters.topPct).toBe(75);
     expect(back!.members[0]!.build).toEqual({ ...build("w1"), gemAllocation: { talisman: [1, 0], ee: [] } });
     expect(back!.name).toBe("GR PCU Ep1");
+  });
+
+  it("round-trips a build's Chaos reactor / module; a build saved before them has none", () => {
+    persistTeams([team(["a", "b"], { a: { ...build("w1"), chaosUids: ["r1", "m1"] }, b: build("w2") })]);
+    const [back] = loadTeams();
+    expect(back!.members[0]!.build!.chaosUids).toEqual(["r1", "m1"]);
+    expect(back!.members[1]!.build).toEqual(build("w2"));
   });
 
   it("skips a malformed team, loads the rest; inside a team, skips a malformed member and reads a bad build as none", () => {

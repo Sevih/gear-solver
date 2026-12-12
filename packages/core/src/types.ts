@@ -203,6 +203,10 @@ export interface Preset {
   num: number;
   name: string;
   itemUids: string[];
+  /** The Chaos reactor and module the preset holds (wire entries 8 and 9,
+   *  `CHAOS_WIRE_SLOTS` order), "0" = empty. Absent on a preset built
+   *  elsewhere than the parser. */
+  chaosUids?: string[];
   /** Starred in the in-game preset list (`Favorites` ≠ 0 on the wire). */
   favorite: boolean;
   /** `PRESET_TYPE` — 0 the regular list, 1 Master League. */

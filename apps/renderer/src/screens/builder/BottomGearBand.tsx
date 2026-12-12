@@ -3,7 +3,7 @@
  */
 import { useMemo, type ReactNode } from "react";
 import type { Character, GameData, GearPiece } from "@gear-solver/core";
-import { GAME_GEAR_GRID, SLOT_BY, toEngineSlot, type SlotId } from "../../design/tokens.js";
+import { CHAOS_GRID, GAME_GEAR_GRID, SLOT_BY, toEngineSlot, type SlotId } from "../../design/tokens.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { GearCardPanel, ResultPairDetail, type ResultPairCell } from "../../design/GearCard.js";
 import { HoverCard } from "../../design/HoverCard.js";
@@ -23,22 +23,25 @@ const WHY_DELAY_MS = 400;
 const WHY_MAX_W = 320;
 
 /** Compact band order: `GAME_GEAR_GRID` with the EE and the talisman sharing
- *  one card (EE on top) in the EE's place — seven cells, 4 + 3. */
-export const COMPACT_GEAR_GRID: readonly (SlotId | readonly ["exclusive", "talisman"])[] = [
+ *  one card (EE on top) in the EE's place, and the Chaos reactor and module
+ *  sharing the last one — eight cells, 4 + 4. */
+export const COMPACT_GEAR_GRID: readonly (SlotId | readonly [SlotId, SlotId])[] = [
   "weapon", ["exclusive", "talisman"], "helmet", "armor",
-  "accessory", "gloves", "boots",
+  "accessory", "gloves", "boots", ["reactor", "module"],
 ];
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Bottom gear band — one card per main slot for the selected result
  * ───────────────────────────────────────────────────────────────────────── */
 export function BottomGearBand({
-  build, diff, game, reforge, sheet = null, charsByUid, presetsOf, excludedPieceUids, onToggleExclude, compact = false,
+  build, diff, chaosDiff = [], game, reforge, sheet = null, charsByUid, presetsOf, excludedPieceUids, onToggleExclude, compact = false,
 }: {
   build: SolveBuild | null;
   /** The build's per-slot diff vs the hero's loadout (`diffBuildVsLoadout`) —
    *  the piece each card shows. */
   diff: SlotDiff[];
+  /** The same for the build's Chaos reactor / module (`SolveBuild.chaosUids`). */
+  chaosDiff?: SlotDiff[];
   game: GameData | null;
   /** Reforge context the displayed build was solved with — when the mode is
    *  not "disable" (or the Transistone potential is on), each card re-runs the deterministic `projectPieceForReforge`
@@ -70,7 +73,7 @@ export function BottomGearBand({
   // inequality is a reliable "was projected" signal.
   const pieceBySlot = useMemo(() => {
     const map = new Map<string, { piece: GearPiece; equippedBy: string | null; addedTicks: number[]; transistoneTicks: number[]; why: PieceDelta | null }>();
-    for (const { slot, proposed: original, worn } of diff) {
+    for (const { slot, proposed: original, worn } of [...diff, ...chaosDiff]) {
       const reroll = reforge.rerollPotential ?? false;
       const project = (p: GearPiece) => game ? projectPieceForReforge(p, game, reforge.reforgeMode, reforge.priority, reforge.tickWeights ?? undefined, reroll) : p;
       const piece = project(original);
@@ -96,7 +99,7 @@ export function BottomGearBand({
       map.set(slot, { piece, equippedBy: original.equippedBy, addedTicks, transistoneTicks, why });
     }
     return map;
-  }, [diff, game, reforge, sheet, build]);
+  }, [diff, chaosDiff, game, reforge, sheet, build]);
 
   // Everything a slot's card gets from the selected build.
   const cardOf = (slot: SlotId) => {
@@ -137,8 +140,9 @@ export function BottomGearBand({
 
   // All 8 pieces (EE and Talisman are full citizens of the solver scope: their
   // mains contribute via the IOT_BUFF channel) in the order of the game's
-  // equipment screen grid, the EE and the talisman sharing one card in
-  // compact (`COMPACT_GEAR_GRID`, 4 + 3). A fluid grid: as many columns as
+  // equipment screen grid, then the Chaos reactor and module (a third row),
+  // the EE and the talisman, the reactor and the module sharing one card each
+  // in compact (`COMPACT_GEAR_GRID`, 4 + 4). A fluid grid: as many columns as
   // fit at the card's own minimum width (224 px compact, 320 px full), never
   // more than the game's four (the minimum is at least a quarter of the band
   // less its three 8 px gaps), and each card takes its column's width
@@ -153,7 +157,7 @@ export function BottomGearBand({
         ? COMPACT_GEAR_GRID.map((cell) => typeof cell === "string"
           ? <GearCard key={cell} slot={cell} game={game} onToggleExclude={onToggleExclude} compact emptyLabel={emptyLabelOf(cell, build)} emptyHint={emptyHintOf(build)} {...cardOf(cell)} />
           : <ResultPairDetail key={cell.join("+")} top={pairCell(cell[0])} bottom={pairCell(cell[1])} game={game} compact fluid dense />)
-        : GAME_GEAR_GRID.map((slot) => <GearCard key={slot} slot={slot} game={game} onToggleExclude={onToggleExclude} emptyLabel={emptyLabelOf(slot, build)} emptyHint={emptyHintOf(build)} {...cardOf(slot)} />)}
+        : [...GAME_GEAR_GRID, ...CHAOS_GRID].map((slot) => <GearCard key={slot} slot={slot} game={game} onToggleExclude={onToggleExclude} emptyLabel={emptyLabelOf(slot, build)} emptyHint={emptyHintOf(build)} {...cardOf(slot)} />)}
     </div>
   );
 }

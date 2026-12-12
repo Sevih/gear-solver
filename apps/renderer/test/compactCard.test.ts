@@ -359,22 +359,26 @@ describe("BottomGearBand — compact band", () => {
     excludedPieceUids: new Set<string>(), onToggleExclude: () => {}, compact,
   }));
 
-  it("order: weapon, EE + talisman, helmet, armor, accessory, gloves, boots", () => {
-    expect(COMPACT_GEAR_GRID).toEqual(["weapon", ["exclusive", "talisman"], "helmet", "armor", "accessory", "gloves", "boots"]);
+  it("order: weapon, EE + talisman, helmet, armor, accessory, gloves, boots, reactor + module", () => {
+    expect(COMPACT_GEAR_GRID).toEqual(["weapon", ["exclusive", "talisman"], "helmet", "armor", "accessory", "gloves", "boots", ["reactor", "module"]]);
   });
 
-  it("compact: seven cells, one of them double (EE above the talisman)", () => {
+  it("compact: eight cells, two of them double (EE above the talisman, reactor above the module)", () => {
     const html = renderBand(true);
     const cells = html.split("<aside").slice(1);
-    expect(cells).toHaveLength(7);
+    expect(cells).toHaveLength(8);
+    expect(cells[7]).toContain("No reactor yet");
+    expect(cells[7]!.indexOf("No reactor yet")).toBeLessThan(cells[7]!.indexOf("No module yet"));
     const pair = cells[1]!;
     expect(pair.indexOf(">EE<")).toBeGreaterThan(-1);
     expect(pair.indexOf(">EE<")).toBeLessThan(pair.indexOf(">P-ooparts<"));
     expect(cells.filter((c) => c.includes("P-ooparts") || c.includes(">EE<"))).toHaveLength(1);
   });
 
-  it("non-compact: eight cards", () => {
-    expect(renderBand(false).match(/<aside/g)).toHaveLength(8);
+  it("non-compact: ten cards, the reactor and the module last", () => {
+    const html = renderBand(false);
+    expect(html.match(/<aside/g)).toHaveLength(10);
+    expect(html.indexOf("No reactor yet")).toBeGreaterThan(html.indexOf("P-boots"));
   });
 
   it("each card's Never use sits in its header, no footer in the Optimizer", () => {
@@ -409,15 +413,15 @@ describe("BottomGearBand — compact band", () => {
     const html = renderBand(true);
     expect(rootClass(html)).toEqual(expect.arrayContaining(["items-start", "content-start"]));
     const asides = asideClasses(html);
-    expect(asides).toHaveLength(7);
+    expect(asides).toHaveLength(8);
     for (const c of asides) expect(c).not.toContain("h-full");
   });
 
-  it("non-compact: the band stretches and its eight cards fill their row", () => {
+  it("non-compact: the band stretches and its ten cards fill their row", () => {
     const html = renderBand(false);
     expect(rootClass(html)).not.toContain("items-start");
     const asides = asideClasses(html);
-    expect(asides).toHaveLength(8);
+    expect(asides).toHaveLength(10);
     for (const c of asides) expect(c).toContain("h-full");
   });
 

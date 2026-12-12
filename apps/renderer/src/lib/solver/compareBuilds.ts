@@ -20,6 +20,9 @@ import { FINAL_STAT_KEYS } from "../statRegistry.js";
  *  hero's current loadout (ratings / score / CP null when unknown). */
 export interface CompareSide {
   pieceUids: readonly string[];
+  /** The Chaos reactor / module a solve picked (`SolveBuild.chaosUids`); the
+   *  loadout's are in its `pieceUids`. */
+  chaosUids?: readonly string[];
   finalStats: FinalStats;
   ratings: CheapRatings | null;
   score: number | null;
@@ -50,7 +53,7 @@ export interface BuildComparison {
   ratings: AxisCompare[];
   score: AxisCompare;
   cp: AxisCompare;
-  /** The eight slots, engine order. */
+  /** The ten slots, engine order (`COMPARE_SLOTS`). */
   slots: SlotCompare[];
   /** Slots whose piece differs. */
   differing: number;
@@ -60,9 +63,11 @@ export interface BuildComparison {
  *  its own field. */
 export const COMPARE_RATING_KEYS: readonly (keyof CheapRatings)[] = ["hps", "ehp", "ehps", "dmg", "dmgs"];
 
-/** The eight gear slots in the engine's order (`SolveBuild.pieceUids`). */
+/** The eight gear slots in the engine's order (`SolveBuild.pieceUids`), then
+ *  the Chaos reactor and module (`SolveBuild.chaosUids`). */
 export const COMPARE_SLOTS: readonly GearSlot[] = [
   "weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "ooparts",
+  "chaosReactor", "chaosModule",
 ];
 
 function axis(key: string, a: number | null | undefined, b: number | null | undefined): AxisCompare {
@@ -91,8 +96,8 @@ function piecesBySlot(uids: readonly string[], pieceByUid: ReadonlyMap<string, G
 export function compareBuilds(a: CompareSide, b: CompareSide, pieceByUid: ReadonlyMap<string, GearPiece>): BuildComparison {
   const stats = FINAL_STAT_KEYS.map((key) => axis(key, statOf(a.finalStats, key), statOf(b.finalStats, key)));
   const ratings = COMPARE_RATING_KEYS.map((key) => axis(key, a.ratings?.[key], b.ratings?.[key]));
-  const aSlots = piecesBySlot(a.pieceUids, pieceByUid);
-  const bSlots = piecesBySlot(b.pieceUids, pieceByUid);
+  const aSlots = piecesBySlot([...a.pieceUids, ...(a.chaosUids ?? [])], pieceByUid);
+  const bSlots = piecesBySlot([...b.pieceUids, ...(b.chaosUids ?? [])], pieceByUid);
   const slots = COMPARE_SLOTS.map((slot): SlotCompare => {
     const pa = aSlots.get(slot) ?? null;
     const pb = bSlots.get(slot) ?? null;

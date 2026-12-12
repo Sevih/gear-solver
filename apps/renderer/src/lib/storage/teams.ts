@@ -28,7 +28,9 @@ function readBuild(b: unknown): TeamBuild | null {
   const gemAllocation = isRecord(gems) && isNumberList(gems.talisman) && isNumberList(gems.ee)
     ? { talisman: [...gems.talisman], ee: [...gems.ee] }
     : undefined;
-  return { pieceUids: [...b.pieceUids], ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at };
+  // The Chaos reactor / module came later: absent or malformed, none.
+  const chaosUids = Array.isArray(b.chaosUids) && b.chaosUids.every((u) => typeof u === "string") ? [...b.chaosUids] : undefined;
+  return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at };
 }
 
 function readMember(m: unknown): TeamMember | null {

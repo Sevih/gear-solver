@@ -12,7 +12,7 @@
  *
  * Pure: no React, no storage — the screen feeds it the inventory.
  */
-import { comparePresets, isChaosSlot, type GearPiece, type GearSlot, type Inventory, type Preset } from "@gear-solver/core";
+import { CHAOS_WIRE_SLOTS, comparePresets, isChaosSlot, type GearPiece, type GearSlot, type Inventory, type Preset } from "@gear-solver/core";
 
 /** Wire order of `ItemUIDList` (see `RawPreset` in core's raw.ts). Used for
  *  the slot of a uid the inventory no longer holds. */
@@ -65,6 +65,10 @@ export interface PresetRow {
   preset: Preset;
   /** Non-EE, non-empty slots, in `PRESET_SLOTS` order. */
   pieces: PresetPiece[];
+  /** The Chaos reactor and module the preset holds (`Preset.chaosUids`,
+   *  non-empty), reactor first — apart from `pieces`, which the preset's
+   *  wearers, classes and writes read on its 8 regular slots. */
+  chaosPieces: PresetPiece[];
   /** Pieces present in the inventory — what a hero would wear. */
   presentPieces: GearPiece[];
   /** Heroes whose equipped gear, EE aside, is exactly this preset. */
@@ -86,7 +90,7 @@ export function presetRows(inventory: Inventory): PresetRow[] {
   const slotsOf = presets.map((p) => presetSlots(p, index.byUid));
   const holders = new Map<string, PresetRef[]>();
   presets.forEach((p, i) => {
-    for (const { uid } of slotsOf[i]!) {
+    for (const { uid } of [...slotsOf[i]!, ...presetChaosSlots(p)]) {
       const list = holders.get(uid);
       const ref = { num: p.num, name: p.name };
       if (list) list.push(ref);
@@ -152,14 +156,16 @@ function toRow(
   index: InventoryIndex,
   sharedWith: (uid: string) => PresetRef[],
 ): PresetRow {
-  const pieces = slots.map(({ uid, slot }): PresetPiece => {
+  const toPiece = ({ uid, slot }: { uid: string; slot: GearSlot | null }): PresetPiece => {
     const piece = index.byUid.get(uid) ?? null;
     return { slot, uid, piece, missing: piece == null, sharedWith: sharedWith(uid) };
-  });
+  };
+  const pieces = slots.map(toPiece);
   const sig = presetSignature(preset.itemUids, index.slotByUid);
   return {
     preset,
     pieces,
+    chaosPieces: presetChaosSlots(preset).map(toPiece),
     presentPieces: pieces.flatMap((p) => (p.piece ? [p.piece] : [])),
     wearerUids: sig ? index.heroesBySig.get(sig) ?? [] : [],
     missingCount: pieces.filter((p) => p.missing).length,
@@ -183,6 +189,15 @@ function presetSlots(p: Preset, byUid: ReadonlyMap<string, GearPiece>): Array<{ 
   });
   const rank = (s: GearSlot | null) => (s ? PRESET_SLOTS.indexOf(s) : PRESET_SLOTS.length);
   return out.sort((a, b) => rank(a.slot) - rank(b.slot));
+}
+
+/** A preset's Chaos reactor and module (`Preset.chaosUids`, wire order:
+ *  reactor, then module), the empty ones left out. */
+function presetChaosSlots(p: Preset): Array<{ uid: string; slot: GearSlot }> {
+  return CHAOS_WIRE_SLOTS.flatMap((slot, i) => {
+    const uid = p.chaosUids?.[i] ?? "0";
+    return isEmptyUid(uid) ? [] : [{ uid, slot }];
+  });
 }
 
 /** The heroes a preset is grouped with (`gs.presetHeroes`). */

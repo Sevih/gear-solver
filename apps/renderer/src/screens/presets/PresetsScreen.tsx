@@ -13,8 +13,9 @@
  * "Optimize preset →" also sends the outfit's effects (required) and priority
  * substats from the outfit and outerpedia's reco (`lib/presets/optimize.ts`).
  *
- * The pieces are laid out like the game's equipment screen (`GAME_GRID`), the
- * EE cell showing the reference hero's own EE, dimmed. On a wide window an
+ * The pieces are laid out like the game's equipment screen (`HERO_GRID`: the
+ * 4 × 2 grid, then the Chaos reactor and module), the EE cell showing the
+ * reference hero's own EE, dimmed. On a wide window an
  * open card puts the pieces left of the hero lines.
  *
  * Cards come in the in-game editor's order (`presetRows`); the class chips
@@ -57,7 +58,7 @@ import { cx } from "../../design/cx.js";
 import { RankDragHandle, RankInput } from "../../design/RankInput.js";
 import { Stepper, stepBy } from "../../design/settings/SettingsControls.js";
 import { toUiPiece, type UiMainStat } from "../../design/adapter.js";
-import { GAME_GEAR_GRID, toDesignSlot, toEngineSlot } from "../../design/tokens.js";
+import { HERO_GRID, toDesignSlot, toEngineSlot } from "../../design/tokens.js";
 import {
   arrangePresets, localPresetRows, presetClasses, presetRows, type PresetPiece, type PresetRow, type PresetSort,
 } from "../../lib/presets/presetRows.js";
@@ -584,7 +585,7 @@ function PresetCard({
           )}
 
           <div className="flex flex-col gap-2.5 xl:flex-row xl:items-start xl:gap-4">
-            <PresetPieces pieces={pieces} game={game} ee={referenceUid ? eeOf(referenceUid, ctx) : null} />
+            <PresetPieces pieces={pieces} chaosPieces={row.chaosPieces} game={game} ee={referenceUid ? eeOf(referenceUid, ctx) : null} />
             <PresetSummary pieces={pieces} />
 
             {local ? (
@@ -682,21 +683,19 @@ function LocalPresetActions({ name, actions }: { name: string; actions: LocalAct
   );
 }
 
-/** The game's equipment screen (`GAME_GEAR_GRID`) in engine slots. The EE
- *  isn't part of the preset (`PRESET_SLOTS`): its cell shows the reference
- *  hero's own. */
-const GAME_GRID: readonly GearSlot[] = GAME_GEAR_GRID.map(toEngineSlot);
-
+/** The EE isn't part of the preset (`PRESET_SLOTS`): its cell in the game's
+ *  equipment grid (`HERO_GRID`) shows the reference hero's own. */
 const EE_NOTE = "EE isn't part of a preset — each hero keeps their own";
 
-/** The preset's pieces on the game's 4 × 2 grid, the existing tile + hover
- *  detail per piece, flagged when missing from the inventory or shared with
- *  another preset; `ee` (the reference hero's) dimmed in the EE cell. Pieces
+/** The preset's pieces on the game's 4 × 2 grid, then its Chaos reactor and
+ *  module (a third row), the existing tile + hover detail per piece, flagged
+ *  when missing from the inventory or shared with another preset; `ee` (the
+ *  reference hero's) dimmed in the EE cell. Pieces
  *  of unknown slot follow the grid. Under each tile, the icon + value of the
  *  main stat that tells something for its slot (`presetTileMain`), then the
  *  set name for an armor piece. */
-function PresetPieces({ pieces, game, ee }: { pieces: PresetPiece[]; game: GameData | null; ee: GearPiece | null }) {
-  const bySlot = new Map(pieces.filter((p) => p.slot).map((p) => [p.slot!, p]));
+function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPiece[]; chaosPieces?: PresetPiece[]; game: GameData | null; ee: GearPiece | null }) {
+  const bySlot = new Map([...pieces, ...chaosPieces].filter((p) => p.slot).map((p) => [p.slot!, p]));
   const unknown = pieces.filter((p) => !p.slot);
   const cell = (key: string, slot: string, p: PresetPiece | null) => {
     const ui = p?.piece ? toUiPiece(p.piece, game) : null;
@@ -734,7 +733,7 @@ function PresetPieces({ pieces, game, ee }: { pieces: PresetPiece[]; game: GameD
   return (
     <div className="flex shrink-0 flex-col gap-2">
       <div className="grid w-max grid-cols-4 gap-2">
-        {GAME_GRID.map((s) => (s === "exclusive" ? eeCell() : cell(s, toDesignSlot(s) ?? s, bySlot.get(s) ?? null)))}
+        {HERO_GRID.map(toEngineSlot).map((s) => (s === "exclusive" ? eeCell() : cell(s, toDesignSlot(s) ?? s, bySlot.get(s) ?? null)))}
       </div>
       {unknown.length > 0 && (
         <div className="flex flex-wrap gap-2">

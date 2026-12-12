@@ -95,7 +95,26 @@ describe("presetRows", () => {
   });
 
   it("an all-empty preset has no piece and no wearer", () => {
-    expect(byNum(3)).toMatchObject({ empty: true, pieces: [], wearerUids: [] });
+    expect(byNum(3)).toMatchObject({ empty: true, pieces: [], chaosPieces: [], wearerUids: [] });
+  });
+
+  it("the Chaos reactor and module of a preset: apart from its 8 slots, flagged when missing or shared", () => {
+    const reactor = piece("chaosReactor", "r1", "A");
+    const inv: Inventory = {
+      gear: [...GEAR, reactor],
+      characters: [hero("A")],
+      presets: [
+        { ...preset(1, wire("w1", "ac1", "h1", "a1", "g1", "b1", "0", "t1")), chaosUids: ["r1", "m9"] },
+        { ...preset(2, wire("0", "0", "0", "0", "0", "0", "0", "0")), chaosUids: ["r1", "0"] },
+      ],
+    };
+    const [p1, p2] = presetRows(inv);
+    expect(p1!.chaosPieces.map((p) => [p.slot, p.uid, p.missing])).toEqual([["chaosReactor", "r1", false], ["chaosModule", "m9", true]]);
+    expect(p1!.chaosPieces[0]!.sharedWith).toEqual([{ num: 2, name: "P2" }]);
+    // The preset's own 8 slots, its wearers and classes are read without them.
+    expect(p1!.pieces.some((p) => p.uid === "r1")).toBe(false);
+    expect(p1!.wearerUids).toEqual(["A"]);
+    expect(p2!.chaosPieces.map((p) => p.uid)).toEqual(["r1"]);
   });
 
   it("presetSignature skips the EE and empty slots, order-free", () => {

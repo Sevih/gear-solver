@@ -25,7 +25,7 @@
  */
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, GearSlot, Inventory } from "@gear-solver/core";
-import { effectiveCharacter } from "@gear-solver/core";
+import { effectiveCharacter, isChaosSlot } from "@gear-solver/core";
 import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
 import { GearCardBody } from "../../design/GearCard.js";
 import { RichTooltip } from "../../design/RichTooltip.js";
@@ -33,7 +33,7 @@ import { HeroPicker } from "../../design/HeroPicker.js";
 import { CyanButton } from "../../design/Shell.js";
 import { cx } from "../../design/cx.js";
 import { toUiPiece } from "../../design/adapter.js";
-import { GAME_GEAR_GRID, toEngineSlot } from "../../design/tokens.js";
+import { HERO_GRID, toEngineSlot } from "../../design/tokens.js";
 import { filterDefaults } from "../../lib/solver/builderFilters.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
@@ -404,9 +404,12 @@ function MemberRow({
       {build ? (
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           <div className="flex gap-1">
-            {GAME_GEAR_GRID.map((designSlot) => {
+            {HERO_GRID.map((designSlot) => {
               const slot = toEngineSlot(designSlot);
-              const uid = build.pieceUids[ENGINE_SLOTS.indexOf(slot)] ?? "";
+              // The Chaos reactor / module: the build's `chaosUids`, by slot.
+              const uid = isChaosSlot(slot)
+                ? build.chaosUids?.find((u) => pieceByUid.get(u)?.slot === slot) ?? ""
+                : build.pieceUids[ENGINE_SLOTS.indexOf(slot)] ?? "";
               const piece = uid ? pieceByUid.get(uid) ?? null : null;
               const ui = piece ? toUiPiece(piece, game) : null;
               const tile = <SlotMini slot={designSlot} piece={ui?.iconPiece ?? null} size={36} />;

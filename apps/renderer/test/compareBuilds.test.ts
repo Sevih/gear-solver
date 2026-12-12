@@ -64,7 +64,18 @@ describe("compareBuilds", () => {
     expect(c.ratings.find((r) => r.key === "dmg")?.delta).toBe(400);
     expect(c.ratings.some((r) => r.key === "cp")).toBe(false); // CP has its own field
     expect(c.cp).toEqual({ key: "cp", a: 90000, b: null, delta: null }); // unknown → no Δ
-    expect(c.slots.map((s) => s.slot)).toEqual([...SLOTS]);
+    expect(c.slots.map((s) => s.slot)).toEqual([...SLOTS, "chaosReactor", "chaosModule"]);
+  });
+
+  it("the Chaos reactor / module of a solve (`chaosUids`) compare like the other slots", () => {
+    const reactor = (uid: string) => ({ uid, slot: "chaosReactor", equippedBy: null }) as unknown as GearPiece;
+    const withChaos = new Map(pieceByUid);
+    withChaos.set("r0", reactor("r0"));
+    withChaos.set("r1", reactor("r1"));
+    const a = build(allWorn, 3000, 200);
+    const c = compareBuilds({ ...a, chaosUids: ["r0"] }, { ...a, chaosUids: ["r1"] }, withChaos);
+    expect(c.slots.filter((s) => s.differs).map((s) => [s.slot, s.a?.uid, s.b?.uid])).toEqual([["chaosReactor", "r0", "r1"]]);
+    expect(c.slots.find((s) => s.slot === "chaosModule")).toMatchObject({ a: null, b: null, differs: false });
   });
 
   it("vs loadout with an empty slot → that slot differs, unknown ratings stay null", () => {
@@ -140,10 +151,10 @@ describe("Compare panel", () => {
     expect(html).toContain('data-compare-side="b"');
     expect(html).toContain("📌 Pinned #1");
     expect(html).toContain("Selected #2");
-    // One weapon tile per side differs; the 7 other slots ×2 are dimmed.
+    // One weapon tile per side differs; the 9 other slots ×2 are dimmed.
     expect(html.match(/data-slot="weapon" data-differs="true"/g)).toHaveLength(2);
     expect(html.match(/data-differs="true"/g)).toHaveLength(2);
-    expect(html.match(/opacity-40/g)).toHaveLength(14);
+    expect(html.match(/opacity-40/g)).toHaveLength(18);
     expect(html).toContain("1 piece differ, 2 swaps vs loadout");
     expect(html).toContain(">+200<"); // ATK Δ
     expect(html).toContain(">+1000<"); // CP Δ
