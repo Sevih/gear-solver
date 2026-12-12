@@ -14,7 +14,7 @@
  * into postMessage events.
  */
 import type { GameData, GearPiece, ReforgeCeiling, RolledStat } from "@gear-solver/core";
-import { composeCharStats, DEFAULT_RULES, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, pieceSetLevel, projectMainToCeiling, resolveStat, type GameRules } from "@gear-solver/core";
+import { composeCharStats, personalGiftOf, DEFAULT_RULES, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, pieceSetLevel, projectMainToCeiling, resolveStat, type GameRules } from "@gear-solver/core";
 import {
   aggregatePrefixBuckets,
   applyBucketAdds,
@@ -390,6 +390,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     levelMaxStep: hero.levelMaxStep,
     evoUnlockLevel: rules.evoUnlockLevel,
     userGeasLevels: req.userGeasLevels,
+    personalGift: personalGiftOf(game, hero),
     userSkillLevels: req.userSkills,
     ...(req.userCodexLevel != null ? { codexLevel: req.userCodexLevel } : {}),
   });

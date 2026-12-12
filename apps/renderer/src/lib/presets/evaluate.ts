@@ -17,7 +17,7 @@
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { composeCharStats, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
+import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
 import { computeCheapRatings, computeScore, type CheapRatings } from "../solver/ratings.js";
 import { dmgSkillInfo } from "../dmgSkill.js";
@@ -240,6 +240,7 @@ function heroBase(c: Character, game: GameData, userGeasLevels: UserGeasLevels |
     levelMaxStep: c.levelMaxStep,
     evoUnlockLevel: gameRulesOf(game).evoUnlockLevel,
     userGeasLevels,
+    personalGift: personalGiftOf(game, c),
     userSkillLevels: { first: c.skills.first, second: c.skills.second, ultimate: c.skills.ultimate },
     ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
   });

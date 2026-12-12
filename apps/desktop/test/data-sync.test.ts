@@ -114,7 +114,7 @@ describe("syncGameData — items.json is optional (REPO mode)", () => {
     rmSync(join(derivedDir, "items.json"));
     remoteItems(404);
     const r = await syncGameData({ derivedDir, shaStateFile, force: false });
-    expect(r).toEqual({ status: "synced", message: `synced 23 tables @ ${NEW_SHA.slice(0, 7)}; items.json not published yet, skipped`, copied: 23 });
+    expect(r).toEqual({ status: "synced", message: `synced 24 tables @ ${NEW_SHA.slice(0, 7)}; items.json not published yet, skipped`, copied: 24 });
     for (const f of TABLES) if (f !== "items.json") expect(JSON.parse(readFileSync(join(derivedDir, f), "utf-8"))).toEqual({ from: "remote" });
     expect(existsSync(join(derivedDir, "items.json"))).toBe(false);
     expect(JSON.parse(readFileSync(join(derivedDir, "version.json"), "utf-8")).hash).toBe("h2");
@@ -132,7 +132,7 @@ describe("syncGameData — items.json is optional (REPO mode)", () => {
     const { derivedDir, shaStateFile } = cache("h1");
     const urls = remoteItems({ "10": { name: "Gold" } });
     const r = await syncGameData({ derivedDir, shaStateFile, force: false });
-    expect(r).toEqual({ status: "synced", message: `synced 24 tables @ ${NEW_SHA.slice(0, 7)}`, copied: 24 });
+    expect(r).toEqual({ status: "synced", message: `synced 25 tables @ ${NEW_SHA.slice(0, 7)}`, copied: 25 });
     expect(tableUrls(urls).some((u) => u.endsWith("/items.json"))).toBe(true);
     expect(JSON.parse(readFileSync(join(derivedDir, "items.json"), "utf-8"))).toEqual({ "10": { name: "Gold" } });
   });
@@ -548,7 +548,7 @@ describe("syncGameData — CHECKOUT mode reads every artifact before writing", (
     const { derivedDir, shaStateFile } = cache("h1");
     checkoutMode();
     const r = await syncGameData({ derivedDir, shaStateFile, force: false });
-    expect(r).toEqual({ status: "synced", message: "synced 24 tables (checkout h2)", copied: 24 });
+    expect(r).toEqual({ status: "synced", message: "synced 25 tables (checkout h2)", copied: 25 });
     for (const f of TABLES) expect(JSON.parse(readFileSync(join(derivedDir, f), "utf-8"))).toEqual({ from: "checkout" });
     expect(JSON.parse(readFileSync(join(derivedDir, "version.json"), "utf-8"))).toEqual({ schema: 2, hash: "h2", builtAt: "2026-02-02" });
   });
@@ -577,7 +577,7 @@ describe("syncGameData — CHECKOUT mode reads every artifact before writing", (
     const { derivedDir, shaStateFile } = cache("h1");
     rmSync(join(checkoutMode(), "items.json"));
     const r = await syncGameData({ derivedDir, shaStateFile, force: false });
-    expect(r).toEqual({ status: "synced", message: "synced 23 tables (checkout h2); items.json not published yet, skipped", copied: 23 });
+    expect(r).toEqual({ status: "synced", message: "synced 24 tables (checkout h2); items.json not published yet, skipped", copied: 24 });
     for (const f of REQUIRED_TABLES) expect(JSON.parse(readFileSync(join(derivedDir, f), "utf-8"))).toEqual({ from: "checkout" });
     // The cached copy is left as it was.
     expect(readFileSync(join(derivedDir, "items.json"), "utf-8")).toBe("{}");
@@ -621,17 +621,17 @@ describe("syncGameData — CHECKOUT mode reads every artifact before writing", (
 });
 
 describe("one list of solver artifacts", () => {
-  it("data-sync.ts exports solver-files.json, 24 distinct names", () => {
+  it("data-sync.ts exports solver-files.json, 25 distinct names", () => {
     const shared = JSON.parse(readFileSync(fileURLToPath(new URL("../src/solver-files.json", import.meta.url)), "utf-8"));
     expect(SOLVER_FILES).toEqual(shared);
-    expect(new Set(SOLVER_FILES).size).toBe(24);
+    expect(new Set(SOLVER_FILES).size).toBe(25);
     expect(SOLVER_FILES).toContain("version.json");
   });
 
-  it("the optional ones are entries of the list: the Chaos tables and items.json, never version.json", () => {
+  it("the optional ones are entries of the list: the Chaos tables, items.json and personal-gift.json, never version.json", () => {
     const shared = JSON.parse(readFileSync(fileURLToPath(new URL("../src/solver-files-optional.json", import.meta.url)), "utf-8"));
     expect(OPTIONAL_SOLVER_FILES).toEqual(shared);
-    expect(OPTIONAL_SOLVER_FILES).toEqual(["chaos-equipment.json", "chaos-module-options.json", "items.json"]);
+    expect(OPTIONAL_SOLVER_FILES).toEqual(["chaos-equipment.json", "chaos-module-options.json", "items.json", "personal-gift.json"]);
     for (const f of OPTIONAL_SOLVER_FILES) expect(SOLVER_FILES).toContain(f);
   });
 });

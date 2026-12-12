@@ -7,6 +7,8 @@
 import {
   parseInventory,
   resolveCodexLevel,
+  withPersonalGift,
+  type RawPersonalGift,
   type GameData,
   type Inventory,
   type RawUserItem,
@@ -15,10 +17,11 @@ import {
 } from "@gear-solver/core";
 
 /** Shape of the captured `/gift/info` payload — account-wide list of unlocked
- *  Geas nodes with their per-node level. `GiftID` matches `NodeID` in
- *  `CharacterAwakeningNodeTemplet`. */
+ *  Geas nodes with their per-node level, and the per-hero Personal Gift
+ *  levels. `GiftID` matches `NodeID` in `CharacterAwakeningNodeTemplet`. */
 interface RawUserGift {
   GiftList?: Array<{ GiftID: number; Level: number }>;
+  PersonalGiftList?: RawPersonalGift[];
 }
 
 /** Shape of the captured `/archive/info` payload — codex (Hero Archive) state.
@@ -63,7 +66,7 @@ export async function loadDataVersion(): Promise<DataVersion | null> {
 }
 
 export async function loadGameData(): Promise<GameData | null> {
-  const [options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks, progression, items, chaosEquipment, chaosModuleOptions] = await Promise.all([
+  const [options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks, progression, items, chaosEquipment, chaosModuleOptions, personalGift] = await Promise.all([
     getJSON<GameData["options"]>("/gamedata/options.json"),
     getJSON<GameData["equipment"]>("/gamedata/equipment.json"),
     getJSON<GameData["sets"]>("/gamedata/sets.json"),
@@ -85,6 +88,7 @@ export async function loadGameData(): Promise<GameData | null> {
     getJSON<GameData["items"]>("/gamedata/items.json"),
     getJSON<NonNullable<GameData["chaosEquipment"]>>("/gamedata/chaos-equipment.json"),
     getJSON<NonNullable<GameData["chaosModuleOptions"]>>("/gamedata/chaos-module-options.json"),
+    getJSON<NonNullable<GameData["personalGift"]>>("/gamedata/personal-gift.json"),
   ]);
   if (!options || !equipment || !sets || !equipmentPassives || !multiTierPassives || !gems || !singularityOptions || !eePassives || !characters || !enhance || !buffs || !expCharacter || !charLevelMax || !codexCurve || !archiveBonus || !trustCharacter) return null;
   // subTicks is optional — only powers the flat-vs-% info panel; default to {}
@@ -95,11 +99,13 @@ export async function loadGameData(): Promise<GameData | null> {
   // skips it until it is (a 404 here): {} names nothing.
   // The two Chaos tables are optional too: without them, the Chaos reactors
   // and modules stay out of the inventory, as before they existed.
+  // personal-gift too: without it, no Personal Gift is counted.
   return {
     options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks: subTicks ?? {}, items: items ?? {},
     ...(progression ? { progression } : {}),
     ...(chaosEquipment ? { chaosEquipment } : {}),
     ...(chaosModuleOptions ? { chaosModuleOptions } : {}),
+    ...(personalGift ? { personalGift } : {}),
   };
 }
 
@@ -156,7 +162,7 @@ export async function autoImport(keptGame?: GameData): Promise<LoadResult> {
   if (!userItem) return { game, inventory: null, userGeasLevels, userCodexLevel, source: "none" };
   return {
     game,
-    inventory: parseInventory(userItem, userChar ?? undefined, game ?? undefined),
+    inventory: withPersonalGift(parseInventory(userItem, userChar ?? undefined, game ?? undefined), userGift?.PersonalGiftList),
     userGeasLevels,
     userCodexLevel,
     source: "auto",

@@ -11,9 +11,10 @@
 //   the 8 regular slots, `CCharacterData.EquipSlotOrder`): the 8 first are kept.
 // - A sub option the game data doesn't know is left out, as the client does.
 import { describe, expect, it } from "vitest";
-import { isGear, parseGearPiece, parseInventory, PRESET_GEAR_SLOTS } from "../src/parse.js";
+import { isGear, parseGearPiece, parseInventory, PRESET_GEAR_SLOTS, withPersonalGift } from "../src/parse.js";
 import type { RawItem, RawPreset } from "../src/raw.js";
 import type { GameData } from "../src/gamedata.js";
+import type { Character, Inventory } from "../src/types.js";
 
 const SING = 300121;
 const REACTOR = 9100001; // made-up ids: the contract doesn't list Chaos items
@@ -252,5 +253,34 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
     const g = parseGearPiece({ ...defModule, SpecialOptionID: 399999 }, chaosGame);
     expect(g.main).toEqual([]);
     expect(g.chaosEffect).toBeUndefined();
+  });
+});
+
+describe("/gift/info PersonalGiftList: the Personal Gift levels of each hero", () => {
+  const hero = (uid: string, charId: number): Character => ({
+    uid, charId, name: null, stars: 6, locked: false, exp: 0, levelMaxStep: 0, trustExp: 0,
+    skills: { first: 1, second: 1, ultimate: 1, chainPassive: 1 }, fusionCharId: 0, fusionLevel: 0,
+  });
+  const inv: Inventory = { gear: [], presets: [], characters: [hero("a", 2000093), hero("b", 2000118), hero("c", 2000001)] };
+  // The capture of 12/12 08:54 (fixe), as is.
+  const LIST = [
+    { CharID: 2000093, GiftID: 1001, Level: 1 }, { CharID: 2000093, GiftID: 1005, Level: 1 },
+    { CharID: 2000118, GiftID: 1006, Level: 1 }, { CharID: 2000118, GiftID: 1009, Level: 1 },
+  ];
+
+  it("levels by node on the hero with that CharID; a hero the list doesn't name gets none", () => {
+    const out = withPersonalGift(inv, LIST);
+    expect(out.characters.map((c) => c.personalGift)).toEqual([
+      { "1001": 1, "1005": 1 },
+      { "1006": 1, "1009": 1 },
+      undefined,
+    ]);
+    expect(inv.characters[0]!.personalGift).toBeUndefined();
+  });
+
+  it("no list, an empty list or only Lv 0 rows: the inventory as is", () => {
+    expect(withPersonalGift(inv, undefined)).toBe(inv);
+    expect(withPersonalGift(inv, [])).toBe(inv);
+    expect(withPersonalGift(inv, [{ CharID: 2000093, GiftID: 1005, Level: 0 }])).toBe(inv);
   });
 });

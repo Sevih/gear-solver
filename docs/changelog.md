@@ -8,6 +8,16 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎁 Personal Gift lu et compté sur la fiche (2026-12-12)
+- ✅ **Pourquoi.** sevih, 12/12 : les Personal Gift du patch 1.4.23 n'étaient pas pris en compte.
+- ✅ **Client.** Nœuds AwakeningType PERSONAL (1001 à 1015, trois arbres), dans la même liste que les Geas
+  (`GetApplicableAwakeningNodes`, hors PvP / RTA) : IOT_STAT à l'étage `AwakeningValue` / `AwakeningValueRate`,
+  IOT_BUFF en buffs de combat (aucun BT_STAT_PREMIUM). Nœuds principaux sans effet.
+- ✅ **Capture.** `PersonalGiftList` de `/gift/info` → `Character.personalGift` (`withPersonalGift`, par `CharID`).
+- ✅ **Composition.** `ComposeOptions.personalGift` (`personalGiftOf(game, héros)`, aux cinq appels de
+  `composeCharStats`) additionné aux totaux des Geas ; sans capture, 0 (pas de repli au niveau max).
+- ✅ **Contrat.** `personal-gift.json` (`{ byNode }`, forme de `geasByNode`), optionnel ; produit par datagen.
+
 ### 🌀 Réacteur et Module en emplacements ordinaires, sync des tables facultatives (2026-12-12)
 - ✅ **Pourquoi.** sevih, 12/12 08:59 : les pièces Chaos doivent être sous Special Gear comme en jeu, Réacteur et
   Module séparés avec les icônes du jeu ; ce sont des pièces « normales », comme le Talisman ou l'EE. Grille d'un

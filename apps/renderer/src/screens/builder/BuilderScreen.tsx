@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { composeCharStats, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
+import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { deadSlotsReason } from "../../lib/solver/emptyReason.js";
 import { dmgSkillInfo } from "../../lib/dmgSkill.js";
@@ -775,6 +775,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       levelMaxStep: selected.levelMaxStep,
       evoUnlockLevel: gameRulesOf(game).evoUnlockLevel,
       userGeasLevels,
+      personalGift: personalGiftOf(game, selected),
       userSkillLevels: { first: selected.skills.first, second: selected.skills.second, ultimate: selected.skills.ultimate },
       ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
     });

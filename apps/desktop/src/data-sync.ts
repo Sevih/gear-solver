@@ -24,8 +24,9 @@
  *    installer. Every download must parse as JSON, else nothing is written.
  *    Degrades cleanly offline (uses the cached derived tree, when complete).
  *
- * OPTIONAL artifacts (`solver-files-optional.json`: `items.json` and the two
- * Chaos tables, `chaos-equipment.json` / `chaos-module-options.json`) are
+ * OPTIONAL artifacts (`solver-files-optional.json`: `items.json`, the two
+ * Chaos tables, `chaos-equipment.json` / `chaos-module-options.json`, and
+ * `personal-gift.json`) are
  * tables the app can live without, listed before outerpedia publishes them:
  * absent from the source (missing file / 404) they are skipped and the result
  * message says so, the other tables are delivered as usual (a cached copy

@@ -21,6 +21,14 @@
   is back to sets and passives.
 - **Teams**: a reactor or module used by one member is no longer offered to the members after them.
 
+### Personal Gift
+- **Counted in stats and CP**: the Personal Gift levels of each hero are read from your capture, and the nodes that
+  show on the character sheet are added like the Geas: Damage Dealt, Penetration, Damage Reduction, Speed,
+  Effectiveness and Resilience. The battle-only nodes (elemental advantage, Broken targets, AoE and DoT damage taken,
+  Priority, starting AP) are not counted. A hero without Personal Gift in the capture gets none; capture again after
+  raising a node so the app sees the new level.
+- Needs the game data update that adds the Personal Gift table: until it reaches the app, nothing changes.
+
 ### Fixes
 - **Chaos pieces missing after the update**: if the app had already fetched the latest game data before updating to
   2.4.0, the Chaos tables were never downloaded, and the Chaos Reactors and Modules stayed out of the inventory. The

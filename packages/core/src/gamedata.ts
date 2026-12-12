@@ -457,8 +457,22 @@ export interface CharacterIngredients {
    *     value IS the total bonus, not adds-to-prior).
    *  When no capture is available the runtime composer falls back to the
    *  per-node max level. */
-  geasByNode: Record<string, { source: "stat" | "buff"; levels: Record<string, StatBlock> }>;
+  geasByNode: Record<string, AwakeningNode>;
 }
+
+/** One awakening node (Geas or Personal Gift): `source` "stat" for IOT_STAT
+ *  rows (WHITE part of the sheet), "buff" for BT_STAT_PREMIUM IOT_BUFF rows
+ *  (YELLOW delta); `levels` the CUMULATIVE block at each node level. */
+export interface AwakeningNode { source: "stat" | "buff"; levels: Record<string, StatBlock> }
+
+/** Personal Gift (client 1.4.23, `personal-gift.json`): the per-character
+ *  awakening trees (AwakeningType PERSONAL). The nodes are shared by every
+ *  character, their LEVELS are per character (`Character.personalGift`).
+ *  The client sums them with the Geas (`GetApplicableAwakeningNodes`), out
+ *  of PvP / RTA (`IsChaosGrowthExcludedContent`, a context the tool lacks).
+ *  Only the nodes with a sheet effect are listed: the main nodes (a level
+ *  cap) and the combat-only buffs are left out, as in `geasByNode`. */
+export interface PersonalGiftTable { byNode: Record<string, AwakeningNode> }
 
 /** Per-node Geas levels owned by the user account — mirrors `GiftList` from
  *  the captured `/gift/info` payload (`GiftID` == `NodeID`). Account-wide,
@@ -632,6 +646,9 @@ export interface GameData {
   /** Module Unique Effects by `SpecialOptionID` (`chaos-module-options.json`),
    *  optional like `chaosEquipment`. */
   chaosModuleOptions?: ChaosModuleOptionsTable;
+  /** Personal Gift nodes (`personal-gift.json`), optional like
+   *  `chaosEquipment`: absent, no Personal Gift is counted. */
+  personalGift?: PersonalGiftTable;
 }
 
 /** `{ "<star>": { "<engine stat key>": { step, percent } } }` — `step` is the

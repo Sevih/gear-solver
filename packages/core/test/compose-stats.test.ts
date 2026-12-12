@@ -4,6 +4,7 @@ import {
   sumEvoUpTo,
   calcFinalStat,
   composeCharStats,
+  personalGiftOf,
   type ComposeOptions,
   type NoGearStats,
 } from "../src/compose-stats.js";
@@ -11,6 +12,7 @@ import type {
   CharacterIngredients,
   CharactersTable,
   CodexCurve,
+  PersonalGiftTable,
   StatBlock,
   StatBracket,
 } from "../src/gamedata.js";
@@ -824,5 +826,64 @@ describe("composeCharStats — ATK / DEF / HP flats: IOT_STAT geas in awakValue,
     expect(scaling.hp.buffValue).toBe(50);
     const s = scaling.atk;
     expect(noGearStats.atk).toBe(calcFinalStat(s.baseValue, s.evoValue, 100, s.awakPct * 10, s.transcendPct * 10, 0, 0, s.codexPct * 10, s.buffPct * 10, s.buffValue));
+  });
+});
+
+// Personal Gift (client 1.4.23). The table as datagen is asked to emit it:
+// CharacterAwakeningLevelTemplet rows of the PERSONAL nodes with a sheet
+// effect, cumulative per level, encoded like `geasByNode` (‰ / 10).
+const PERSONAL_GIFT: PersonalGiftTable = {
+  byNode: Object.fromEntries(
+    ([
+      ["1002", (l: number) => block({ dmgInc: 10 * l })], // ST_DMG_BOOST OAT_ADD 100‰/lv
+      ["1005", (l: number) => block({ pen: 2 * l })], // ST_PIERCE_POWER_RATE OAT_ADD 20‰/lv
+      ["1007", (l: number) => block({ resRate: 6 * l })], // ST_BUFF_RESIST OAT_RATE 60‰/lv
+      ["1009", (l: number) => block({ dmgRed: 10 * l })], // ST_DMG_REDUCE_RATE OAT_ADD 100‰/lv
+      ["1012", (l: number) => block({ spd: 2 * l })], // ST_SPEED OAT_ADD 2/lv
+      ["1014", (l: number) => block({ effRate: 6 * l })], // ST_BUFF_CHANCE OAT_RATE 60‰/lv
+    ] as const).map(([id, at]) => [id, { source: "stat" as const, levels: Object.fromEntries([1, 2, 3, 4, 5].map((l) => [String(l), at(l)])) }]),
+  ),
+};
+
+describe("Personal Gift — summed with the Geas, in the WHITE part of the sheet", () => {
+  const dianne = characters["2000093"]!.ingredients!;
+  const plain = composeCharStats(dianne, codexCurve, {});
+  const withGift = (levels: Record<string, number>) =>
+    composeCharStats(dianne, codexCurve, { personalGift: { byNode: PERSONAL_GIFT.byNode, levels } });
+
+  it("no level, or no option: the sheet is unchanged", () => {
+    expect(withGift({})).toEqual(plain);
+    expect(composeCharStats(dianne, codexCurve, { personalGift: null })).toEqual(plain);
+  });
+
+  it("the capture of 12/12 (main 1001 Lv1, Penetration 1005 Lv1): +2 PEN, the main node adds nothing", () => {
+    const r = withGift({ "1001": 1, "1005": 1 });
+    expect(r.noGearStats.pen).toBeCloseTo(plain.noGearStats.pen + 2, 9);
+    expect(r.intrinsicStats.pen).toBeCloseTo(plain.intrinsicStats.pen + 2, 9);
+    expect({ ...r.noGearStats, pen: 0 }).toEqual({ ...plain.noGearStats, pen: 0 });
+  });
+
+  it("every sheet node at Lv5: DMG +50, PEN +10, DR +50, SPD +10 (rate base too), EFF / RES +30 % as awakening rates", () => {
+    const r = withGift({ "1002": 5, "1005": 5, "1007": 5, "1009": 5, "1012": 5, "1014": 5 });
+    expect(r.noGearStats.dmgInc).toBeCloseTo(plain.noGearStats.dmgInc + 50, 9);
+    expect(r.noGearStats.pen).toBeCloseTo(plain.noGearStats.pen + 10, 9);
+    expect(r.noGearStats.dmgRed).toBeCloseTo(plain.noGearStats.dmgRed + 50, 9);
+    expect(r.scaling.spd.value).toBe(plain.scaling.spd.value + 10);
+    expect(r.scaling.spd.rateBase).toBe(plain.scaling.spd.rateBase + 10);
+    expect(r.intrinsicStats.spd).toBe(plain.intrinsicStats.spd + 10);
+    expect(r.scaling.eff.awakPct).toBeCloseTo(plain.scaling.eff.awakPct + 30, 9);
+    expect(r.scaling.res.awakPct).toBeCloseTo(plain.scaling.res.awakPct + 30, 9);
+    expect(r.scaling.eff.buffPct).toBe(plain.scaling.eff.buffPct);
+  });
+
+  it("a node level missing from the hero's levels counts 0 — no max-level fallback, unlike the Geas", () => {
+    expect(withGift({ "1012": 0 })).toEqual(plain);
+  });
+
+  it("personalGiftOf: null without the table or without the hero's levels", () => {
+    expect(personalGiftOf({}, { personalGift: { "1005": 1 } })).toBeNull();
+    expect(personalGiftOf({ personalGift: PERSONAL_GIFT }, {})).toBeNull();
+    expect(personalGiftOf({ personalGift: PERSONAL_GIFT }, { personalGift: { "1005": 1 } }))
+      .toEqual({ byNode: PERSONAL_GIFT.byNode, levels: { "1005": 1 } });
   });
 });

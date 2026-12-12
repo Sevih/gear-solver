@@ -13,7 +13,9 @@
  * result (only on the baseMax leg, not on flats).
  */
 import type {
+  AwakeningNode,
   CharacterIngredients,
+  PersonalGiftTable,
   CodexCurve,
   StatBlock,
   StatBracket,
@@ -97,6 +99,29 @@ export interface ComposeOptions {
    *  back to the highest tier, the same "max-everything" preview as the
    *  skill levels above. */
   fusionLevel?: number;
+  /** Personal Gift of this hero: the node table (`GameData.personalGift`)
+   *  and the hero's node levels. Summed with the Geas, at the same stages
+   *  (the client puts both in one node list). A node missing from `levels`
+   *  is Lv 0: unlike the Geas there is no max-level fallback. Omitted or
+   *  null: nothing counted. See `personalGiftOf`. */
+  personalGift?: PersonalGiftInput | null;
+}
+
+/** `ComposeOptions.personalGift`. */
+export interface PersonalGiftInput {
+  byNode: Record<string, AwakeningNode>;
+  levels: Record<string, number>;
+}
+
+/** The Personal Gift input of a hero, null when the game data has no table
+ *  or the hero no captured level. */
+export function personalGiftOf(
+  game: { personalGift?: PersonalGiftTable } | null | undefined,
+  hero: { personalGift?: Record<string, number> },
+): PersonalGiftInput | null {
+  const byNode = game?.personalGift?.byNode;
+  if (!byNode || !hero.personalGift) return null;
+  return { byNode, levels: hero.personalGift };
 }
 
 const ZERO: StatBlock = {
@@ -116,11 +141,12 @@ const ZERO: StatBlock = {
  *  `all` (= stat + buff) drives the no-gear total; `fromStat` drives the
  *  intrinsic "template" baseline. */
 function resolveGeasTotal(
-  geasByNode: CharacterIngredients["geasByNode"],
+  geasByNode: Record<string, AwakeningNode>,
   userLevels: UserGeasLevels | null | undefined,
+  into?: { all: StatBlock; fromStat: StatBlock },
 ): { all: StatBlock; fromStat: StatBlock } {
-  const all: StatBlock = { ...ZERO };
-  const fromStat: StatBlock = { ...ZERO };
+  const all: StatBlock = into?.all ?? { ...ZERO };
+  const fromStat: StatBlock = into?.fromStat ?? { ...ZERO };
   for (const nodeId of Object.keys(geasByNode)) {
     const node = geasByNode[nodeId]!;
     const levels = node.levels;
@@ -405,6 +431,9 @@ export function composeCharStats(
     ? (ingredients.skill8ByLevel[String(transRow.skillLevel)] ?? ZERO)
     : ZERO;
   const geasResolved = resolveGeasTotal(ingredients.geasByNode, options.userGeasLevels);
+  // Personal Gift: same node list as the Geas in the client, so the same
+  // two totals; its levels are the hero's own (never null here: no fallback).
+  if (options.personalGift) resolveGeasTotal(options.personalGift.byNode, options.personalGift.levels, geasResolved);
   const geas = geasResolved.all;
   const geasStat = geasResolved.fromStat;
   // Skill passives (S1/S2/S3 + core fusion). `pickSkillBlock` (hoisted

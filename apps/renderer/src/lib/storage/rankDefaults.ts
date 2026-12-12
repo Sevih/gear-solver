@@ -8,7 +8,7 @@
  * `presetPriority`) and pushes the ranks.
  */
 import type { GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { composeCharStats, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
+import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
 import { computeFinalStats } from "../composeBuild.js";
 import { calcBattlePower } from "../solver/cp.js";
 import { presetGameOrder } from "../presets/presetHolds.js";
@@ -68,6 +68,7 @@ export function heroRankOrder(inventory: Inventory, game: GameData | null, userG
           levelMaxStep: c.levelMaxStep,
           evoUnlockLevel: gameRulesOf(game).evoUnlockLevel,
           userGeasLevels,
+          personalGift: personalGiftOf(game, c),
           userSkillLevels: { first: c.skills.first, second: c.skills.second, ultimate: c.skills.ultimate },
           ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
         })

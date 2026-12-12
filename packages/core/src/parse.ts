@@ -611,3 +611,32 @@ function decodeBase64Utf8(b64: string): string {
     return b64;
   }
 }
+
+/** One row of the captured `/gift/info` PersonalGiftList: the Personal Gift
+ *  node `GiftID` (a `CharacterAwakeningNodeTemplet` NodeID) of `CharID` at
+ *  `Level`. The `/gift/enchant` reply carries no level: a level goes up in
+ *  the capture at the next `/gift/info`. */
+export interface RawPersonalGift { CharID: number; GiftID: number; Level: number }
+
+/** The inventory with each hero's Personal Gift levels (`Character.personalGift`)
+ *  taken from PersonalGiftList, matched on `CharID`. A hero the list doesn't
+ *  name keeps none (nothing counted); a level ≤ 0 is dropped. */
+export function withPersonalGift(inv: Inventory, list: readonly RawPersonalGift[] | null | undefined): Inventory {
+  if (!list || list.length === 0) return inv;
+  const byChar = new Map<number, Record<string, number>>();
+  for (const g of list) {
+    const level = Number(g.Level) || 0;
+    if (level <= 0) continue;
+    const levels = byChar.get(g.CharID) ?? {};
+    levels[String(g.GiftID)] = level;
+    byChar.set(g.CharID, levels);
+  }
+  if (byChar.size === 0) return inv;
+  return {
+    ...inv,
+    characters: inv.characters.map((c) => {
+      const levels = byChar.get(c.charId);
+      return levels ? { ...c, personalGift: levels } : c;
+    }),
+  };
+}

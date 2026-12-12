@@ -211,6 +211,21 @@ l'importateur. L'enveloppe `format` + `version` est obligatoire côté import.
 `/item/customInfo`, `/archive/info` (codex level), `/gift/info` (geas
 node levels par account).
 
+**`/gift/info` › `PersonalGiftList[]`** (client 1.4.23) : `{ CharID, GiftID, Level }`,
+niveaux du Personal Gift par héros (`GiftID` = NodeID des nœuds AwakeningType PERSONAL,
+1001 à 1015 ; nœuds communs à tous, niveaux par héros, 1 à 5). `withPersonalGift`
+(core) les range dans `Character.personalGift`, par `CharID`. La réponse de
+`/gift/enchant` ne porte pas de niveau : il change à la capture suivante de
+`/gift/info`. Le client met ces nœuds dans la même liste que les Geas
+(`GetApplicableAwakeningNodes`, sauf en PvP / RTA, `IsChaosGrowthExcludedContent`) :
+IOT_STAT → `AwakeningValue` / `AwakeningValueRate` (partie blanche), IOT_BUFF →
+buffs de combat. `composeCharStats` les additionne donc aux Geas IOT_STAT, à partir
+de `personal-gift.json` (optionnel, même forme que `geasByNode`, seuls les nœuds de
+fiche : 1002 DMG, 1005 PEN, 1007 RES %, 1009 DR, 1012 SPD, 1014 EFF %). Les
+nœuds principaux (plafond des sous-nœuds) et les six nœuds de combat ne sont pas
+comptés. Héros absent de la liste, ou pas de table : rien (pas de repli au
+niveau max, contrairement aux Geas).
+
 ---
 
 ## Cycle de re-capture après patch jeu
