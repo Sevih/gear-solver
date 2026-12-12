@@ -8,6 +8,26 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Réacteur et Module en emplacements ordinaires, sync des tables facultatives (2026-12-12)
+- ✅ **Pourquoi.** sevih, 12/12 08:59 : les pièces Chaos doivent être sous Special Gear comme en jeu, Réacteur et
+  Module séparés avec les icônes du jeu ; ce sont des pièces « normales », comme le Talisman ou l'EE. Grille d'un
+  héros : option (a), une troisième rangée sous la 4 × 2 (09:01).
+- ✅ **Emplacements.** `SlotId` gagne `reactor` et `module` (`toDesignSlot` / `toEngineSlot`, `CHAOS_GRID`,
+  `HERO_GRID`) ; icônes `CM_Inven_Tab_Reactor` / `CM_Inven_Tab_Module` tirées de `re_common`, 50 px en webp dans
+  `public/img/ui/inven`. `toUiPiece` prend nom, art (`/img/items/`) et classe dans la vue Chaos ; `chaosLines`
+  remplace principales, sous-stats et gemmes sur la fiche (`design/ChaosLines.tsx`).
+- ✅ **Inventaire.** Plus d'onglet Chaos (`ChaosList` retiré) : Special Gear = EE, Talisman, Reactor, Module ;
+  compteurs Gear et Overview avec les pièces Chaos. Un onglet `chaos` gardé en session retombe sur All.
+- ✅ **Grilles.** Builds (3ᵉ rangée, `ChaosMinis` retiré), bande du Builder (`chaosDiff` à part de `buildDiff` :
+  Equip, + Worklist et `upg` inchangés ; en compact une 8ᵉ cellule Réacteur + Module), Compare (`chaosUids` d'un
+  côté, dix emplacements), Teams (`TeamBuild.chaosUids`, dans `buildPieces` : exclusions et péremption, pas
+  + Worklist), Presets (`Preset.chaosUids`, entrées 8 et 9 du fil, même code que la ligne privée ;
+  `PresetRow.chaosPieces` à part des 8 emplacements). Carte Chaos retirée d'Effects (`ChaosCard` retiré).
+- ✅ **Sync.** À hash inchangé, une table facultative absente du cache est téléchargée (REPO) ou copiée
+  (CHECKOUT) ; l'état SHA garde la liste des tables de l'app qui l'a écrit (une table non publiée n'est redemandée
+  qu'au SHA suivant). Un sync qui écrit des tables oublie celles gardées en mémoire par le renderer.
+- ✅ **R-065.** Niveau d'un prisme borné au dernier niveau de son buff.
+
 ### 🌀 Pièces Chaos : Réacteur et Module lus et comptés (2026-12-11)
 - ✅ **Pourquoi.** Demande du 11/12 : Gear Solver = « reco + stats » pour l'équipement Chaos du client 1.4.23,
   écarté depuis G147. Données d'outerpedia (datagen, ajouts au contrat, `schema` inchangé) : `chaos-equipment.json`

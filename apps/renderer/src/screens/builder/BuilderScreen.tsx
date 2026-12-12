@@ -1143,7 +1143,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
             cp={{ current: composition?.currentCp ?? null, projected: selectedBuild?.cp ?? null }}
             width="w-full"
           />
-          <BuildEffectsPanel build={selectedBuild} pieceByUid={pieceByUid} game={game} heroUid={selectedUid} />
+          <BuildEffectsPanel build={selectedBuild} pieceByUid={pieceByUid} game={game} />
           <SubValuePanel baseFlat={composition?.baseFlat ?? null} subTicks={game?.subTicks} width="w-full" />
           <DmgPer1PctPanel comp={composition ?? null} width="w-full" />
           <RightSidebar

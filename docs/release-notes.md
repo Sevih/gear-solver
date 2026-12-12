@@ -12,6 +12,15 @@
 
 ## [Unreleased]
 
+### Chaos Reactor and Module as regular gear
+- **Special Gear**: the Chaos tab is gone. Reactors and Modules are under Gear › Pieces › Special Gear, next to the
+  EE and the Talisman, each with its own slot filter and the game's own icons. They are tiles like the others, and
+  their card shows their lines (or the module's effect) and their Astral Prisms.
+- **On a hero's grid**: the Reactor and the Module have their own slots, a third row under the gear grid, in Builds,
+  Presets, Compare, Teams and the Optimizer's result cards (sharing one card in the compact layout). The Effects card
+  is back to sets and passives.
+- **Teams**: a reactor or module used by one member is no longer offered to the members after them.
+
 ### Fixes
 - **Chaos pieces missing after the update**: if the app had already fetched the latest game data before updating to
   2.4.0, the Chaos tables were never downloaded, and the Chaos Reactors and Modules stayed out of the inventory. The

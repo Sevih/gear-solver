@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GearPiece } from "@gear-solver/core";
-import { chaosViewOf, chaosViews } from "../src/lib/chaos/chaosView.js";
+import { chaosViewOf } from "../src/lib/chaos/chaosView.js";
 
 function piece(over: Partial<GearPiece>): GearPiece {
   return {
@@ -68,15 +68,3 @@ describe("chaosViewOf — a Chaos piece as the UI words it", () => {
   });
 });
 
-describe("chaosViews — reactors first, worn first, then by grade", () => {
-  it("orders the list", () => {
-    const list = chaosViews([
-      piece({ uid: "m1", itemId: 310001, slot: "chaosModule" }),
-      piece({ uid: "r-rare", itemId: 301000, rarity: "rare" }),
-      piece({ uid: "r-free", itemId: 300000 }),
-      piece({ uid: "r-worn", itemId: 301000, rarity: "rare", equippedBy: "hero" }),
-      piece({ uid: "w", slot: "weapon" }),
-    ], game);
-    expect(list.map((v) => v.uid)).toEqual(["r-worn", "r-free", "r-rare", "m1"]);
-  });
-});

@@ -1,6 +1,6 @@
 /**
  * Chaos reactor / module as the UI words them (client 1.4.23). Pure: the
- * Inventory's Chaos tab and the hero's Chaos row both read these rows.
+ * piece's card (`toUiPiece` → `ChaosLines`) reads these rows.
  *
  * A reactor shows its lines; a stat line counts on the sheet and the CP, an
  * ELEM line (`combatOnly`, against a target of one element) applies in battle
@@ -88,29 +88,6 @@ export function chaosViewOf(g: GearPiece, game: Pick<GameData, "items"> | null |
     locked: g.locked,
     lines,
   };
-}
-
-const RARITY_RANK: Record<string, number> = { unique: 0, rare: 1, magic: 2, normal: 3 };
-
-/** Every Chaos piece of the inventory: reactors first, then modules; worn
- *  ones first, then by grade (unique first), then by name. */
-export function chaosViews(gear: readonly GearPiece[], game: Pick<GameData, "items"> | null | undefined): ChaosView[] {
-  const out: ChaosView[] = [];
-  for (const g of gear) {
-    const v = chaosViewOf(g, game);
-    if (v) out.push(v);
-  }
-  return out.sort((a, b) =>
-    (a.kind === b.kind ? 0 : a.kind === "reactor" ? -1 : 1)
-    || Number(b.equippedBy != null) - Number(a.equippedBy != null)
-    || (RARITY_RANK[a.rarity ?? ""] ?? 9) - (RARITY_RANK[b.rarity ?? ""] ?? 9)
-    || a.name.localeCompare(b.name)
-    || a.uid.localeCompare(b.uid));
-}
-
-/** The Chaos pieces a hero wears (reactor first). */
-export function wornChaosOf(gear: readonly GearPiece[], heroUid: string, game: Pick<GameData, "items"> | null | undefined): ChaosView[] {
-  return chaosViews(gear.filter((g) => g.equippedBy === heroUid), game);
 }
 
 /** Note under a combat-only line, as the set-effect tooltips word it. */
