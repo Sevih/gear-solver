@@ -21,8 +21,8 @@
 - ✅ **Grilles.** Builds (3ᵉ rangée, `ChaosMinis` retiré), bande du Builder (`chaosDiff` à part de `buildDiff` :
   Equip, + Worklist et `upg` inchangés ; en compact une 8ᵉ cellule Réacteur + Module), Compare (`chaosUids` d'un
   côté, dix emplacements), Teams (`TeamBuild.chaosUids`, dans `buildPieces` : exclusions et péremption, pas
-  + Worklist), Presets (`Preset.chaosUids`, entrées 8 et 9 du fil, même code que la ligne privée ;
-  `PresetRow.chaosPieces` à part des 8 emplacements). Carte Chaos retirée d'Effects (`ChaosCard` retiré).
+  + Worklist), Presets (`Preset.chaosUids`, entrées 8 et 9 du fil ; `PresetRow.chaosPieces` à part des 8
+  emplacements). Carte Chaos retirée d'Effects (`ChaosCard` retiré).
 - ✅ **Sync.** À hash inchangé, une table facultative absente du cache est téléchargée (REPO) ou copiée
   (CHECKOUT) ; l'état SHA garde la liste des tables de l'app qui l'a écrit (une table non publiée n'est redemandée
   qu'au SHA suivant). Un sync qui écrit des tables oublie celles gardées en mémoire par le renderer.
