@@ -18,7 +18,8 @@ import { isChaosSlot, type GearSlot } from "@gear-solver/core";
 export type DesignRarity = "normal" | "superior" | "epic" | "legendary";
 export type SlotId =
   | "weapon" | "helmet" | "armor" | "gloves" | "boots"
-  | "accessory" | "talisman" | "exclusive";
+  | "accessory" | "talisman" | "exclusive"
+  | "reactor" | "module";
 
 export interface RarityTokens { label: string; short: string; fg: string; bd: string; bg: string }
 export const RARITY: Record<DesignRarity, RarityTokens> = {
@@ -91,12 +92,13 @@ export interface SlotMeta {
   label: string;
   short: string;
   /** In-game inventory tab icon filename — served at /img/ui/inven/<icon>.webp.
-   *  Naming gotchas: boots ↔ "Shoes", talisman ↔ "Oopart". */
+   *  Naming gotchas: boots ↔ "Shoes", talisman ↔ "Oopart". The Chaos reactor
+   *  and module icons are the game's own tabs too (`re_common`). */
   icon: string;
 }
 // Display order: weapon → accessory → armor pieces (top-down: helmet, armor,
-// gloves, boots) → special gear (EE, then talisman). Mirrors the in-game
-// inventory tab ordering players are used to.
+// gloves, boots) → special gear (EE, talisman, then the Chaos reactor and
+// module). Mirrors the in-game inventory tab ordering players are used to.
 export const SLOTS: SlotMeta[] = [
   { id: "weapon",    label: "Weapon",    short: "WPN", icon: "CM_Inven_Tab_Weapon" },
   { id: "accessory", label: "Accessory", short: "ACC", icon: "CM_Inven_Tab_Accessory" },
@@ -106,6 +108,8 @@ export const SLOTS: SlotMeta[] = [
   { id: "boots",     label: "Boots",     short: "BTS", icon: "CM_Inven_Tab_Shoes" },
   { id: "exclusive", label: "Exclusive", short: "EE",  icon: "CM_Inven_Tab_Exclusive" },
   { id: "talisman",  label: "Talisman",  short: "TAL", icon: "CM_Inven_Tab_Oopart" },
+  { id: "reactor",   label: "Reactor",   short: "RCT", icon: "CM_Inven_Tab_Reactor" },
+  { id: "module",    label: "Module",    short: "MOD", icon: "CM_Inven_Tab_Module" },
 ];
 export const SLOT_BY: Record<string, SlotMeta> = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
 
@@ -118,6 +122,18 @@ export const GAME_GEAR_GRID: readonly SlotId[] = [
   "accessory", "talisman", "gloves", "boots",
 ];
 
+/** The Chaos reactor and module: a third row under `GAME_GEAR_GRID` wherever a
+ *  hero's pieces are laid out (sevih, 12/12: option (a)). */
+export const CHAOS_GRID: readonly SlotId[] = ["reactor", "module"];
+
+/** A hero's whole grid, 4 columns: `GAME_GEAR_GRID` then `CHAOS_GRID`. */
+export const HERO_GRID: readonly SlotId[] = [...GAME_GEAR_GRID, ...CHAOS_GRID];
+
+/** True for the Chaos reactor / module design slots. */
+export function isChaosDesignSlot(s: string | null | undefined): s is "reactor" | "module" {
+  return s === "reactor" || s === "module";
+}
+
 /** Engine rarity → design rarity. The core types use the in-game vocabulary
  *  (normal/magic/rare/unique); the design adopts the localised one. */
 export function toDesignRarity(r: string | null | undefined): DesignRarity {
@@ -129,10 +145,10 @@ export function toDesignRarity(r: string | null | undefined): DesignRarity {
   }
 }
 
-/** Engine slot ("ooparts" / "shoes" / …) → design slot ID. Null for a Chaos
- *  reactor / module: they live outside the 8-slot design (`ChaosCard`). */
+/** Engine slot ("ooparts" / "chaosReactor" / …) → design slot ID. */
 export function toDesignSlot(s: string | null | undefined): SlotId | null {
-  if (!s || isChaosSlot(s)) return null;
+  if (!s) return null;
+  if (isChaosSlot(s)) return s === "chaosReactor" ? "reactor" : "module";
   if (s === "ooparts") return "talisman";
   if (s === "shoes") return "boots";
   // weapon | helmet | armor | gloves | boots | accessory | talisman | exclusive
@@ -141,5 +157,7 @@ export function toDesignSlot(s: string | null | undefined): SlotId | null {
 
 /** Design slot ID → engine slot (the inverse of `toDesignSlot`). */
 export function toEngineSlot(s: SlotId): GearSlot {
+  if (s === "reactor") return "chaosReactor";
+  if (s === "module") return "chaosModule";
   return s === "talisman" ? "ooparts" : s;
 }

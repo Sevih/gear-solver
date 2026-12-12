@@ -18,7 +18,6 @@ export function SubTabBar({
     { id: "all",     label: "All" },
     { id: "gear",    label: "Gear" },
     { id: "special", label: "Special Gear" },
-    { id: "chaos",   label: "Chaos" },
   ];
   return (
     <div className="flex items-center gap-1 border-b border-white/6">

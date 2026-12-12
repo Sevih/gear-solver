@@ -34,6 +34,7 @@ import type { UiPiece } from "./adapter.js";
 import { CharFace, EquipmentIcon, StatIcon } from "./EquipmentIcon.js";
 import { RARITY, SINGULARITY_GRADIENT_H, SINGULARITY_GRADIENT_V, SLOTS } from "./tokens.js";
 import { GameText } from "./GameText.js";
+import { ChaosLines } from "./ChaosLines.js";
 import { HoverHint } from "./HoverHint.js";
 import { RichTooltip } from "./RichTooltip.js";
 import { SetCombatBadge } from "./SetCombatBadge.js";
@@ -384,8 +385,10 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
         ))}
       </div>
 
-      {/* substats (gear) OR gems (talisman / EE) — never both */}
-      {piece.gemSlots ? (
+      {/* substats (gear) OR gems (talisman / EE) OR the Chaos lines — never two */}
+      {piece.chaosLines ? (
+        <ChaosLines lines={piece.chaosLines} />
+      ) : piece.gemSlots ? (
         <GemPanel slots={piece.gemSlots} />
       ) : !bareEE && piece.subs.length > 0 ? (
         <div className="space-y-1">
@@ -535,7 +538,7 @@ function CompactBody({ piece, game, equippedChar = null, fromPresets, projection
         {/* What the dropped equipment icon carried, on two right-aligned
          *  lines: the star count and the breakthrough (when any), then the
          *  enhance level (always). */}
-        <span className="mt-0.5 flex shrink-0 flex-col items-end font-mono text-[11px] leading-4 tabular-nums text-white/75">
+        {!piece.chaosLines && <span className="mt-0.5 flex shrink-0 flex-col items-end font-mono text-[11px] leading-4 tabular-nums text-white/75">
           <span className="flex items-center gap-1">
             <span title="Stars">{piece.stars}★</span>
             {piece.bt > 0 && (
@@ -546,7 +549,7 @@ function CompactBody({ piece, game, equippedChar = null, fromPresets, projection
             )}
           </span>
           <span title="Enhance level">+{piece.enhance}</span>
-        </span>
+        </span>}
         {/* Equipped-on hero — top-right corner of the card, round. */}
         {equippedChar && <CharFace charId={equippedChar.charId} name={equippedChar.name ?? `#${equippedChar.charId}`} size={32} className="rounded-full" />}
         {/* The panel's exclude action, at the very top right. */}
@@ -568,8 +571,11 @@ function CompactBody({ piece, game, equippedChar = null, fromPresets, projection
         </div>
       )}
 
-      {/* gems as one icon row, or subs on a 2 × 2 grid (row by row) */}
-      {piece.gemSlots ? (
+      {/* gems as one icon row, or subs on a 2 × 2 grid (row by row), or the
+       *  Chaos lines */}
+      {piece.chaosLines ? (
+        <ChaosLines lines={piece.chaosLines} compact />
+      ) : piece.gemSlots ? (
         <CompactGemRow slots={piece.gemSlots} />
       ) : !isEE && piece.subs.length > 0 ? (
         <div className="grid grid-cols-2 gap-x-3 gap-y-1">

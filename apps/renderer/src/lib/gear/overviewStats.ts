@@ -4,7 +4,7 @@
  * loaded inventory + game data. Pure (no React); `computeStats` is covered by
  * `test/overviewSets.test.ts`.
  */
-import { isChaosSlot, type GameData, type Inventory } from "@gear-solver/core";
+import type { GameData, Inventory } from "@gear-solver/core";
 import { SLOTS, STAT, toDesignSlot, type SlotId } from "../../design/tokens.js";
 import { gearPieceQualityTier, QUALITY_COLOR, type QualityTier } from "../quality.js";
 
@@ -103,9 +103,9 @@ function stripTags(s: string): string {
 /** Read by Gear › Overview; exported for `overviewSets.test.ts` too. */
 export function computeStats(inv: Inventory, game: GameData | null): OverviewStats {
   const heroes = inv.characters.length;
-  // The grid's pieces: the Chaos reactors / modules are counted apart (Gear ›
-  // Pieces › Chaos), like the Pieces tab's All.
-  const pieces = inv.gear.filter((p) => !isChaosSlot(p.slot));
+  // Every piece, the Chaos reactors / modules included (Special Gear, like
+  // the Pieces tab's All).
+  const pieces = inv.gear;
   const gear = pieces.length;
 
   // Quality distribution — the hero stat. Talisman/EE return null (no rolled

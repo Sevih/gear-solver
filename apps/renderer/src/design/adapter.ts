@@ -9,6 +9,7 @@ import type { IconPiece } from "./EquipmentIcon.js";
 import { type SlotId, toDesignRarity, toDesignSlot, STAT } from "./tokens.js";
 import { maxReforgesOf } from "../lib/solver/engine.js";
 import { gearPieceQuality, type QualityScore } from "../lib/quality.js";
+import { chaosViewOf, type ChaosLine } from "../lib/chaos/chaosView.js";
 
 /** Talisman / EE 5th gem slot unlocks once the piece's enhance level
  *  reaches this threshold (matches the in-game gating). */
@@ -146,6 +147,10 @@ export interface UiPiece {
   /** Talisman / EE only — always 5 entries (slot 1..5). Null on other
    *  gear (regular subs render via `subs`). */
   gemSlots: UiGemSlot[] | null;
+  /** Chaos reactor / module only (`lib/chaos/chaosView.ts`): the reactor's
+   *  lines or the module's Unique Effect, then its Astral Prisms — in place of
+   *  mains, subs and gems (`main` stays empty). Null on other gear. */
+  chaosLines: ChaosLine[] | null;
   reforge: { n: number; max: number };
   /** Quality score (`lib/quality.ts`), computed once here so the Inventory
    *  filters / availability pass and the detail panels read it instead of
@@ -200,15 +205,18 @@ function fmtEffect(s: RolledStat): UiEffect {
 export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
   const slot = toDesignSlot(g.slot);
   const meta = game?.equipment[String(g.itemId)];
+  // A Chaos reactor / module is in `items.json`, not in `equipment.json`: its
+  // name, art and lines come from its Chaos view.
+  const chaos = chaosViewOf(g, game);
   const rarity = toDesignRarity(g.rarity);
   const stars = g.star ?? 0;
   const enhance = g.enhanceLevel;
   const bt = g.breakthrough;
   const singularity = g.ascended;
-  const image = meta?.image ?? null;
+  const image = chaos ? chaos.icon : meta?.image ?? null;
   const effectIcon = meta?.effectIcon ?? null;
   const setIcon = meta?.armorSetIcon ?? null;
-  const cls = meta?.class ?? null;
+  const cls = chaos ? chaos.className : meta?.class ?? null;
   // Split `g.main` into display buckets via the `source` provenance tag
   // (set by parse.ts at each push site):
   //   - "option" / undefined → real main slot from OptionList (includes
@@ -224,7 +232,7 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
   //     of the wielder by 30%") already says it; the value stays in `g.main`.
   const realMain: UiMainStat[] = [];
   const effects: UiEffect[] = [];
-  for (const r of g.main) {
+  for (const r of chaos ? [] : g.main) {
     const src = r.source ?? "option";
     if (src === "option") realMain.push(fmtStat(r));
     else if (src === "singularity") effects.push(fmtEffect(r));
@@ -279,7 +287,7 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
         })),
       }
     : null;
-  const name = g.name?.trim() || `#${g.itemId}`;
+  const name = chaos ? chaos.name : g.name?.trim() || `#${g.itemId}`;
   const subs: UiSubstat[] = g.subs.map((s) => {
     const value = s.percent ? `${s.value}%` : `${s.value}`;
     return {
@@ -304,11 +312,12 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
     passive,
     multiTierPassive,
     gemSlots,
+    chaosLines: chaos ? chaos.lines : null,
     // Reforge max = contract `enhance.json › reforge` (fallback: DEFAULT_RULES):
     // star tier, 9 for a 6★ ascended.
     reforge: { n: g.reforgeCount, max: maxReforgesOf(g, g.ascended, game ? gameRulesOf(game) : DEFAULT_RULES) },
     quality: gearPieceQuality(g),
-    searchText: `${name} ${slot ?? ""} ${rarity} ${realMain.map((m) => m.label).join(" ")} ${subs.map((s) => s.stat).join(" ")}`.toLowerCase(),
+    searchText: `${name} ${slot ?? ""} ${rarity} ${realMain.map((m) => m.label).join(" ")} ${subs.map((s) => s.stat).join(" ")}${chaos ? ` ${chaos.lines.map((l) => l.text).join(" ")}` : ""}`.toLowerCase(),
     status: g.equippedBy ? "equipped" : "free",
     locked: g.locked,
     equippedBy: g.equippedBy,

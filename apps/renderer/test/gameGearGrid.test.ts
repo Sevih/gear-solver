@@ -3,12 +3,19 @@
  * cards, Presets and the Builder's bottom band, so a reorder shows everywhere.
  */
 import { describe, expect, it } from "vitest";
-import { GAME_GEAR_GRID, SLOTS, toDesignSlot, toEngineSlot } from "../src/design/tokens.js";
+import { CHAOS_GRID, GAME_GEAR_GRID, HERO_GRID, SLOTS, toDesignSlot, toEngineSlot } from "../src/design/tokens.js";
 
 describe("GAME_GEAR_GRID", () => {
-  it("holds the 8 slots once each", () => {
+  it("holds the 8 slots once each, the Chaos reactor and module in their own row after", () => {
     expect(GAME_GEAR_GRID).toHaveLength(8);
-    expect([...GAME_GEAR_GRID].sort()).toEqual(SLOTS.map((s) => s.id).sort());
+    expect(CHAOS_GRID).toEqual(["reactor", "module"]);
+    expect(HERO_GRID).toEqual([...GAME_GEAR_GRID, ...CHAOS_GRID]);
+    expect([...HERO_GRID].sort()).toEqual(SLOTS.map((s) => s.id).sort());
+  });
+
+  it("the Chaos design slots map to the engine's and back", () => {
+    expect(CHAOS_GRID.map(toEngineSlot)).toEqual(["chaosReactor", "chaosModule"]);
+    expect(CHAOS_GRID.map(toEngineSlot).map(toDesignSlot)).toEqual([...CHAOS_GRID]);
   });
 
   it("starts with weapon, exclusive — the game's first row", () => {

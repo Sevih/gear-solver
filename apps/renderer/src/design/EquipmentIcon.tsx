@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { cx } from "./cx.js";
-import { SLOT_BY, STAT, type DesignRarity, type SlotId } from "./tokens.js";
+import { isChaosDesignSlot, SLOT_BY, STAT, type DesignRarity, type SlotId } from "./tokens.js";
 
 /** Renders the in-game stat icon (CM_Stat_Icon_*). Falls back to the textual
  *  label when no icon is registered for the key. Use `aria-label` (tooltip) so
@@ -120,7 +120,8 @@ export interface IconPiece {
    *  `stars` swaps two orange → two Singularity. Visualises both the base
    *  reforge progress (1..N) and the ascended extra reforges in one row. */
   reforge?: number;
-  /** ItemTemplet.IconName — served at /img/equipment/<image>.webp */
+  /** ItemTemplet.IconName — served at /img/equipment/<image>.webp (a Chaos
+   *  reactor / module: /img/items/<image>.webp) */
   image?: string | null;
   /** Curated unique-option icon — served at /img/ui/effect/<effectIcon>.webp */
   effectIcon?: string | null;
@@ -209,6 +210,8 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: Equ
         {piece.image ? (
           <img
             src={(() => {
+              // A Chaos reactor / module's art is an item icon (`items.json`).
+              if (isChaosDesignSlot(String(piece.slot))) return `/img/items/${piece.image}.webp`;
               const ee = /^TI_Equipment_EX_(\d+)$/.exec(piece.image);
               return ee ? `/img/characters/ee/${ee[1]}.webp` : `/img/equipment/${piece.image}.webp`;
             })()}

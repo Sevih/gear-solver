@@ -159,17 +159,14 @@ export const FILTERS_STORAGE_KEY = "gs.inv.filters.v3";
 // ── tab state ──────────────────────────────────────────────────────────
 // Three coarse buckets surfaced as sub-tabs above the grid. "Gear" covers
 // the rolled-substat slots (the gear-solver's bread and butter); "Special
-// Gear" isolates the gem-bearing slots (talisman + EE) whose detail view is
-// fundamentally different (gems vs subs, no Quality score, multi-tier
-// passives). "All" stays as a no-filter escape hatch.
-/** `chaos` lists the Chaos reactors and modules (`ChaosList`), outside the
- *  grid: no slot chip, no grid piece. */
-export type InvTab = "all" | "gear" | "special" | "chaos";
+// Gear" isolates the slots without rolled subs, as the game does: talisman +
+// EE (gems) and the Chaos reactor + module (their lines and prisms) — no
+// Quality score. "All" stays as a no-filter escape hatch.
+export type InvTab = "all" | "gear" | "special";
 export const TAB_SLOTS: Record<InvTab, SlotId[]> = {
-  all:     ["weapon", "accessory", "helmet", "armor", "gloves", "boots", "exclusive", "talisman"],
+  all:     ["weapon", "accessory", "helmet", "armor", "gloves", "boots", "exclusive", "talisman", "reactor", "module"],
   gear:    ["weapon", "accessory", "helmet", "armor", "gloves", "boots"],
-  special: ["exclusive", "talisman"],
-  chaos:   [],
+  special: ["exclusive", "talisman", "reactor", "module"],
 };
 export function matchesTab(p: UiPiece, tab: InvTab): boolean {
   if (tab === "all") return true;
