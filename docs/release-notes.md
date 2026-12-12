@@ -21,6 +21,11 @@
   is back to sets and passives.
 - **Teams**: a reactor or module used by one member is no longer offered to the members after them.
 
+### Inventory
+- **Who wears it**: a worn piece shows its wearer's portrait in the corner of its tile, the same one as on the
+  Optimizer's result cards, with the hero's name on hover, in place of the "E". The "E" stays when the wearer is
+  missing from the capture.
+
 ### Personal Gift
 - **Counted in stats and CP**: the Personal Gift levels of each hero are read from your capture, and the nodes that
   show on the character sheet are added like the Geas: Damage Dealt, Penetration, Damage Reduction, Speed,

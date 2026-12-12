@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useRef, useState, type MouseEvent } from 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Character } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
-import { EquipmentIcon } from "../../design/EquipmentIcon.js";
+import { CharFace, EquipmentIcon } from "../../design/EquipmentIcon.js";
 import type { UiPiece } from "../../design/adapter.js";
 
 /** Common props for the grid card — parent passes the resolved
@@ -31,8 +31,10 @@ interface GearItemProps {
  *  ItemDetail panel. Keeping the tile down to ~96px lets us pack ~10 columns
  *  on a 1480px window instead of ~6 with the old name+stats card.
  *  Overlays:
- *    - top-left:  "E" badge when equipped (white-on-black, replaces the
- *                 character portrait — too noisy at this density).
+ *    - top-left:  the wearer's face (`CharFace`, as on the Optimizer's
+ *                 result cards), their name on hover; an "E" badge
+ *                 (white-on-black) when the wearer is unknown — missing
+ *                 from the captured heroes, or no face image.
  *    - bottom-left, above the EquipmentIcon's own T<n> tier badge: the
  *                 in-game CT_Slot_Lock sprite, served at
  *                 /img/ui/inven/CT_Slot_Lock.webp.
@@ -40,7 +42,7 @@ interface GearItemProps {
  *                 card's selection (coexists with the exclusion style).
  *  The displayed piece is conveyed by a soft cyan halo (ring + outer glow)
  *  rather than a hard border so the focus reads as ambient light, not a frame. */
-const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect, excluded, onToggleExclude, selected, onToggleSelect }: GearItemProps) {
+export const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect, excluded, onToggleExclude, selected, onToggleSelect }: GearItemProps) {
   // Ctrl+click toggles the selection without touching the panel; a plain
   // click goes to the screen, which decides (selection mode or not).
   const onClick = useCallback((e: MouseEvent) => {
@@ -49,6 +51,13 @@ const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect,
   }, [onSelect, onToggleSelect, piece.id]);
   // Right-click toggles global solver exclusion — the discoverable surface is
   // the detail panel's button, this is the power-user shortcut.
+  // The face of this wearer failed to load: the "E" stands in for it (kept
+  // per charId, a new wearer gets their own try).
+  const [missingFaceOf, setMissingFaceOf] = useState<number | null>(null);
+  const faceMissing = equippedChar != null && missingFaceOf === equippedChar.charId;
+  const wearerCharId = equippedChar?.charId ?? null;
+  const onFaceMissing = useCallback(() => setMissingFaceOf(wearerCharId), [wearerCharId]);
+  const wearerName = equippedChar ? (equippedChar.name ?? `#${equippedChar.charId}`) : null;
   const onCtx = useCallback((e: MouseEvent) => {
     if (!onToggleExclude) return;
     e.preventDefault();
@@ -97,11 +106,21 @@ const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect,
           ✓
         </span>
       )}
-      {/* "E" sits well inside the icon's top-left art area (not on the tile
-          frame) so it reads as an overlay on the gear, not a tile chrome. */}
-      {equippedChar && (
+      {/* The wearer sits well inside the icon's top-left art area (not on
+          the tile frame) so it reads as an overlay on the gear, not a tile
+          chrome. */}
+      {equippedChar && !faceMissing ? (
+        <CharFace
+          charId={equippedChar.charId}
+          name={wearerName!}
+          title={`Equipped on ${wearerName}`}
+          size={24}
+          className="absolute left-2 top-1 rounded-full bg-black/60"
+          onMissing={onFaceMissing}
+        />
+      ) : piece.equippedBy && (
         <span
-          title={`Equipped on ${equippedChar.name ?? `#${equippedChar.charId}`}`}
+          title={wearerName ? `Equipped on ${wearerName}` : "Equipped (hero not in the capture)"}
           className="absolute left-2.75 top-1 grid h-4 w-4 place-items-center bg-black/85 font-mono text-[9px] font-bold text-white"
         >
           E

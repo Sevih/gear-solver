@@ -362,21 +362,23 @@ function SlotMiniImpl({ slot, piece, size = 32 }: { slot: SlotId | string; piece
   );
 }
 
-/** Character face icon — small portrait pulled from /img/characters/faceicon/. */
+/** Character face icon — small portrait pulled from /img/characters/faceicon/.
+ *  `title` replaces the hover text (default: the name). An image that fails
+ *  to load is hidden, and `onMissing` lets the caller draw a fallback. */
 export const CharFace = memo(CharFaceImpl);
 function CharFaceImpl({
-  charId, name, size = 28, className,
-}: { charId: number | string; name?: string; size?: number; className?: string }) {
+  charId, name, title, size = 28, className, onMissing,
+}: { charId: number | string; name?: string; title?: string; size?: number; className?: string; onMissing?: () => void }) {
   return (
     <img
       src={`/img/characters/faceicon/FI_${charId}.webp`}
       alt={name ?? ""}
-      title={name ?? ""}
+      title={title ?? name ?? ""}
       className={cx("shrink-0 rounded-md object-cover", className)}
       style={{ width: size, height: size, border: "1px solid rgba(255,255,255,0.08)" }}
       loading="lazy"
       draggable={false}
-      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; onMissing?.(); }}
     />
   );
 }
