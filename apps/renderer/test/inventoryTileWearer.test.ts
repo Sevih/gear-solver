@@ -22,8 +22,8 @@ const pieceOf = (slot: string, equippedBy: string | null) => ({
 }) as unknown as UiPiece;
 const ame = { uid: "h9", charId: 2000093, name: "Holy Night's Blessing Dianne" } as unknown as Character;
 
-const tile = (piece: UiPiece, equippedChar: Character | null) =>
-  renderToStaticMarkup(createElement(GearTile, { piece, equippedChar, active: false, onSelect: () => {} })).replace(/&#x27;/g, "'");
+const tile = (piece: UiPiece, equippedChar: Character | null, flags: { selected?: boolean; excluded?: boolean } = {}) =>
+  renderToStaticMarkup(createElement(GearTile, { piece, equippedChar, active: false, onSelect: () => {}, ...flags })).replace(/&#x27;/g, "'");
 const E_BADGE = />E<\/span>/;
 
 describe("Inventory tile — wearer", () => {
@@ -80,5 +80,43 @@ describe("Wearer face — shape and missing image", () => {
       expect(html).toMatch(E_BADGE);
       expect(html).toContain('title="Equipped on Lost"');
     }
+  });
+});
+
+// sevih, 12/12 16:41: face at 35 px, selection tick on the right. Classes
+// only (no layout engine): the face on the left, the tick in the top-right
+// corner, the "never used" mark stepping left of the tick, the lock lowered
+// to clear the bigger face.
+describe("Tile layout — 35 px face on the left, tick on the right", () => {
+  const classesOf = (html: string, marker: string) => {
+    const at = html.indexOf(marker);
+    const open = html.lastIndexOf("<", at);
+    return /class="([^"]*)"/.exec(html.slice(open))?.[1]?.split(" ") ?? [];
+  };
+  const worn = () => pieceOf("weapon", "h9");
+
+  it("the face is 35 px, in the top-left corner", () => {
+    const html = tile(worn(), ame, { selected: true, excluded: true });
+    expect(html).toMatch(/faceicon\/FI_2000093\.webp"[^>]*style="width:35px;height:35px/);
+    expect(classesOf(html, "faceicon")).toEqual(expect.arrayContaining(["left-1", "top-0.5"]));
+  });
+
+  it("the tick sits in the top-right corner, nothing of it on the left", () => {
+    const cls = classesOf(tile(worn(), ame, { selected: true }), 'title="Selected"');
+    expect(cls).toEqual(expect.arrayContaining(["-right-0.5", "-top-0.5", "rounded-bl-md", "rounded-tr-md"]));
+    expect(cls.filter((c) => /left/.test(c))).toEqual([]);
+  });
+
+  it("never used alone keeps the corner; with the tick it steps left of it", () => {
+    const mark = 'title="Never used (right-click to allow)"';
+    expect(classesOf(tile(worn(), ame, { excluded: true }), mark)).toContain("right-1");
+    const both = classesOf(tile(worn(), ame, { excluded: true, selected: true }), mark);
+    expect(both).toContain("right-4");
+    expect(both).not.toContain("right-1");
+  });
+
+  it("the lock sits below the face (bottom-10)", () => {
+    const cls = classesOf(tile({ ...worn(), locked: true } as UiPiece, ame), 'alt="Locked"');
+    expect(cls).toContain("bottom-10");
   });
 });

@@ -31,15 +31,16 @@ interface GearItemProps {
  *  ItemDetail panel. Keeping the tile down to ~96px lets us pack ~10 columns
  *  on a 1480px window instead of ~6 with the old name+stats card.
  *  Overlays:
- *    - top-left:  the wearer's face (`CharFace`, as on the Optimizer's
- *                 result cards), their name on hover; an "E" badge
+ *    - top-left:  the wearer's face (`CharFace`, 35 px, as on the
+ *                 Optimizer's result cards), their name on hover; an "E" badge
  *                 (white-on-black) when the wearer is unknown — missing
  *                 from the captured heroes, or no face image.
  *    - bottom-left, above the EquipmentIcon's own T<n> tier badge: the
  *                 in-game CT_Slot_Lock sprite, served at
  *                 /img/ui/inven/CT_Slot_Lock.webp.
- *    - top-left corner: amber check when the piece is in the Scrap value
- *                 card's selection (coexists with the exclusion style).
+ *    - top-right corner: amber check when the piece is in the Scrap value
+ *                 card's selection (coexists with the exclusion style; the
+ *                 rose "never used" mark steps left of it).
  *  The displayed piece is conveyed by a soft cyan halo (ring + outer glow)
  *  rather than a hard border so the focus reads as ambient light, not a frame. */
 export const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect, excluded, onToggleExclude, selected, onToggleSelect }: GearItemProps) {
@@ -91,10 +92,13 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
           the cyan stroke sits right on the icon's visual edge with no
           leftover lateral whitespace. Excluded pieces are dimmed. */}
       <EquipmentIcon piece={piece.iconPiece} size={92} className={excluded ? "opacity-40" : undefined} />
+      {/* Top-right corner: the selection tick takes the very corner; the
+          "never used" mark steps left of it when both show, so neither
+          hides the other. The wearer's face lives on the left. */}
       {excluded && (
         <span
           title="Never used (right-click to allow)"
-          className="pointer-events-none absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-rose-500/85 text-[10px] font-bold leading-none text-white"
+          className={cx("pointer-events-none absolute top-1 grid", selected ? "right-4" : "right-1", "h-4 w-4 place-items-center rounded-full bg-rose-500/85 text-[10px] font-bold leading-none text-white")}
         >
           ⊘
         </span>
@@ -102,21 +106,22 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
       {selected && (
         <span
           title="Selected"
-          className="pointer-events-none absolute -left-0.5 -top-0.5 z-10 grid h-3.5 w-3.5 place-items-center rounded-br-md rounded-tl-md bg-amber-400 text-[9px] font-bold leading-none text-black"
+          className="pointer-events-none absolute -right-0.5 -top-0.5 z-10 grid h-3.5 w-3.5 place-items-center rounded-bl-md rounded-tr-md bg-amber-400 text-[9px] font-bold leading-none text-black"
         >
           ✓
         </span>
       )}
-      {/* The wearer sits well inside the icon's top-left art area (not on
-          the tile frame) so it reads as an overlay on the gear, not a tile
-          chrome. */}
+      {/* The wearer's face (35 px) sits on the icon's top-left art area, so
+          it reads as an overlay on the gear, not a tile chrome. It stays
+          clear of the right-hand corner (set icon, tick, never-used mark)
+          and ends just above the lock. */}
       {equippedChar && !faceMissing ? (
         <CharFace
           charId={equippedChar.charId}
           name={wearerName!}
           title={`Equipped on ${wearerName}`}
-          size={24}
-          className="absolute left-2 top-1 rounded-full bg-black/60"
+          size={35}
+          className="absolute left-1 top-0.5 rounded-full bg-black/60"
           onMissing={onFaceMissing}
         />
       ) : piece.equippedBy && (
@@ -127,15 +132,15 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
           E
         </span>
       )}
-      {/* Lock sits noticeably above the EquipmentIcon's own T<n> tier badge
-          (the tier text in an 84px icon lives near bottom 20-34px). Bumped
-          to bottom-12 + h-5 to read as a clear "locked" stamp rather than a
-          tiny corner indicator. */}
+      {/* Lock sits between the wearer's face (bottom edge ~37 px from the
+          tile's top) and the EquipmentIcon's own T<n> tier badge (top edge
+          ~56 px from the bottom of a 92 px icon with stars): bottom-10 keeps
+          it clear of both. */}
       {piece.locked && (
         <img
           src="/img/ui/inven/CT_Slot_Lock.webp"
           alt="Locked"
-          className="pointer-events-none absolute left-2.5 bottom-10.5 h-4.5 w-4.5"
+          className="pointer-events-none absolute left-2.5 bottom-10 h-4.5 w-4.5"
         />
       )}
     </button>
