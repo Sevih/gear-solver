@@ -311,7 +311,7 @@ export type SingularityOptionsTable = Record<string, SingularityOption>;
  *  carries one Unique Effect (`WSItemData.SpecialOptionID`), described in
  *  `chaos-module-options.json`. Neither has an enhance curve: a line is worth
  *  its table value. Reactors and modules may carry the scrap fields
- *  (`ScrapFields`, R-068): they are not in `equipment.json`. */
+ *  (`ScrapFields`, R-130): they are not in `equipment.json`. */
 export interface ChaosEquipmentData {
   reactors: Record<string, { grade: string; slots: string[] } & ScrapFields>;
   /** Group id → its lines; `grade` = `OptionGrade` (1 = the strongest). */

@@ -66,7 +66,7 @@ describe("scrapValue", () => {
     expect(v.sell.count).toBe(1);
   });
 
-  it("Chaos reactor and module: priced from chaos-equipment.json (R-068)", () => {
+  it("Chaos reactor and module: priced from chaos-equipment.json (R-130)", () => {
     const chaos: ChaosEquipmentData = {
       reactors: { "300000": { grade: "IG_UNIQUE", slots: [], canSell: true, sellPrice: 20000, canDissolve: true, dissolve: { assets: [], items: [{ id: "700", min: 3, max: 3 }] } } },
       reactorGroups: {},

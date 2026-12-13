@@ -12,7 +12,7 @@
  * refund, so it is counted (`enhancedCount`), not estimated.
  *
  * Chaos reactors and modules are not in `equipment.json`: their scrap fields
- * come from `chaos-equipment.json` when it carries them (R-068), else the
+ * come from `chaos-equipment.json` when it carries them (R-130), else the
  * piece counts in `unknown` like any piece without price data.
  */
 import type { ChaosEquipmentData, EquipmentTable, ItemsTable, ScrapFields } from "@gear-solver/core";

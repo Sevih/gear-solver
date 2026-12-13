@@ -9,7 +9,7 @@
 ## Items de backlog clôturés (index)
 
 ### 💰 Scrap value : Reactors et Modules comptés quand les tables portent leur prix (2026-12-13)
-- ✅ **Pourquoi.** R-068 / R-130 : les pièces Chaos ne sont pas dans `equipment.json`, la carte « Scrap value » les
+- ✅ **Pourquoi.** R-130 : les pièces Chaos ne sont pas dans `equipment.json`, la carte « Scrap value » les
   comptait « without price data » alors que le jeu les vend (5000 Rare, 20000 Unique) et les dissout.
 - ✅ **Contrat.** `ScrapFields` (`canSell`, `sellPrice`, `canDissolve`, `dissolve` d'`EquipmentDef`) ajoutés,
   facultatifs, aux `reactors` et `modules` de `ChaosEquipmentData` ; datagen les calcule comme pour
