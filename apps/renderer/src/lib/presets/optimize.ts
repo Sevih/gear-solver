@@ -13,6 +13,7 @@
  * Pure: the screen fetches the reco and feeds the outfit.
  */
 import type { GameData, GearPiece } from "@gear-solver/core";
+import { setTiersOf } from "../solver/setPlans.js";
 import type { SetPlan } from "../solver/types.js";
 import { STAT_TO_PRIORITY } from "../statRegistry.js";
 import { translateRecoBuild, type RecoFilterPatch, type ResolveEffectKeys, type StructuredCharacterReco } from "../reco/translateReco.js";
@@ -57,15 +58,21 @@ const EFFECT_SLOTS = [
   { slot: "ooparts", label: "Talisman" },
 ] as const;
 
-/** The sets an outfit forms: each armor set worn on 2 or 3 pieces as a 2pc,
- *  on 4 as a 4pc (most pieces first). Null when it forms none. */
-export function outfitSetPlan(pieces: readonly GearPiece[]): SetPlan | null {
+/** The sets an outfit forms, at the tiers the set has (`setTiersOf`): 4
+ *  pieces → its 4pc, else its 2pc (Swiftness, 2pc only); 2 or 3 pieces → its
+ *  2pc, else nothing (Revenge, 4pc only). A set missing from `sets` counts as
+ *  having both tiers. Most pieces first; null when the outfit forms none. */
+export function outfitSetPlan(pieces: readonly GearPiece[], sets?: GameData["sets"]): SetPlan | null {
   const counts = new Map<string, number>();
   for (const p of pieces) if (p.armorSetId) counts.set(p.armorSetId, (counts.get(p.armorSetId) ?? 0) + 1);
-  const plan = [...counts]
-    .filter(([, n]) => n >= 2)
-    .map(([setId, n]) => ({ setId, count: n >= 4 ? 4 : 2 }))
-    .sort((a, b) => b.count - a.count || a.setId.localeCompare(b.setId));
+  const plan: SetPlan = [];
+  for (const [setId, n] of counts) {
+    const def = sets?.[setId];
+    const { has2pc, has4pc } = def ? setTiersOf(def) : { has2pc: true, has4pc: true };
+    const count = n >= 4 && has4pc ? 4 : n >= 2 && has2pc ? 2 : 0;
+    if (count > 0) plan.push({ setId, count });
+  }
+  plan.sort((a, b) => b.count - a.count || a.setId.localeCompare(b.setId));
   return plan.length > 0 ? plan : null;
 }
 
@@ -169,7 +176,7 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
     if (m) mainPicks[slot] = m;
   }
 
-  const setChoices = setChoicesOf(outfitSetPlan(pieces), fromReco?.patch.setPlans ?? []);
+  const setChoices = setChoicesOf(outfitSetPlan(pieces, game.sets), fromReco?.patch.setPlans ?? []);
   return {
     patch: {
       mainPicks,

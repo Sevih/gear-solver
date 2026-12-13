@@ -6,6 +6,7 @@ import type { GameData, Inventory } from "@gear-solver/core";
 import { toDesignRarity, toDesignSlot, type DesignRarity, type SlotId } from "../../design/tokens.js";
 import { STAT_DISPLAY_ORDER, statLabelFor } from "./statColumns.js";
 import { passiveFamilyOrder, passiveGroupOf, passiveLabel, passiveOfGearPiece, type PassiveGroup } from "../../lib/singularityPassives.js";
+import { setTiersOf } from "../../lib/solver/setPlans.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Game-data extraction — turns the raw equipment / sets tables into the
@@ -109,17 +110,12 @@ export function armorSetCatalogFromInventory(inventory: Inventory | null, game: 
     const icon = iconBySet.get(id);
     if (!icon) continue;
     const t4 = def.levels.find((l) => l.level === 2);
-    // A bonus "exists" when it has a flat-stat entry OR a description. Some sets'
-    // bonuses are conditional combat effects with NO stat entry (Revenge "ATK
-    // proportional to missing HP", Patience, Fortification, Swiftness, Immunity's
-    // 2pc) — p2/p4 is null / ST_NONE but pX_desc carries the real in-game bonus.
-    // Gating on the stat alone dropped those sets from the palette entirely, so
-    // a player owning Revenge pieces couldn't require the set. Desc presence
-    // mirrors the game's actual bonus tiers (Revenge: p2_desc null / p4_desc set
-    // = "requires at least 4 pieces"). Such a requirement constrains the search
-    // without moving stats/CP — correct, the effect is combat-conditional.
-    const has2pc = !!(t4?.p2 && t4.p2.st !== "ST_NONE" && t4.p2.v != null) || t4?.p2_desc != null;
-    const has4pc = !!(t4?.p4 && t4.p4.st !== "ST_NONE" && t4.p4.v != null) || t4?.p4_desc != null;
+    // A bonus "exists" when it has a flat-stat entry OR a description
+    // (`setTiersOf`). Gating on the stat alone dropped the combat-effect sets
+    // from the palette entirely, so a player owning Revenge pieces couldn't
+    // require the set. Such a requirement constrains the search without moving
+    // stats/CP — correct, the effect is combat-conditional.
+    const { has2pc, has4pc } = setTiersOf(def);
     const distinctSlots = slotsBySet.get(id)?.size ?? 0;
     const canForm2pc = owned >= 2 && distinctSlots >= 2;
     const canForm4pc = owned >= 4 && distinctSlots >= 4;

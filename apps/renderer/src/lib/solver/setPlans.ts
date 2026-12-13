@@ -11,6 +11,7 @@
  * All functions are pure (no engine deps) so they unit-test in isolation and
  * are reusable by the Get-Preset translator.
  */
+import type { SetDef } from "@gear-solver/core";
 import type { SetPlan } from "./types.js";
 
 /** Number of armor slots that carry an `armorSetId` (helmet, armor, gloves,
@@ -42,6 +43,20 @@ export function setPicksToPlans(
   // No required sets → no plan (empty = "anything goes"). One+ required sets →
   // a single AND-plan, preserving the old all-must-hold behavior.
   return { setPlans: conds.length > 0 ? [conds] : [], excludedSets };
+}
+
+/** Which bonus tiers an armor set has. A tier exists when it has a flat-stat
+ *  entry OR a description: some bonuses are conditional combat effects with
+ *  no stat entry (Revenge, Patience, Fortification, Swiftness, Immunity's 2pc)
+ *  — p2/p4 is null / ST_NONE but pX_desc carries the real in-game bonus. Desc
+ *  presence mirrors the game's tiers (Revenge: p2_desc null, p4_desc set =
+ *  "requires at least 4 pieces"; Swiftness: 2pc only). */
+export function setTiersOf(def: Pick<SetDef, "levels"> | undefined): { has2pc: boolean; has4pc: boolean } {
+  const t4 = def?.levels.find((l) => l.level === 2);
+  return {
+    has2pc: !!(t4?.p2 && t4.p2.st !== "ST_NONE" && t4.p2.v != null) || t4?.p2_desc != null,
+    has4pc: !!(t4?.p4 && t4.p4.st !== "ST_NONE" && t4.p4.v != null) || t4?.p4_desc != null,
+  };
 }
 
 /** Union of every setId referenced by any plan — the pieces whose membership

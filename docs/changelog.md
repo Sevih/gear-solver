@@ -18,7 +18,10 @@
 - ✅ **Écran.** Ligne de la référence (`PresetsScreen.tsx`, `SetChoicePanel`) : après la reco, s'il y a au moins un
   plan, « Sets to require » (cases, nom du set et source, Cancel / Optimize →) avant d'ouvrir l'Optimizer ; sinon
   l'Optimizer s'ouvre directement. La ligne de statut dit les sets (« Sets: Attack 4pc or … » / « Sets open. »).
-- ✅ **Tests.** `presetOptimize.test.ts` 9 → 17.
+- ✅ **R-125.** Le palier suit ceux du set (`setTiersOf`, dans `setPlans.ts`, partagé avec la palette du Builder) :
+  4 pièces d'un set sans 4pc (Fortification, Swiftness, Weakness, Augmentation) → 2pc ; 2 ou 3 pièces d'un set sans
+  2pc (Revenge, Patience) → aucun plan.
+- ✅ **Tests.** `presetOptimize.test.ts` 9 → 19 (dont les vrais sets de `data/derived/sets.json`).
 
 ### 🌀 Chaos : rangs, reco du Module par rang, filtre Chaos ; Scrap 5★ et Scrap 6★ (2026-12-13)
 - ✅ **Pourquoi.** sevih, 13/12 11:46 (via coord) : pas de filtre pour les Réacteurs et les Modules ; Scrap par

@@ -853,8 +853,9 @@ a note. Substats: at most 5 priority keys, weight = max(reco, preset) — the re
 first build, `SubstatPrio` as 3/2/1 like "Load reco"), the preset by the number of pieces (talisman and EE
 aside) rolling the key as a substat (4+ → 3, 3 → 2, 2 → 1); ordered by weight, then presence in the reco,
 then piece count; other keys left out of the patch. Mains: the reco's for the weapon and accessory. Sets: the
-player's choice (`setChoices`) — the plan the preset forms (`outfitSetPlan`: each armor set worn on 2 or 3
-pieces as a 2pc, on 4 as a 4pc) checked, the reco build's plans offered unchecked, a plan both share listed
+player's choice (`setChoices`) — the plan the preset forms (`outfitSetPlan`, at the tiers the set has, `setTiersOf`: 4
+pieces → its 4pc, else its 2pc; 2 or 3 pieces → its 2pc, else nothing — Swiftness has a 2pc only, Revenge a
+4pc only) checked, the reco build's plans offered unchecked, a plan both share listed
 once; before opening the Optimizer, the reference's line shows these boxes ("Sets to require", Cancel /
 Optimize →) when there is at least one. The checked plans go to `setPlans` (OR, `withSetChoices`); none
 checked → `setPlans: []` → one empty plan, sets open. Without

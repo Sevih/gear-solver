@@ -889,7 +889,8 @@ ouvert, une note. Sous-stats : au plus 5 clés de priorité, poids = max(reco, t
 de pièces (talisman et EE à part) qui portent la clé en sous-stat (4+ → 3, 3 → 2, 2 → 1) ; ordre poids,
 puis présence dans la reco, puis nombre de pièces ; les autres clés hors du patch. Mains : celles de la
 reco pour l'arme et l'accessoire. Sets : au choix du joueur (`setChoices`, sevih 13/12) — le plan que forme
-la tenue (`outfitSetPlan` : chaque set d'armure porté sur 2 ou 3 pièces en 2pc, sur 4 en 4pc) coché, les
+la tenue (`outfitSetPlan`, aux paliers qu'a le set, `setTiersOf` : 4 pièces → son 4pc, sinon son 2pc ; 2 ou 3
+pièces → son 2pc, sinon rien — Swiftness n'a que le 2pc, Revenge que le 4pc) coché, les
 plans de la build de reco proposés décochés, un plan commun aux deux listé une fois ; avant d'ouvrir
 l'Optimizer, la ligne de la référence montre ces cases (« Sets to require », Cancel / Optimize →) quand il y
 en a au moins une. Les plans cochés vont dans `setPlans` (OU, `withSetChoices`) ; aucun coché →

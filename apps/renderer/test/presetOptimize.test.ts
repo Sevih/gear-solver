@@ -6,6 +6,7 @@
  * and the status line `presetOptimizeNote`.
  * Synthetic equipment table: the ids only matter through `setId` / family.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, RolledStat, StatType } from "@gear-solver/core";
 import { outfitSetPlan, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices } from "../src/lib/presets/optimize.js";
@@ -174,6 +175,29 @@ describe("outfitSetPlan", () => {
     expect(outfitSetPlan(setOutfit(["a", "a", "a", "a"]))).toEqual([{ setId: "a", count: 4 }]);
     expect(outfitSetPlan(setOutfit(["s", "a", "s", "a"]))).toEqual([{ setId: "a", count: 2 }, { setId: "s", count: 2 }]);
     expect(outfitSetPlan(setOutfit(["a", "a", "a", "s"]))).toEqual([{ setId: "a", count: 2 }]);
+  });
+
+  // The game's sets (data/derived/sets.json): 8 Fortification, 19 Swiftness,
+  // 20 Weakness and 21 Augmentation have a 2pc only, 15 Revenge and 16
+  // Patience a 4pc only, 1 Attack both.
+  const REAL_SETS = JSON.parse(readFileSync(new URL("../../../data/derived/sets.json", import.meta.url), "utf8")) as GameData["sets"];
+
+  it("keeps to the tiers the game's set has (real sets)", () => {
+    for (const id of ["8", "19", "20", "21"]) expect(outfitSetPlan(setOutfit([id, id, id, id]), REAL_SETS)).toEqual([{ setId: id, count: 2 }]);
+    for (const id of ["15", "16"]) {
+      expect(outfitSetPlan(setOutfit([id, id, id, id]), REAL_SETS)).toEqual([{ setId: id, count: 4 }]);
+      expect(outfitSetPlan(setOutfit([id, id, id, "1"]), REAL_SETS)).toBeNull();
+      expect(outfitSetPlan(setOutfit([id, id, "1", "1"]), REAL_SETS)).toEqual([{ setId: "1", count: 2 }]);
+    }
+    expect(outfitSetPlan(setOutfit(["1", "1", "1", "1"]), REAL_SETS)).toEqual([{ setId: "1", count: 4 }]);
+    expect(outfitSetPlan(setOutfit(["19", "19", "1", "1"]), REAL_SETS)).toEqual([{ setId: "1", count: 2 }, { setId: "19", count: 2 }]);
+  });
+
+  it("checks a Swiftness outfit as its 2pc, offers nothing for 3 Revenge pieces", () => {
+    const game = { ...GAME, sets: REAL_SETS } as GameData;
+    expect(presetOptimizePatch({ pieces: setOutfit(["19", "19", "19", "19"]), reco: null, game, talismanFamily: FAMILY }).patch.setPlans)
+      .toEqual([[{ setId: "19", count: 2 }]]);
+    expect(presetOptimizePatch({ pieces: setOutfit(["15", "15", "15", null]), reco: null, game, talismanFamily: FAMILY }).setChoices).toEqual([]);
   });
 
   it("is null when no set reaches 2 pieces", () => {
