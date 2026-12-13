@@ -10,8 +10,12 @@
  * An enhanced piece therefore never sells but still dissolves, and then also
  * refunds part of its enhancement materials — the tables don't carry that
  * refund, so it is counted (`enhancedCount`), not estimated.
+ *
+ * Chaos reactors and modules are not in `equipment.json`: their scrap fields
+ * come from `chaos-equipment.json` when it carries them (R-068), else the
+ * piece counts in `unknown` like any piece without price data.
  */
-import type { EquipmentTable, ItemsTable } from "@gear-solver/core";
+import type { ChaosEquipmentData, EquipmentTable, ItemsTable, ScrapFields } from "@gear-solver/core";
 import type { UiPiece } from "../../design/adapter.js";
 import { itemLabel } from "../../data.js";
 
@@ -40,7 +44,8 @@ export interface ScrapValue {
     /** Dissolvable pieces that are enhanced: their refund is not counted. */
     enhancedCount: number;
   };
-  /** Pieces whose equipment entry is missing or predates the scrap fields. */
+  /** Pieces whose equipment (or Chaos) entry is missing or predates the
+   *  scrap fields. */
   unknown: number;
 }
 
@@ -56,10 +61,20 @@ export function hasScrapFields(equipment: EquipmentTable | null | undefined): bo
   return false;
 }
 
+/** The scrap fields of an item id: its `equipment.json` entry, else its
+ *  Chaos reactor or module entry. */
+export function scrapDef(
+  itemId: number | string, equipment: EquipmentTable, chaos?: ChaosEquipmentData | null,
+): ScrapFields | undefined {
+  const id = String(itemId);
+  return equipment[id] ?? chaos?.reactors[id] ?? chaos?.modules[id];
+}
+
 export function scrapValue(
   pieces: readonly ScrapPiece[],
   equipment: EquipmentTable,
   items: ItemsTable | null | undefined,
+  chaos?: ChaosEquipmentData | null,
 ): ScrapValue {
   const sell = { count: 0, gold: 0 };
   const gold: ScrapRange = { min: 0, max: 0 };
@@ -75,7 +90,7 @@ export function scrapValue(
   };
 
   for (const p of pieces) {
-    const def = equipment[String(p.itemId)];
+    const def = scrapDef(p.itemId, equipment, chaos);
     if (!def || typeof def.canSell !== "boolean" || typeof def.canDissolve !== "boolean") {
       unknown++;
       continue;

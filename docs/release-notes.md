@@ -12,7 +12,10 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Inventory
+- **Scrap value**: Chaos Reactors and Modules are priced like the other pieces (sell gold, dissolve gold and
+  materials) once the game data update that carries their prices reaches the app. Until then they count as
+  without price data, as before.
 
 ## [2.5.0] — 2026-12-13
 

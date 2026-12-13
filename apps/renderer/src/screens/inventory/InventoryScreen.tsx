@@ -413,7 +413,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const scrapCard = useMemo(() => {
     if (!showScrap || !game) return null;
     const scope = scrapScope(selection, filtered, uiById);
-    const scrap = scrapValue(scope.pieces, game.equipment, game.items);
+    const scrap = scrapValue(scope.pieces, game.equipment, game.items, game.chaosEquipment);
     return { scrap, label: scope.label, materials: materialRows(scrap, game.items) };
   }, [showScrap, game, selection, filtered, uiById]);
 

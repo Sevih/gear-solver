@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EquipmentDef, EquipmentTable, ItemsTable } from "@gear-solver/core";
+import type { ChaosEquipmentData, EquipmentDef, EquipmentTable, ItemsTable } from "@gear-solver/core";
 import { formatGold, formatRange, hasScrapFields, scrapValue, type ScrapPiece } from "../src/lib/inventory/scrapValue.js";
 
 const BASE: EquipmentDef = {
@@ -64,6 +64,28 @@ describe("scrapValue", () => {
     const v = scrapValue([piece(4), piece(999), piece(1)], EQUIPMENT, ITEMS);
     expect(v.unknown).toBe(2);
     expect(v.sell.count).toBe(1);
+  });
+
+  it("Chaos reactor and module: priced from chaos-equipment.json (R-068)", () => {
+    const chaos: ChaosEquipmentData = {
+      reactors: { "300000": { grade: "IG_UNIQUE", slots: [], canSell: true, sellPrice: 20000, canDissolve: true, dissolve: { assets: [], items: [{ id: "700", min: 3, max: 3 }] } } },
+      reactorGroups: {},
+      modules: {
+        "310000": { grade: "IG_RARE", classLimit: "CCT_ATTACKER", group: "33000", canSell: true, sellPrice: 5000, canDissolve: true, dissolve: { assets: [], items: [{ id: "700", min: 1, max: 1 }] } },
+        // A table synced before the fields: still unknown.
+        "310001": { grade: "IG_RARE", classLimit: "CCT_DEFENDER", group: "33100" },
+      },
+    };
+    const v = scrapValue([piece(300000), piece(310000), piece(310001), piece(1)], EQUIPMENT, ITEMS, chaos);
+    expect(v.sell).toEqual({ count: 3, gold: 26000 });
+    expect(v.dissolve.count).toBe(3);
+    expect(v.dissolve.items).toEqual([
+      { id: "700", name: "item 700", min: 4, max: 4 },
+      { id: "500", name: "Stage 2 Enhancement Stone", min: 2, max: 4 },
+    ]);
+    expect(v.unknown).toBe(1);
+    // Without the Chaos table, both count as unknown, as before.
+    expect(scrapValue([piece(300000), piece(310000)], EQUIPMENT, ITEMS).unknown).toBe(2);
   });
 
   it("no items table: materials named `item <id>`", () => {

@@ -598,7 +598,8 @@ A dense, searchable grid of every gear piece you own.
   pieces count: equipped or locked pieces neither sell nor dissolve, and an enhanced piece doesn't
   sell but still dissolves; it then also refunds part of its enhancement materials, which the card
   does not estimate (it says how many such pieces there are). Information only — nothing is sold
-  from here. The card appears once the synced game data carries the sell and dissolve values.
+  from here. The card appears once the synced game data carries the sell and dissolve values; Chaos
+  Reactors and Modules are priced once it carries theirs too.
 - **Selecting pieces** (in the Scrap value card): **Select pieces** turns on selection mode, where
   a click on a tile selects or unselects it and shows its card; outside the mode a click only
   shows it, and **Ctrl+click** always selects or unselects. **Select all shown** adds the pieces on

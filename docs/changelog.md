@@ -8,6 +8,18 @@
 
 ## Items de backlog clôturés (index)
 
+### 💰 Scrap value : Reactors et Modules comptés quand les tables portent leur prix (2026-12-13)
+- ✅ **Pourquoi.** R-068 / R-130 : les pièces Chaos ne sont pas dans `equipment.json`, la carte « Scrap value » les
+  comptait « without price data » alors que le jeu les vend (5000 Rare, 20000 Unique) et les dissout.
+- ✅ **Contrat.** `ScrapFields` (`canSell`, `sellPrice`, `canDissolve`, `dissolve` d'`EquipmentDef`) ajoutés,
+  facultatifs, aux `reactors` et `modules` de `ChaosEquipmentData` ; datagen les calcule comme pour
+  `equipment.json` (ajout au contrat, `schema` inchangé).
+- ✅ **Lecteur.** `scrapDef(itemId, equipment, chaos)` : l'entrée d'`equipment.json`, sinon celle du réacteur ou du
+  module ; `scrapValue` prend `game.chaosEquipment` (appel d'`InventoryScreen`). Une table synchronisée avant
+  l'ajout garde le comportement actuel (pièce comptée dans `unknown`).
+- ✅ **Tests.** `scrapValue.test.ts` : réacteur et module chiffrés, module sans les champs inconnu, sans table Chaos
+  les deux inconnus.
+
 ### 🎯 Presets : « Optimize preset → », sets au choix (2026-12-13)
 - ✅ **Pourquoi.** TODO d'outerpedia, reste de G47 (« les sets »). sevih, 13/12 19:47 (via coord) : « Choix, tenue
   cochée ». La piste « figer des emplacements » est retirée (« Non, le verrou suffit », le verrou de G57).

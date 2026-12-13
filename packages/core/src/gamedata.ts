@@ -98,6 +98,10 @@ export interface EquipmentDef {
 }
 export type EquipmentTable = Record<string, EquipmentDef>;
 
+/** The scrap fields an `EquipmentDef` carries, also on a Chaos reactor or
+ *  module (`ChaosEquipmentData`), where they are optional the same way. */
+export type ScrapFields = Pick<EquipmentDef, "canSell" | "sellPrice" | "canDissolve" | "dissolve">;
+
 /** What dissolving one piece returns (`EquipmentDef.dissolve`). */
 export interface EquipmentDissolve {
   assets: Array<{ type: string; min: number; max: number }>;
@@ -306,12 +310,13 @@ export type SingularityOptionsTable = Record<string, SingularityOption>;
  *  live in `options.json` (stat lines) / `buffs.json` (ELEM lines). A module
  *  carries one Unique Effect (`WSItemData.SpecialOptionID`), described in
  *  `chaos-module-options.json`. Neither has an enhance curve: a line is worth
- *  its table value. */
+ *  its table value. Reactors and modules may carry the scrap fields
+ *  (`ScrapFields`, R-068): they are not in `equipment.json`. */
 export interface ChaosEquipmentData {
-  reactors: Record<string, { grade: string; slots: string[] }>;
+  reactors: Record<string, { grade: string; slots: string[] } & ScrapFields>;
   /** Group id → its lines; `grade` = `OptionGrade` (1 = the strongest). */
   reactorGroups: Record<string, Array<{ id: string; grade: number; weight: number }>>;
-  modules: Record<string, { grade: string; classLimit: string; group: string }>;
+  modules: Record<string, { grade: string; classLimit: string; group: string } & ScrapFields>;
   /** Astral Prisms by sub-option id (a Chaos piece's `SubOptionList`). Not
    *  modelled yet: their buffs only apply in one content each
    *  (`BT_STAT_SINGULARITY`, `BT_STAT_CHAOS_LIFT`, `BT_STAT_WORLD_BOSS`). */
