@@ -5,12 +5,15 @@
  * and outerpedia's reco for the hero.
  *
  * Mains come from the reco only (weapon + accessory, as "Load reco" sets
- * them). Sets stay open: the patch carries no plan (`mergePreset` turns it into
- * one empty plan) — "Load reco" in the Builder remains the way to the full reco.
+ * them). Sets are the player's choice (`setChoices`): the outfit's own sets
+ * (2pc / 4pc it forms) checked by default, the reco build's set plans offered
+ * unchecked; the checked plans are OR-ed into `patch.setPlans`. None checked =
+ * sets open (`mergePreset` turns it into one empty plan).
  *
  * Pure: the screen fetches the reco and feeds the outfit.
  */
 import type { GameData, GearPiece } from "@gear-solver/core";
+import type { SetPlan } from "../solver/types.js";
 import { STAT_TO_PRIORITY } from "../statRegistry.js";
 import { translateRecoBuild, type RecoFilterPatch, type ResolveEffectKeys, type StructuredCharacterReco } from "../reco/translateReco.js";
 
@@ -27,8 +30,21 @@ export interface PresetOptimizeInput {
   talismanFamily: ResolveEffectKeys;
 }
 
+/** A set plan offered by "Optimize preset →": the outfit's (`preset`), a
+ *  plan of the reco build (`reco`), or both when they are the same plan. */
+export interface PresetSetChoice {
+  plan: SetPlan;
+  sources: ("preset" | "reco")[];
+  /** Required in the Builder — the outfit's plan by default. */
+  checked: boolean;
+}
+
 export interface PresetOptimize {
+  /** `setPlans` = the checked `setChoices`, OR-ed. */
   patch: RecoFilterPatch;
+  /** Set plans to choose from, the outfit's first; empty when the outfit
+   *  forms no set and the reco has none. */
+  setChoices: PresetSetChoice[];
   /** The reco build used (the first one), null without a reco. */
   build: string | null;
   /** What was left out or where things come from — shown after the status line. */
@@ -40,6 +56,56 @@ const EFFECT_SLOTS = [
   { slot: "accessory", label: "Accessory" },
   { slot: "ooparts", label: "Talisman" },
 ] as const;
+
+/** The sets an outfit forms: each armor set worn on 2 or 3 pieces as a 2pc,
+ *  on 4 as a 4pc (most pieces first). Null when it forms none. */
+export function outfitSetPlan(pieces: readonly GearPiece[]): SetPlan | null {
+  const counts = new Map<string, number>();
+  for (const p of pieces) if (p.armorSetId) counts.set(p.armorSetId, (counts.get(p.armorSetId) ?? 0) + 1);
+  const plan = [...counts]
+    .filter(([, n]) => n >= 2)
+    .map(([setId, n]) => ({ setId, count: n >= 4 ? 4 : 2 }))
+    .sort((a, b) => b.count - a.count || a.setId.localeCompare(b.setId));
+  return plan.length > 0 ? plan : null;
+}
+
+/** Order-free identity of a plan (`[A4]` = `[A4]`, `[A2,B2]` = `[B2,A2]`). */
+function planKey(plan: SetPlan): string {
+  return plan.map((c) => `${c.setId}:${c.count}`).sort().join("+");
+}
+
+/** The outfit's plan (checked) then the reco's (unchecked), one entry per
+ *  distinct plan. */
+function setChoicesOf(outfit: SetPlan | null, recoPlans: readonly SetPlan[]): PresetSetChoice[] {
+  const out: PresetSetChoice[] = [];
+  const byKey = new Map<string, PresetSetChoice>();
+  const add = (plan: SetPlan, source: "preset" | "reco") => {
+    if (plan.length === 0) return;
+    const known = byKey.get(planKey(plan));
+    if (known) {
+      if (!known.sources.includes(source)) known.sources.push(source);
+      return;
+    }
+    const choice: PresetSetChoice = { plan: plan.map((c) => ({ ...c })), sources: [source], checked: source === "preset" };
+    byKey.set(planKey(plan), choice);
+    out.push(choice);
+  };
+  if (outfit) add(outfit, "preset");
+  for (const plan of recoPlans) add(plan, "reco");
+  return out;
+}
+
+/** `r` with `checked[i]` applied to its set choices (missing = unchanged) and
+ *  the patch's `setPlans` following. */
+export function withSetChoices(r: PresetOptimize, checked: readonly boolean[]): PresetOptimize {
+  const setChoices = r.setChoices.map((c, i) => ({ ...c, checked: checked[i] ?? c.checked }));
+  return { ...r, setChoices, patch: { ...r.patch, setPlans: setChoices.filter((c) => c.checked).map((c) => c.plan) } };
+}
+
+/** "Attack 4pc + Speed 2pc" — names from `game.sets`, `Set <id>` without. */
+export function setPlanLabel(plan: SetPlan, sets: GameData["sets"] | undefined): string {
+  return plan.map((c) => `${sets?.[c.setId]?.name ?? `Set ${c.setId}`} ${c.count}pc`).join(" + ");
+}
 
 /** Outfit weight of a priority key carried by `count` pieces. */
 function outfitWeight(count: number): number {
@@ -103,24 +169,28 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
     if (m) mainPicks[slot] = m;
   }
 
+  const setChoices = setChoicesOf(outfitSetPlan(pieces), fromReco?.patch.setPlans ?? []);
   return {
     patch: {
       mainPicks,
       weaponEffectPicks: picks.weapon,
       accessoryEffectPicks: picks.accessory,
       talismanEffectPicks: picks.ooparts,
-      setPlans: [],
+      setPlans: setChoices.filter((c) => c.checked).map((c) => c.plan),
       priority,
     },
+    setChoices,
     build,
     notes,
   };
 }
 
 /** The Builder's status line after "Optimize preset →". */
-export function presetOptimizeNote(preset: { num: number; name: string }, r: PresetOptimize): string {
+export function presetOptimizeNote(preset: { num: number; name: string }, r: PresetOptimize, sets?: GameData["sets"]): string {
   const n = Object.keys(r.patch.priority).length;
   const source = r.build ? `from the preset + outerpedia's "${r.build}" reco` : "from the preset";
   const head = `Optimizing preset #${preset.num} ${preset.name || "Unnamed preset"} — same weapon / accessory / talisman effects required, ${n} priority substat${n === 1 ? "" : "s"} ${source}.`;
-  return [head, ...r.notes].join(" ");
+  const plans = r.patch.setPlans;
+  const setsNote = plans.length > 0 ? `Sets: ${plans.map((p) => setPlanLabel(p, sets)).join(" or ")}.` : "Sets open.";
+  return [head, setsNote, ...r.notes].join(" ");
 }

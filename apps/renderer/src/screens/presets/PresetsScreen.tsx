@@ -11,7 +11,8 @@
  * "+ Worklist" queues the outfit and those gems as the hero's entry,
  * "Optimize →" opens the Builder on the hero — on the reference hero's line,
  * "Optimize preset →" also sends the outfit's effects (required) and priority
- * substats from the outfit and outerpedia's reco (`lib/presets/optimize.ts`).
+ * substats from the outfit and outerpedia's reco (`lib/presets/optimize.ts`),
+ * plus the sets checked in its set choice (the outfit's checked by default).
  *
  * The pieces are laid out like the game's equipment screen (`HERO_GRID`: the
  * 4 × 2 grid, then the Chaos reactor and module), the EE cell showing the
@@ -69,7 +70,7 @@ import {
 import { overcapText } from "../../lib/overcap.js";
 import { bestEeGemsFor } from "../../lib/presets/eeGems.js";
 import { presetWorklistFor } from "../../lib/presets/presetWorklist.js";
-import { presetOptimizeNote, presetOptimizePatch } from "../../lib/presets/optimize.js";
+import { presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type PresetOptimize } from "../../lib/presets/optimize.js";
 import { presetQuality, presetRolls, presetTileMain, type PresetRoll } from "../../lib/presets/presetQuality.js";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialCardCommand, type CardChoices, type CardOpenCommand } from "../../lib/presets/cardOpen.js";
 import { jsonOneOf, jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
@@ -850,6 +851,8 @@ function HeroLine({
     return () => { liveUid.current = null; };
   }, [uid]);
   const [optimizing, setOptimizing] = useState(false);
+  // "Optimize preset →" waiting for the set choice (only when there is one).
+  const [setChoice, setSetChoice] = useState<PresetOptimize | null>(null);
   if (!h) return null;
   const canOptimizePreset = reference && !!onOptimizePreset && !!ctx.game;
   const optimizePreset = async () => {
@@ -865,7 +868,12 @@ function HeroLine({
       game,
       talismanFamily: talismanFamilyKeys(game.equipment),
     });
-    onOptimizePreset(uid, result.patch, presetOptimizeNote(row.preset, result), row.preset.num);
+    if (result.setChoices.length > 0) setSetChoice(result);
+    else sendOptimize(result);
+  };
+  const sendOptimize = (result: PresetOptimize) => {
+    setSetChoice(null);
+    onOptimizePreset?.(uid, result.patch, presetOptimizeNote(row.preset, result, ctx.game?.sets), row.preset.num);
   };
   const fromSaved = ctx.heroes.get(uid)?.prioritySource === "saved";
   const gemNames = eeGems?.ee.filter((id) => id).map((id) => worklistGem(id, ctx.game).name) ?? [];
@@ -949,7 +957,7 @@ function HeroLine({
         >+ Worklist</button>
       )}
       {canOptimizePreset ? (
-        <CyanButton size="sm" className={cx(!worklist.onAdd && "ml-auto")} disabled={optimizing} onClick={() => void optimizePreset()}>
+        <CyanButton size="sm" className={cx(!worklist.onAdd && "ml-auto")} disabled={optimizing || setChoice != null} onClick={() => void optimizePreset()}>
           {optimizing ? "Fetching…" : "Optimize preset →"}
         </CyanButton>
       ) : onOptimize && (
@@ -963,11 +971,57 @@ function HeroLine({
           className={cx("grid h-6 w-6 place-items-center rounded-md border border-white/7 bg-black/40 text-[11px] text-white hover:bg-black/60", !worklist.onAdd && !onOptimize && !canOptimizePreset && "ml-auto")}
         >✕</button>
       )}
+      {setChoice && (
+        <SetChoicePanel
+          choice={setChoice}
+          sets={ctx.game?.sets}
+          onChange={setSetChoice}
+          onGo={() => sendOptimize(setChoice)}
+          onCancel={() => setSetChoice(null)}
+        />
+      )}
       {evalPreset && gemNames.length > 0 && (
         <span className="basis-full pl-10 text-[11px] text-zinc-300" title="The gems of their own EE that score best with this preset — the Talisman's stay as they are (part of the preset)">
           <span className="text-[9px] uppercase tracking-wider text-zinc-400">EE gems:</span> {gemNames.join(", ")}
         </span>
       )}
+    </div>
+  );
+}
+
+/** "Optimize preset →" set choice: the outfit's sets (checked) and the reco's
+ *  plans; the checked ones are required in the Builder (any one of them),
+ *  none = sets open. */
+function SetChoicePanel({ choice, sets, onChange, onGo, onCancel }: {
+  choice: PresetOptimize;
+  sets: GameData["sets"] | undefined;
+  onChange: (next: PresetOptimize) => void;
+  onGo: () => void;
+  onCancel: () => void;
+}) {
+  const from = (c: PresetOptimize["setChoices"][number]) =>
+    c.sources.map((src) => (src === "preset" ? "preset" : `reco "${choice.build ?? ""}"`)).join(" + ");
+  const toggle = (i: number) => onChange(withSetChoices(choice, choice.setChoices.map((c, j) => (j === i ? !c.checked : c.checked))));
+  const checked = choice.setChoices.filter((c) => c.checked).length;
+  return (
+    <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[11px] text-zinc-300" role="group" aria-label="Sets to require">
+      <span className="text-[9px] uppercase tracking-wider text-zinc-400" title="Checked sets are required in the Optimizer (any one of them when several are checked); none checked leaves the sets open">Sets to require:</span>
+      {choice.setChoices.map((c, i) => (
+        <label key={i} className="flex cursor-pointer items-center gap-1.5">
+          <input type="checkbox" checked={c.checked} onChange={() => toggle(i)} className="accent-cyan-400" />
+          <span className="text-white">{setPlanLabel(c.plan, sets)}</span>
+          <span className="text-zinc-400">({from(c)})</span>
+        </label>
+      ))}
+      <span className="ml-auto flex items-center gap-2">
+        <span className="text-zinc-400">{checked === 0 ? "sets open" : checked === 1 ? "required" : "any one required"}</span>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-md border border-white/7 bg-black/40 px-2 py-0.5 text-[11px] text-white hover:bg-black/60"
+        >Cancel</button>
+        <CyanButton size="sm" onClick={onGo}>Optimize →</CyanButton>
+      </span>
     </div>
   );
 }

@@ -2,12 +2,13 @@
  * "Optimize preset →" — `presetOptimizePatch`: the outfit's weapon / accessory
  * / talisman effects required (talisman widened to its family), priority
  * substats merged from the outfit and the reco (cut to five), mains from the
- * reco, sets left open; and the status line `presetOptimizeNote`.
+ * reco, sets chosen (`setChoices`: the outfit's checked, the reco's offered);
+ * and the status line `presetOptimizeNote`.
  * Synthetic equipment table: the ids only matter through `setId` / family.
  */
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, RolledStat, StatType } from "@gear-solver/core";
-import { presetOptimizeNote, presetOptimizePatch } from "../src/lib/presets/optimize.js";
+import { outfitSetPlan, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices } from "../src/lib/presets/optimize.js";
 import { talismanFamilyKeys, type StructuredCharacterReco } from "../src/lib/reco/translateReco.js";
 import { INITIAL_FILTERS, solverFiltersReducer } from "../src/lib/solver/builderFilters.js";
 
@@ -110,7 +111,7 @@ describe("presetOptimizePatch — priority substats", () => {
 });
 
 describe("presetOptimizePatch — mains and sets", () => {
-  it("takes the weapon and accessory mains from the reco, never its sets", () => {
+  it("takes the weapon and accessory mains from the reco, its sets only offered", () => {
     const r = reco({
       Only: {
         Weapon: [{ name: "W", itemId: 1, effectIcon: null, mainStat: ["atkPct"] }],
@@ -129,7 +130,7 @@ describe("presetOptimizePatch — mains and sets", () => {
     expect(patch.mainPicks).toEqual({});
   });
 
-  it("merged by the reducer, keeps bands and options and leaves the sets open", () => {
+  it("merged by the reducer, keeps bands and options and leaves the sets open without a set", () => {
     const start = {
       ...INITIAL_FILTERS,
       statFilters: { spd: { min: 150 } },
@@ -150,11 +151,84 @@ describe("presetOptimizeNote", () => {
     const pieces = outfit([["pen"], ["pen"]]);
     const withReco = presetOptimizePatch({ pieces, reco: reco({ Burst: { SubstatPrio: [["critDmg"]] } }), game: GAME, talismanFamily: FAMILY });
     expect(presetOptimizeNote({ num: 3, name: "Nuke" }, withReco)).toBe(
-      'Optimizing preset #3 Nuke — same weapon / accessory / talisman effects required, 2 priority substats from the preset + outerpedia\'s "Burst" reco.',
+      'Optimizing preset #3 Nuke — same weapon / accessory / talisman effects required, 2 priority substats from the preset + outerpedia\'s "Burst" reco. Sets open.',
     );
     const without = presetOptimizePatch({ pieces, reco: null, game: GAME, talismanFamily: FAMILY });
     expect(presetOptimizeNote({ num: 3, name: "Nuke" }, without)).toBe(
-      "Optimizing preset #3 Nuke — same weapon / accessory / talisman effects required, 1 priority substat from the preset. No outerpedia reco: substats from the preset only.",
+      "Optimizing preset #3 Nuke — same weapon / accessory / talisman effects required, 1 priority substat from the preset. Sets open. No outerpedia reco: substats from the preset only.",
     );
+  });
+});
+
+/** The outfit with these armor set ids on helmet, armor, gloves, boots. */
+function setOutfit(setIds: (string | null)[]): GearPiece[] {
+  const pieces = outfit([[], [], [], []]);
+  let i = 0;
+  return pieces.map((p) => (["helmet", "armor", "gloves", "boots"].includes(p.slot ?? "") ? { ...p, armorSetId: setIds[i++] ?? null } : p));
+}
+
+const SETS = { a: { name: "Attack" }, s: { name: "Speed" }, c: { name: "Crit" } } as unknown as GameData["sets"];
+
+describe("outfitSetPlan", () => {
+  it("reads the 2pc / 4pc the outfit forms, most pieces first", () => {
+    expect(outfitSetPlan(setOutfit(["a", "a", "a", "a"]))).toEqual([{ setId: "a", count: 4 }]);
+    expect(outfitSetPlan(setOutfit(["s", "a", "s", "a"]))).toEqual([{ setId: "a", count: 2 }, { setId: "s", count: 2 }]);
+    expect(outfitSetPlan(setOutfit(["a", "a", "a", "s"]))).toEqual([{ setId: "a", count: 2 }]);
+  });
+
+  it("is null when no set reaches 2 pieces", () => {
+    expect(outfitSetPlan(setOutfit(["a", "s", "c", null]))).toBeNull();
+    expect(outfitSetPlan([])).toBeNull();
+  });
+});
+
+describe("presetOptimizePatch — set choice", () => {
+  const recoSets = (...plans: { setId: string; count: number }[][]) =>
+    reco({ Main: { Set: plans.map((plan) => plan.map((c) => ({ name: c.setId, ...c }))) } });
+
+  it("requires the outfit's sets by default and offers the reco's unchecked", () => {
+    const { patch, setChoices } = presetOptimizePatch({
+      pieces: setOutfit(["a", "a", "a", "a"]), reco: recoSets([{ setId: "s", count: 2 }, { setId: "c", count: 2 }]), game: GAME, talismanFamily: FAMILY,
+    });
+    expect(setChoices).toEqual([
+      { plan: [{ setId: "a", count: 4 }], sources: ["preset"], checked: true },
+      { plan: [{ setId: "s", count: 2 }, { setId: "c", count: 2 }], sources: ["reco"], checked: false },
+    ]);
+    expect(patch.setPlans).toEqual([[{ setId: "a", count: 4 }]]);
+  });
+
+  it("lists a plan the outfit and the reco share once, from both", () => {
+    const { setChoices } = presetOptimizePatch({
+      pieces: setOutfit(["s", "c", "s", "c"]), reco: recoSets([{ setId: "c", count: 2 }, { setId: "s", count: 2 }], [{ setId: "a", count: 4 }]), game: GAME, talismanFamily: FAMILY,
+    });
+    expect(setChoices.map((c) => [c.sources, c.checked])).toEqual([[["preset", "reco"], true], [["reco"], false]]);
+  });
+
+  it("has no choice without an outfit set or a reco set", () => {
+    const { patch, setChoices } = presetOptimizePatch({ pieces: setOutfit(["a", "s", null, null]), reco: null, game: GAME, talismanFamily: FAMILY });
+    expect(setChoices).toEqual([]);
+    expect(patch.setPlans).toEqual([]);
+  });
+
+  it("withSetChoices: the checked plans, OR-ed, or none", () => {
+    const r = presetOptimizePatch({ pieces: setOutfit(["a", "a", "a", "a"]), reco: recoSets([{ setId: "s", count: 4 }]), game: GAME, talismanFamily: FAMILY });
+    expect(withSetChoices(r, [true, true]).patch.setPlans).toEqual([[{ setId: "a", count: 4 }], [{ setId: "s", count: 4 }]]);
+    const none = withSetChoices(r, [false, false]);
+    expect(none.patch.setPlans).toEqual([]);
+    expect(none.setChoices.map((c) => c.checked)).toEqual([false, false]);
+    expect(r.patch.setPlans).toEqual([[{ setId: "a", count: 4 }]]);
+  });
+
+  it("merged by the reducer, the checked sets become the Builder's plans", () => {
+    const { patch } = presetOptimizePatch({ pieces: setOutfit(["a", "a", "a", "a"]), reco: null, game: GAME, talismanFamily: FAMILY });
+    const next = solverFiltersReducer({ ...INITIAL_FILTERS, excludedSets: ["a", "c"] }, { type: "mergePreset", patch });
+    expect(next.setPlans).toEqual([[{ setId: "a", count: 4 }]]);
+    expect(next.excludedSets).toEqual(["c"]);
+  });
+
+  it("says the sets in the status line, by name", () => {
+    const r = presetOptimizePatch({ pieces: setOutfit(["a", "a", "a", "a"]), reco: recoSets([{ setId: "s", count: 2 }, { setId: "c", count: 2 }]), game: GAME, talismanFamily: FAMILY });
+    expect(presetOptimizeNote({ num: 1, name: "X" }, withSetChoices(r, [true, true]), SETS)).toContain("Sets: Attack 4pc or Speed 2pc + Crit 2pc.");
+    expect(setPlanLabel([{ setId: "9", count: 2 }], undefined)).toBe("Set 9 2pc");
   });
 });

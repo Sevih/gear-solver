@@ -27,6 +27,11 @@
 - **Module pick**: with that update, the Optimizer picks the module by its rank, so a Rare module no longer counts as
   much as a Unique one of the same level.
 
+### Presets
+- **Optimize preset →** now offers the sets to require before opening the Optimizer: the ones the preset already
+  forms are checked, those of Outerpedia's reco are there to tick. Several checked means any one of them; none
+  checked leaves the sets open, as before.
+
 ### Inventory
 - **Scrap**: the built-in "Scrap candidates" set is now two, **Scrap 5★** (every 5★) and **Scrap 6★** (the 6★ not at
   least 3/3/3/X), both on unequipped gear at +0, T0, never reforged, and Gear › Scrap opens on both. A Scrap default

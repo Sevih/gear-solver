@@ -388,8 +388,10 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
 - **Optimize preset →** — on the reference hero's line: opens the Optimizer on that hero with the
   preset's weapon, accessory and talisman effects **required**, and up to five priority substats
   taken from what the preset already rolls and from Outerpedia's reco for the hero (its weapon
-  and accessory main stats too). Sets are left open, and your stat bands and options stay as
-  they were. The Optimizer's Library says where the substats come from; offline, or without a
+  and accessory main stats too). Before the Optimizer opens, the line offers the sets to
+  require: the ones the preset already forms (checked) and those of Outerpedia's reco (unchecked).
+  Several checked means any one of them; none checked leaves the sets open. Your stat bands and
+  options stay as they were. The Optimizer's Library says where the substats come from; offline, or without a
   reco, they come from the preset alone.
 - **Optimize →** — on an associated hero's line: opens the Optimizer on that hero, like on the
   Heroes tab.

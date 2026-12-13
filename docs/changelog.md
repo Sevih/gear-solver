@@ -8,6 +8,18 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Presets : « Optimize preset → », sets au choix (2026-12-13)
+- ✅ **Pourquoi.** TODO d'outerpedia, reste de G47 (« les sets »). sevih, 13/12 19:47 (via coord) : « Choix, tenue
+  cochée ». La piste « figer des emplacements » est retirée (« Non, le verrou suffit », le verrou de G57).
+- ✅ **Choix.** `presetOptimizePatch` rend `setChoices` : le plan que forme la tenue (`outfitSetPlan` : set d'armure
+  porté sur 2 ou 3 pièces → 2pc, sur 4 → 4pc) coché, les plans de la première build de reco décochés, un plan
+  commun listé une fois avec ses deux sources. `patch.setPlans` = les plans cochés, en OU (`withSetChoices`) ; aucun
+  coché → sets ouverts comme avant. `mergePreset` inchangé (il retire déjà des exclus un set requis).
+- ✅ **Écran.** Ligne de la référence (`PresetsScreen.tsx`, `SetChoicePanel`) : après la reco, s'il y a au moins un
+  plan, « Sets to require » (cases, nom du set et source, Cancel / Optimize →) avant d'ouvrir l'Optimizer ; sinon
+  l'Optimizer s'ouvre directement. La ligne de statut dit les sets (« Sets: Attack 4pc or … » / « Sets open. »).
+- ✅ **Tests.** `presetOptimize.test.ts` 9 → 17.
+
 ### 🌀 Chaos : rangs, reco du Module par rang, filtre Chaos ; Scrap 5★ et Scrap 6★ (2026-12-13)
 - ✅ **Pourquoi.** sevih, 13/12 11:46 (via coord) : pas de filtre pour les Réacteurs et les Modules ; Scrap par
   défaut = « (5★) ou (6★ pas ≥ 3/3/3/X) » ; le rang (AAA, S…) des lignes et effets Chaos invisible. Formes validées

@@ -888,12 +888,17 @@ ouvert, une note. Sous-stats : au plus 5 clés de priorité, poids = max(reco, t
 (`fetchRecoForHero`, première build, `SubstatPrio` en 3/2/1 comme « Load reco »), la tenue par le nombre
 de pièces (talisman et EE à part) qui portent la clé en sous-stat (4+ → 3, 3 → 2, 2 → 1) ; ordre poids,
 puis présence dans la reco, puis nombre de pièces ; les autres clés hors du patch. Mains : celles de la
-reco pour l'arme et l'accessoire. Sets : aucun plan (`setPlans: []` → un plan vide, sets ouverts ; « Load
-reco » reste là pour la reco complète). Sans reco (404, erreur, hors ligne) : la tenue seule. L'Optimizer
+reco pour l'arme et l'accessoire. Sets : au choix du joueur (`setChoices`, sevih 13/12) — le plan que forme
+la tenue (`outfitSetPlan` : chaque set d'armure porté sur 2 ou 3 pièces en 2pc, sur 4 en 4pc) coché, les
+plans de la build de reco proposés décochés, un plan commun aux deux listé une fois ; avant d'ouvrir
+l'Optimizer, la ligne de la référence montre ces cases (« Sets to require », Cancel / Optimize →) quand il y
+en a au moins une. Les plans cochés vont dans `setPlans` (OU, `withSetChoices`) ; aucun coché →
+`setPlans: []` → un plan vide, sets ouverts. Sans reco (404, erreur, hors ligne) : la tenue seule. L'Optimizer
 reçoit le patch avec `initialHeroUid` (`initialPatch`) et le fusionne après avoir chargé les
 filtres du héros — jamais sur ceux du héros sortant ; la ligne de statut dit « Optimizing preset #<num>
 <name> — same weapon / accessory / talisman effects required, N priority substats from the preset +
-outerpedia's "<build>" reco. » (ou « from the preset », suivi des notes).
+outerpedia's "<build>" reco. Sets: ‹plan› or ‹plan›. » (ou « from the preset », « Sets open. », suivi des
+notes).
 
 **Priorité.** `priorityOf` (`lib/heroPriority/weights.ts`, la même source que l'Optimizer) lit, dans
 l'ordre, la priorité gardée par l'Optimizer pour le héros (`gs.solver.heroFilters`, localStorage, écrite à
@@ -1265,7 +1270,7 @@ apps/renderer/src/
 │   │   ├── evaluate.ts             ← evaluatePresetFor + bestKnownFor + presetLoss + heroBases + presetOvercap (onglet Presets)
 │   │   ├── eeGems.ts               ← bestEeGemsFor : gemmes d'EE par héros, pièces du preset fixées
 │   │   ├── presetWorklist.ts       ← presetWorklistFor : l'entrée Worklist d'un héros du preset
-│   │   └── optimize.ts             ← presetOptimizePatch + presetOptimizeNote : « Optimize preset → » (effets requis, sous-stats prioritaires)
+│   │   └── optimize.ts             ← presetOptimizePatch + presetOptimizeNote : « Optimize preset → » (effets requis, sous-stats prioritaires, sets au choix)
 │   ├── teams/
 │   │   ├── teams.ts                ← modèle des teams : membres ordonnés (1 à 4), filtres et build retenu par membre, memberExclusion, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, buildStaleness, teamWorklistPlan
 │   │   ├── teamContext.ts          ← teamContextOf + teamSolveScope : l'Optimizer en contexte de team (scope all, exclusion du membre, buffs de Talisman des autres membres)
