@@ -188,10 +188,20 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
     expect(isGear(reactor, chaosGame)).toBe(true);
     expect(g).toMatchObject({ slot: "chaosReactor", rarity: "unique", name: "Chaos Reactor", equippedBy: "6010732059", locked: true, enhanceLevel: 0, star: null, subs: [] });
     expect(g.main).toEqual([
-      { stat: "defPct", value: 4, percent: true, source: "option" },
-      { stat: "atkPct", value: 14, percent: true, source: "option" },
-      { stat: "dmgReduce", value: 40, percent: true, fromBuff: true, source: "option", combatOnly: true, name: "Damage Reduction Against Fire Targets" },
+      { stat: "defPct", value: 4, percent: true, source: "option", chaosGrade: 9 },
+      { stat: "atkPct", value: 14, percent: true, source: "option", chaosGrade: 4 },
+      { stat: "dmgReduce", value: 40, percent: true, fromBuff: true, source: "option", combatOnly: true, name: "Damage Reduction Against Fire Targets", chaosGrade: 1 },
     ]);
+  });
+
+  it("a module effect keeps its rank when the table carries it, not its level (335001: level 1, rank 6)", () => {
+    const game = {
+      ...chaosGame,
+      chaosModuleOptions: { "335001": { ...chaosGame.chaosModuleOptions!["330010"]!, group: "33500", level: 1, grade: 6 } },
+    } as GameData;
+    const g = parseGearPiece(item({ ItemUID: "m5", ItemID: 310000, SpecialOptionID: 335001, OptionList: [0, 0, 0], SubOptionList: [pad, pad, pad, pad, pad] }), game);
+    expect(g.chaosEffect).toMatchObject({ level: 1, grade: 6 });
+    expect(parseGearPiece(atkModule, chaosGame).chaosEffect).not.toHaveProperty("grade");
   });
 
   it("a module whose effect lands on the sheet: a fromBuff main, plus its effect", () => {

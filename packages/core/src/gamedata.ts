@@ -340,6 +340,9 @@ export interface ChaosModuleOption {
   classLimit: string;
   effect: string;
   level: number;
+  /** `OptionGrade` (1 = SSS … 10 = E); optional, a table synced before it
+   *  existed doesn't carry it. */
+  grade?: number;
   weight: number;
   buffId: string;
   name: string | null;

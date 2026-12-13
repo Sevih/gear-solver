@@ -20,6 +20,8 @@
   Presets, Compare, Teams and the Optimizer's result cards (sharing one card in the compact layout). The Effects card
   is back to sets and passives.
 - **Teams**: a reactor or module used by one member is no longer offered to the members after them.
+- **Ranks**: each reactor line shows its rank (SSS to E) in the game's color, as in the game. Module effects will
+  show theirs once the next data update carries it.
 
 ### Inventory
 - **Who wears it**: a worn piece shows its wearer's portrait in the top-left corner of its tile, the same one as on

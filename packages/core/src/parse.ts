@@ -78,15 +78,24 @@ function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPi
   let classLimit: string | null = null;
   let grade: string | undefined;
   if (slot === "chaosReactor") {
-    grade = chaos.reactors[id]?.grade;
+    const reactor = chaos.reactors[id];
+    grade = reactor?.grade;
+    // A line's rank: its entry in one of the reactor's slot groups.
+    const rankOf = (oid: number): { chaosGrade: number } | Record<string, never> => {
+      for (const group of reactor?.slots ?? []) {
+        const e = chaos.reactorGroups[group]?.find((x) => x.id === String(oid));
+        if (e && Number.isFinite(e.grade)) return { chaosGrade: e.grade };
+      }
+      return {};
+    };
     for (const oid of item.OptionList ?? []) {
       if (!oid) continue;
       const buffMain = resolveBuffMain(oid, 0, game);
-      if (buffMain) { main.push(buffMain); continue; }
+      if (buffMain) { main.push({ ...buffMain, ...rankOf(oid) }); continue; }
       const def = game.options[String(oid)];
       if (!def || "buffId" in def) continue;
       const r = resolveOption(def, 1);
-      if (r) main.push({ stat: r.stat, value: r.value, percent: r.percent, source: "option" });
+      if (r) main.push({ stat: r.stat, value: r.value, percent: r.percent, source: "option", ...rankOf(oid) });
     }
   } else {
     const mod = chaos.modules[id];
@@ -95,7 +104,10 @@ function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPi
     const specialOptionId = item.SpecialOptionID ?? item.SingularityOptionID;
     const opt = specialOptionId ? game.chaosModuleOptions?.[String(specialOptionId)] : undefined;
     if (opt) {
-      chaosEffect = { effect: opt.effect, level: opt.level, name: opt.name ?? null, desc: opt.desc ?? null, combatOnly: opt.combatOnly };
+      chaosEffect = {
+        effect: opt.effect, level: opt.level, ...(typeof opt.grade === "number" ? { grade: opt.grade } : {}),
+        name: opt.name ?? null, desc: opt.desc ?? null, combatOnly: opt.combatOnly,
+      };
       for (const e of opt.combatEffects) {
         if (e.type !== "BT_STAT_PREMIUM" || e.target !== "ME" || e.cond || !e.st || !e.ap || e.v == null) continue;
         const r = resolveOption({ st: e.st, ap: e.ap, v: e.v }, 1);

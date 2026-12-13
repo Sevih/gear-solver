@@ -81,6 +81,10 @@ export interface RolledStat {
    *  stat sheet — stat aggregators (composer / score) skip these so we
    *  don't compound a combat-only DMG boost into the displayed ATK/HP/etc. */
   combatOnly?: boolean;
+  /** Chaos reactor lines only: the line's rank, its `OptionGrade` (1 = SSS …
+   *  10 = E, `SYS_SPECIAL_EQUIP_OPTION_GRADE_n`), from
+   *  `chaos-equipment.json › reactorGroups`. */
+  chaosGrade?: number;
   /** Optional in-game narrative label (e.g. "DMG Increase to target") for
    *  buff-shaped rolls — currently set for Singularity options resolved at
    *  parse time. Lets the UI render the game's wording instead of a synthesized
@@ -162,6 +166,10 @@ export interface ChaosEffect {
   effect: string;
   /** 1 = the strongest. */
   level: number;
+  /** The effect's rank, its `OptionGrade` (1 = SSS … 10 = E); not always its
+   *  level (335001: level 1, rank 6). Absent while `chaos-module-options.json`
+   *  doesn't carry it. */
+  grade?: number;
   name: string | null;
   /** Rich text with `<color=#hex>…</color>` tags, as the game words it. */
   desc: string | null;

@@ -20,6 +20,36 @@ export interface ChaosLine {
   /** An Astral Prism's content ("Singularity", "Chaos Rift"…): it applies
    *  there only (combat-only too). */
   content?: string;
+  /** The line's rank as the game shows it (a reactor line, a module effect);
+   *  absent on a prism (a level, no rank) or when the table doesn't say. */
+  rank?: ChaosRank;
+}
+
+export interface ChaosRank { letter: string; color: string }
+
+/** `OptionGrade` 1..10 → the letter and color of
+ *  `SYS_SPECIAL_EQUIP_OPTION_GRADE_n` (TextSystem, the same in every language). */
+const CHAOS_RANKS: readonly ChaosRank[] = [
+  { letter: "SSS", color: "#b266ff" },
+  { letter: "SS", color: "#b266ff" },
+  { letter: "S", color: "#b266ff" },
+  { letter: "AAA", color: "#F5340E" },
+  { letter: "AA", color: "#F5340E" },
+  { letter: "A", color: "#F5340E" },
+  { letter: "B", color: "#0EA8F5" },
+  { letter: "C", color: "#27D054" },
+  { letter: "D", color: "#778899" },
+  { letter: "E", color: "#778899" },
+];
+
+/** The rank of an `OptionGrade`, null outside 1..10. */
+export function chaosRank(grade: number | undefined): ChaosRank | null {
+  return grade !== undefined && Number.isInteger(grade) ? (CHAOS_RANKS[grade - 1] ?? null) : null;
+}
+
+function withRank(line: ChaosLine, grade: number | undefined): ChaosLine {
+  const rank = chaosRank(grade);
+  return rank ? { ...line, rank } : line;
 }
 
 export interface ChaosView {
@@ -65,9 +95,9 @@ export function chaosViewOf(g: GearPiece, game: Pick<GameData, "items"> | null |
   const kind = g.slot === "chaosReactor" ? "reactor" : "module";
   let lines: ChaosLine[];
   if (kind === "reactor") {
-    lines = g.main.map((m) => ({ text: lineText(m), combatOnly: m.combatOnly ?? false }));
+    lines = g.main.map((m) => withRank({ text: lineText(m), combatOnly: m.combatOnly ?? false }, m.chaosGrade));
   } else if (g.chaosEffect) {
-    lines = [{ text: g.chaosEffect.desc ?? g.chaosEffect.effect, combatOnly: g.chaosEffect.combatOnly }];
+    lines = [withRank({ text: g.chaosEffect.desc ?? g.chaosEffect.effect, combatOnly: g.chaosEffect.combatOnly }, g.chaosEffect.grade)];
   } else {
     lines = [];
   }

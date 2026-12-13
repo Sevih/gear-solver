@@ -63,6 +63,30 @@ describe("chaosViewOf — a Chaos piece as the UI words it", () => {
     ]);
   });
 
+  it("a reactor line and a module effect carry their rank (OptionGrade → SSS…E); a prism none", () => {
+    const r = chaosViewOf(piece({
+      main: [
+        { stat: "atkPct", value: 20, percent: true, source: "option", chaosGrade: 1 },
+        { stat: "defPct", value: 8, percent: true, source: "option", chaosGrade: 4 },
+        { stat: "hpPct", value: 2, percent: true, source: "option", chaosGrade: 10 },
+        { stat: "hpPct", value: 2, percent: true, source: "option", chaosGrade: 11 },
+      ],
+      prisms: [{ itemId: 16101, element: "CET_FIRE", level: 2, content: "BT_STAT_SINGULARITY", stat: "atkPct", value: 6.2, percent: true }],
+    } as Partial<GearPiece>), game)!;
+    expect(r.lines.map((l) => l.rank ?? null)).toEqual([
+      { letter: "SSS", color: "#b266ff" },
+      { letter: "AAA", color: "#F5340E" },
+      { letter: "E", color: "#778899" },
+      null,
+      null,
+    ]);
+    const m = chaosViewOf(piece({
+      uid: "m", itemId: 310001, slot: "chaosModule", classLimit: "CCT_ATTACKER",
+      chaosEffect: { effect: "UO_MODULE_ATTACKER_01", level: 1, grade: 6, name: null, desc: "Ultimate +25%", combatOnly: true },
+    } as Partial<GearPiece>), game)!;
+    expect(m.lines[0]!.rank).toEqual({ letter: "A", color: "#F5340E" });
+  });
+
   it("any other piece is not a Chaos view", () => {
     expect(chaosViewOf(piece({ slot: "weapon" }), game)).toBeNull();
   });
