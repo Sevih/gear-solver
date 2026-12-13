@@ -278,6 +278,22 @@ describe("/gift/info PersonalGiftList: the Personal Gift levels of each hero", (
     expect(inv.characters[0]!.personalGift).toBeUndefined();
   });
 
+  it("a Core Fusion hero: rows under the base CharID, else under fusionCharId, never both (R-074)", () => {
+    const fused = (uid: string, charId: number, fusionCharId: number): Character => ({ ...hero(uid, charId), fusionCharId, fusionLevel: 1 });
+    const cf: Inventory = { gear: [], presets: [], characters: [fused("v", 2000037, 2700037)] };
+    const levelsOf = (list: { CharID: number; GiftID: number; Level: number }[]) =>
+      withPersonalGift(cf, list).characters[0]!.personalGift;
+    expect(levelsOf([{ CharID: 2000037, GiftID: 1001, Level: 2 }])).toEqual({ "1001": 2 });
+    expect(levelsOf([{ CharID: 2700037, GiftID: 1001, Level: 3 }])).toEqual({ "1001": 3 });
+    expect(levelsOf([
+      { CharID: 2000037, GiftID: 1001, Level: 2 },
+      { CharID: 2700037, GiftID: 1001, Level: 3 }, { CharID: 2700037, GiftID: 1002, Level: 1 },
+    ])).toEqual({ "1001": 2 });
+    // A hero that isn't fused never reads another hero's fusion ID rows.
+    expect(withPersonalGift(inv, [{ CharID: 0, GiftID: 1001, Level: 1 }]).characters.map((c) => c.personalGift))
+      .toEqual([undefined, undefined, undefined]);
+  });
+
   it("no list, an empty list or only Lv 0 rows: the inventory as is", () => {
     expect(withPersonalGift(inv, undefined)).toBe(inv);
     expect(withPersonalGift(inv, [])).toBe(inv);

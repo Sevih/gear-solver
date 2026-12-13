@@ -619,8 +619,11 @@ function decodeBase64Utf8(b64: string): string {
 export interface RawPersonalGift { CharID: number; GiftID: number; Level: number }
 
 /** The inventory with each hero's Personal Gift levels (`Character.personalGift`)
- *  taken from PersonalGiftList, matched on `CharID`. A hero the list doesn't
- *  name keeps none (nothing counted); a level ≤ 0 is dropped. */
+ *  taken from PersonalGiftList, matched on the hero's base `CharID`, or on its
+ *  `fusionCharId` when the list doesn't name the base one (no capture yet shows
+ *  which of the two the game files a Core Fusion hero under; R-074). Never both:
+ *  rows under the base ID win. A hero the list doesn't name keeps none (nothing
+ *  counted); a level ≤ 0 is dropped. */
 export function withPersonalGift(inv: Inventory, list: readonly RawPersonalGift[] | null | undefined): Inventory {
   if (!list || list.length === 0) return inv;
   const byChar = new Map<number, Record<string, number>>();
@@ -635,7 +638,7 @@ export function withPersonalGift(inv: Inventory, list: readonly RawPersonalGift[
   return {
     ...inv,
     characters: inv.characters.map((c) => {
-      const levels = byChar.get(c.charId);
+      const levels = byChar.get(c.charId) ?? (c.fusionCharId !== 0 ? byChar.get(c.fusionCharId) : undefined);
       return levels ? { ...c, personalGift: levels } : c;
     }),
   };
