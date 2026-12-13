@@ -22,6 +22,8 @@
 - **Teams**: a reactor or module used by one member is no longer offered to the members after them.
 - **Ranks**: each reactor line shows its rank (SSS to E) in the game's color, as in the game. Module effects will
   show theirs once the next data update carries it.
+- **Module pick**: with that update, the Optimizer picks the module by its rank, so a Rare module no longer counts as
+  much as a Unique one of the same level.
 
 ### Inventory
 - **Who wears it**: a worn piece shows its wearer's portrait in the top-left corner of its tile, the same one as on

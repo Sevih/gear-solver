@@ -70,9 +70,11 @@ export function reactorTierScores(reactors: readonly GearPiece[], tiers: readonl
   return out;
 }
 
-/** The best module level owned (1 = strongest); Infinity without effect read. */
-function levelOf(p: GearPiece): number {
-  return p.chaosEffect?.level ?? Infinity;
+/** A module's rank (1 = SSS, the strongest): its effect's `grade`, the level
+ *  when the table doesn't carry it (a Rare's level 1 is rank A, so the level
+ *  alone puts it level with a Unique's level 1); Infinity without effect read. */
+function rankOf(p: GearPiece): number {
+  return p.chaosEffect?.grade ?? p.chaosEffect?.level ?? Infinity;
 }
 
 export interface ChaosPickInput {
@@ -115,7 +117,7 @@ export function pickChaos({ candidates, heroUid, prefs, reactorObjective }: Chao
       const carrying = modules.filter((m) => m.chaosEffect?.effect === effect);
       if (carrying.length > 0) { pool = carrying; break; }
     }
-    const module = bestBy(pool, (m) => -levelOf(m), heroUid);
+    const module = bestBy(pool, (m) => -rankOf(m), heroUid);
     if (module) out.push(module);
   }
   return out;

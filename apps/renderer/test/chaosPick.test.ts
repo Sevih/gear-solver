@@ -23,8 +23,8 @@ function reactor(uid: string, main: RolledStat[], equippedBy: string | null = nu
   } as unknown as GearPiece;
 }
 
-function module(uid: string, effect: string, level: number, cls = "CCT_DEFENDER", equippedBy: string | null = null): GearPiece {
-  const chaosEffect: ChaosEffect = { effect, level, name: "Module Effects", desc: effect, combatOnly: true };
+function module(uid: string, effect: string, level: number, cls = "CCT_DEFENDER", equippedBy: string | null = null, grade?: number): GearPiece {
+  const chaosEffect: ChaosEffect = { effect, level, ...(grade !== undefined ? { grade } : {}), name: "Module Effects", desc: effect, combatOnly: true };
   return {
     uid, itemId: 310001, slot: "chaosModule", setId: null, armorSetId: null, rarity: "unique", star: null, name: "Chaos Module",
     classLimit: cls, breakthrough: 0, reforgeCount: 0, enhanceLevel: 0, singularityLevel: 0, ascended: false, locked: false,
@@ -85,6 +85,16 @@ describe("pickChaos — module", () => {
     expect(pick(["UO_MODULE_DEFFENDER_04", "UO_MODULE_DEFFENDER_03"])).toEqual(["lv1"]);
     // None owned: the best level.
     expect(pick(["UO_MODULE_DEFFENDER_04"])).toEqual(["lv1"]);
+  });
+
+  it("by rank when the table carries it: a Unique level 1 (SSS) beats a Rare level 1 (A), worn or not", () => {
+    // "a-rare" sorts first by uid and is worn: only the rank can put the Unique ahead.
+    const rare = module("a-rare", "UO_MODULE_DEFFENDER_01", 1, "CCT_DEFENDER", "H", 6);
+    const unique = module("b-unique", "UO_MODULE_DEFFENDER_01", 1, "CCT_DEFENDER", null, 1);
+    expect(pick(null, [rare, unique])).toEqual(["b-unique"]);
+    expect(pick(["UO_MODULE_DEFFENDER_01"], [rare, unique])).toEqual(["b-unique"]);
+    // A Rare level 1 and a Unique level 6 are both rank A: the worn one stays.
+    expect(pick(null, [rare, module("c-unique", "UO_MODULE_DEFFENDER_01", 6, "CCT_DEFENDER", null, 6)])).toEqual(["a-rare"]);
   });
 });
 
