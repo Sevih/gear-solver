@@ -8,6 +8,27 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Chaos : rangs, reco du Module par rang, filtre Chaos ; Scrap 5★ et Scrap 6★ (2026-12-13)
+- ✅ **Pourquoi.** sevih, 13/12 11:46 (via coord) : pas de filtre pour les Réacteurs et les Modules ; Scrap par
+  défaut = « (5★) ou (6★ pas ≥ 3/3/3/X) » ; le rang (AAA, S…) des lignes et effets Chaos invisible. Formes validées
+  par sevih le 13/12 12:07.
+- ✅ **Rangs.** `OptionGrade` 1..10 → SSS, SS, S, AAA, AA, A, B, C, D, E (`SYS_SPECIAL_EQUIP_OPTION_GRADE_n`, même
+  texte et couleur dans toutes les langues). Réacteur : `RolledStat.chaosGrade`, lu dans `reactorGroups` (égal à
+  `OptionGrade` pour toutes les options). Module : `ChaosEffect.grade`, champ `grade` facultatif de
+  `chaos-module-options.json` (datagen 30df2d16) ; le niveau n'est pas le rang (Rares 34000-34400 : niveau 1-5 =
+  rang 6-10 ; 335001 : 1 → 6 ; 33601-33605 : 2 → 7). Lettre devant la ligne dans `ChaosLines` (`chaosRank`).
+- ✅ **Reco.** `chaosPick` classe les Modules par `grade ?? level` : un Rare niveau 1 (rang A) valait un Unique
+  niveau 1 (SSS).
+- ✅ **Scrap.** `SCRAP_CANDIDATES` remplacé par `SCRAP_5` (5★) et `SCRAP_6` (6★, pas ≥ 3/3/3/X), les deux non
+  équipée, +0, T0, jamais reforgée et limités aux 6 emplacements de Gear (un Talisman 5★ existe) ; Gear › Scrap
+  s'ouvre sur les deux (deux règles, « ou »). `builtin:scrap-candidates` lu comme les deux dans
+  `gs.gear.scrap.default` et à l'import (`expandLegacyScrapIds`). `gs.gear.scrap.filters` est en sessionStorage.
+- ✅ **Filtre Chaos.** Section « Chaos (Reactor / Module) » de la fenêtre des filtres, d'après le filtre Chaos du
+  jeu (`SYS_FILTER_CHAOS_*`) : lignes de Réacteur (`dmgUp@CET_FIRE`…, OR / AND), effets de Module par classe,
+  rang minimum A+ / S+ / SSS (`lib/chaos/chaosFilter.ts`, `UiPiece.chaos`). Les lignes choisissent les
+  Réacteurs, les effets les Modules ; actif, la section ne garde que des pièces Chaos. Le cœur garde l'élément
+  visé d'une ligne ELEM (`RolledStat.targetElement`).
+
 ### 🎁 Personal Gift lu et compté sur la fiche (2026-12-12)
 - ✅ **Pourquoi.** sevih, 12/12 : les Personal Gift du patch 1.4.23 n'étaient pas pris en compte.
 - ✅ **Client.** Nœuds AwakeningType PERSONAL (1001 à 1015, trois arbres), dans la même liste que les Geas
