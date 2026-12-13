@@ -23,7 +23,7 @@ import { SAVED_BUILDS_KEY } from "./savedBuilds.js";
 import { FILTER_PRESETS_KEY, isReadableFilterPreset } from "./filterPresets.js";
 import { HERO_FILTERS_KEY } from "./heroFilters.js";
 import { PRESET_HEROES_KEY } from "./presetHeroes.js";
-import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_CANDIDATES, SCRAP_DEFAULT_KEY, isReadableInventoryPreset } from "./inventoryFilterPresets.js";
+import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, builtinScrapSet, expandLegacyScrapIds, isReadableInventoryPreset } from "./inventoryFilterPresets.js";
 import { LOCAL_PRESETS_KEY, isReadableLocalPreset } from "./localPresets.js";
 import { EXCLUDED_PIECES_KEY } from "./excludedPieces.js";
 import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
@@ -124,19 +124,22 @@ function normalizeSetting<N extends SettingName>(name: N, value: unknown): Setti
 
 /** The Scrap default's import value, read once the Gear filter sets are merged
  *  (they come first in the registry): a list of non-empty ids, or one id (the
- *  one-set format) as a list of one, keeping the built-in's and the ids of the
+ *  one-set format) as a list of one, keeping the built-ins' (the former single
+ *  built-in's id read as the two) and the ids of the
  *  merged sets. An id whose set the merge skipped (a stored set holds its name)
  *  becomes that stored set's id; any other id is dropped. Nothing left →
  *  refused, the stored default stays. */
 function normalizeScrapDefault(value: unknown, ctx: MergeContext): string[] | undefined {
-  const ids = typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
+  const raw: unknown[] = typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
+  // The former single built-in reads as the two built-ins.
+  const ids = expandLegacyScrapIds(raw.filter((id): id is string => typeof id === "string"));
   const sets = (v: unknown) => (Array.isArray(v) ? v.filter(isRecord) : []);
   const merged = sets(ctx.merged(INVENTORY_FILTER_PRESETS_KEY)).filter(isReadableInventoryPreset);
   const file = sets(ctx.incoming(INVENTORY_FILTER_PRESETS_KEY));
   const kept: string[] = [];
   for (const id of ids) {
     if (typeof id !== "string" || id === "") continue;
-    if (id === SCRAP_CANDIDATES.id || merged.some((s) => s.id === id)) {
+    if (builtinScrapSet(id) || merged.some((s) => s.id === id)) {
       kept.push(id);
       continue;
     }

@@ -26,6 +26,9 @@
   much as a Unique one of the same level.
 
 ### Inventory
+- **Scrap**: the built-in "Scrap candidates" set is now two, **Scrap 5★** (every 5★) and **Scrap 6★** (the 6★ not at
+  least 3/3/3/X), both on unequipped gear at +0, T0, never reforged, and Gear › Scrap opens on both. A Scrap default
+  that named "Scrap candidates", or a backup that does, now opens on the two.
 - **Who wears it**: a worn piece shows its wearer's portrait in the top-left corner of its tile, the same one as on
   the Optimizer's result cards, with the hero's name on hover, in place of the "E". The "E" stays when the wearer is
   missing from the capture.

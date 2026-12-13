@@ -105,7 +105,9 @@ describe("transfer — backup v2 round-trip", () => {
 
 describe("transfer — Scrap default", () => {
   const SCRAP = "gs.gear.scrap.default";
-  const BUILTIN = "builtin:scrap-candidates";
+  const BUILTIN = "builtin:scrap-6";
+  const LEGACY = "builtin:scrap-candidates";
+  const BUILTINS = ["builtin:scrap-5", "builtin:scrap-6"];
 
   it("is merged after the Gear filter sets (registry order)", () => {
     const keys = BACKUP_KEYS.map((s) => s.key);
@@ -144,6 +146,14 @@ describe("transfer — Scrap default", () => {
     // One id, the one-set format, relinked the same way.
     expect(applyBackup(v2({ [INV_KEY]: [invPreset("y", "B")], [SCRAP]: "y" }))[SCRAP]).toBe(1);
     expect(stored(SCRAP)).toEqual(["b"]);
+  });
+
+  it("a file naming the former built-in (\"Scrap candidates\") brings the two built-ins in its place", () => {
+    store.set(INV_KEY, JSON.stringify([invPreset("a", "A")]));
+    expect(applyBackup(v2({ [SCRAP]: [LEGACY, "a"] }))[SCRAP]).toBe(1);
+    expect(stored(SCRAP)).toEqual([...BUILTINS, "a"]);
+    expect(applyBackup(v2({ [SCRAP]: LEGACY }))[SCRAP]).toBe(1);
+    expect(stored(SCRAP)).toEqual(BUILTINS);
   });
 
   it("without a name conflict the file's sets and default come in as they are", () => {
@@ -202,7 +212,7 @@ describe("transfer — merge rules", () => {
     const res = applyBackup(v2({ [INV_KEY]: [
       invPreset("a", "other"), invPreset("z", "A"), invPreset("b", "B"),
       { id: "c", name: "", filters: "{}", createdAt: 0 }, { id: "d", name: "bad json", filters: "{", createdAt: 0 },
-      { id: "f", name: "Scrap candidates", filters: "{}", createdAt: 0 },
+      { id: "f", name: "Scrap 5★", filters: "{}", createdAt: 0 },
     ] }));
     expect(res[INV_KEY]).toBe(1);
     expect((stored(INV_KEY) as Array<{ id: string }>).map((e) => e.id)).toEqual(["a", "b"]);

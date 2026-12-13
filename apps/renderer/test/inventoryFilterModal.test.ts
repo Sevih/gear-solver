@@ -94,7 +94,7 @@ describe("FilterModal — Use for Scrap", () => {
   const add = { label: "Use for Scrap", title: "Gear › Scrap opens on this filter set too, as one more rule" };
 
   it("Use for Scrap on a set outside the list, Drop from Scrap on a set in it", () => {
-    const builtin = "builtin:scrap-candidates";
+    const builtin = "builtin:scrap-6";
     expect(scrapDefaultButton("u1", true, [builtin])).toEqual({ ...add, disabled: false });
     expect(scrapDefaultButton("", false, [builtin])).toEqual({ ...add, disabled: true });
     expect(scrapDefaultButton("u1", true, [builtin, "u1"]))
@@ -102,16 +102,22 @@ describe("FilterModal — Use for Scrap", () => {
     expect(scrapDefaultButton(builtin, true, [builtin, "u1"]))
       .toEqual({ label: "Drop from Scrap", disabled: false, title: "Gear › Scrap stops opening on this filter set" });
     expect(scrapDefaultButton("u1", true, ["u1"]))
-      .toEqual({ label: "Drop from Scrap", disabled: false, title: "Gear › Scrap goes back to opening on Scrap candidates" });
+      .toEqual({ label: "Drop from Scrap", disabled: false, title: "Gear › Scrap goes back to opening on Scrap 5★ and Scrap 6★" });
   });
 
-  it("the built-in alone can't be dropped", () => {
-    expect(scrapDefaultButton("builtin:scrap-candidates", true, ["builtin:scrap-candidates"]))
-      .toEqual({ label: "Drop from Scrap", disabled: true, title: "Gear › Scrap opens on this filter set alone" });
+  it("a built-in alone can't be dropped; one of the two can", () => {
+    for (const id of ["builtin:scrap-5", "builtin:scrap-6"]) {
+      expect(scrapDefaultButton(id, true, [id]))
+        .toEqual({ label: "Drop from Scrap", disabled: true, title: "Gear › Scrap opens on this filter set alone" });
+    }
+    expect(scrapDefaultButton("builtin:scrap-5", true, ["builtin:scrap-5", "builtin:scrap-6"]))
+      .toEqual({ label: "Drop from Scrap", disabled: false, title: "Gear › Scrap stops opening on this filter set" });
   });
 
   it("marks the Scrap default in the list, only from Gear › Scrap", () => {
-    expect(render(emptyFilters(), true)).toContain("Scrap candidates (Scrap default)");
+    const html = render(emptyFilters(), true);
+    expect(html).toContain("Scrap 5★ (Scrap default)");
+    expect(html).toContain("Scrap 6★ (Scrap default)");
     expect(render(emptyFilters())).not.toContain("(Scrap default)");
   });
 
@@ -119,13 +125,15 @@ describe("FilterModal — Use for Scrap", () => {
     const presets = [{ id: "u1", name: "Junk", filters: "{}", createdAt: 0 }, { id: "u2", name: "Other", filters: "{}", createdAt: 0 }];
     const local = {
       "gs.inv.filterPresets": JSON.stringify(presets),
+      // The former built-in's id: read as the two built-ins.
       "gs.gear.scrap.default": JSON.stringify(["builtin:scrap-candidates", "u1"]),
     };
     const prev = globalThis.localStorage;
     (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => local[k as keyof typeof local] ?? null, setItem: () => {} };
     try {
       const html = render(emptyFilters(), true);
-      expect(html).toContain("Scrap candidates (Scrap default)");
+      expect(html).toContain("Scrap 5★ (Scrap default)");
+      expect(html).toContain("Scrap 6★ (Scrap default)");
       expect(html).toContain("Junk (Scrap default)");
       expect(html).not.toContain("Other (Scrap default)");
     } finally {

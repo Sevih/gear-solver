@@ -1,13 +1,13 @@
 // Inventory filter presets (lib/storage/inventoryFilterPresets.ts): the
 // `gs.inv.filterPresets` list (codec string per entry, tolerant read, a name
-// taken twice overwrites), the built-in "Scrap candidates" preset read
+// taken twice overwrites), the built-in "Scrap 5★" / "Scrap 6★" presets read
 // through `matchesFilters`, and the Scrap default (`gs.gear.scrap.default`).
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseGearPiece, type RawItem } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { emptyFilters, matchesFilters, type FilterState } from "../src/screens/inventory/filters.js";
 import {
-  INVENTORY_FILTER_PRESETS_KEY, SCRAP_CANDIDATES, SCRAP_DEFAULT_KEY, deleteInventoryFilterPreset, loadInventoryFilterPresets,
+  INVENTORY_FILTER_PRESETS_KEY, LEGACY_SCRAP_CANDIDATES_ID, SCRAP_5, SCRAP_6, SCRAP_DEFAULT_KEY, deleteInventoryFilterPreset, loadInventoryFilterPresets,
   addScrapDefault, removeScrapDefault, saveInventoryFilterPreset, scrapDefaultPresets, setScrapDefault,
 } from "../src/lib/storage/inventoryFilterPresets.js";
 
@@ -84,10 +84,11 @@ describe("inventory filter presets — storage", () => {
     expect(list[0]?.filters.stars).toEqual(new Set([6]));
   });
 
-  it("rejects an empty, a 25-character or the built-in's name", () => {
+  it("rejects an empty, a 25-character or a built-in's name", () => {
     expect(saveInventoryFilterPreset("   ", emptyFilters())).toBeNull();
     expect(saveInventoryFilterPreset("x".repeat(25), emptyFilters())).toBeNull();
-    expect(saveInventoryFilterPreset(SCRAP_CANDIDATES.name, emptyFilters())).toBeNull();
+    expect(saveInventoryFilterPreset(SCRAP_5.name, emptyFilters())).toBeNull();
+    expect(saveInventoryFilterPreset(SCRAP_6.name, emptyFilters())).toBeNull();
     expect(saveInventoryFilterPreset("x".repeat(24), emptyFilters())).not.toBeNull();
     expect(loadInventoryFilterPresets()).toHaveLength(1);
   });
@@ -112,39 +113,76 @@ const piece = (stars: number, stages: number[], over: Partial<UiPiece> = {}): Ui
   slot: "helmet", stars, enhance: 0, bt: 0, reforge: { n: 0, max: 5 }, status: "free", ...over,
 });
 
-describe("Scrap candidates", () => {
-  const f = SCRAP_CANDIDATES.filters();
-  it("keeps 6★ 2/2/1/0 and 6★ 3/2/2/1 at +0 T0 not reforged, free", () => {
-    expect(matchesFilters(piece(6, [2, 2, 1]), f)).toBe(true);
-    expect(matchesFilters(piece(6, [3, 2, 2, 1]), f)).toBe(true);
+describe("Scrap 5★ and Scrap 6★ (built-ins)", () => {
+  const f5 = SCRAP_5.filters();
+  const f6 = SCRAP_6.filters();
+  const either = (p: UiPiece) => matchesFilters(p, f5) || matchesFilters(p, f6);
+  it("every free 5★ at +0 T0 not reforged, whatever its rolls", () => {
+    expect(matchesFilters(piece(5, [2, 2, 1]), f5)).toBe(true);
+    expect(matchesFilters(piece(5, [4, 4, 4, 4]), f5)).toBe(true);
+    expect(matchesFilters(piece(6, [2, 2, 1]), f5)).toBe(false);
   });
 
-  it("rejects 6★ 3/3/3/0, 5★ 2/2/2/2 at +3, 4★ 1/1/1/1 and a talisman", () => {
-    expect(matchesFilters(piece(6, [3, 3, 3]), f)).toBe(false);
-    expect(matchesFilters(piece(5, [2, 2, 2, 2], { enhance: 3 }), f)).toBe(false);
-    expect(matchesFilters(piece(4, [1, 1, 1, 1]), f)).toBe(false);
-    expect(matchesFilters(piece(6, [], { slot: "talisman" }), f)).toBe(false);
+  it("a 6★ only when it lacks three lines at base tier 3: 2/2/1/0 and 3/2/2/1 kept, 3/3/3/0 not", () => {
+    expect(matchesFilters(piece(6, [2, 2, 1]), f6)).toBe(true);
+    expect(matchesFilters(piece(6, [3, 2, 2, 1]), f6)).toBe(true);
+    expect(matchesFilters(piece(6, [3, 3, 3]), f6)).toBe(false);
+    expect(matchesFilters(piece(5, [2, 2, 1]), f6)).toBe(false);
   });
 
-  it("rejects an equipped piece, and each call hands out fresh Sets", () => {
-    expect(matchesFilters(piece(6, [2, 2, 1], { status: "equipped" }), f)).toBe(false);
-    expect(SCRAP_CANDIDATES.filters().stars).not.toBe(f.stars);
+  it("(5★) or (6★ not ≥ 3/3/3/X): a 5★ 3/3/3/0 is in, a 6★ 3/3/3/0 is out", () => {
+    expect(either(piece(5, [3, 3, 3]))).toBe(true);
+    expect(either(piece(6, [3, 3, 3]))).toBe(false);
+  });
+
+  it("both leave out an equipped, enhanced, broken-through or reforged piece, a 4★ and a talisman", () => {
+    for (const [stars, stages] of [[5, [2, 2, 1]], [6, [2, 2, 1]]] as const) {
+      expect(either(piece(stars, [...stages], { status: "equipped" }))).toBe(false);
+      expect(either(piece(stars, [...stages], { enhance: 3 }))).toBe(false);
+      expect(either(piece(stars, [...stages], { bt: 1 }))).toBe(false);
+      expect(either(piece(stars, [...stages], { reforge: { n: 1, max: 5 } }))).toBe(false);
+    }
+    expect(either(piece(4, [1, 1, 1, 1]))).toBe(false);
+    // A 5★ Talisman, an EE, a Chaos piece: never offered for scrap.
+    expect(either(piece(5, [], { slot: "talisman" }))).toBe(false);
+    expect(either(piece(6, [], { slot: "exclusive" }))).toBe(false);
+    expect(either(piece(5, [2, 2, 1], { slot: "module" }))).toBe(false);
+    for (const slot of ["weapon", "accessory", "helmet", "armor", "gloves", "boots"] as const) {
+      expect(matchesFilters(piece(5, [2, 2, 1], { slot }), f5), slot).toBe(true);
+    }
+  });
+
+  it("each call hands out fresh Sets", () => {
+    expect(SCRAP_5.filters().stars).not.toBe(f5.stars);
+    expect(SCRAP_6.filters().stars).not.toBe(f6.stars);
   });
 });
 
 describe("Scrap default", () => {
-  const builtin = () => ({ id: SCRAP_CANDIDATES.id, name: SCRAP_CANDIDATES.name, filters: SCRAP_CANDIDATES.filters() });
   const ids = () => scrapDefaultPresets().map((p) => p.id);
+  const builtins = [SCRAP_5.id, SCRAP_6.id];
 
-  it("absent, unreadable, empty or naming only unknown sets → the built-in alone", () => {
-    expect(scrapDefaultPresets()).toHaveLength(1);
-    expect(scrapDefaultPresets()[0]).toMatchObject(builtin());
+  it("absent, unreadable, empty or naming only unknown sets → the two built-ins", () => {
+    expect(scrapDefaultPresets().map((p) => [p.id, p.name, p.title])).toEqual([
+      [SCRAP_5.id, "Scrap 5★", SCRAP_5.title], [SCRAP_6.id, "Scrap 6★", SCRAP_6.title],
+    ]);
+    expect(scrapDefaultPresets().map((p) => p.filters)).toEqual([SCRAP_5.filters(), SCRAP_6.filters()]);
     for (const raw of ["{", "42", '""', "[]", "[3, null]", JSON.stringify({ id: "x" }), JSON.stringify("gone"), JSON.stringify(["gone", "also"])]) {
       store.set(SCRAP_DEFAULT_KEY, raw);
-      const list = scrapDefaultPresets();
-      expect(list, raw).toHaveLength(1);
-      expect(list[0], raw).toMatchObject(builtin());
+      expect(ids(), raw).toEqual(builtins);
     }
+  });
+
+  it("the former built-in (\"Scrap candidates\") reads as the two built-ins, in its place", () => {
+    const a = saveInventoryFilterPreset("A", emptyFilters())!;
+    store.set(SCRAP_DEFAULT_KEY, JSON.stringify(LEGACY_SCRAP_CANDIDATES_ID));
+    expect(ids()).toEqual(builtins);
+    store.set(SCRAP_DEFAULT_KEY, JSON.stringify([a.id, LEGACY_SCRAP_CANDIDATES_ID]));
+    expect(ids()).toEqual([a.id, ...builtins]);
+    // Adding then writes the new ids: the old one is gone from storage.
+    const b = saveInventoryFilterPreset("B", emptyFilters())!;
+    addScrapDefault(b.id);
+    expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify([a.id, ...builtins, b.id]));
   });
 
   it("a string (one-set format) reads as a list of one; a user set → its name and filters, without search", () => {
@@ -159,33 +197,34 @@ describe("Scrap default", () => {
   it("an array reads in order, unknown ids skipped", () => {
     const a = saveInventoryFilterPreset("A", emptyFilters())!;
     const b = saveInventoryFilterPreset("B", emptyFilters())!;
-    store.set(SCRAP_DEFAULT_KEY, JSON.stringify([b.id, "gone", SCRAP_CANDIDATES.id, a.id, b.id]));
-    expect(ids()).toEqual([b.id, SCRAP_CANDIDATES.id, a.id]);
-    expect(scrapDefaultPresets().map((p) => p.name)).toEqual(["B", SCRAP_CANDIDATES.name, "A"]);
+    store.set(SCRAP_DEFAULT_KEY, JSON.stringify([b.id, "gone", SCRAP_6.id, a.id, b.id]));
+    expect(ids()).toEqual([b.id, SCRAP_6.id, a.id]);
+    expect(scrapDefaultPresets().map((p) => p.name)).toEqual(["B", "Scrap 6★", "A"]);
   });
 
-  it("setScrapDefault writes the list, an empty one the built-in's", () => {
+  it("setScrapDefault writes the list, an empty one the built-ins'", () => {
     const a = saveInventoryFilterPreset("A", emptyFilters())!;
     setScrapDefault([a.id]);
     expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify([a.id]));
     setScrapDefault([]);
-    expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify([SCRAP_CANDIDATES.id]));
+    expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify(builtins));
   });
 
-  it("add appends to the sets in use, remove drops one, the built-in back when none is left", () => {
+  it("add appends to the sets in use, remove drops one, the built-ins back when none is left", () => {
     const a = saveInventoryFilterPreset("A", emptyFilters())!;
     addScrapDefault(a.id);
-    expect(ids()).toEqual([SCRAP_CANDIDATES.id, a.id]);
+    expect(ids()).toEqual([...builtins, a.id]);
     addScrapDefault(a.id);
-    expect(ids()).toEqual([SCRAP_CANDIDATES.id, a.id]);
-    removeScrapDefault(SCRAP_CANDIDATES.id);
+    expect(ids()).toEqual([...builtins, a.id]);
+    removeScrapDefault(SCRAP_5.id);
+    removeScrapDefault(SCRAP_6.id);
     expect(ids()).toEqual([a.id]);
     removeScrapDefault(a.id);
-    expect(ids()).toEqual([SCRAP_CANDIDATES.id]);
-    expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify([SCRAP_CANDIDATES.id]));
+    expect(ids()).toEqual(builtins);
+    expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify(builtins));
   });
 
-  it("deleting a set drops it from the list, the built-in back when the list empties", () => {
+  it("deleting a set drops it from the list, the built-ins back when the list empties", () => {
     const a = saveInventoryFilterPreset("A", emptyFilters())!;
     const b = saveInventoryFilterPreset("B", emptyFilters())!;
     const c = saveInventoryFilterPreset("C", emptyFilters())!;
@@ -195,7 +234,7 @@ describe("Scrap default", () => {
     deleteInventoryFilterPreset(b.id);
     expect(ids()).toEqual([a.id]);
     deleteInventoryFilterPreset(a.id);
-    expect(scrapDefaultPresets()[0]).toMatchObject(builtin());
-    expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify([SCRAP_CANDIDATES.id]));
+    expect(ids()).toEqual(builtins);
+    expect(store.get(SCRAP_DEFAULT_KEY)).toBe(JSON.stringify(builtins));
   });
 });

@@ -23,7 +23,7 @@ const SELECTION_CODEC = jsonStringSet();
 
 /** The rules Gear › Scrap opens on (session key empty) and its link puts
  *  back: one per Scrap default set (`gs.gear.scrap.default`, the built-in
- *  "Scrap candidates" unless the user picked sets with Use for Scrap). */
+ *  "Scrap 5★" and "Scrap 6★" unless the user picked sets with Use for Scrap). */
 export function scrapDefaultFilters(): ScrapRules {
   return scrapDefaultPresets().map((p) => p.filters);
 }

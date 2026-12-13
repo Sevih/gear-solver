@@ -14,7 +14,7 @@ import { passiveLabel } from "../../lib/singularityPassives.js";
 import { GradePicker } from "../../design/GradePicker.js";
 import { GEAR_STATS, emptyFilters, type BaseRollsFilter, type FilterState } from "./filters.js";
 import {
-  PRESET_NAME_MAX, SCRAP_CANDIDATES, addScrapDefault, deleteInventoryFilterPreset, loadInventoryFilterPresets,
+  PRESET_NAME_MAX, SCRAP_BUILTINS, addScrapDefault, builtinScrapSet, deleteInventoryFilterPreset, loadInventoryFilterPresets,
   removeScrapDefault, saveInventoryFilterPreset, scrapDefaultPresets, validPresetName, type InventoryFilterPreset,
 } from "../../lib/storage/inventoryFilterPresets.js";
 
@@ -212,19 +212,22 @@ function BaseRollsInputs({
   );
 }
 
-/** The Scrap default button for the selected filter set (`known`: the
+/** "Scrap 5★ and Scrap 6★" — what Gear › Scrap opens on by default. */
+const BUILTINS_LABEL = SCRAP_BUILTINS.map((b) => b.name).join(" and ");
+
+/** The Scrap default button for the selected filter set (`known`: a
  *  built-in or one of the user's; `scrapDefaults`: the ids Gear › Scrap opens
  *  on): Use for Scrap adds the set as one more rule, Drop from Scrap removes
- *  a set already in the list. Disabled with nothing selected, and on the
+ *  a set already in the list. Disabled with nothing selected, and on a
  *  built-in when it stands alone (dropping it would put it back). */
 export function scrapDefaultButton(selected: string, known: boolean, scrapDefaults: string[]): { label: string; disabled: boolean; title: string } {
   if (known && scrapDefaults.includes(selected)) {
     const alone = scrapDefaults.length === 1;
-    if (alone && selected === SCRAP_CANDIDATES.id) return { label: "Drop from Scrap", disabled: true, title: "Gear › Scrap opens on this filter set alone" };
+    if (alone && builtinScrapSet(selected)) return { label: "Drop from Scrap", disabled: true, title: "Gear › Scrap opens on this filter set alone" };
     return {
       label: "Drop from Scrap",
       disabled: false,
-      title: alone ? `Gear › Scrap goes back to opening on ${SCRAP_CANDIDATES.name}` : "Gear › Scrap stops opening on this filter set",
+      title: alone ? `Gear › Scrap goes back to opening on ${BUILTINS_LABEL}` : "Gear › Scrap stops opening on this filter set",
     };
   }
   return { label: "Use for Scrap", disabled: !known, title: "Gear › Scrap opens on this filter set too, as one more rule" };
@@ -232,7 +235,7 @@ export function scrapDefaultButton(selected: string, known: boolean, scrapDefaul
 
 const PRESET_BTN_CLASS = "rounded-md border border-white/10 bg-white/3 px-2 py-0.5 text-[11.5px] font-semibold text-white hover:bg-white/6 disabled:pointer-events-none disabled:opacity-40";
 
-/** Presets row under the modal title: pick a preset ("—", the built-in, then
+/** Presets row under the modal title: pick a preset ("—", the built-ins, then
  *  the user's), Load it into the draft (the user adjusts, then Apply), Save
  *  the draft under a name (inline field), Delete a user preset. Presets are
  *  read from storage each time the modal opens. On Gear › Scrap only, Use
@@ -247,14 +250,14 @@ function PresetsRow({
   const [selected, setSelected] = useState("");
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
-  const builtin = selected === SCRAP_CANDIDATES.id;
+  const builtin = builtinScrapSet(selected);
   const userPreset = presets.find((p) => p.id === selected);
-  const scrapBtn = scrapDefaultButton(selected, builtin || !!userPreset, scrapDefaults);
+  const scrapBtn = scrapDefaultButton(selected, !!builtin || !!userPreset, scrapDefaults);
   const validName = validPresetName(name);
   const overwrites = validName !== null && presets.some((p) => p.name === validName);
   // A preset carries no search: the one in the draft stays in place.
   const load = () => {
-    if (builtin) onLoad({ ...SCRAP_CANDIDATES.filters(), query: draft.query });
+    if (builtin) onLoad({ ...builtin.filters(), query: draft.query });
     else if (userPreset) onLoad({ ...userPreset.filters, query: draft.query });
   };
   const save = () => {
@@ -284,12 +287,14 @@ function PresetsRow({
       <select
         value={selected}
         aria-label="Filter set"
-        title={builtin ? SCRAP_CANDIDATES.title : undefined}
+        title={builtin?.title}
         onChange={(e) => setSelected(e.target.value)}
         className={cx(SELECT_CLASS, "max-w-[14rem]")}
       >
         <option value="">—</option>
-        <option value={SCRAP_CANDIDATES.id} title={SCRAP_CANDIDATES.title}>{SCRAP_CANDIDATES.name + defaultMark(SCRAP_CANDIDATES.id)}</option>
+        {SCRAP_BUILTINS.map((b) => (
+          <option key={b.id} value={b.id} title={b.title}>{b.name + defaultMark(b.id)}</option>
+        ))}
         {presets.map((p) => (
           <option key={p.id} value={p.id}>{p.name + defaultMark(p.id)}</option>
         ))}
@@ -334,7 +339,7 @@ function PresetsRow({
         onClick={remove}
         disabled={!userPreset}
         title={userPreset && scrapDefaults.includes(userPreset.id)
-          ? scrapDefaults.length === 1 ? `Gear › Scrap goes back to opening on ${SCRAP_CANDIDATES.name}.` : "Gear › Scrap stops opening on this filter set."
+          ? scrapDefaults.length === 1 ? `Gear › Scrap goes back to opening on ${BUILTINS_LABEL}.` : "Gear › Scrap stops opening on this filter set."
           : undefined}
         className="ml-auto rounded-md border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 text-[11.5px] font-semibold text-rose-100 hover:bg-rose-500/20 disabled:pointer-events-none disabled:opacity-40"
       >

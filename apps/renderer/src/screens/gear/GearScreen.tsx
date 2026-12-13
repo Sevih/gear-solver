@@ -1,7 +1,7 @@
 /**
  * Gear tab — three views under one sub-tab bar: Overview (the account read
  * that was the Home tab until 2026-11-01), Pieces (the gear grid, its filters and the
- * piece card) and Scrap (the same grid on the "Scrap candidates" filters,
+ * piece card) and Scrap (the same grid on the "Scrap 5★" + "Scrap 6★" filters,
  * selecting by default, the Scrap value card always shown). The view is kept
  * for the session (`gs.gear.view`); a drill request (an Overview click, the
  * Worklist's "show piece") opens Pieces, which consumes it.
