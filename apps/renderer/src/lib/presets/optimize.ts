@@ -109,6 +109,21 @@ export function withSetChoices(r: PresetOptimize, checked: readonly boolean[]): 
   return { ...r, setChoices, patch: { ...r.patch, setPlans: setChoices.filter((c) => c.checked).map((c) => c.plan) } };
 }
 
+/** A set choice left open on a hero line, with the hero and outfit (`row`)
+ *  it was made for. */
+export interface PendingSetChoice<Row> {
+  r: PresetOptimize;
+  uid: string;
+  row: Row;
+}
+
+/** The pending choice when it still matches the line's hero and outfit (same
+ *  `row` object), else null: a new reference or a new snapshot closes it, so
+ *  one hero's reco never goes to another (R-126). */
+export function pendingSetChoice<Row>(pending: PendingSetChoice<Row> | null, uid: string, row: Row): PresetOptimize | null {
+  return pending && pending.uid === uid && pending.row === row ? pending.r : null;
+}
+
 /** "Attack 4pc + Speed 2pc" — names from `game.sets`, `Set <id>` without. */
 export function setPlanLabel(plan: SetPlan, sets: GameData["sets"] | undefined): string {
   return plan.map((c) => `${sets?.[c.setId]?.name ?? `Set ${c.setId}`} ${c.count}pc`).join(" + ");

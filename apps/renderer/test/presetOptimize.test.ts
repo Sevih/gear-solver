@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, RolledStat, StatType } from "@gear-solver/core";
-import { outfitSetPlan, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices } from "../src/lib/presets/optimize.js";
+import { outfitSetPlan, pendingSetChoice, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices } from "../src/lib/presets/optimize.js";
 import { talismanFamilyKeys, type StructuredCharacterReco } from "../src/lib/reco/translateReco.js";
 import { INITIAL_FILTERS, solverFiltersReducer } from "../src/lib/solver/builderFilters.js";
 
@@ -254,5 +254,19 @@ describe("presetOptimizePatch — set choice", () => {
     const r = presetOptimizePatch({ pieces: setOutfit(["a", "a", "a", "a"]), reco: recoSets([{ setId: "s", count: 2 }, { setId: "c", count: 2 }]), game: GAME, talismanFamily: FAMILY });
     expect(presetOptimizeNote({ num: 1, name: "X" }, withSetChoices(r, [true, true]), SETS)).toContain("Sets: Attack 4pc or Speed 2pc + Crit 2pc.");
     expect(setPlanLabel([{ setId: "9", count: 2 }], undefined)).toBe("Set 9 2pc");
+  });
+});
+
+describe("pendingSetChoice (R-126)", () => {
+  it("shows the choice only for the hero and outfit it was made for", () => {
+    const r = presetOptimizePatch({ pieces: setOutfit(["a", "a", "a", "a"]), reco: null, game: GAME, talismanFamily: FAMILY });
+    const row = { num: 1 };
+    const pending = { r, uid: "hero-1", row };
+    expect(pendingSetChoice(pending, "hero-1", row)).toBe(r);
+    // Another reference picked while the row is open.
+    expect(pendingSetChoice(pending, "hero-2", row)).toBeNull();
+    // Same preset, new snapshot: a new row object, the outfit may differ.
+    expect(pendingSetChoice(pending, "hero-1", { num: 1 })).toBeNull();
+    expect(pendingSetChoice(null, "hero-1", row)).toBeNull();
   });
 });

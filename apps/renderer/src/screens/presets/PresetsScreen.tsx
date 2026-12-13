@@ -70,7 +70,7 @@ import {
 import { overcapText } from "../../lib/overcap.js";
 import { bestEeGemsFor } from "../../lib/presets/eeGems.js";
 import { presetWorklistFor } from "../../lib/presets/presetWorklist.js";
-import { presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type PresetOptimize } from "../../lib/presets/optimize.js";
+import { pendingSetChoice, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type PendingSetChoice, type PresetOptimize } from "../../lib/presets/optimize.js";
 import { presetQuality, presetRolls, presetTileMain, type PresetRoll } from "../../lib/presets/presetQuality.js";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialCardCommand, type CardChoices, type CardOpenCommand } from "../../lib/presets/cardOpen.js";
 import { jsonOneOf, jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
@@ -609,7 +609,7 @@ function PresetCard({
                     <button type="button" onClick={() => onSetReference(null)} className="text-[11px] text-cyan-300 hover:text-cyan-200">Clear</button>
                   )}
                 </div>
-                {referenceUid && <HeroLine uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} reference nameAbove />}
+                {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} reference nameAbove />}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -851,8 +851,11 @@ function HeroLine({
     return () => { liveUid.current = null; };
   }, [uid]);
   const [optimizing, setOptimizing] = useState(false);
-  // "Optimize preset →" waiting for the set choice (only when there is one).
-  const [setChoice, setSetChoice] = useState<PresetOptimize | null>(null);
+  // "Optimize preset →" waiting for the set choice (only when there is one),
+  // with the hero and outfit it was made for: a new reference or a changed
+  // outfit (new snapshot) closes it, never sending one hero's reco to another.
+  const [pending, setPending] = useState<PendingSetChoice<PresetRow> | null>(null);
+  const setChoice = pendingSetChoice(pending, uid, row);
   if (!h) return null;
   const canOptimizePreset = reference && !!onOptimizePreset && !!ctx.game;
   const optimizePreset = async () => {
@@ -868,11 +871,11 @@ function HeroLine({
       game,
       talismanFamily: talismanFamilyKeys(game.equipment),
     });
-    if (result.setChoices.length > 0) setSetChoice(result);
+    if (result.setChoices.length > 0) setPending({ r: result, uid, row });
     else sendOptimize(result);
   };
   const sendOptimize = (result: PresetOptimize) => {
-    setSetChoice(null);
+    setPending(null);
     onOptimizePreset?.(uid, result.patch, presetOptimizeNote(row.preset, result, ctx.game?.sets), row.preset.num);
   };
   const fromSaved = ctx.heroes.get(uid)?.prioritySource === "saved";
@@ -975,9 +978,9 @@ function HeroLine({
         <SetChoicePanel
           choice={setChoice}
           sets={ctx.game?.sets}
-          onChange={setSetChoice}
+          onChange={(r) => setPending({ r, uid, row })}
           onGo={() => sendOptimize(setChoice)}
-          onCancel={() => setSetChoice(null)}
+          onCancel={() => setPending(null)}
         />
       )}
       {evalPreset && gemNames.length > 0 && (

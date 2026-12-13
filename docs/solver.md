@@ -893,7 +893,7 @@ la tenue (`outfitSetPlan`, aux paliers qu'a le set, `setTiersOf` : 4 pièces →
 pièces → son 2pc, sinon rien — Swiftness n'a que le 2pc, Revenge que le 4pc) coché, les
 plans de la build de reco proposés décochés, un plan commun aux deux listé une fois ; avant d'ouvrir
 l'Optimizer, la ligne de la référence montre ces cases (« Sets to require », Cancel / Optimize →) quand il y
-en a au moins une. Les plans cochés vont dans `setPlans` (OU, `withSetChoices`) ; aucun coché →
+en a au moins une ; un changement de référence ou de tenue (nouveau snapshot) la ferme (`pendingSetChoice`). Les plans cochés vont dans `setPlans` (OU, `withSetChoices`) ; aucun coché →
 `setPlans: []` → un plan vide, sets ouverts. Sans reco (404, erreur, hors ligne) : la tenue seule. L'Optimizer
 reçoit le patch avec `initialHeroUid` (`initialPatch`) et le fusionne après avoir chargé les
 filtres du héros — jamais sur ceux du héros sortant ; la ligne de statut dit « Optimizing preset #<num>

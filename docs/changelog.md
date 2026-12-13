@@ -21,7 +21,10 @@
 - ✅ **R-125.** Le palier suit ceux du set (`setTiersOf`, dans `setPlans.ts`, partagé avec la palette du Builder) :
   4 pièces d'un set sans 4pc (Fortification, Swiftness, Weakness, Augmentation) → 2pc ; 2 ou 3 pièces d'un set sans
   2pc (Revenge, Patience) → aucun plan.
-- ✅ **Tests.** `presetOptimize.test.ts` 9 → 19 (dont les vrais sets de `data/derived/sets.json`).
+- ✅ **R-126.** La rangée garde le héros et la tenue (`row`) pour lesquels elle a été ouverte (`pendingSetChoice`) :
+  un autre héros de référence ou un nouveau snapshot la ferme, au lieu d'envoyer au nouveau héros le patch de
+  l'ancien ; `key={referenceUid}` sur la ligne de la référence.
+- ✅ **Tests.** `presetOptimize.test.ts` 9 → 20 (dont les vrais sets de `data/derived/sets.json`).
 
 ### 🌀 Chaos : rangs, reco du Module par rang, filtre Chaos ; Scrap 5★ et Scrap 6★ (2026-12-13)
 - ✅ **Pourquoi.** sevih, 13/12 11:46 (via coord) : pas de filtre pour les Réacteurs et les Modules ; Scrap par

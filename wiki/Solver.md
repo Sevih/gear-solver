@@ -857,7 +857,8 @@ player's choice (`setChoices`) — the plan the preset forms (`outfitSetPlan`, a
 pieces → its 4pc, else its 2pc; 2 or 3 pieces → its 2pc, else nothing — Swiftness has a 2pc only, Revenge a
 4pc only) checked, the reco build's plans offered unchecked, a plan both share listed
 once; before opening the Optimizer, the reference's line shows these boxes ("Sets to require", Cancel /
-Optimize →) when there is at least one. The checked plans go to `setPlans` (OR, `withSetChoices`); none
+Optimize →) when there is at least one; a new reference or a changed outfit (new snapshot) closes them
+(`pendingSetChoice`). The checked plans go to `setPlans` (OR, `withSetChoices`); none
 checked → `setPlans: []` → one empty plan, sets open. Without
 a reco (404, error, offline): the preset alone. The Optimizer receives the patch with `initialHeroUid`
 (`initialPatch`) and merges it once the hero's filters are loaded — never onto the outgoing hero's; the
