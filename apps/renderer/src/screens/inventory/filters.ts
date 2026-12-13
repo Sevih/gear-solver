@@ -8,6 +8,7 @@ import type { UiPiece } from "../../design/adapter.js";
 import { qualityTierFromScore, type QualityTier } from "../../lib/quality.js";
 import { baseStage } from "../../lib/solver/reroll.js";
 import { gradeAtLeast, isSingularityGrade, passiveOfUiPiece, type SingularityGrade } from "../../lib/singularityPassives.js";
+import { chaosCriteriaActive, isChaosMinRank, matchesChaos } from "../../lib/chaos/chaosFilter.js";
 
 // Gear-rollable stat keys — everything in `STAT` minus the three set-only
 // stats (lifesteal / counter / enterAp) which never appear as a piece's
@@ -68,6 +69,14 @@ export interface FilterState {
   /** Minimum grade of the +15 passive section — "C" = any; inert while
    *  `passives` is empty. */
   passiveMinGrade: SingularityGrade;
+  /** Chaos section (`lib/chaos/chaosFilter.ts`): reactor line tokens
+   *  (`atkPct`, `dmgUp@CET_FIRE`), joined by `chaosLineMode`; module effects
+   *  (`UO_MODULE_*`, OR); the minimum rank (`OptionGrade` at most, 0 = any).
+   *  Any of them active keeps Chaos pieces only (`matchesChaos`). */
+  chaosLines: Set<string>;
+  chaosLineMode: "or" | "and";
+  chaosEffects: Set<string>;
+  chaosMinRank: number;
   singularityOnly: boolean;
   query: string;
 }
@@ -101,6 +110,10 @@ export function emptyFilters(): FilterState {
     baseRolls: { op: "gte", lines: [null, null, null, null], not: false },
     passives: new Set(),
     passiveMinGrade: "C",
+    chaosLines: new Set(),
+    chaosLineMode: "or",
+    chaosEffects: new Set(),
+    chaosMinRank: 0,
     singularityOnly: false,
     query: "",
   };
@@ -111,7 +124,7 @@ export function emptyFilters(): FilterState {
 // (`useSessionState`). The deserializer overlays stored values on top of
 // `emptyFilters()` so older sessions missing newer non-Set fields (e.g.
 // `subMode`) get the current defaults instead of undefined.
-const _setCodec = jsonWithSets<FilterState>(["slots", "rarities", "stars", "quality", "reachable", "mains", "subs", "armorSets", "classes", "passives"]);
+const _setCodec = jsonWithSets<FilterState>(["slots", "rarities", "stars", "quality", "reachable", "mains", "subs", "armorSets", "classes", "passives", "chaosLines", "chaosEffects"]);
 export const FILTER_CODEC = {
   serialize: _setCodec.serialize,
   deserialize: (raw: string): FilterState => {
@@ -125,6 +138,8 @@ export const FILTER_CODEC = {
     out.baseRolls = readBaseRolls(clean.baseRolls);
     // A missing or unknown grade reads C (any grade).
     out.passiveMinGrade = isSingularityGrade(clean.passiveMinGrade) ? clean.passiveMinGrade : "C";
+    out.chaosLineMode = clean.chaosLineMode === "and" ? "and" : "or";
+    out.chaosMinRank = isChaosMinRank(clean.chaosMinRank) ? clean.chaosMinRank : 0;
     return out;
   },
 };
@@ -277,6 +292,7 @@ export function matchesFilters(p: UiPiece, f: FilterState): boolean {
     if (!passive || !f.passives.has(passive.family)) return false;
     if (!passive.grade || !gradeAtLeast(passive.grade, f.passiveMinGrade)) return false;
   }
+  if (!matchesChaos(p.chaos, f)) return false;
   // Trim before testing so a whitespace-only query is a no-op here too —
   // otherwise it filters the grid while `activeFilterCount` (which trims)
   // shows no active filter, an invisible mismatch.
@@ -306,6 +322,7 @@ export function activeFilterCount(f: FilterState): number {
   if (f.notReforged) n++;
   if (baseRollsActive(f.baseRolls)) n++;
   if (f.passives.size > 0) n++;
+  if (chaosCriteriaActive(f)) n++;
   if (f.singularityOnly) n++;
   if (f.query.trim() !== "") n++;
   return n;

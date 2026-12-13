@@ -558,6 +558,14 @@ A dense, searchable grid of every gear piece you own.
   card colors, C = any) keep only those at that grade or better. No pill ticked = the section is
   off, its grade letters grayed out. A piece below +15 has no passive and never passes; a Scrap
   rule shows the section as e.g. `DS DMG+ ≥ A`.
+- **Chaos (Reactor / Module)** (in the Filter modal, when the view holds a Reactor or a Module): the
+  game's own Chaos filter. **Reactor lines** — one pill per line the view carries (ATK%, C.DMG,
+  DMG+ vs Fire…), **OR** keeps the Reactors with any of them, **AND** those with all; **Module
+  effect** — one pill per effect, by class, its value shown as X (it depends on the rank); **Minimum
+  rank** — **A+**, **S+** or **SSS**, the rank each line or effect shows on the card (SSS, SS, S,
+  AAA, AA, A, B, C, D, E). Lines pick Reactors, effects pick Modules (both: each by its own); the
+  rank applies to the lines or effect picked, or to any line or the effect when none is. Any of
+  them active keeps Reactors and Modules only.
 - **Base rolls** (in the Filter modal): the initial tiers of a piece's substats, best line first,
   before reforge and enhancement — the same "3/3/3/1" as the Transistone reroll. Pick an operator
   (at least, more than, exactly, at most, less than) and four values (X = any): every line must

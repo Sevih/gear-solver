@@ -10,6 +10,7 @@ import { type SlotId, toDesignRarity, toDesignSlot, STAT } from "./tokens.js";
 import { maxReforgesOf } from "../lib/solver/engine.js";
 import { gearPieceQuality, type QualityScore } from "../lib/quality.js";
 import { chaosViewOf, type ChaosLine } from "../lib/chaos/chaosView.js";
+import { uiChaosOf, type UiChaos } from "../lib/chaos/chaosFilter.js";
 
 /** Talisman / EE 5th gem slot unlocks once the piece's enhance level
  *  reaches this threshold (matches the in-game gating). */
@@ -151,6 +152,9 @@ export interface UiPiece {
    *  lines or the module's Unique Effect, then its Astral Prisms — in place of
    *  mains, subs and gems (`main` stays empty). Null on other gear. */
   chaosLines: ChaosLine[] | null;
+  /** Chaos reactor / module only: what the filters' Chaos section reads
+   *  (`lib/chaos/chaosFilter.ts`). Null on other gear. */
+  chaos: UiChaos | null;
   reforge: { n: number; max: number };
   /** Quality score (`lib/quality.ts`), computed once here so the Inventory
    *  filters / availability pass and the detail panels read it instead of
@@ -313,6 +317,7 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
     multiTierPassive,
     gemSlots,
     chaosLines: chaos ? chaos.lines : null,
+    chaos: uiChaosOf(g),
     // Reforge max = contract `enhance.json › reforge` (fallback: DEFAULT_RULES):
     // star tier, 9 for a 6★ ascended.
     reforge: { n: g.reforgeCount, max: maxReforgesOf(g, g.ascended, game ? gameRulesOf(game) : DEFAULT_RULES) },

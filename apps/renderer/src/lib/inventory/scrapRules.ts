@@ -11,6 +11,7 @@ import { QUALITY_LABEL, QUALITY_TIERS } from "../quality.js";
 import { FILTER_CODEC, emptyFilters, matchesFilters, type BaseRollsOp, type FilterState } from "../../screens/inventory/filters.js";
 import { scrapDefaultPresets } from "../storage/inventoryFilterPresets.js";
 import { passiveLabel } from "../singularityPassives.js";
+import { CHAOS_MIN_RANKS, chaosTokenLabel } from "../chaos/chaosFilter.js";
 
 /** Never empty. */
 export type ScrapRules = FilterState[];
@@ -77,6 +78,13 @@ export function ruleLabel(f: FilterState): string {
     const labels = [...f.passives].map(passiveLabel).sort().join(" / ");
     parts.push(f.passiveMinGrade !== "C" ? `${labels} ≥ ${f.passiveMinGrade}` : labels);
   }
+  if (f.chaosLines.size > 0) {
+    parts.push(f.chaosLines.size === 1
+      ? chaosTokenLabel([...f.chaosLines][0]!)
+      : `${f.chaosLines.size} lines (${f.chaosLineMode === "and" ? "all" : "any"})`);
+  }
+  if (f.chaosEffects.size > 0) parts.push(`${f.chaosEffects.size} ${f.chaosEffects.size === 1 ? "module effect" : "module effects"}`);
+  if (f.chaosMinRank > 0) parts.push(`rank ${CHAOS_MIN_RANKS.find((r) => r.grade === f.chaosMinRank)?.label ?? f.chaosMinRank}`);
   if (!f.showEquipped) parts.push("unequipped");
   if (f.enhanceZero) parts.push("+0");
   if (f.breakthroughZero) parts.push("T0");

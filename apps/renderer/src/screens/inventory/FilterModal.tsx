@@ -14,6 +14,10 @@ import { passiveLabel } from "../../lib/singularityPassives.js";
 import { GradePicker } from "../../design/GradePicker.js";
 import { GEAR_STATS, emptyFilters, type BaseRollsFilter, type FilterState } from "./filters.js";
 import {
+  CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
+} from "../../lib/chaos/chaosFilter.js";
+import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
+import {
   PRESET_NAME_MAX, SCRAP_BUILTINS, addScrapDefault, builtinScrapSet, deleteInventoryFilterPreset, loadInventoryFilterPresets,
   removeScrapDefault, saveInventoryFilterPreset, scrapDefaultPresets, validPresetName, type InventoryFilterPreset,
 } from "../../lib/storage/inventoryFilterPresets.js";
@@ -373,16 +377,49 @@ export function FilterButton({
   );
 }
 
+/** The module effects to list: those of `wanted` (the scope's and the
+ *  selected ones), grouped by class in the game's class order, each with its
+ *  pill text (`chaosEffectPillText` of its strongest row). Without the table
+ *  an effect keeps its id, under "Other". */
+export function chaosEffectGroups(
+  wanted: ReadonlySet<string>,
+  game: Pick<GameData, "chaosModuleOptions"> | null | undefined,
+): Array<{ cls: string; effects: Array<{ effect: string; text: string; title: string }> }> {
+  const best = new Map<string, { classLimit: string; desc: string | null; rank: number }>();
+  for (const o of Object.values(game?.chaosModuleOptions ?? {})) {
+    if (!wanted.has(o.effect)) continue;
+    const rank = o.grade ?? o.level;
+    const prev = best.get(o.effect);
+    if (!prev || rank < prev.rank) best.set(o.effect, { classLimit: o.classLimit, desc: o.desc, rank });
+  }
+  const order = Object.keys(CHAOS_CLASS_LABEL);
+  const groups = new Map<string, Array<{ effect: string; text: string; title: string }>>();
+  for (const effect of [...wanted].sort()) {
+    const b = best.get(effect);
+    const cls = b ? (CHAOS_CLASS_LABEL[b.classLimit] ?? "Other") : "Other";
+    const text = chaosEffectPillText(b?.desc, effect);
+    const list = groups.get(cls) ?? [];
+    list.push({ effect, text, title: text });
+    groups.set(cls, list);
+  }
+  const rankOf = (cls: string) => {
+    const i = order.findIndex((k) => CHAOS_CLASS_LABEL[k] === cls);
+    return i < 0 ? order.length : i;
+  };
+  return [...groups.entries()].sort((a, b) => rankOf(a[0]) - rankOf(b[0])).map(([cls, effects]) => ({ cls, effects }));
+}
+
 /** Game-style filter modal — opens via the filter button, exposes every
- *  filter dimension (Rarity, Stars, Quality, Reachable quality, Main, Sub, +15 passive, Base rolls, Set, Status,
- *  Singularity, Search) as multi-select pill groups. Draft state lives
+ *  filter dimension (Rarity, Stars, Quality, Reachable quality, Main, Sub, +15 passive, Base rolls, Set,
+ *  Chaos, Status, Singularity, Search) as multi-select pill groups. Draft state lives
  *  locally so Cancel discards uncommitted changes; Apply pushes the draft
  *  to the parent's FilterState and closes; Reset clears all dimensions
  *  but leaves the modal open so the player can rebuild from scratch. */
 export function FilterModal({
   open, onClose, current, onApply, scrapMode = false,
   availableMains, availableSubs, availableArmorSets, availableClasses,
-  availableStars, availableRarities, availableQualities, availableReachable, availablePassives = new Set(), armorSetName, game = null,
+  availableStars, availableRarities, availableQualities, availableReachable, availablePassives = new Set(),
+  availableChaosLines = new Set(), availableChaosEffects = new Set(), armorSetName, game = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -403,10 +440,15 @@ export function FilterModal({
   availableReachable: Set<QualityTier>;
   /** +15 passive families carried in the current scope (none → no pill). */
   availablePassives?: Set<string>;
+  /** Chaos reactor line tokens and module effects carried in the current
+   *  scope (none, nothing selected → no Chaos section). */
+  availableChaosLines?: Set<string>;
+  availableChaosEffects?: Set<string>;
   /** Label of an armor set selected in the draft but absent from the view. */
   armorSetName: (id: string) => string;
-  /** Colors of the +15 passive grade letters (`singularityOptions`). */
-  game?: Pick<GameData, "singularityOptions"> | null;
+  /** Colors of the +15 passive grade letters (`singularityOptions`); the
+   *  module effects' text (`chaosModuleOptions`). */
+  game?: Pick<GameData, "singularityOptions" | "chaosModuleOptions"> | null;
 }) {
   const [draft, setDraft] = useState<FilterState>(current);
   // Re-seed draft from current whenever the modal transitions to open —
@@ -444,6 +486,13 @@ export function FilterModal({
   const byLabel = (a: string, b: string) => passiveLabel(a).localeCompare(passiveLabel(b));
   const passivePills = [...[...availablePassives].sort(byLabel), ...[...missingPassives].sort(byLabel)];
   const setPills: [string, string][] = [...availableArmorSets.entries(), ...[...missingSets].map((id): [string, string] => [id, armorSetName(id)])];
+  const missingChaosLines = missingFrom(draft.chaosLines, availableChaosLines);
+  const missingChaosEffects = missingFrom(draft.chaosEffects, availableChaosEffects);
+  const chaosLineSet = new Set([...availableChaosLines, ...missingChaosLines]);
+  // The game's order first, then any other token (an ELEM line of unknown element).
+  const chaosLinePills = [...CHAOS_LINE_TOKENS.filter((t) => chaosLineSet.has(t)), ...[...chaosLineSet].filter((t) => !CHAOS_LINE_TOKENS.includes(t)).sort()];
+  const chaosEffectGroupsList = chaosEffectGroups(new Set([...availableChaosEffects, ...missingChaosEffects]), game);
+  const showChaos = chaosLinePills.length > 0 || chaosEffectGroupsList.length > 0 || chaosCriteriaActive(draft);
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
@@ -699,6 +748,90 @@ export function FilterModal({
                     {passiveLabel(family)}
                   </FPill>
                 ))}
+              </div>
+            </ModalSection>
+          )}
+
+          {showChaos && (
+            <ModalSection label="Chaos (Reactor / Module)">
+              <div className="space-y-2.5">
+                {chaosLinePills.length > 0 && (
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Reactor lines</span>
+                      <ModeToggle mode={draft.chaosLineMode} onChange={(m) => setDraft({ ...draft, chaosLineMode: m })} />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <AllPill active={draft.chaosLines.size === 0} onClick={() => setDraft({ ...draft, chaosLines: new Set() })} />
+                      {chaosLinePills.map((t) => (
+                        <FPill
+                          key={t}
+                          active={draft.chaosLines.has(t)}
+                          className={cx(missingChaosLines.has(t) && UNAVAILABLE_CLASS)}
+                          title={missingChaosLines.has(t) ? UNAVAILABLE_TITLE : chaosTokenTitle(t)}
+                          onClick={() => setDraft({ ...draft, chaosLines: toggle(draft.chaosLines, t) })}
+                        >
+                          <StatIcon stat={splitChaosToken(t).stat} size={12} />
+                          {chaosTokenLabel(t)}
+                        </FPill>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {chaosEffectGroupsList.length > 0 && (
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Module effect</span>
+                      <ModeBadge mode="or" />
+                    </div>
+                    <div className="space-y-1">
+                      <AllPill active={draft.chaosEffects.size === 0} onClick={() => setDraft({ ...draft, chaosEffects: new Set() })} />
+                      {chaosEffectGroupsList.map(({ cls, effects }) => (
+                        <div key={cls} className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex w-16 shrink-0 items-center gap-1 text-[10.5px] text-white/70">
+                            {cls !== "Other" && <img src={`/img/ui/class/IG_Turn_Class_${cls}.webp`} alt="" className="h-3.5 w-3.5" />}
+                            {cls}
+                          </span>
+                          {effects.map(({ effect, text, title }) => (
+                            <FPill
+                              key={effect}
+                              active={draft.chaosEffects.has(effect)}
+                              className={cx("text-left", missingChaosEffects.has(effect) && UNAVAILABLE_CLASS)}
+                              title={missingChaosEffects.has(effect) ? UNAVAILABLE_TITLE : title}
+                              onClick={() => setDraft({ ...draft, chaosEffects: toggle(draft.chaosEffects, effect) })}
+                            >
+                              {text}
+                            </FPill>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/60">Minimum rank</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CHAOS_MIN_RANKS.map(({ grade, label, rank }) => (
+                      grade === 0 ? (
+                        <AllPill key={grade} active={draft.chaosMinRank === 0} onClick={() => setDraft({ ...draft, chaosMinRank: 0 })} />
+                      ) : (
+                        <FPill
+                          key={grade}
+                          active={draft.chaosMinRank === grade}
+                          color={rank?.color}
+                          className="px-2 font-bold"
+                          title={`A reactor line or a module effect at rank ${rank?.letter ?? label} or better`}
+                          onClick={() => setDraft({ ...draft, chaosMinRank: draft.chaosMinRank === grade ? 0 : grade })}
+                        >
+                          {label}
+                        </FPill>
+                      )
+                    ))}
+                  </div>
+                </div>
+                <div className="text-[10px] text-white/60">
+                  Keeps Reactors and Modules only. Lines pick Reactors, effects pick Modules; the rank applies to the lines or effect picked (any of them when none is). The game's ranks run SSS, SS, S, AAA, AA, A, B, C, D, E.
+                </div>
               </div>
             </ModalSection>
           )}

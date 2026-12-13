@@ -183,14 +183,14 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
   const defModule = item({ ItemUID: "m1", CharUID: "6010732059", ItemID: 310001, SpecialOptionID: 331011, OptionList: [0, 0, 0], SubOptionList: [{ OptionID: 16315, Level: 0, BaseLevel: 0 }, pad, pad, pad, pad] });
   const atkModule = item({ ItemUID: "m2", ItemID: 310000, SpecialOptionID: 330010, OptionList: [0, 0, 0], SubOptionList: [pad, pad, pad, pad, pad] });
 
-  it("a reactor: its lines at table value, the ELEM line combat-only", () => {
+  it("a reactor: its lines at table value, the ELEM line combat-only with its target element", () => {
     const g = parseGearPiece(reactor, chaosGame);
     expect(isGear(reactor, chaosGame)).toBe(true);
     expect(g).toMatchObject({ slot: "chaosReactor", rarity: "unique", name: "Chaos Reactor", equippedBy: "6010732059", locked: true, enhanceLevel: 0, star: null, subs: [] });
     expect(g.main).toEqual([
       { stat: "defPct", value: 4, percent: true, source: "option", chaosGrade: 9 },
       { stat: "atkPct", value: 14, percent: true, source: "option", chaosGrade: 4 },
-      { stat: "dmgReduce", value: 40, percent: true, fromBuff: true, source: "option", combatOnly: true, name: "Damage Reduction Against Fire Targets", chaosGrade: 1 },
+      { stat: "dmgReduce", value: 40, percent: true, fromBuff: true, source: "option", combatOnly: true, name: "Damage Reduction Against Fire Targets", targetElement: "CET_FIRE", chaosGrade: 1 },
     ]);
   });
 

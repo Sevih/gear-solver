@@ -85,6 +85,9 @@ export interface RolledStat {
    *  10 = E, `SYS_SPECIAL_EQUIP_OPTION_GRADE_n`), from
    *  `chaos-equipment.json › reactorGroups`. */
   chaosGrade?: number;
+  /** A line against one element (`CET_FIRE`…, a Chaos reactor ELEM line):
+   *  the buff's `targetElement`. */
+  targetElement?: string;
   /** Optional in-game narrative label (e.g. "DMG Increase to target") for
    *  buff-shaped rolls — currently set for Singularity options resolved at
    *  parse time. Lets the UI render the game's wording instead of a synthesized

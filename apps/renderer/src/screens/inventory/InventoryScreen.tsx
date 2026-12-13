@@ -236,6 +236,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const {
     availableMains, availableSubs, availableArmorSets, availableClasses,
     availableStars, availableRarities, availableQualities, availableReachable, availablePassives,
+    availableChaosLines, availableChaosEffects,
   } = useMemo(() => {
     const mains = new Set<string>();
     const subs = new Set<string>();
@@ -252,6 +253,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     const reachable = new Set<QualityTier>();
     // +15 passive families (Singularity option names) carried in the scope.
     const passives = new Set<string>();
+    // Chaos reactor line tokens and module effects carried in the scope.
+    const chaosLines = new Set<string>();
+    const chaosEffects = new Set<string>();
     for (const p of scopedForStats) {
       for (const m of p.main) mains.add(m.stat);
       for (const sub of p.subs) subs.add(sub.stat);
@@ -267,12 +271,17 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
       if (rt) reachable.add(rt);
       const passive = passiveOfUiPiece(p);
       if (passive) passives.add(passive.family);
+      if (p.chaos) {
+        for (const l of p.chaos.lines) chaosLines.add(l.token);
+        if (p.chaos.effect) chaosEffects.add(p.chaos.effect);
+      }
     }
     return {
       availableMains: mains, availableSubs: subs, availableArmorSets: armorSets,
       availableClasses: classes, availableStars: stars,
       availableRarities: rarities, availableQualities: qualities,
       availableReachable: reachable, availablePassives: passives,
+      availableChaosLines: chaosLines, availableChaosEffects: chaosEffects,
     };
   }, [scopedForStats, game]);
 
@@ -299,6 +308,8 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
       const nextQuality = new Set([...prev.quality].filter((q) => availableQualities.has(q)));
       const nextReachable = new Set([...prev.reachable].filter((q) => availableReachable.has(q)));
       const nextPassives = new Set([...prev.passives].filter((fam) => availablePassives.has(fam)));
+      const nextChaosLines = new Set([...prev.chaosLines].filter((t) => availableChaosLines.has(t)));
+      const nextChaosEffects = new Set([...prev.chaosEffects].filter((e) => availableChaosEffects.has(e)));
       if (nextMains.size === prev.mains.size
         && nextSubs.size === prev.subs.size
         && nextArmorSets.size === prev.armorSets.size
@@ -307,15 +318,18 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         && nextRarities.size === prev.rarities.size
         && nextQuality.size === prev.quality.size
         && nextReachable.size === prev.reachable.size
-        && nextPassives.size === prev.passives.size) return prev;
+        && nextPassives.size === prev.passives.size
+        && nextChaosLines.size === prev.chaosLines.size
+        && nextChaosEffects.size === prev.chaosEffects.size) return prev;
       return {
         ...prev,
         mains: nextMains, subs: nextSubs, armorSets: nextArmorSets, classes: nextClasses,
         stars: nextStars, rarities: nextRarities, quality: nextQuality,
         reachable: nextReachable, passives: nextPassives,
+        chaosLines: nextChaosLines, chaosEffects: nextChaosEffects,
       };
     });
-  }, [drill, inventoryReady, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, setF]);
+  }, [drill, inventoryReady, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects, setF]);
 
   // Selected values without a piece in the scope — the pills the modal greys
   // ("No piece in the current view"), counted for the line above the grid.
@@ -325,8 +339,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
       + missing(f.armorSets, availableArmorSets) + missing(f.classes, availableClasses)
       + missing(f.stars, availableStars) + missing(f.rarities, availableRarities)
       + missing(f.quality, availableQualities) + missing(f.reachable, availableReachable)
-      + missing(f.passives, availablePassives);
-  }, [f, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives]);
+      + missing(f.passives, availablePassives)
+      + missing(f.chaosLines, availableChaosLines) + missing(f.chaosEffects, availableChaosEffects);
+  }, [f, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects]);
 
   const sorted = useMemo(() => {
     const out = [...filtered];
@@ -600,6 +615,8 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         availableQualities={availableQualities}
         availableReachable={availableReachable}
         availablePassives={availablePassives}
+        availableChaosLines={availableChaosLines}
+        availableChaosEffects={availableChaosEffects}
         armorSetName={(id) => game?.sets?.[id]?.name ?? `Set #${id}`}
         game={game}
       />

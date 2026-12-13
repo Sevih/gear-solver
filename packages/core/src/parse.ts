@@ -199,6 +199,7 @@ function resolveBuffMain(optionId: number, enhanceLevel: number, game: GameData)
     // main-stat panel) but don't apply to the character sheet — combat-only.
     // A TARGET_ELEMENT buff (Chaos reactor ELEM line) is combat-only too.
     ...(row.combatOnly || row.targetElement ? { combatOnly: true } : {}),
+    ...(row.targetElement ? { targetElement: row.targetElement } : {}),
     // EE main label resolved at build time ("DMG Increase vs Water", …).
     ...(row.name ? { name: row.name } : {}),
   };

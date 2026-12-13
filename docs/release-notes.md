@@ -20,6 +20,8 @@
   Presets, Compare, Teams and the Optimizer's result cards (sharing one card in the compact layout). The Effects card
   is back to sets and passives.
 - **Teams**: a reactor or module used by one member is no longer offered to the members after them.
+- **Chaos filter**: the Filter window has a Chaos section, after the game's own: Reactor lines (any or all of
+  ATK%, Crit DMG, DMG+ vs Fire…), Module effects by class, and a minimum rank (A+, S+, SSS).
 - **Ranks**: each reactor line shows its rank (SSS to E) in the game's color, as in the game. Module effects will
   show theirs once the next data update carries it.
 - **Module pick**: with that update, the Optimizer picks the module by its rank, so a Rare module no longer counts as
