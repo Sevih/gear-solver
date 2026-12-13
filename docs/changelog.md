@@ -8224,6 +8224,10 @@
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
 
+## [2.5.1] — 2026-12-13
+
+_(rien en attente — les nouvelles entrées de session se mettent ici)_
+
 ## [2.5.0] — 2026-12-13
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
