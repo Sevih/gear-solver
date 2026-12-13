@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.5.0] — 2026-12-13
+
 ### Chaos Reactor and Module as regular gear
 - **Special Gear**: the Chaos tab is gone. Reactors and Modules are under Gear › Pieces › Special Gear, next to the
   EE and the Talisman, each with its own slot filter and the game's own icons. They are tiles like the others, and
