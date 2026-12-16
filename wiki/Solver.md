@@ -760,8 +760,9 @@ pure and tested (`lib/presets/presetRows.ts` → `presetRows(inventory)`): a pie
 presets may play the same fight) are flagged on the tile and in a banner. An empty preset is listed
 collapsed.
 
-**Layout.** The pieces follow the 4 × 2 grid of the game's equipment screen (`GAME_GEAR_GRID` from `design/tokens.ts`, in engine slots):
-Weapon, EE, Helmet, Armor / Accessory, Talisman, Gloves, Boots; `PRESET_SLOTS` keeps its 7 slots (signature,
+**Layout.** The pieces follow the 5 × 2 grid of the game's equipment screen with the Chaos pieces (`HERO_GRID`
+from `design/tokens.ts`, drawn by `design/GearGrid.tsx`, the grid Heroes, Teams and the Empty slots popover share
+too; sevih 16/12): Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman, Module, Gloves, Boots; `PRESET_SLOTS` keeps its 7 slots (signature,
 worklist, tests), only the display grid changes, and a piece of unknown slot follows the grid. The EE cell
 shows the EE the card's reference hero wears today (`referenceUid`, or the proposed unique wearer, `eeOf`),
 dimmed, tooltip "EE isn't part of a preset — each hero keeps their own"; without a reference (or an EE), an

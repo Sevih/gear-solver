@@ -8,6 +8,16 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Les dix emplacements disposés comme en jeu (2026-12-16)
+- ✅ **Pourquoi.** Demande de sevih (16/12 14:30, capture du jeu) : « première ligne arme, ee, reactor, tête, torse ;
+  seconde ligne acc, tali, module, gant, botte », dans Empty slots, Heroes, Presets et Teams.
+- ✅ **Fait.** `HERO_GRID` (`design/tokens.ts`) passe à la grille 5 × 2 du jeu ; `design/GearGrid.tsx` la dessine
+  (la case est fournie par l'appelant) : carte de héros (Heroes, 55 px), carte de preset, ligne de membre de Teams
+  (36 px, deux lignes au lieu d'une), popover Empty slots (cases en grille, rouge quand l'emplacement reste vide).
+  La bande de résultat et Compare de l'Optimizer gardent leur grille 4 × 2 + ligne Chaos (`GAME_GEAR_GRID` +
+  `CHAOS_GRID`) : proposition à coord avant de les changer.
+- ✅ **Tests.** `gameGearGrid.test.ts` : l'ordre 5 × 2, `GearGrid`, le popover Empty slots.
+
 ### 🌀 Optimizer, panneau Chaos en listes ordonnées (2026-12-16)
 - ✅ **Pourquoi.** Demande 8 de sevih, maquette validée le 16/12 à 14:03 : listes à glisser-déposer pour le réacteur
   et le module, case « je la veux », lettre du meilleur rang possédé, non possédés en fin de liste, grisés, non

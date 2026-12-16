@@ -43,7 +43,8 @@ import { HeroPicker } from "../../design/HeroPicker.js";
 import { CyanButton } from "../../design/Shell.js";
 import { cx } from "../../design/cx.js";
 import { toUiPiece } from "../../design/adapter.js";
-import { HERO_GRID, toEngineSlot } from "../../design/tokens.js";
+import { toEngineSlot } from "../../design/tokens.js";
+import { GearGrid } from "../../design/GearGrid.js";
 import { usePersistedState, useSessionState } from "../../hooks/usePersistedState.js";
 import { filterDefaults } from "../../lib/solver/builderFilters.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
@@ -704,8 +705,7 @@ function MemberRow({
 
       {build ? (
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-          <div className="flex gap-1">
-            {HERO_GRID.map((designSlot) => {
+          <GearGrid gap="gap-1" cell={(designSlot) => {
               const slot = toEngineSlot(designSlot);
               // The Chaos reactor / module: the build's `chaosUids`, by slot.
               const uid = isChaosSlot(slot)
@@ -724,8 +724,7 @@ function MemberRow({
                   {ui ? <RichTooltip placement="right" className="cursor-help" content={<GearCardBody piece={ui} game={game} effects="card" inTooltip />}>{tile}</RichTooltip> : tile}
                 </div>
               );
-            })}
-          </div>
+          }} />
           <div className="flex flex-col text-[11px] leading-tight">
             <span className="font-mono tabular-nums text-white">{build.cp != null ? `${Math.round(build.cp).toLocaleString("en-US")} CP` : "CP —"}</span>
             <span className="text-zinc-400">{build.mode === "cp" ? "Solve CP" : "Solve Score"}</span>

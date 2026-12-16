@@ -792,8 +792,10 @@ l'inventaire (slot repris de la position sur le fil) et pièce présente dans **
 <preset> » — deux presets peuvent jouer le même combat) sont marquées sur la tuile et dans un bandeau. Un
 preset vide est listé replié.
 
-**Disposition.** Les pièces suivent la grille 4 × 2 de l'écran d'équipement du jeu (`GAME_GEAR_GRID` de `design/tokens.ts`, en slots moteur) :
-Arme, EE, Tête, Torse / Accessoire, Talisman, Gants, Bottes ; `PRESET_SLOTS` garde ses 7 slots (signature,
+**Disposition.** Les pièces suivent la grille 5 × 2 de l'écran d'équipement du jeu avec les pièces Chaos
+(`HERO_GRID` de `design/tokens.ts`, dessinée par `design/GearGrid.tsx`, la grille que partagent aussi Heroes, Teams
+et le popover Empty slots ; sevih 16/12) : Arme, EE, Réacteur, Tête, Torse / Accessoire, Talisman, Module, Gants,
+Bottes ; `PRESET_SLOTS` garde ses 7 slots (signature,
 worklist, tests), seule la grille d'affichage change, et une pièce de slot inconnu suit la grille. La case EE
 montre l'EE que porte aujourd'hui le héros de référence de la carte (`referenceUid`, ou le porteur unique
 proposé, `eeOf`), atténuée, tooltip « EE isn't part of a preset — each hero keeps their own » ; sans

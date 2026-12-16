@@ -13,7 +13,8 @@ import { CharacterPortrait, SlotMini, StatIcon } from "../design/EquipmentIcon.j
 import { RichTooltip } from "../design/RichTooltip.js";
 import { GearCardBody } from "../design/GearCard.js";
 import { Pill } from "../design/Chips.js";
-import { HERO_GRID, TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
+import { TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
+import { GearGrid } from "../design/GearGrid.js";
 import { toUiPiece } from "../design/adapter.js";
 import { presetSignature } from "../lib/presets/presetRows.js";
 import { RankDragHandle, RankInput } from "../design/RankInput.js";
@@ -730,17 +731,18 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
       </div>
 
       <div className="relative shrink-0">
-        <div className={cx("grid grid-cols-4 grid-rows-3 gap-1.5", equipped.size === 0 && "opacity-40")}>
-          {HERO_GRID.map((id) => {
+        <GearGrid
+          className={cx(equipped.size === 0 && "opacity-40")}
+          cell={(id) => {
             const p = equipped.get(id);
             const mini = <SlotMini slot={id} piece={p?.iconPiece ?? null} size={55} />;
             // Filled slots become inspectable on hover (main/subs/gems), the way
             // the Inventory tab lets you click a tile. Empty slots stay inert.
             return p
-              ? <RichTooltip key={id} placement="right" className="cursor-help" content={<GearCardBody piece={p} game={game} effects="card" inTooltip />}>{mini}</RichTooltip>
-              : <span key={id}>{mini}</span>;
-          })}
-        </div>
+              ? <RichTooltip placement="right" className="cursor-help" content={<GearCardBody piece={p} game={game} effects="card" inTooltip />}>{mini}</RichTooltip>
+              : <span>{mini}</span>;
+          }}
+        />
         {equipped.size === 0 && (
           // Roster lists every hero, so unequipped ones show an empty grid —
           // label it instead of leaving a silent blank.

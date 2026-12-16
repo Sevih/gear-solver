@@ -12,6 +12,11 @@
 
 ## [Unreleased]
 
+### Layout
+- **Gear laid out as in the game**: a hero's ten slots follow the game's equipment screen — Weapon, EE, Reactor,
+  Helmet, Armor, then Accessory, Talisman, Module, Gloves, Boots — on Heroes, Presets, Teams and in the Empty slots
+  popover.
+
 ### Optimizer
 - **Unique gear**: the Mains, Weapons, Accessories and Talismans buttons become one panel, with the Weapon, the
   Accessory and the Talisman side by side. Each column starts with its main stats, then lists every unique piece

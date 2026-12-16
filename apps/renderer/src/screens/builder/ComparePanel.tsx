@@ -8,7 +8,7 @@
 import { useMemo, type ReactNode } from "react";
 import type { GameData, GearPiece } from "@gear-solver/core";
 import { SlotMini, StatIcon } from "../../design/EquipmentIcon.js";
-import { HERO_GRID, toEngineSlot, SLOT_BY } from "../../design/tokens.js";
+import { CHAOS_GRID, GAME_GEAR_GRID, toEngineSlot, SLOT_BY } from "../../design/tokens.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { cx } from "../../design/cx.js";
 import { compareBuilds, type AxisCompare, type CompareSide, type SlotCompare } from "../../lib/solver/compareBuilds.js";
@@ -172,7 +172,7 @@ function TileColumn({ title, swaps, side, bySlot, game, size }: {
         <span className="text-[9.5px] tabular-nums text-white/45">{swaps} swap{swaps === 1 ? "" : "s"}</span>
       </div>
       <div className="grid grid-cols-4 gap-1">
-        {HERO_GRID.map((slot) => {
+        {[...GAME_GEAR_GRID, ...CHAOS_GRID].map((slot) => {
           const s = bySlot.get(toEngineSlot(slot));
           const piece = s ? s[side] : null;
           const differs = s?.differs ?? false;

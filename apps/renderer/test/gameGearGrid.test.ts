@@ -1,16 +1,40 @@
 /**
- * The game's equipment screen order (`GAME_GEAR_GRID`) — shared by the Builds
- * cards, Presets and the Builder's bottom band, so a reorder shows everywhere.
+ * The game's equipment screen order: `HERO_GRID`, 5 × 2 with the Chaos pieces
+ * (`GearGrid`: Heroes, Presets, Teams, Empty slots — sevih 16/12), and
+ * `GAME_GEAR_GRID` + `CHAOS_GRID` (the Optimizer's result band and Compare).
  */
 import { describe, expect, it } from "vitest";
-import { CHAOS_GRID, GAME_GEAR_GRID, HERO_GRID, SLOTS, toDesignSlot, toEngineSlot } from "../src/design/tokens.js";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CHAOS_GRID, GAME_GEAR_GRID, HERO_GRID, HERO_GRID_COLUMNS, SLOTS, toDesignSlot, toEngineSlot } from "../src/design/tokens.js";
+import { GearGrid } from "../src/design/GearGrid.js";
+import { EmptySlotsPanel } from "../src/screens/builder/EmptySlotsPanel.js";
 
 describe("GAME_GEAR_GRID", () => {
-  it("holds the 8 slots once each, the Chaos reactor and module in their own row after", () => {
+  it("holds the 8 slots once each; the Chaos reactor and module in their own row after (result band, Compare)", () => {
     expect(GAME_GEAR_GRID).toHaveLength(8);
     expect(CHAOS_GRID).toEqual(["reactor", "module"]);
-    expect(HERO_GRID).toEqual([...GAME_GEAR_GRID, ...CHAOS_GRID]);
+  });
+
+  it("HERO_GRID: the game's equipment screen with the Chaos pieces, 5 × 2 (sevih 16/12)", () => {
+    expect(HERO_GRID_COLUMNS).toBe(5);
+    expect(HERO_GRID.slice(0, 5)).toEqual(["weapon", "exclusive", "reactor", "helmet", "armor"]);
+    expect(HERO_GRID.slice(5)).toEqual(["accessory", "talisman", "module", "gloves", "boots"]);
     expect([...HERO_GRID].sort()).toEqual(SLOTS.map((s) => s.id).sort());
+  });
+
+  it("GearGrid draws the ten cells in that order, five columns", () => {
+    const html = renderToStaticMarkup(createElement(GearGrid, { cell: (slot: string) => createElement("i", null, slot) }));
+    expect(html).toContain("grid-cols-5");
+    expect([...html.matchAll(/<i>([a-z]+)<\/i>/g)].map((m) => m[1])).toEqual([...HERO_GRID]);
+  });
+
+  it("Empty slots: the ten checkboxes in the game's layout", () => {
+    const html = renderToStaticMarkup(createElement(EmptySlotsPanel, { emptySlots: ["chaosReactor"], dispatch: () => {} }));
+    expect([...html.matchAll(/aria-label="([A-Za-z]+)"/g)].map((m) => m[1])).toEqual(
+      ["Weapon", "Exclusive", "Reactor", "Helmet", "Armor", "Accessory", "Talisman", "Module", "Gloves", "Boots"],
+    );
+    expect(html).toMatch(/aria-label="Reactor"[^>]*checked=""/);
   });
 
   it("the Chaos design slots map to the engine's and back", () => {

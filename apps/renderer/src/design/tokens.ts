@@ -122,12 +122,20 @@ export const GAME_GEAR_GRID: readonly SlotId[] = [
   "accessory", "talisman", "gloves", "boots",
 ];
 
-/** The Chaos reactor and module: a third row under `GAME_GEAR_GRID` wherever a
- *  hero's pieces are laid out (sevih, 12/12: option (a)). */
+/** The Chaos reactor and module: a third row under `GAME_GEAR_GRID` in the
+ *  Optimizer's result band and Compare panel (sevih, 12/12: option (a)). */
 export const CHAOS_GRID: readonly SlotId[] = ["reactor", "module"];
 
-/** A hero's whole grid, 4 columns: `GAME_GEAR_GRID` then `CHAOS_GRID`. */
-export const HERO_GRID: readonly SlotId[] = [...GAME_GEAR_GRID, ...CHAOS_GRID];
+/** The game's equipment screen with the Chaos pieces, 5 × 2, row by row
+ *  (sevih, 16/12 14:30): Weapon, EE, Reactor, Helmet, Armor / Accessory,
+ *  Talisman, Module, Gloves, Boots. A hero's whole grid wherever the ten
+ *  pieces are laid out (`GearGrid`: Heroes, Presets, Teams, Empty slots). */
+export const HERO_GRID: readonly SlotId[] = [
+  "weapon", "exclusive", "reactor", "helmet", "armor",
+  "accessory", "talisman", "module", "gloves", "boots",
+];
+/** Columns of `HERO_GRID`. */
+export const HERO_GRID_COLUMNS = 5;
 
 /** True for the Chaos reactor / module design slots. */
 export function isChaosDesignSlot(s: string | null | undefined): s is "reactor" | "module" {

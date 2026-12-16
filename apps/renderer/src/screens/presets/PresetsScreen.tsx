@@ -59,7 +59,8 @@ import { cx } from "../../design/cx.js";
 import { RankDragHandle, RankInput } from "../../design/RankInput.js";
 import { Stepper, stepBy } from "../../design/settings/SettingsControls.js";
 import { toUiPiece, type UiMainStat } from "../../design/adapter.js";
-import { HERO_GRID, toDesignSlot, toEngineSlot } from "../../design/tokens.js";
+import { toDesignSlot, toEngineSlot } from "../../design/tokens.js";
+import { GearGrid } from "../../design/GearGrid.js";
 import {
   arrangePresets, localPresetRows, presetClasses, presetRows, type PresetPiece, type PresetRow, type PresetSort,
 } from "../../lib/presets/presetRows.js";
@@ -781,9 +782,10 @@ function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPi
   };
   return (
     <div className="flex shrink-0 flex-col gap-2">
-      <div className="grid w-max grid-cols-4 gap-2">
-        {HERO_GRID.map(toEngineSlot).map((s) => (s === "exclusive" ? eeCell() : cell(s, toDesignSlot(s) ?? s, bySlot.get(s) ?? null)))}
-      </div>
+      <GearGrid gap="gap-2" cell={(d) => {
+        const s = toEngineSlot(d);
+        return s === "exclusive" ? eeCell() : cell(s, toDesignSlot(s) ?? s, bySlot.get(s) ?? null);
+      }} />
       {unknown.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {unknown.map((p) => cell(p.uid, "weapon", p))}
