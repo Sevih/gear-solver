@@ -17,6 +17,11 @@
   mode) and just its stat and amount; the prism's name and level on hover.
 - **Bigger gem and prism icons**, about a third larger.
 
+### Presets
+- **One order on screen, the game's**: the Class and Rank sorts and the rank box on each card are gone.
+  The order presets are processed in is set in **Re-optimize order** (header): drag the presets, or use the
+  arrow keys on the handle.
+
 ### Heroes
 - **Sorted by rank by default**; the rank boxes show only after **Edit ranks**, leaving the cards their room.
 

@@ -1,0 +1,100 @@
+/**
+ * « Re-optimize order » (P1 + P3, sevih 16/12): the preset ranks in a list of
+ * their own, the cards staying in the game's order. Drag the ⠿ handle, or
+ * arrow up / down on it, as in the Chaos panel; ✕ unranks. Rows and moves
+ * from `lib/presets/reoptimizeOrder.ts`.
+ */
+import { useState, type DragEvent, type KeyboardEvent } from "react";
+import { cx } from "../../design/cx.js";
+import { dropsBelow, rankAfterDrop, rankAfterStep, type OrderRow } from "../../lib/presets/reoptimizeOrder.js";
+import { reorderRank, type PriorityRank } from "../../lib/storage/rankPriority.js";
+
+export const REOPTIMIZE_ORDER_HINT =
+  "The order Re-optimize presets solves your presets in, after the hero ranks (a better-ranked hero's presets go first); Optimize preset → never takes a piece from a preset above. Drag the ⠿ handle (↑ / ↓ on it work too); ✕ unranks. Locked presets are left out; unranked ones come last.";
+
+export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
+  rows: readonly OrderRow[];
+  rank: PriorityRank;
+  onRankChange: (next: PriorityRank) => void;
+  heroName: (uid: string) => string;
+}) {
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const apply = (next: PriorityRank | null) => { if (next) onRankChange(next); };
+  const end = () => { setDrag(null); setOver(null); };
+
+  return (
+    <section aria-label="Re-optimize order" className="flex flex-col gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/5 p-3 text-[11.5px]">
+      <div className="font-mono uppercase tracking-wider text-zinc-400">Re-optimize order</div>
+      <p className="text-zinc-400">{REOPTIMIZE_ORDER_HINT}</p>
+      {rows.length === 0 ? (
+        <span className="italic text-zinc-400">Every preset is locked.</span>
+      ) : (
+        <div role="list" className="flex max-w-xl flex-col gap-1">
+          {rows.map((r) => {
+            const target = drag != null && drag !== r.key && over === r.key
+              ? (dropsBelow(rows, drag, r.key) ? "below" : "above")
+              : null;
+            const label = `${r.num}. ${r.name || "(unnamed)"}`;
+            const onKey = (e: KeyboardEvent) => {
+              if (e.key === "ArrowUp") { e.preventDefault(); apply(rankAfterStep(rank, rows, r.key, -1)); }
+              else if (e.key === "ArrowDown") { e.preventDefault(); apply(rankAfterStep(rank, rows, r.key, 1)); }
+            };
+            return (
+              <div
+                key={r.key}
+                role="listitem"
+                draggable
+                data-order-row={r.key}
+                onDragStart={(e: DragEvent) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", r.key);
+                  setDrag(r.key);
+                }}
+                onDragOver={(e: DragEvent) => { if (drag != null) { e.preventDefault(); if (over !== r.key) setOver(r.key); } }}
+                onDrop={(e: DragEvent) => {
+                  e.preventDefault();
+                  if (drag != null) apply(rankAfterDrop(rank, rows, drag, r.key));
+                  end();
+                }}
+                onDragEnd={end}
+                className={cx(
+                  "flex h-7 cursor-grab items-center gap-1.5 rounded-md border px-1.5",
+                  target === "above" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_-2px_0_#22d3ee]"
+                    : target === "below" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_2px_0_#22d3ee]"
+                    : r.rank == null ? "border-dashed border-white/10 bg-transparent"
+                    : "border-white/10 bg-white/3",
+                )}
+              >
+                <button
+                  type="button"
+                  onKeyDown={onKey}
+                  aria-label={r.rank != null ? `Move ${label} (place ${r.rank}): arrow up or down` : `${label}, unranked: arrow up to rank it`}
+                  className="w-3 shrink-0 text-[12px] leading-none text-white/45"
+                >
+                  ⠿
+                </button>
+                <span className="w-5 shrink-0 text-right font-mono text-[10px] text-white/50">{r.rank ?? "—"}</span>
+                <span className={cx("min-w-0 flex-1 truncate", r.rank == null ? "text-white/55" : "text-white/90")}>{label}</span>
+                <span className={cx("shrink-0 truncate text-[10.5px]", r.heroUid ? "text-zinc-400" : "italic text-zinc-500")}>
+                  {r.heroUid ? heroName(r.heroUid) : "no reference — not re-optimized"}
+                </span>
+                {r.rank != null && (
+                  <button
+                    type="button"
+                    onClick={() => onRankChange(reorderRank(rank, r.key, null))}
+                    aria-label={`Unrank ${label}`}
+                    title="Unrank — last, with the lowest priority"
+                    className="shrink-0 px-0.5 text-[11px] text-white/40 hover:text-white/80"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

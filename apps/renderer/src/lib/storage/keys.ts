@@ -217,7 +217,6 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   session("gs.gear.scrap.rule", "Scrap active rule", "screens/inventory/InventoryScreen.tsx"),
   session("gs.gear.scrap.selectMode", "Scrap select mode", "screens/inventory/InventoryScreen.tsx"),
   session("gs.presets.classFilter", "Presets class filter", "screens/presets/PresetsScreen.tsx"),
-  session("gs.presets.sort", "Presets sort", "screens/presets/PresetsScreen.tsx"),
   session("gs.presets.forced", "Presets expand / collapse all", "screens/presets/PresetsScreen.tsx"),
   session("gs.presets.open", "Presets cards opened", "screens/presets/PresetsScreen.tsx"),
 ];

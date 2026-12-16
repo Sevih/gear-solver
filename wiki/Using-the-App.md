@@ -389,13 +389,12 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
 - **The top line** — what a preset is, and the **loss threshold**: a **−/+** stepper inside the
   sentence (15 % by default, 5 to 50 % by steps of 5) sets when a hero's loss turns orange (see
   Scores below).
-- **Class filter and sort** — the class chips show only the presets of the ticked classes
-  (**Clear** resets them); **Sort: In-game** (the game's order), **Class** (grouped by class) or
-  **Rank** (rank 1 first, unranked last). A preset's class comes from its class-restricted weapon
+- **Class filter** — the cards always come in the game's order; the class chips show only the
+  presets of the ticked classes (**Clear** resets them). A preset's class comes from its class-restricted weapon
   or accessory, else from its reference hero, its wearers or its associated heroes.
 - **Expand all / Collapse all** — open or close every card at once (in-game and local, filtered or
   not). A card you open or close by hand afterwards keeps it until the next Expand all / Collapse
-  all. The chips, the sort and the open cards stay when you switch tabs, and reset on the next
+  all. The chips and the open cards stay when you switch tabs, and reset on the next
   launch.
 - **Reference** — the hero the preset was built for (solve them in the Optimizer as usual). If a
   single hero wears the preset, they're proposed by default.
@@ -434,9 +433,11 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   reco, they come from the preset alone.
 - **Optimize →** — on an associated hero's line: opens the Optimizer on that hero, like on the
   Heroes tab.
-- **Rank and lock** — each preset has a **rank**, like the heroes on the Heroes tab (1 = most
-  important; type a position, or drag the ⠿ handle with **Sort: Rank**; empty = unranked =
-  lowest; new presets get one in the in-game order as soon as a capture is imported).
+- **Rank and lock** — each preset has a **rank**, the order presets are processed in (1 = most
+  important; unranked = lowest; new presets get one in the in-game order as soon as a capture is
+  imported). It isn't shown on the cards: **Re-optimize order** (header) opens the list of the
+  unlocked presets by rank, with the hero Re-optimize would solve each for; drag the ⠿ handle (or
+  ↑ / ↓ on it) to reorder, ✕ to unrank.
   **Optimize preset →** never takes a piece from a preset ranked above or equal to it (unranked
   counts as lowest). The **Lock** button (🔒 **Locked** once on) keeps a preset's pieces out of
   every solve — any hero, any preset — except **Optimize preset →** on that preset itself; a

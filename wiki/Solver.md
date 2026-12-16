@@ -795,16 +795,17 @@ top bar carries the five class chips (`CLASSES` from `lib/gear/overviewStats.ts`
 "Sort: In-game · Class · Rank" selector and "Clear". A preset's class (`presetClasses`) comes from its pieces (a
 weapon or accessory restricted to a class, `GearPiece.classLimit`; two different classes are both kept),
 else from the reference hero, the wearers, then the associated heroes; otherwise it is unknown. A filter
-keeps a card with one of its classes ticked and hides empty or unknown-class cards; "Class" sorts by the
-card's first class in chip order (only the ticked ones while filtering), unknown last, the game's order
-within a class (`arrangePresets`). The class icon shows next to the name; the pill adds "· K shown" when
-cards are hidden. The chips, the sort, the last "Expand all / Collapse all" and each card's open state are
-view state: kept across a tab switch (sessionStorage, `gs.presets.classFilter`, `gs.presets.sort`,
-`gs.presets.forced`, `gs.presets.open`), not across a relaunch.
+keeps a card with one of its classes ticked and hides empty or unknown-class cards (`filterPresets`); the
+cards stay in the game's order, the only order shown (P1, 16/12: no "Class" or "Rank" sort any more). The
+class icon shows next to the name; the pill adds "· K shown" when cards are hidden. The chips, the last
+"Expand all / Collapse all" and each card's open state are view state: kept across a tab switch
+(sessionStorage, `gs.presets.classFilter`, `gs.presets.forced`, `gs.presets.open`), not across a relaunch.
 
 **Rank and lock.** Each in-game preset has a **rank** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, a
-positional 1..N model like the heroes': `RankInput` + the ⠿ handle under "Sort: Rank", `reorderRank` /
-`moveRankBefore`) and a **Lock** / 🔒 **Locked** button (`gs.presets.locked`, `toggleLocked`, amber outline). The
+positional 1..N model like the heroes'), the order presets are processed in, not shown on the cards: it is
+edited in the **Re-optimize order** panel (P3, `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts`: the
+unlocked in-game presets by rank, unranked last; ⠿ drag, ↑ / ↓ on the handle, ✕ unranks; a locked preset keeps
+its rank between them, `rankAfterDrop` / `rankAfterStep` over `reorderRank`), and a **Lock** / 🔒 **Locked** button (`gs.presets.locked`, `toggleLocked`, amber outline). The
 default ranks are no longer set when the screen mounts: App sets them **on every import**
 (`hooks/useRankDefaults.ts` → `rankDefaults` of `lib/storage/rankDefaults.ts`, in the game's order, below the
 ranks already set; a preset whose rank was cleared stays unranked), as for the heroes — so the Optimizer reads

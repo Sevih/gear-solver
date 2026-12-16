@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Character, GameData, GearPiece, Inventory, Preset, RolledStat, StatScaling } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
-import { arrangePresets, presetClasses, presetRows, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
+import { filterPresets, presetClasses, presetRows, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
 import { bestKnownFor, evaluatePresetFor, presetLoss, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { effectivePriority } from "../src/lib/heroPriority/weights.js";
 import { computeFinalStats, type FinalStatsBaseline, type ScalingMap } from "../src/lib/composeBuild.js";
@@ -177,30 +177,19 @@ describe("presetClasses", () => {
   });
 });
 
-describe("arrangePresets", () => {
-  const ORDER = ["CCT_ATTACKER", "CCT_RANGER", "CCT_MAGE", "CCT_DEFENDER", "CCT_PRIEST"];
+describe("filterPresets", () => {
   const card = (num: number, classes: string[], empty = false) => ({ row: { preset: preset(num, []), empty } as PresetRow, classes });
   // Game order: 1 (mage), 2 (unknown), 3 (striker), 4 (empty, healer by its reference), 5 (mage + ranger).
   const CARDS = [card(1, ["CCT_MAGE"]), card(2, []), card(3, ["CCT_ATTACKER"]), card(4, ["CCT_PRIEST"], true), card(5, ["CCT_MAGE", "CCT_RANGER"])];
   const nums = (cards: ReturnType<typeof card>[]) => cards.map((c) => c.row.preset.num);
 
-  it("no filter, in-game sort: everything, untouched", () => {
-    expect(nums(arrangePresets(CARDS, new Set(), "game", ORDER))).toEqual([1, 2, 3, 4, 5]);
+  it("no filter: everything, in the game's order (P1: the only order shown)", () => {
+    expect(nums(filterPresets(CARDS, new Set()))).toEqual([1, 2, 3, 4, 5]);
   });
-  it("a filter keeps the cards with one of the classes, never an empty or unknown one", () => {
-    expect(nums(arrangePresets(CARDS, new Set(["CCT_MAGE"]), "game", ORDER))).toEqual([1, 5]);
-    expect(nums(arrangePresets(CARDS, new Set(["CCT_PRIEST", "CCT_RANGER"]), "game", ORDER))).toEqual([5]);
-  });
-  it("class sort: chip order, unknown last, the game's order within a class", () => {
-    expect(nums(arrangePresets(CARDS, new Set(), "class", ORDER))).toEqual([3, 5, 1, 4, 2]);
-  });
-  it("class sort with a filter: only the selected classes rank a card", () => {
-    expect(nums(arrangePresets(CARDS, new Set(["CCT_MAGE", "CCT_ATTACKER"]), "class", ORDER))).toEqual([3, 1, 5]);
-  });
-  it("priority sort: rank 1 first, the unranked last in the game's order", () => {
-    expect(nums(arrangePresets(CARDS, new Set(), "priority", ORDER, { 5: 1, 3: 2, 1: 3 }))).toEqual([5, 3, 1, 2, 4]);
-    expect(nums(arrangePresets(CARDS, new Set(["CCT_MAGE"]), "priority", ORDER, { 5: 2, 1: 1 }))).toEqual([1, 5]);
-    expect(nums(arrangePresets(CARDS, new Set(), "priority", ORDER))).toEqual([1, 2, 3, 4, 5]);
+  it("a filter keeps the cards with one of the classes, never an empty or unknown one, in the game's order", () => {
+    expect(nums(filterPresets(CARDS, new Set(["CCT_MAGE"])))).toEqual([1, 5]);
+    expect(nums(filterPresets(CARDS, new Set(["CCT_PRIEST", "CCT_RANGER"])))).toEqual([5]);
+    expect(nums(filterPresets(CARDS, new Set(["CCT_MAGE", "CCT_ATTACKER"])))).toEqual([1, 3, 5]);
   });
 });
 

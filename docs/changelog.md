@@ -8,6 +8,19 @@
 
 ## Items de backlog clôturés (index)
 
+### 🗂️ Presets : un seul ordre affiché, le rang dans « Re-optimize order » (P1 + P3, 2026-12-16)
+- ✅ sevih : « avoir rank et ingame c'est stupide. On devrait juste avoir l'ordre ingame et le rank pour
+  l'ordering » ; drag & drop plutôt que les flèches ; « oui pour l'ordre des presets dans un panneau à part »
+  (15:42). Les cartes restent dans l'ordre du jeu : plus de tri Class ni Rank (`arrangePresets` →
+  `filterPresets`, clé `gs.presets.sort` retirée), plus de champ de rang sur les cartes. Le bouton
+  **Re-optimize order** de l'en-tête ouvre `ReoptimizeOrderPanel` : les presets du jeu non verrouillés par rang,
+  sans rang à la fin dans l'ordre du jeu, avec le héros que Re-optimize prendrait ; poignée ⠿ à glisser,
+  ↑ / ↓ dessus, ✕ retire le rang (`lib/presets/reoptimizeOrder.ts` : un preset verrouillé garde son rang entre
+  eux). La passe suit toujours le rang des héros d'abord, puis celui-ci (le panneau le dit). Tests :
+  `reoptimizeOrder.test.ts` (9), `presets.test.ts` et `presetCardOpen.test.ts` revus.
+- Bug signalé « le preset change de place en jeu quand on l'écrase » : pas dans le code public, qui lit
+  `PresetOrderList` sans jamais écrire de preset ; côté ligne privée ou jeu.
+
 ### 🔍 Gemmes et prismes plus grands (2026-12-16)
 - ✅ sevih (15:40) : « faudrait augmenter un peu la taille des gems et prisme ». Gemmes 20 → 26 px partout où
   elles s'affichent (panneau de gemmes d'une carte pleine et de l'infobulle, rangée compacte, Worklist ; cases vides

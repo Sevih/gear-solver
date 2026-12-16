@@ -150,18 +150,16 @@ describe("PresetsScreen, Expand all", () => {
     expect(html.indexOf('aria-expanded="true"')).toBeGreaterThan(html.indexOf(">P1<"));
   });
 
-  it("reads the class chips and the sort back from the session", () => {
+  it("reads the class chips back from the session", () => {
     session.set("gs.presets.classFilter", JSON.stringify(["CCT_ATTACKER"]));
-    session.set("gs.presets.sort", JSON.stringify("priority"));
     const html = render();
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toMatch(/aria-checked="true"[^>]*>Rank</);
     // Neither preset has a known class: both hidden by the chip.
     expect(html).toContain("No preset of the selected classes.");
   });
 
   it("Re-optimize presets (demand 6): the header button, and Pick on a card with a reference hero only", () => {
-    expect(render()).not.toContain("Re-optimize presets");
+    expect(render()).not.toContain(">Re-optimize presets</button>");
     localStorage.setItem("gs.presetHeroes", JSON.stringify({ 1: { referenceUid: "A", associatedUids: [] } }));
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
       inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
@@ -174,8 +172,11 @@ describe("PresetsScreen, Expand all", () => {
     expect(html).toContain('<option value="ehps" class="bg-zinc-900" selected="">EHP × SPD</option>');
   });
 
-  it("a sort the screen no longer knows reads as the in-game order", () => {
-    session.set("gs.presets.sort", JSON.stringify("weight"));
-    expect(render()).toMatch(/aria-checked="true"[^>]*>In-game</);
+  it("P1 + P3: no sort and no rank on the cards; « Re-optimize order » opens the order panel", () => {
+    const html = render();
+    expect(html).not.toContain('aria-label="Sort presets"');
+    expect(html).not.toContain("Rank — 1 = highest");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toMatch(/>Re-optimize order<\/button>/);
   });
 });

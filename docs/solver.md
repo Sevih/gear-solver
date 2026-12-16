@@ -830,15 +830,17 @@ multi-sélection), un sélecteur « Sort: In-game · Class · Rank » et « Clea
 (`presetClasses`) vient de ses pièces (arme ou accessoire restreint à une classe, `GearPiece.classLimit` ;
 deux classes différentes sont gardées toutes deux), à défaut du héros de référence, des porteurs, puis des
 associés ; sinon elle est inconnue. Un filtre garde une carte dont l'une des classes est cochée et masque
-les cartes vides ou de classe inconnue ; « Class » trie par la première classe dans l'ordre des chips
-(cochées seulement quand un filtre est actif), inconnues à la fin, l'ordre du jeu dans une classe
-(`arrangePresets`). L'icône de classe s'affiche à côté du nom ; la pastille ajoute « · K shown » quand
-des cartes sont masquées. Les chips, le tri, le dernier « Expand all / Collapse all » et l'ouverture de
-chaque carte sont un état de vue : gardés au changement d'onglet (sessionStorage, `gs.presets.classFilter`,
-`gs.presets.sort`, `gs.presets.forced`, `gs.presets.open`), pas au relancement.
+les cartes vides ou de classe inconnue (`filterPresets`) ; les cartes restent dans l'ordre du jeu, seul ordre
+affiché (P1, 16/12 : plus de tri « Class » ni « Rank »). L'icône de classe s'affiche à côté du nom ; la
+pastille ajoute « · K shown » quand des cartes sont masquées. Les chips, le dernier « Expand all / Collapse
+all » et l'ouverture de chaque carte sont un état de vue : gardés au changement d'onglet (sessionStorage,
+`gs.presets.classFilter`, `gs.presets.forced`, `gs.presets.open`), pas au relancement.
 
 **Rang et verrou.** Chaque preset du jeu a un **rang** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, modèle
-positionnel 1..N comme les héros : `RankInput` + poignée ⠿ en « Sort: Rank », `reorderRank` / `moveRankBefore`) et
+positionnel 1..N comme les héros), l'ordre de traitement des presets, absent des cartes : il se règle dans le
+panneau **Re-optimize order** (P3, `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts` : les presets du jeu non
+verrouillés par rang, sans rang à la fin ; glisser la poignée ⠿, ↑ / ↓ dessus, ✕ retire le rang ; un preset
+verrouillé garde son rang entre eux, `rankAfterDrop` / `rankAfterStep` sur `reorderRank`) et
 un bouton **Lock** / 🔒 **Locked** (`gs.presets.locked`, `toggleLocked`, contour ambre). Les rangs par défaut ne sont
 plus posés au montage de l'écran : App les pose **à chaque import** (`hooks/useRankDefaults.ts` →
 `rankDefaults` de `lib/storage/rankDefaults.ts`, dans l'ordre du jeu, sous les rangs déjà posés ; un preset dont
