@@ -53,8 +53,9 @@ One card per **equipped** hero, showing their **composed final stats** — compu
 way the game does (validated to match the in-game character sheet) — their **CP**, and the
 in-game preset they wear when their loadout matches one (EE aside).
 
-- **Rank** — the box at the left of each card: 1 = most important, type a position, or drag the
-  ⠿ handle with **Sort: Rank**; empty = unranked = lowest. Every new hero gets a rank by CP as
+- **Rank** — the roster is in rank order by default (1 = most important). Click **Edit ranks**
+  for a box at the left of each card: type a position, or drag the ⠿ handle (with **Sort:
+  Rank**); empty = unranked = lowest; **Done** hides the boxes again. Every new hero gets a rank by CP as
   soon as a capture is imported. The rank is what the Optimizer's **Equipped items ≤ Lower**
   reads: a hero only takes pieces from heroes ranked below them.
 - **Advice** — each card auto-flags notable things: missing gear, a lone set piece (no bonus),
@@ -67,8 +68,8 @@ in-game preset they wear when their loadout matches one (EE aside).
 - **Optimize →** — opens the **Optimizer** on that hero.
 - **Roster filters** — **Search hero…** (the same search as every hero picker: the name shown,
   nickname, base name or id; "fusion" finds the Core Fusion heroes), element and class chips,
-  **Sort** by **CP** (the default) or by **Rank** (rank 1 first, unranked last, then CP), and
-  **Reset** (clears the search and the chips, keeps the sort). They stay when you switch tabs and
+  **Sort** by **Rank** (the default: rank 1 first, unranked last, then CP) or by **CP**, and
+  **Reset** (clears the search and the chips, keeps the sort and Edit ranks). They stay when you switch tabs and
   reset on the next launch. (A lock-state pill
   also appears if you enable the stat-lock tooling in **Settings › Advanced**.)
 - **Notes** — jot a per-hero note (kept across relaunches).

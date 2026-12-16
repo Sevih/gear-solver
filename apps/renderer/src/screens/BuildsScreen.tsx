@@ -226,7 +226,7 @@ const CLASS_CHOICES: Array<{ id: string; label: string }> = [
 ];
 
 type LockMode = "all" | "locked" | "drift";
-interface RosterFilters {
+export interface RosterFilters {
   query: string;
   elements: Set<string>;
   classes: Set<string>;
@@ -234,8 +234,11 @@ interface RosterFilters {
    *  least one locked stat), "drift" (only chars with a drifted locked stat). */
   locks: LockMode;
   /** Sort the roster by priority rank (ranked high→low first, unranked last)
-   *  instead of the default CP-desc. */
+   *  — the default since 16/12 (sevih: H1); false = CP desc. */
   byRank?: boolean;
+  /** Show each card's rank field and ⠿ handle (drag in the rank sort) — off
+   *  by default: outside the rank edit the column only took room (H1). */
+  editRanks?: boolean;
 }
 
 // Keep the roster filters for the session — the two Set<>-typed fields need
@@ -243,7 +246,7 @@ interface RosterFilters {
 // (`useSessionState`: kept across tab hops, reset at each launch).
 const ROSTER_FILTER_CODEC = jsonWithSets<RosterFilters>(["elements", "classes"]);
 
-function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF: (next: RosterFilters) => void; debug: boolean; trailing?: ReactNode }) {
+export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF: (next: RosterFilters) => void; debug: boolean; trailing?: ReactNode }) {
   const toggle = (s: Set<string>, v: string): Set<string> => {
     const n = new Set(s);
     if (n.has(v)) n.delete(v); else n.add(v);
@@ -324,7 +327,7 @@ function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF: (next
             role="radio"
             aria-checked={!f.byRank}
             onClick={() => { if (f.byRank) setF({ ...f, byRank: false }); }}
-            title="Sort by Combat Power (highest first) — the default"
+            title="Sort by Combat Power (highest first)"
             className={cx(
               "inline-flex h-6 items-center rounded px-2 text-[11px] transition-colors",
               !f.byRank ? "bg-cyan-500/15 text-cyan-300" : "text-zinc-400 hover:text-zinc-200",
@@ -337,7 +340,7 @@ function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF: (next
             role="radio"
             aria-checked={!!f.byRank}
             onClick={() => { if (!f.byRank) setF({ ...f, byRank: true }); }}
-            title="Sort by rank (rank 1 first, unranked last, CP as tiebreaker) — set each hero's rank on its card"
+            title="Sort by rank (rank 1 first, unranked last, CP as tiebreaker) — the default; Edit ranks to set them"
             className={cx(
               "inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] transition-colors",
               f.byRank ? "bg-cyan-500/15 text-cyan-300" : "text-zinc-400 hover:text-zinc-200",
@@ -347,6 +350,18 @@ function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF: (next
             <span>Rank</span>
           </button>
         </div>
+        <button
+          type="button"
+          aria-pressed={!!f.editRanks}
+          onClick={() => setF({ ...f, editRanks: !f.editRanks })}
+          title={f.editRanks
+            ? "Done editing ranks — hide the rank field on the cards"
+            : "Edit ranks: a rank field on each card, and in the rank sort a ⠿ handle to drag a hero to its place"}
+          className={cx(
+            "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
+            f.editRanks ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-white/7 bg-black/30 text-zinc-400 hover:text-zinc-200",
+          )}
+        >{f.editRanks ? "Done" : "Edit ranks"}</button>
       </div>
       {debug && (
         <button
@@ -380,7 +395,7 @@ function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF: (next
       {(f.query || f.elements.size || f.classes.size || (debug && f.locks !== "all")) ? (
         <button
           type="button"
-          onClick={() => setF({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: f.byRank })}
+          onClick={() => setF({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: f.byRank, editRanks: f.editRanks })}
           className="ml-1 text-[11px] text-cyan-300 hover:text-cyan-200"
         >Reset</button>
       ) : null}
@@ -534,6 +549,9 @@ interface BuildCardProps {
   /** Move this hero to 1-based position (null clears). Positional, contiguous. */
   onSetRank: (uid: string, pos: number | null) => void;
   /** Show the drag handle + accept drops (only when sorting by rank). */
+  /** The rank column (field, and the handle when `dragEnabled`): only while
+   *  editing ranks (H1). */
+  showRank: boolean;
   dragEnabled: boolean;
   /** Drag lifecycle for reordering — start grabs this card, drop reorders. */
   onDragStartRank: (uid: string) => void;
@@ -600,7 +618,7 @@ function AdviceList({ items }: { items: AdviceItem[] }) {
  *  lock toggles, so unaffected cards skip the render entirely). All handlers
  *  use the functional updater form of `setLocks` so they never depend on
  *  the current `locks` map and stay referentially stable. */
-const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, rank, onSetRank, dragEnabled, onDragStartRank, onDropRank }: BuildCardProps) {
+const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, rank, onSetRank, showRank, dragEnabled, onDragStartRank, onDropRank }: BuildCardProps) {
   const { char, equipped, stats, baseline, scaling, rawPieces, level, bp, meta, displayCharId, displayName, presetName } = entry;
   // Auto-detected observations — recomputed only when the entry identity
   // changes (composedRoster ref stays stable across filter/lock toggles).
@@ -695,10 +713,12 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
       )}
       {/* Rank column — left of the portrait: drag handle (reorder) + the
        *  editable position field. Higher priority = smaller number; rank 1 = top. */}
-      <div className="flex shrink-0 flex-col items-center gap-1">
-        {dragEnabled && <RankDragHandle uid={uid} onDragStartRank={onDragStartRank} />}
-        <RankInput uid={uid} rank={rank} onSetRank={onSetRank} title={HERO_RANK_TITLE} />
-      </div>
+      {showRank && (
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          {dragEnabled && <RankDragHandle uid={uid} onDragStartRank={onDragStartRank} />}
+          <RankInput uid={uid} rank={rank} onSetRank={onSetRank} title={HERO_RANK_TITLE} />
+        </div>
+      )}
 
       <div className="flex shrink-0 flex-col items-center gap-1">
         <CharacterPortrait
@@ -881,14 +901,14 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
   // search/toggles. (Per-hero `notes` below stay durable — that's user content.)
   const [filtersRaw, setFilters] = useSessionState<RosterFilters>(
     "gs.builds.filters",
-    () => ({ query: "", elements: new Set(), classes: new Set(), locks: "all" }),
+    () => ({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: true }),
     ROSTER_FILTER_CODEC,
   );
   // Defaultify `locks` for a stored entry that predates the field (no `locks`
   // on the stored object). Memoized so the identity stays
   // stable across renders and we don't re-trigger the roster useMemo.
   const filters = useMemo<RosterFilters>(
-    () => ({ ...filtersRaw, locks: filtersRaw.locks ?? "all" }),
+    () => ({ ...filtersRaw, locks: filtersRaw.locks ?? "all", byRank: filtersRaw.byRank ?? true }),
     [filtersRaw],
   );
 
@@ -1091,7 +1111,8 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
               onOptimize={onOptimize}
               rank={heroPriority[entry.char.uid] ?? null}
               onSetRank={setRank}
-              dragEnabled={!!filters.byRank}
+              showRank={!!filters.editRanks}
+              dragEnabled={!!filters.byRank && !!filters.editRanks}
               onDragStartRank={onDragStartRank}
               onDropRank={onDropRank}
             />

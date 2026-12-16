@@ -12,6 +12,9 @@
 
 ## [Unreleased]
 
+### Heroes
+- **Sorted by rank by default**; the rank boxes show only after **Edit ranks**, leaving the cards their room.
+
 ### Optimizer
 - **Five result rows by default** (was twelve); a height you set yourself stays.
 - **Result cards all the same height**, full and compact.

@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔢 Heroes : tri par rank par défaut, colonne rank en édition seulement (H1, 2026-12-16)
+- ✅ sevih : « la colonne rank prend trop de place, surtout que par défaut il faudrait afficher l'ordre rank (et pas
+  CP) et donc ne sert à rien en dehors de l'édition du rank ». Tri par rank par défaut (`byRank` absent = vrai) ;
+  le champ de rank et la poignée ⠿ n'apparaissent qu'avec « Edit ranks » (`editRanks`, état de session comme le
+  tri ; glisser seulement dans le tri par rank). Test : `heroesRank.test.ts` (2).
+
 ### 📏 Optimizer : cartes du résultat de même hauteur (O1, 2026-12-16)
 - ✅ sevih : « vu qu'on n'a plus besoin de tricher : faire en sorte que les cartes d'équipement du résultat
   sélectionné aient la même hauteur ». La bande a des rangées égales (`gridAutoRows: 1fr`) et chaque carte la
