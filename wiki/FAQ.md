@@ -65,7 +65,7 @@ Your rules are too strict for your inventory. Common causes:
 - **Stat filters** set too high (e.g. Speed ≥ 250 when nothing reaches it).
 - **Top %** set very low — raise it (lower Top % is faster but can drop valid builds).
 The empty-state message lists which slot dropped to zero pieces after filtering. A piece marked
-**Never use** or held by a **locked** preset never enters a solve either. (The popovers:
+**Never use** never enters a solve either. (The popovers:
 [The filter popovers](Using-the-App#the-filter-popovers).)
 
 **Solve in CP mode is slow.**

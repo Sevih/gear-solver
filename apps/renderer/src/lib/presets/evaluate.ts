@@ -375,7 +375,7 @@ function heroBase(c: Character, game: GameData, userGeasLevels: UserGeasLevels |
   };
 }
 
-/** The hero's constant CP terms, as `rankDefaults` reads them (none without
+/** The hero's constant CP terms, as the Heroes cards read them (none without
  *  the transcendence row of their stars). */
 function cpTermsOf(c: Character, meta: CharacterDef): Pick<HeroBase, "cp"> {
   const trans = meta.ingredients?.transcendByStar?.[String(c.stars)] ?? null;

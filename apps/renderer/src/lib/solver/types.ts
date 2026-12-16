@@ -160,10 +160,10 @@ export interface SolveRequest {
    *  (solving hero B won't take what hero A's queued build reserved, unless
    *  the scope/rank would let B strip A anyway). Absent = no claims. */
   worklistClaims?: Record<string, string>;
-  /** In-game presets' pieces with their ranks and locks (`presetHolds`). A
-   *  piece of a locked preset is out of every piece pool (never the gem pool) but that preset's own
-   *  solve; with `targetPresetNum` set, so are the pieces of every preset not
-   *  STRICTLY lower priority than the target (`presetBlockedUids`). Stacks
+  /** In-game presets' pieces with their ranks (`presetHolds`). With
+   *  `targetPresetNum` set, the pieces of every preset not STRICTLY lower
+   *  priority than the target are out of the piece pool, never the gem pool
+   *  (`presetBlockedUids`). Stacks
    *  with the rules above. Absent = no preset rule. */
   presetHolds?: PresetHolds;
   /** The preset being optimized ("Optimize preset →"), null/absent for a

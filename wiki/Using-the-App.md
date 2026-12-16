@@ -54,9 +54,9 @@ way the game does (validated to match the in-game character sheet) — their **C
 in-game preset they wear when their loadout matches one (EE aside).
 
 - **Rank** — the roster is in rank order by default (1 = most important); a ranked hero's card shows
-  **Rank n** under the portrait. Ranks aren't set here: they come from the presets. A hero who is the
-  **reference** of a ranked preset takes that preset's place (their best one if several), counted
-  among those heroes; every other hero is unranked = lowest. Set them in **Presets › Re-optimize
+  **Rank n** under the portrait. Ranks aren't set here: they come from the presets. The heroes who are the
+  **reference** of a ranked preset are ranked in the order of their best such preset (preset ranks
+  1, 2, 5 give hero ranks 1, 2, 3); every other hero is unranked = lowest. Set them in **Presets › Re-optimize
   order**. The rank is what the Optimizer's **Equipped items ≤ Lower** reads: a hero only takes pieces
   from heroes ranked below them, so a ranked hero may take the pieces of every unranked one, and two
   unranked heroes take nothing from each other.

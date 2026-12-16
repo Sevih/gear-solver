@@ -485,9 +485,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // rules below apply to reservations exactly like to real equipment. A claim
   // overrides the physical `equippedBy` (the claim is where the piece is going).
   const worklistClaims = req.worklistClaims ?? {};
-  // In-game presets — pieces of a locked preset (unless it is the one being
-  // optimized) and, when a preset is optimized, of every preset not strictly
-  // lower priority than it. Built once; checked right after the exclusions.
+  // In-game presets — when a preset is optimized, the pieces of every preset
+  // not strictly lower priority than it. Built once; checked right after the exclusions.
   const presetBlocked = presetBlockedUids(req.presetHolds, req.targetPresetNum);
   // Team context — the Talisman main stats the members placed before took: a
   // Talisman with one of them is out of the pool (a Talisman's main applies to
@@ -1051,8 +1050,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // gems off strictly-lower-priority heroes; "none" excludes all others) and
   // excluded heroes. Otherwise the solver could recommend gems that require
   // unequipping a Talisman/EE on a hero the user just opted out of / outranks.
-  // The in-game presets don't gate it: the gems of a Talisman a locked or
-  // better-ranked preset keeps stay on offer — a lock holds pieces, not gems
+  // The in-game presets don't gate it: the gems of a Talisman a
+  // better-ranked preset keeps stay on offer — a preset holds pieces, not gems
   // (`presetBlocked` gates the piece pool only, in `allow()`). In team context
   // the gems of the pieces retained by the team's other members are out,
   // whoever wears them (`gemReservedPieceUids`).

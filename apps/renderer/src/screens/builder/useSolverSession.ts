@@ -64,7 +64,7 @@ interface SolverSessionInput {
   heroPriority: HeroPriority;
   excludedPieceUids: Set<string> | undefined;
   worklistClaims: Record<string, string> | undefined;
-  /** In-game presets' pieces, ranks and locks (App's `presetHolds`). */
+  /** In-game presets' pieces and ranks (App's `presetHolds`). */
   presetHolds: PresetHolds | undefined;
   /** The preset being optimized ("Optimize preset →"), null otherwise. */
   targetPresetNum: number | null;

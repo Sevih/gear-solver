@@ -99,7 +99,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       ...heroLookups(inventory, game),
     });
     if (targets.length === 0) {
-      notify("No preset to re-optimize — give a preset a reference hero (locked presets are left out)");
+      notify("No preset to re-optimize — give a preset a reference hero");
       return;
     }
     runningRef.current = true;

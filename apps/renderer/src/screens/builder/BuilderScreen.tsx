@@ -105,10 +105,9 @@ interface BuilderScreenProps {
    *  the claiming hero, so the equipped scope + rank rules honor what earlier
    *  queued builds already reserved. */
   worklistClaims?: Record<string, string>;
-  /** In-game presets' pieces, ranks and locks (owned by App, edited in
-   *  Presets) — a locked preset's pieces never enter a solve but its own, and
-   *  "Optimize preset →" (`initialPatch.presetNum`) also keeps out the pieces
-   *  of every preset not strictly lower priority than it. */
+  /** In-game presets' pieces and ranks (owned by App, edited in Presets) —
+   *  "Optimize preset →" (`initialPatch.presetNum`) keeps out the pieces of
+   *  every preset not strictly lower priority than it. */
   presetHolds?: PresetHolds;
   /** Heroes that already have a Worklist entry (owned by App) — "+ Worklist"
    *  then replaces it, and says so. */
@@ -632,7 +631,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const presetStatus = useMemo(() => {
     if (targetPresetNum == null) return null;
     const rank = presetHolds?.rank[String(targetPresetNum)];
-    return `Optimizing preset ${presetNames.get(targetPresetNum) ?? `#${targetPresetNum}`} (${rank != null ? `rank ${rank}` : "unranked"}) — pieces of higher-ranked and locked presets excluded`;
+    return `Optimizing preset ${presetNames.get(targetPresetNum) ?? `#${targetPresetNum}`} (${rank != null ? `rank ${rank}` : "unranked"}) — pieces of higher-ranked presets excluded`;
   }, [targetPresetNum, presetHolds, presetNames]);
   const presetsOf = useCallback(
     (uid: string) => presetHoldersOf(presetHolds, uid, targetPresetNum).map((n) => presetNames.get(n) ?? `#${n}`),

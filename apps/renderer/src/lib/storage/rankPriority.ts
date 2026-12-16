@@ -77,8 +77,9 @@ export function reorderRank(map: PriorityRank, uid: string, pos: number | null):
   return fromOrder(order);
 }
 
-/** Normalize against the full list (given in its default order — heroes by CP
- *  desc, presets in the in-game order): keep the already-ranked keys (in their
+/** Normalize against the full list (given in its default order — the presets
+ *  in the in-game order; the heroes get no default since their ranks come
+ *  from the presets, 16/12): keep the already-ranked keys (in their
  *  current rank order, compacted — no gaps) and append every unranked NEWCOMER
  *  after them in the given order, renumbering contiguous 1..N. Preserves manual
  *  ranks while giving newcomers a sensible default below them. A key in `seen`
@@ -92,12 +93,3 @@ export function fillUnrankedByOrder(map: PriorityRank, byOrder: string[], seen: 
   return fromOrder([...ranked, ...unranked]);
 }
 
-/** Drag-to-reorder: insert `draggedUid` immediately BEFORE `targetUid` in rank
- *  order (or at the end when `targetUid` is unranked), then renumber 1..N. */
-export function moveRankBefore(map: PriorityRank, draggedUid: string, targetUid: string): PriorityRank {
-  if (draggedUid === targetUid) return map;
-  const order = rankedOrder(map, draggedUid);
-  const ti = order.indexOf(targetUid);
-  order.splice(ti === -1 ? order.length : ti, 0, draggedUid);
-  return fromOrder(order);
-}

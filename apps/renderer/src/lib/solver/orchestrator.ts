@@ -149,7 +149,7 @@ export interface SolveArgs {
   /** Worklist reservations (pieceUid → claiming heroUid) — a claimed piece is
    *  treated as equipped on the claiming hero for the scope/rank rules. */
   worklistClaims?: Record<string, string>;
-  /** In-game presets' pieces, ranks and locks, and the preset being optimized
+  /** In-game presets' pieces and ranks, and the preset being optimized
    *  (null for a hero solve) — see `presetBlockedUids`. */
   presetHolds?: PresetHolds;
   targetPresetNum?: number | null;

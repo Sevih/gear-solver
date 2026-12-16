@@ -22,8 +22,11 @@
   one if several); every other hero is unranked. Reorder them in **Presets › Re-optimize order**. The Heroes tab
   shows each card's rank but no longer edits it (no Edit ranks, no drag), and new heroes no longer get a rank by CP.
   The Optimizer's **≤ Lower** reads these ranks: a ranked hero may take the pieces of every unranked one.
+- **Sorted by rank by default.**
 
 ### Presets
+- **Dragging a preset in Re-optimize order scrolls the list**: hold it near the top or bottom edge to reach
+  presets off screen.
 - **No more preset lock**: the Lock button is gone from the preset cards. A preset's rank alone decides which
   pieces **Optimize preset →** and Re-optimize presets may take; an old backup still imports.
 - **Reference and associated heroes of the preset's class**: the Reference and Associated pickers offer only the
@@ -41,11 +44,6 @@
 - **One order on screen, the game's**: the Class and Rank sorts and the rank box on each card are gone.
   The order presets are processed in is set in **Re-optimize order** (header): drag the presets, or use the
   arrow keys on the handle.
-
-### Heroes
-- **Dragging a hero scrolls the list**: hold it near the top or bottom edge to reach heroes off screen (the same in
-  Re-optimize order).
-- **Sorted by rank by default**; the rank boxes show only after **Edit ranks**, leaving the cards their room.
 
 ### Optimizer
 - **Five result rows by default** (was twelve); a height you set yourself stays (except twelve, the old default).
@@ -91,11 +89,9 @@
   left click one up, right click one down.
 
 ### Presets
-- **Re-optimize presets**: one button solves again every preset that has a reference hero (locked ones left out),
-  as **Optimize preset →** does, by hero rank then preset rank, a preset never taking the pieces of one solved
-  before it. Each keeps the best result on its rule (**Pick** on the card: Damage, DPS, EHP, EHP × SPD or Score,
-  by default the class's). A preview shows before → after and the pieces changed; **Apply** queues the ones you
-  check in the Worklist.
+- **Re-optimize presets**: one button solves again every preset that has a reference hero, as **Optimize preset →**
+  does, by hero rank then preset rank, a preset never taking the pieces of one solved before it. Each keeps the best
+  result on its rule (**Pick** on the card: Damage, DPS, EHP, EHP × SPD or Score, by default the class's).
 
 ### Teams
 - **Build team picks by role**: each member has a **Pick** rule (Damage, DPS, EHP, EHP × SPD or Score, by default

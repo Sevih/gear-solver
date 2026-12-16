@@ -13,25 +13,19 @@
  * unranked hero is fair game for any ranked one — but two unranked heroes can't
  * take from each other).
  *
- * Edited (and filtered/sorted) from the Builds tab; read by the Builder to feed
- * the solver. Owned by `App` so an edit in Builds is live for the Builder.
+ * Never set by hand since 16/12 (sevih): App takes the ranks from the preset
+ * ranks (`heroRanksOf`, `lib/presets/heroRankFromPresets.ts`) and hands them to
+ * the Builder, Teams, Re-optimize and the Heroes sort. `gs.priority.rank`, the
+ * ranks set by hand before, stays stored (and in the backup), unread.
  */
-import { loadSeen, persistSeen, type PriorityRank } from "./rankPriority.js";
+import type { PriorityRank } from "./rankPriority.js";
 
-export { fillUnrankedByOrder, isLowerPriority, moveRankBefore, rankOrder, reorderRank } from "./rankPriority.js";
+export { fillUnrankedByOrder, isLowerPriority, rankOrder, reorderRank } from "./rankPriority.js";
 
 export const HERO_PRIORITY_KEY = "gs.priority.rank";
-/** Every hero uid that has already been offered a default rank. A hero in this
- *  list with no rank was unranked ON PURPOSE and is never re-filled. */
+/** Every hero uid once offered a default rank by CP (before 16/12) — kept
+ *  known to the backup registry, no longer read nor written. */
 export const HERO_PRIORITY_SEEN_KEY = "gs.priority.seen";
 
 /** charUid → unique integer rank. Absent = unranked (lowest priority). */
 export type HeroPriority = PriorityRank;
-
-export function loadSeenHeroes(): Set<string> {
-  return loadSeen(HERO_PRIORITY_SEEN_KEY);
-}
-
-export function persistSeenHeroes(uids: Iterable<string>): void {
-  persistSeen(HERO_PRIORITY_SEEN_KEY, uids);
-}

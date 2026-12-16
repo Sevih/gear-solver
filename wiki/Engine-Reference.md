@@ -920,9 +920,9 @@ Heroes tab, with a "drift" badge when a stat diverges.
 | `apps/renderer/test/dmgValue.test.ts` | 4 tests — `dmgTickGains`: descending sort, delta→gain monotonicity, CHC null if crit-cap, base 0 → empty |
 | `apps/renderer/test/buildAdvice.test.ts` | 24 tests — `computeAdvice` (Heroes): no-gear silent, missing on a near-complete hero (≤2) vs silent WIP (early-return), sets (singleton / 3-of-4; free piece of the set in the inventory vs worn by another hero vs none vs reserved by the Worklist for another hero / for this one), `poor` quality listed in one line, wasted caps — crit tolerated ≤102 / PEN >100 (rounded threshold >0), empty gem slots Talisman/EE + reach-+5 tip, aggregated upgrade (unused reforges / 6★ not ascended / below enhance cap), singular/plural wording |
 | `apps/renderer/test/cpPrune.test.ts` | 23 tests — combo-budget & scorers: `keepTopN`/`keepTopPct`/`keepTopUnion` (top-N, required-set preservation, equipped-piece pin, min-stat floor retention), `priorityScoreOf`/`magnitudeScoreOf` (weighting, combat-only exclusion), `allocateComboBudget` (product bound, small slots kept whole, input order), CP proxy ranking high-CP gear, `cpStatWeights` (offensive ≫ dmg-reduce, weight ≥ 0) |
-| `apps/renderer/test/heroPriority.test.ts` | 21 tests — per-hero priority store: `rankOrder` / `isLowerPriority` (unranked < ranked, uniqueness, strict), `reorderRank` / `moveRankBefore` (contiguous 1..N positional insert, drag, clamp, immutability), `fillUnrankedByOrder` (keeps manual ranks, fills unranked by CP, compacts gaps, ignores stale uids) |
+| `apps/renderer/test/heroPriority.test.ts` | 18 tests — per-hero priority store: `rankOrder` / `isLowerPriority` (unranked < ranked, uniqueness, strict), `reorderRank` (contiguous 1..N positional insert, clamp, immutability), `fillUnrankedByOrder` (keeps manual ranks, fills unranked by CP, compacts gaps, ignores stale uids) |
 | `apps/renderer/test/weights.test.ts` | 6 tests — a hero's priority weights (`lib/heroPriority/weights.ts`): `hasPriority` / `effectivePriority` (empty, absent, only zeros → none; one weight → the priority itself); `priorityOf` (kept filters with a weight → `"filters"`, kept filters without one or none + a saved build → the most recent one, `"saved"`, nothing → null) |
-| `apps/renderer/test/rankDefaults.test.ts` | 11 tests — default ranks set by App on import (`useRankDefaults`): `rankDefaults` (a fresh inventory ranked in the given order, a second pass with nothing new → `changed` false and the same objects, a newcomer at the next rank without moving the others, a key seen but unranked never re-ranked), `heroRankDefaults` (whole roster seen → the CP order isn't computed; a hero never seen → computed once, `rankDefaults`' result), `heroRankOrder` (CP desc on the real contract, an unresolved CP last, without game data the roster order), `presetRankOrder` (= `presetGameOrder`); `BuildsScreen` / `PresetsScreen` sources without `gs.priority.seen` / `gs.presets.seen` or `fillUnrankedByOrder` |
+| `apps/renderer/test/rankDefaults.test.ts` | 7 tests — default preset ranks set by App on import (`useRankDefaults`): `rankDefaults` (a fresh inventory ranked in the given order, a second pass with nothing new → `changed` false and the same objects, a newcomer at the next rank without moving the others, a key seen but unranked never re-ranked), `presetRankOrder` (= `presetGameOrder`); `BuildsScreen` / `PresetsScreen` sources without `gs.priority.seen` / `gs.presets.seen` or `fillUnrankedByOrder` |
 | `apps/renderer/test/sheetMinors.test.ts` | 14 tests — sheet minors (2026-10 review): Speed set on base + evo + awakening (Claire 133, Faenan 137, Delta 146), bounded CHC and `critRateUncapped` (Regina `crc`, advice, `solveChunk` crit-cap reallocation), float32 CP (three sheets ±1 in double), `fromBuff` flats in `buffFlat` (ATK, OAT_ADD EFF, dominance), `composeMultStat` = `calcFinalStat` exactly (heroes × codex × values) |
 | `apps/renderer/test/dominance.test.ts` | 10 tests — `pruneDominatedForCp`: strict drop, ties/Pareto/groups kept, reforge projection, end-to-end top-CP equivalence via `solveChunk` |
 | `apps/renderer/test/statRegistry.test.ts` | 13 tests — stat registry (`STAT_AXES`): `PCT_ROLL_KEYS` = the `pct` variants, `magnitudeScoreOf` ignores a % main on a flat-only axis (Phantasm), FinalStats coverage, `STAT_TO_PRIORITY` flat/%→axis bridge, design-token completeness, numeric parity snapshot, legacy-key migration |
@@ -1039,7 +1039,7 @@ apps/renderer/src/
 │   │   └── heroListOrder.ts        ← heroListOrder (the one sort of hero lists: rank, CP, capture order)
 │   ├── presets/
 │   │   ├── presetRows.ts           ← in-game presets: pieces, wearers, missing / shared pieces, class, filter / sort
-│   │   ├── presetHolds.ts          ← presetHolds + presetBlockedUids (pieces of better-ranked / locked presets out of the pool)
+│   │   ├── presetHolds.ts          ← presetHolds + presetBlockedUids (pieces of better-ranked presets out of the pool)
 │   │   ├── evaluate.ts             ← evaluatePresetFor + bestKnownFor + presetLoss + presetOvercap (a preset scored on one hero)
 │   │   ├── eeGems.ts               ← bestEeGemsFor (EE gems per hero, pieces fixed)
 │   │   ├── presetWorklist.ts       ← presetWorklistFor (the Worklist entry of one hero of the preset)
@@ -1052,8 +1052,8 @@ apps/renderer/src/
 │   │   ├── presetHeroes.ts         ← localStorage reference + associated heroes per preset
 │   │   ├── localPresets.ts         ← localStorage local presets (kept in GS, never sent to the game)
 │   │   ├── rankPriority.ts         ← shared rank model (heroes, presets): rankOrder, isLowerPriority, reorderRank, …
-│   │   ├── presetPriority.ts       ← localStorage rank + lock per preset
-│   │   ├── rankDefaults.ts         ← rankDefaults + heroRankDefaults + heroRankOrder + presetRankOrder (default ranks set by App on import, `hooks/useRankDefaults.ts`)
+│   │   ├── presetPriority.ts       ← localStorage rank per preset
+│   │   ├── rankDefaults.ts         ← rankDefaults + presetRankOrder (default preset ranks set by App on import, `hooks/useRankDefaults.ts`)
 │   │   ├── heroFilters.ts          ← localStorage filters kept per hero (owned by App, written by the Optimizer at every change)
 │   │   └── filterPresets.ts        ← localStorage per-hero filter snapshots
 │   └── solver/
@@ -1077,7 +1077,7 @@ apps/renderer/src/
     ├── gear/                       ← GearScreen.tsx (Overview / Pieces / Scrap sub-tabs) + OverviewView.tsx (ex-Home) + overview/ (cards, icons, primitives)
     ├── inventory/                  ← InventoryScreen.tsx (Gear › Pieces and › Scrap, `mode`) + filters.ts, FilterModal, VirtualGearGrid, ItemDetail…
     ├── BuildsScreen.tsx            ← per-hero current build cards (uses calcBattlePower)
-    ├── presets/PresetsScreen.tsx   ← Presets tab: game order, class filter / sort by class or priority, rank + lock per preset, in-game grid, a preset scored on its reference and associated heroes, EE gems, overcap, + Worklist, Optimize → / Optimize preset →
+    ├── presets/PresetsScreen.tsx   ← Presets tab: game order, class filter / sort by class or priority, rank per preset, in-game grid, a preset scored on its reference and associated heroes, EE gems, overcap, + Worklist, Optimize → / Optimize preset →
     └── builder/                    ← BuilderScreen.tsx (useReducer(SolverFilters) + layout) + useSolverSession.ts
                                       (orchestrator wiring) + one module per panel, ResultsTable, RightSidebar (Library)…
 

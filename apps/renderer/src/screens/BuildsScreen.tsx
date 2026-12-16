@@ -536,7 +536,7 @@ interface BuildCardProps {
 const NOTE_MAX = 200;
 
 /** Hover help of the rank field on a build card. */
-const HERO_RANK_TITLE = "Rank — taken from the presets: the place of this hero's best-ranked preset among those they are the reference of (1 = highest). Set it in Presets › Re-optimize order. Drives the Optimizer's '≤ Lower' equipped-items scope.";
+const HERO_RANK_TITLE = "Rank — taken from the presets: the heroes who are the reference of a ranked preset, in the order of their best such preset (1 = highest), so a hero's rank can be smaller than their preset's. Set it in Presets › Re-optimize order. Drives the Optimizer's '≤ Lower' equipped-items scope.";
 
 /** Free-form per-hero note. Capped at NOTE_MAX chars — the textarea hard-stops
  *  via maxLength but we also show a small counter that goes amber past 90%.

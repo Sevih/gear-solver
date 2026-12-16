@@ -9,7 +9,7 @@
  *    previous holder to the setter's old rank (or unranked).
  */
 import { describe, expect, it } from "vitest";
-import { fillUnrankedByOrder, isLowerPriority, moveRankBefore, rankOrder, reorderRank, type HeroPriority } from "../src/lib/storage/heroPriority.js";
+import { fillUnrankedByOrder, isLowerPriority, rankOrder, reorderRank, type HeroPriority } from "../src/lib/storage/heroPriority.js";
 
 describe("rankOrder", () => {
   it("returns the rank for a ranked hero, +Infinity for unranked", () => {
@@ -60,27 +60,6 @@ describe("reorderRank", () => {
     const m: HeroPriority = { a: 1, b: 2 };
     reorderRank(m, "a", 2);
     expect(m).toEqual({ a: 1, b: 2 });
-  });
-});
-
-describe("moveRankBefore", () => {
-  it("inserts the dragged hero immediately before the target", () => {
-    // order a,b,c; drag c before a → c,a,b.
-    expect(moveRankBefore({ a: 1, b: 2, c: 3 }, "c", "a")).toEqual({ c: 1, a: 2, b: 3 });
-  });
-  it("dropping on a lower row moves it down (before that row)", () => {
-    // order a,b,c; drag a before c → b,a,c.
-    expect(moveRankBefore({ a: 1, b: 2, c: 3 }, "a", "c")).toEqual({ b: 1, a: 2, c: 3 });
-  });
-  it("ranks an unranked hero by dropping it onto a ranked row", () => {
-    expect(moveRankBefore({ a: 1, b: 2 }, "x", "b")).toEqual({ a: 1, x: 2, b: 3 });
-  });
-  it("appends to the end when the target is unranked", () => {
-    expect(moveRankBefore({ a: 1 }, "x", "unranked")).toEqual({ a: 1, x: 2 });
-  });
-  it("is a no-op when dragging onto itself", () => {
-    const m = { a: 1, b: 2 };
-    expect(moveRankBefore(m, "a", "a")).toBe(m);
   });
 });
 

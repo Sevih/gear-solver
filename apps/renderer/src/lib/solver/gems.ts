@@ -42,8 +42,8 @@ export interface GemPoolOptions {
    *  them, the hero included — in team context, the pieces of the builds
    *  retained by the team's other members (`reservedGemPieces`). Absent = none. */
   reservedPieceUids?: ReadonlySet<string>;
-  // No preset rule here: the gems of a Talisman a locked or better-ranked
-  // in-game preset keeps stay in the pool — a lock holds pieces, not gems
+  // No preset rule here: the gems of a Talisman a better-ranked
+  // in-game preset keeps stay in the pool — a preset holds pieces, not gems
   // (`presetBlockedUids` gates the piece pool only).
 }
 

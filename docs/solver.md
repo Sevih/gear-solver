@@ -511,8 +511,8 @@ car ils dépendent du loadout équipé / d'un calcul coûteux non disponible à 
 #### Options (`screens/builder/OptionsPanel.tsx`)
 - **Equipped items** (`equippedScope`, action `setEquippedScope`, **défaut ≤ Lower**) — quelles pièces équipées sur
   d'**autres** héros le solver peut piocher. Défaut `lower` : seulement les héros **strictement
-  moins** prioritaires (auto-rangés par CP à l'import, par App, sans ouvrir Heroes :
-  `useRankDefaults`) → ne déshabille jamais un héros
+  moins** prioritaires (les rangs viennent des presets : `heroRanksOf`, App, le héros référence d'un
+  preset à la place de son meilleur preset, les autres non classés) → ne déshabille jamais un héros
   égal/supérieur. Sans ranking, dégrade en own+free (`isLowerPriority` ∞>∞ = false). `None` = own
   + free, `All` = n'importe quelle pièce équipée (l'ancien défaut, vol silencieux possible).
   Le scope s'applique au **propriétaire effectif** = claim worklist ?? `equippedBy` : une pièce
@@ -522,10 +522,9 @@ car ils dépendent du loadout équipé / d'un calcul coûteux non disponible à 
   est figé sur `All` et grisé avec sa raison, et les gemmes des pièces retenues par les autres membres sortent
   du gem pool (cf. « Onglet Teams »).
   Les **presets du jeu** s'y ajoutent, quel que soit le scope (`presetHolds`, cf. reference.md §1.6) :
-  les pièces d'un preset **verrouillé** ne sortent jamais, sauf pour « Optimize preset → » sur ce preset ;
   « Optimize preset → » ne prend pas les pièces d'un preset de rang égal ou meilleur. Les pièces
-  seulement : les gemmes du Talisman d'un preset verrouillé ou mieux classé restent dans le gem pool (un
-  verrou retient des pièces, pas des gemmes ; elles se changent librement). L'Optimizer le dit
+  seulement : les gemmes du Talisman d'un preset mieux classé restent dans le gem pool (un preset retient
+  des pièces, pas des gemmes ; elles se changent librement). L'Optimizer le dit
   dans la Library (« Optimizing preset ‹nom› (rank N) — … », perdu au changement de héros) et les gear
   cards nomment le preset d'où vient une pièce (« preset ‹nom› » sous leur Never use).
 - **Keep current** (`keepCurrent`, `setOption`) — verrouille les slots déjà équipés à leur pièce actuelle (les
@@ -544,7 +543,7 @@ car ils dépendent du loadout équipé / d'un calcul coûteux non disponible à 
 Le lien en bout de ligne 2 envoie `resetAll` avec `to: filterDefaults(defaultReforgeMode, defaultRerollPotential)` :
 il **rétablit les défauts** — `INITIAL_FILTERS` avec le mode de reforge et la Transistone par défaut de
 Settings › Solver — et ne vide pas le reducer (Top % revient à 60, Equipped items à ≤ Lower, Allow broken sets à
-true). Les pièces « Never use » (`excludedPieceUids`, globales) et les verrous de presets ne sont pas des filtres :
+true). Les pièces « Never use » (`excludedPieceUids`, globales) et les rangs des presets ne sont pas des filtres :
 il n'y touche pas.
 
 ### Tableau des résultats (`screens/builder/ResultsTable.tsx`)
@@ -650,7 +649,7 @@ panneau Chaos), sans rouvrir le panneau (R-154).
   - **Save as local preset…** — champ inline (12 caractères, `LOCAL_PRESET_NAME_MAX`) : les 7 pièces du build,
     sans l'EE, deviennent un preset local (`lib/storage/localPresets.ts`), le héros en référence.
   - Ligne de statut d'« Optimize preset → » (`presetStatus` : « Optimizing preset ‹nom› (rank N) — pieces of
-    higher-ranked and locked presets excluded »).
+    higher-ranked presets excluded »).
   - **Saved builds** — clic = `restoreBuild` (le build revient dans le tableau et sur les cartes ; une solve encore
     en cours est d'abord annulée, ses résultats ne peuvent plus le remplacer) ; ✕ le supprime.
   - **Filter sets** — clic = `loadPreset` du jeu nommé ; ✕ le supprime.
@@ -836,24 +835,23 @@ pastille ajoute « · K shown » quand des cartes sont masquées. Les chips, le 
 all » et l'ouverture de chaque carte sont un état de vue : gardés au changement d'onglet (sessionStorage,
 `gs.presets.classFilter`, `gs.presets.forced`, `gs.presets.open`), pas au relancement.
 
-**Rang et verrou.** Chaque preset du jeu a un **rang** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, modèle
+**Rang.** Chaque preset du jeu a un **rang** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, modèle
 positionnel 1..N comme les héros), l'ordre de traitement des presets, absent des cartes : il se règle dans le
-panneau **Re-optimize order** (P3, `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts` : les presets du jeu non
-verrouillés par rang, sans rang à la fin ; glisser la poignée ⠿, ↑ / ↓ dessus, ✕ retire le rang ; un preset
-verrouillé garde son rang entre eux, `rankAfterDrop` / `rankAfterStep` sur `reorderRank`) et
-un bouton **Lock** / 🔒 **Locked** (`gs.presets.locked`, `toggleLocked`, contour ambre). Les rangs par défaut ne sont
+panneau **Re-optimize order** (P3, `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts` : les presets du jeu
+par rang, sans rang à la fin ; glisser la poignée ⠿, ↑ / ↓ dessus, ✕ retire le rang, `rankAfterDrop` /
+`rankAfterStep` sur `reorderRank`) ; plus de verrou depuis le 16/12 (`gs.presets.locked` reste stocké, plus lu).
+Les rangs des héros en découlent (`lib/presets/heroRankFromPresets.ts`). Les rangs par défaut ne sont
 plus posés au montage de l'écran : App les pose **à chaque import** (`hooks/useRankDefaults.ts` →
 `rankDefaults` de `lib/storage/rankDefaults.ts`, dans l'ordre du jeu, sous les rangs déjà posés ; un preset dont
-on a effacé le rang reste sans rang), comme pour les héros — l'Optimizer lit donc des presets classés sans que
+on a effacé le rang reste sans rang) — l'Optimizer lit donc des presets classés sans que
 l'onglet ait été ouvert. Le solveur les lit par `presetHolds` (`lib/presets/presetHolds.ts`, cf. § 4, popover
-Options) : « Optimize preset → » ne prend aucune pièce d'un preset de rang égal ou meilleur, et les pièces d'un
-preset verrouillé ne sortent dans aucun solve sauf le sien. **Le verrou retient les pièces, jamais les gemmes** :
+Options) : « Optimize preset → » ne prend aucune pièce d'un preset de rang égal ou meilleur. **Un rang retient les pièces, jamais les gemmes** :
 ni le pool de gemmes de l'Optimizer ni les gemmes d'EE proposées ici n'en tiennent compte (voir plus bas).
 
 **Presets locaux.** Sous les presets du jeu, une section « Local presets » (`lib/storage/localPresets.ts`) : nom
 (12 caractères, la limite du jeu) + 7 pièces, sans EE, créés par « Save as local preset… » de l'Optimizer ou
 « Copy as local preset » d'une carte du jeu. Même carte avec un badge **Local**, la ligne du héros de référence
-(score, Optimize →) ; ni rang, ni verrou, ni associés, ni Worklist, ni « Optimize preset → » ; **Rename** sur place,
+(score, Optimize →) ; ni rang, ni associés, ni Worklist, ni « Optimize preset → » ; **Rename** sur place,
 **Delete** en deux clics (« Delete? »). Ils ne retiennent aucune pièce d'un solve.
 
 Un preset = la tenue d'**un perso de référence**, portée telle quelle par des **persos associés** qui se
@@ -876,8 +874,8 @@ héros) ; ce que chaque héros règle, ce sont les gemmes de **son** EE. `bestEe
 de l'EE du héros et à celles des Talismans / EE que personne ne porte (jamais celles des pièces du preset,
 même libres, ni d'une pièce portée par un autre héros, ni d'une pièce libre que la Worklist réserve à un
 autre héros — `worklistClaims`, la même valeur que l'Optimizer et Heroes —, ni du Talisman du héros, qui
-part quand le preset arrive ; le verrou ou le rang d'un autre preset n'y joue pas, comme dans l'Optimizer :
-les gemmes du Talisman libre d'un preset verrouillé sont proposées), `scoreGemPool` avec la priorité du héros (remplissage par gain de `dmg` sur la tenue,
+part quand le preset arrive ; le rang d'un autre preset n'y joue pas, comme dans l'Optimizer :
+les gemmes du Talisman libre d'un preset mieux classé sont proposées), `scoreGemPool` avec la priorité du héros (remplissage par gain de `dmg` sur la tenue,
 `gemDmgGains`), `allocateGemsCapped` sur les seuls emplacements de l'EE (`gemSlotsOf`, CHC sans les gemmes
 d'EE pour le plafond). Une gemme déjà sertie garde son emplacement (`alignToSockets`, le moins de lignes de
 Worklist) et un emplacement laissé vide garde sa gemme (le jeu n'en retire pas seul). Pas de proposition
@@ -1050,7 +1048,7 @@ libérée à sa fin (celle de l'Optimizer appartient à son écran).
 
 ## 5. Gems — sous-solver greedy
 
-**Pool** : multiset des `gemSlots[]` non-nuls des Talismans + EE **éligibles** de l'inventaire (les gems sont swappables in-game). L'éligibilité (`buildGemPool`) reflète la règle des pools de pièces : gear du héros courant toujours inclus ; gear équipé sur un autre héros gated par `equippedScope` (`none`/`lower`/`all`) ; héros exclus jamais comptés. Les presets du jeu, eux, n'y jouent pas : les gemmes du Talisman d'un preset verrouillé ou mieux classé restent dans le pool (un verrou retient des pièces, pas des gemmes). Sans ce gate, le solver proposerait des gems qui exigent de déséquiper le Talisman/EE d'un héros hors périmètre.
+**Pool** : multiset des `gemSlots[]` non-nuls des Talismans + EE **éligibles** de l'inventaire (les gems sont swappables in-game). L'éligibilité (`buildGemPool`) reflète la règle des pools de pièces : gear du héros courant toujours inclus ; gear équipé sur un autre héros gated par `equippedScope` (`none`/`lower`/`all`) ; héros exclus jamais comptés. Les presets du jeu, eux, n'y jouent pas : les gemmes du Talisman d'un preset mieux classé restent dans le pool (un preset retient des pièces, pas des gemmes). Sans ce gate, le solver proposerait des gems qui exigent de déséquiper le Talisman/EE d'un héros hors périmètre.
 
 **Scoring** : pour chaque gem, `score = priority × (value / ROLL_NORMS)`. Normalisé pour la comparaison cross-stat. Triés desc. **En SOLVE CP sans priorité utilisateur**, la « priority » passée n'est pas vide mais les **poids CP** (`cpStatWeights` : ΔCP d'un bump ROLL_NORM de chaque stat, évalué au build courant). Sinon (rank par `value/norm` brut), l'allocateur préférait des gemmes dmg-reduce/flat (grosse magnitude, ~0 CP) aux gemmes atk/crit/pen → un solve CP pouvait rendre **moins** de CP que le build équipé. Une stat déjà à son cap CP (ex. CRC ~100 %) reçoit un poids ~0. Ces poids sont linéaires (un bump par stat, l'ATK % pesé sur un bump d'ATK plat) : ils ordonnent le pool, mais l'allocation SOLVE CP elle-même passe par le CP marginal (ci-dessous).
 
@@ -1284,7 +1282,7 @@ apps/renderer/src/
 │   │   └── recoPriority.ts         ← recoPriorityOf : la priorité seule, posée par Solve sans poids
 │   ├── presets/
 │   │   ├── presetRows.ts           ← presets du jeu : pièces, porteurs (presetSignature), pièces absentes / partagées, classe, filtre / tri
-│   │   ├── presetHolds.ts          ← rangs + verrous des presets → pièces tenues (solveur, « from preset ‹nom› »)
+│   │   ├── presetHolds.ts          ← rangs des presets → pièces tenues (solveur, « from preset ‹nom› »)
 │   │   ├── evaluate.ts             ← evaluatePresetFor + bestKnownFor + presetLoss + heroBases + presetOvercap (onglet Presets)
 │   │   ├── eeGems.ts               ← bestEeGemsFor : gemmes d'EE par héros, pièces du preset fixées
 │   │   ├── presetWorklist.ts       ← presetWorklistFor : l'entrée Worklist d'un héros du preset
@@ -1299,8 +1297,8 @@ apps/renderer/src/
 │   │   ├── keys.ts                 ← registre des clés gs.* (store, sauvegarde, fusion à l'import) : Export / Import de Backup
 │   │   ├── savedBuilds.ts          ← bookmark de builds par héros (localStorage)
 │   │   ├── presetHeroes.ts         ← référence + associés par preset (localStorage)
-│   │   ├── presetPriority.ts       ← rangs et verrous des presets (localStorage)
-│   │   ├── rankDefaults.ts         ← rangs par défaut des héros et des presets, posés par App à chaque import
+│   │   ├── presetPriority.ts       ← rangs des presets (localStorage)
+│   │   ├── rankDefaults.ts         ← rangs par défaut des presets, posés par App à chaque import
 │   │   ├── localPresets.ts         ← presets locaux (localStorage)
 │   │   ├── heroFilters.ts          ← filtres gardés par héros (localStorage, écrits à chaque changement)
 │   │   ├── teams.ts                ← les teams (gs.teams, localStorage)
@@ -1339,7 +1337,7 @@ apps/renderer/src/
     │   ├── BottomGearBand.tsx · FilterFooter.tsx   ← cartes du build sélectionné, pied fixe
     │   ├── PieceDeltaTooltip.tsx   ← « pourquoi cette pièce ? » au survol d'une carte (lib/solver/pieceDelta.ts)
     │   └── catalogs.ts · statColumns.ts ← catalogues tirés de l'inventaire, tables stats/ratings
-    ├── presets/PresetsScreen.tsx   ← onglet Presets : cartes par preset (ordre du jeu, filtre / tri par classe ou rang), grille du jeu, référence, associés, gemmes d'EE, perte, overcap, rang et verrou, presets locaux, + Worklist, Optimize → / Optimize preset →
+    ├── presets/PresetsScreen.tsx   ← onglet Presets : cartes par preset (ordre du jeu, filtre / tri par classe ou rang), grille du jeu, référence, associés, gemmes d'EE, perte, overcap, presets locaux, + Worklist, Optimize → / Optimize preset →
     ├── teams/TeamsScreen.tsx       ← onglet Teams : une carte par team, membres ordonnés (⠿, ▲ / ▼), build retenu (tuiles, CP, Stale), Optimize →, + Add hero, + Worklist, Build team / Cancel
     ├── teams/useTeamBuild.ts       ← le passage « Build team » tenu par App (un à la fois, raisons des membres sans build, toast)
     ├── WorklistScreen.tsx          ← onglet Worklist : cartes par héros, réservations, Apply to snapshot / Apply all, Remove

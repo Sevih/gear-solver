@@ -1,6 +1,6 @@
 /**
  * « Re-optimize presets » (demand 6 of sevih, 16/12): every in-game preset
- * with a reference hero, unlocked, solved again in a row, as « Optimize
+ * with a reference hero, solved again in a row, as « Optimize
  * preset → » solves one — the outfit's weapon, accessory and Talisman effects
  * required, its sets, the reco's mains, the priority of the outfit and the
  * reco (`presetOptimizePatch`), over the hero's kept Optimizer filters (their
