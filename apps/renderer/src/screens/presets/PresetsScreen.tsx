@@ -98,7 +98,7 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { SETTINGS, settingRange } from "../../lib/settings.js";
-import { storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
+import { reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizePanel, type ReoptimizeHook } from "./ReoptimizePanel.js";
@@ -199,6 +199,11 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
 
   const rows = useMemo(() => (inventory ? presetRows(inventory) : []), [inventory]);
   const roster = useMemo(() => new Set(inventory?.characters.map((c) => c.uid) ?? []), [inventory]);
+  // « Re-optimize presets » with nothing to solve: the button says why (F1).
+  const reoptimizeEmpty = useMemo(
+    () => reoptimizeEmptyReason(rows, presetHeroes, presetLocked, roster),
+    [rows, presetHeroes, presetLocked, roster],
+  );
   // Hero picker order (Reference / Associated): rank, then capture — the
   // screen holds no CP for the whole roster.
   const pickerHeroes = useMemo(() => heroListOrder(inventory?.characters ?? [], { rank: heroPriority }), [inventory, heroPriority]);
@@ -332,13 +337,18 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
         )}
         <div className="ml-auto flex items-center gap-2">
           {reoptimize && (
-            <span title={reoptimize.blocked ?? REOPTIMIZE_TITLE}>
-              <CyanButton
-                size="sm"
-                disabled={reoptimize.pass != null || reoptimize.blocked != null}
-                onClick={() => { reoptimize.onClose(); reoptimize.onStart(); }}
-              >Re-optimize presets</CyanButton>
-            </span>
+            <>
+              {reoptimizeEmpty && reoptimize.pass == null && (
+                <span className="text-[11px] italic text-zinc-400" data-reoptimize-empty="">{reoptimizeEmpty}</span>
+              )}
+              <span title={reoptimize.blocked ?? reoptimizeEmpty ?? REOPTIMIZE_TITLE}>
+                <CyanButton
+                  size="sm"
+                  disabled={reoptimize.pass != null || reoptimize.blocked != null || reoptimizeEmpty != null}
+                  onClick={() => { reoptimize.onClose(); reoptimize.onStart(); }}
+                >Re-optimize presets</CyanButton>
+              </span>
+            </>
           )}
           <Pill tone="emerald">
             {rows.filter((r) => !r.empty).length} used · {rows.length} total{shown.length < rows.length ? ` · ${shown.length} shown` : ""}

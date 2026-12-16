@@ -71,9 +71,32 @@ export interface ReoptimizeTarget {
   rule: PickRule;
 }
 
+/** The hero the pass solves preset `row` for — the one its card shows as the
+ *  reference: the stored one, else the unique current wearer (« current
+ *  wearer », F1, 16/12); null for a local or locked preset, or no hero in the
+ *  roster. */
+export function reoptimizeHeroOf(
+  row: PresetRow, presetHeroes: PresetHeroesMap, locked: ReadonlySet<number>, roster: ReadonlySet<string>,
+): string | null {
+  if (row.localId || locked.has(row.preset.num)) return null;
+  const heroUid = presetHeroes[String(row.preset.num)]?.referenceUid
+    ?? (row.wearerUids.length === 1 ? row.wearerUids[0]! : null);
+  return heroUid && roster.has(heroUid) ? heroUid : null;
+}
+
+/** Why « Re-optimize presets » has nothing to do, null when some preset
+ *  qualifies — said beside the disabled button rather than after a click. */
+export function reoptimizeEmptyReason(
+  rows: readonly PresetRow[], presetHeroes: PresetHeroesMap, locked: readonly number[], roster: ReadonlySet<string>,
+): string | null {
+  const set = new Set(locked);
+  if (rows.some((r) => reoptimizeHeroOf(r, presetHeroes, set, roster))) return null;
+  return "No preset to re-optimize: pick a reference hero on a preset card (locked presets are left out)";
+}
+
 /** The presets the pass solves, in its order: in-game rows (no local preset),
- *  with a reference hero still in the roster, not locked; by hero rank, then
- *  preset rank, then the in-game order of `rows`. */
+ *  with a reference hero still in the roster (`reoptimizeHeroOf`), not
+ *  locked; by hero rank, then preset rank, then the in-game order of `rows`. */
 export function reoptimizeQueue(input: {
   rows: readonly PresetRow[];
   presetHeroes: PresetHeroesMap;
@@ -87,9 +110,8 @@ export function reoptimizeQueue(input: {
   const locked = new Set(input.locked);
   const out: Array<ReoptimizeTarget & { at: number }> = [];
   input.rows.forEach((row, at) => {
-    if (row.localId || locked.has(row.preset.num)) return;
-    const heroUid = input.presetHeroes[String(row.preset.num)]?.referenceUid ?? null;
-    if (!heroUid || !input.roster.has(heroUid)) return;
+    const heroUid = reoptimizeHeroOf(row, input.presetHeroes, locked, input.roster);
+    if (!heroUid) return;
     const rule = storedPresetRule(input.rules, row.preset.num) ?? input.defaultRule(heroUid);
     out.push({ presetNum: row.preset.num, presetName: row.preset.name, heroUid, rule, at });
   });

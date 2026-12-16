@@ -458,7 +458,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   →**; **Rename** in place, **Delete** asks for one more click (**Delete?**). They keep no piece
   away from a solve, and the class filter applies to them too.
 - **Re-optimize presets** (header) — solves again every in-game preset that has a reference hero
-  and isn't locked, as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
+  (the one its card shows: the hero you picked, else its only current wearer) and isn't locked;
+  with none, the button is greyed and says so beside it, as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
   effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
   passives). Presets go by hero rank, then preset rank. Each preset gets the best result on its

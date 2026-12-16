@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 🐛 Re-optimize presets ne faisait rien (F1, 2026-12-16)
+- ✅ **Cause.** La passe ne prenait que les héros de référence enregistrés (`gs.presetHeroes`) ; la carte, elle,
+  montre le porteur unique actuel (« current wearer ») tant qu'aucun n'est choisi. Sans référence enregistrée
+  (dev de sevih : autre origine, autre localStorage), la file était vide et la passe finissait sur un toast.
+- ✅ **Fait.** `reoptimizeHeroOf` : la passe prend la référence de la carte (enregistrée, sinon le porteur unique) ;
+  `reoptimizeEmptyReason` : sans preset à traiter, le bouton est grisé et dit pourquoi à côté de lui.
+  Tests : `reoptimize.test.ts` (+2).
+
 ### 🗂️ Optimizer : panneaux de droite repliables, colonne masquable (2026-12-16)
 - ✅ **Pourquoi.** Demande de sevih (16/12 14:44-14:45) : « masquer/collapse les panneaux à droite » pour avoir
   plus de place et les cartes du résultat en 2 × 5 ; « les deux, replier chaque panneau et masquer la colonne ».

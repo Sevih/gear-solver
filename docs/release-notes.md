@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### Fixes
+- **Re-optimize presets** now takes the reference hero each preset card shows (the one you picked, else its only
+  current wearer); with no preset to solve, the button is greyed and says why instead of doing nothing.
+
 ### Layout
 - **Optimizer side panels**: each panel of the right column folds onto its title, and **Hide ›** hides the whole
   column so the result cards get its width (two rows of five on a wide window). Kept from one launch to the next.

@@ -15,7 +15,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  checkedByDefault, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
+  checkedByDefault, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
   storedPresetRule, withPresetRule, type ReoptimizeOutcome, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
 import { ReoptimizePanel } from "../src/screens/presets/ReoptimizePanel.js";
@@ -43,6 +43,22 @@ describe("reoptimizeQueue", () => {
     // Unranked heroes: the in-game order.
     const flat = reoptimizeQueue({ rows, presetHeroes, locked: [], heroPriority: {}, presetRank: {}, roster: new Set(["a", "b"]), rules: {}, defaultRule: () => "score" });
     expect(flat.map((t) => t.presetNum)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("F1: no stored reference, a unique current wearer — the hero the card shows — is taken; two wearers, none", () => {
+    const worn = (num: number, wearers: string[]) => ({ ...row(num, `P${num}`, []), wearerUids: wearers }) as PresetRow;
+    const q = reoptimizeQueue({
+      rows: [worn(1, ["a"]), worn(2, ["a", "b"]), worn(3, ["b"]), worn(4, ["zz"])], presetHeroes: { 3: { referenceUid: "a", associatedUids: [] } },
+      locked: [], heroPriority: {}, presetRank: {}, roster: new Set(["a", "b"]), rules: {}, defaultRule: () => "score",
+    });
+    expect(q.map((t) => [t.presetNum, t.heroUid])).toEqual([[1, "a"], [3, "a"]]);
+  });
+
+  it("F1: nothing to solve says why, before any click", () => {
+    const roster = new Set(["a"]);
+    expect(reoptimizeEmptyReason([row(1, "P", [])], {}, [], roster)).toMatch(/^No preset to re-optimize: pick a reference hero/);
+    expect(reoptimizeEmptyReason([row(1, "P", [])], { 1: { referenceUid: "a", associatedUids: [] } }, [1], roster)).not.toBeNull();
+    expect(reoptimizeEmptyReason([row(1, "P", [])], { 1: { referenceUid: "a", associatedUids: [] } }, [], roster)).toBeNull();
   });
 
   it("a stored rule, cleared back to the class default; a bad one reads as none", () => {
