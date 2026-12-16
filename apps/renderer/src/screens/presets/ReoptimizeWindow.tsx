@@ -1,8 +1,8 @@
 /**
  * The « Re-optimize presets » window (sevih, 16/12 16:01), step by step: the
  * preset at hand — its reference hero's portrait, its rule, its outfit today
- * and the new one in the game's narrow layout (3 · 3 · 2 · 2, `GearGrid`
- * narrow, the pieces that change highlighted as in Compare), the stats below
+ * and the new one in the game's grid (5 × 2, `GearGrid`, sevih 16/12 16:35;
+ * the pieces that change highlighted as in Compare), the stats below
  * (before → after, the rule's value first) — then Apply (its outfit goes to
  * the Worklist at once) or Skip (it stays as it is). Stop ends the pass; the
  * summary lists every preset. Nothing is written to the game.
@@ -221,7 +221,7 @@ function Banner({ tone, children }: { tone: "rose" | "amber"; children: ReactNod
   );
 }
 
-/** One side's ten slots, the game's narrow layout: the slots whose piece
+/** One side's ten slots, the game's 5 × 2 grid: the slots whose piece
  *  differs from the other side highlighted (amber leaving, cyan coming, rose
  *  taken by an earlier preset), the others dimmed. */
 function Outfit({ title, tone, pieces, other, lostUids, game }: {
@@ -237,7 +237,7 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-white/6 bg-black/20 p-3" data-reoptimize-side={tone}>
       <span className={cx("font-mono text-[10.5px] uppercase tracking-widest", tone === "after" ? "text-cyan-300" : "text-zinc-400")}>{title}</span>
-      <GearGrid layout="narrow" gap="gap-1.5" label={title} cell={(slot) => {
+      <GearGrid gap="gap-1.5" label={title} cell={(slot) => {
         const piece = bySlot.get(toEngineSlot(slot)) ?? null;
         const differs = (piece?.uid ?? null) !== (otherBySlot.get(toEngineSlot(slot))?.uid ?? null);
         const lost = piece != null && lostUids.has(piece.uid);

@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔲 Fenêtre Re-optimize : grille 5 × 2 (2026-12-16)
+- ✅ sevih (16:35) : « passer l'affichage des équipements sur le modèle 2 lignes plutôt que 4 ». Avant et après
+  dans la grille du jeu en 5 × 2 (`GearGrid` par défaut : Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman,
+  Module, Gloves, Boots) à la place du 3 · 3 · 2 · 2. Tests : `reoptimize.test.ts`.
+
 ### 📊 Fenêtre Re-optimize : PEN, CDMG RED, CP (2026-12-16)
 - ✅ sevih (16:35) : « manque la stat de pen et de cdmg red et les CP ». Le tableau masquait les stats à 0 des deux
   côtés : il montre désormais toutes les stats, puis le CP juste sous la valeur de la règle. Le CP vient de

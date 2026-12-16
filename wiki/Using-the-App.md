@@ -476,9 +476,10 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   reference hero's class's — Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score).
 
   **One preset at a time.** A window opens on the first preset: its name, the reference hero (portrait
-  at the top right), its rule; its outfit today and the new one side by side, in the game's layout
-  (3 · 3 · 2 · 2), the pieces that change highlighted (amber leaving, cyan coming); the stats below,
-  before → after, the rule's value first. **Apply** queues the new outfit in the Worklist at once and
+  at the top right), its rule; its outfit today and the new one side by side, in the game's grid
+  (5 × 2: Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman, Module, Gloves, Boots), the
+  pieces that change highlighted (amber leaving, cyan coming); the stats below, each with its icon,
+  before → after: the rule's value first, then the CP, then every stat, PEN and CDMG RED included. **Apply** queues the new outfit in the Worklist at once and
   keeps its pieces for the presets after it; **Skip** leaves the preset as it is and keeps its pieces.
   Then the next preset is solved. The recommended button is highlighted: Apply when the new outfit
   changes something and does no worse on the rule (and keeps 100 % CHC when the preset had it), Skip

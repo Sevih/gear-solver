@@ -353,7 +353,7 @@ describe("the line, the recommendation and the Worklist entry", () => {
   });
 });
 
-describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, portrait at the top right)", () => {
+describe("the window (sevih 16/12: gear in the game's 5 × 2 grid, stats below, portrait at the top right)", () => {
   const inventory = {
     gear: [piece("w1", "weapon", "a"), piece("w2", "weapon"), piece("h1", "helmet", "a")],
     characters: [{ uid: "a", charId: 1, fusionCharId: 0 }, { uid: "b", charId: 2, fusionCharId: 0 }],
@@ -373,13 +373,15 @@ describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, por
   // R-161: the window reads the pass's own presets and evaluation.
   const state = (extra: Partial<ReoptimizeState>): ReoptimizeState => ({ targets, index: 0, phase: "deciding", current: null, records: [], queued: [], stopping: false, rows, ctx, ...extra });
 
-  it("a preset: before and after in the narrow layout, the changed slot marked, the stats below, Skip and Apply", () => {
+  it("a preset: before and after in the 5 × 2 grid, the changed slot marked, the stats below, Skip and Apply", () => {
     const html = render(state({ current: outcome(1, ["w2", "h1"]) }));
     expect(html).toContain("Preset 1 of 2");
     expect(html).toContain("Mage 1");
     expect(html).toContain("Demiurge Luna");
     expect(html).toContain("data-reoptimize-portrait");
-    expect(html.match(/data-gear-grid="narrow"/g)).toHaveLength(2);
+    // sevih 16/12 16:35: « le modèle 2 lignes plutôt que 4 ».
+    expect(html.match(/data-gear-grid=""/g)).toHaveLength(2);
+    expect(html).not.toContain('data-gear-grid="narrow"');
     expect(html.match(/data-slot="weapon" data-differs="true"/g)).toHaveLength(2);
     expect(html).not.toContain('data-slot="helmet" data-differs');
     expect(html.indexOf("data-gear-grid")).toBeLessThan(html.indexOf("data-reoptimize-stats"));
@@ -409,7 +411,7 @@ describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, por
     expect(html).toContain("Demiurge Luna is already in the Worklist");
     expect(html).toContain(" for Mage 1, applied above");
     expect(html).not.toContain("No new outfit");
-    expect(html.match(/data-gear-grid="narrow"/g)).toHaveLength(1);
+    expect(html.match(/data-gear-grid=""/g)).toHaveLength(1);
     expect(html).toMatch(/disabled=""[^>]*>Apply — Demiurge Luna already queued/);
     expect(html).toContain(">Skip<");
   });
