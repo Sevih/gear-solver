@@ -105,7 +105,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
           </p>
         )}
         {pass.phase === "deciding" && pass.current && (
-          <PresetStep hook={hook} o={pass.current} row={rows.find((r) => r.preset.num === pass.current!.presetNum)} ctx={ctx} game={game} hero={hero} records={pass.records} />
+          <PresetStep hook={hook} o={pass.current} row={rows.find((r) => r.preset.num === pass.current!.presetNum)} ctx={ctx} game={game} hero={hero} records={pass.records} queued={pass.queued} />
         )}
         {pass.phase === "done" && <Summary pass={pass} rows={rows} ctx={ctx} hero={hero} onClose={hook.onClose} />}
       </section>
@@ -115,7 +115,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
 }
 
 /** One preset, solved, waiting for Apply or Skip. */
-function PresetStep({ hook, o, row, ctx, game, hero, records }: {
+function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
   hook: ReoptimizeHook;
   o: ReoptimizeOutcome;
   row: PresetRow | undefined;
@@ -123,6 +123,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records }: {
   game: GameData | null;
   hero: (uid: string) => ReoptimizeHero | null;
   records: readonly ReoptimizeRecord[];
+  queued: readonly number[];
 }) {
   const h = hero(o.heroUid);
   const heroName = h?.name ?? "Unknown hero";
@@ -142,6 +143,9 @@ function PresetStep({ hook, o, row, ctx, game, hero, records }: {
   const appliable = canApply(o) && line.changed > 0;
   const recommendApply = appliable && (o.lost.length > 0 || checkedByDefault(line));
   const appliedFor = o.sameHero ? records.find((r) => r.decision === "apply" && r.heroUid === o.heroUid) : undefined;
+  // Applied with nothing to queue: the hero already wore that outfit (R-163).
+  const inWorklist = appliedFor == null || queued.includes(appliedFor.presetNum);
+  const appliedName = appliedFor?.presetName || "an earlier preset";
   const notes = stepNotes(o, line);
 
   const skipLabel = !o.build || o.sameHero ? "Skip" : o.lost.length > 0 ? `Skip — keep it without its ${lostSlots}` : "Skip — keep it as it is";
@@ -156,7 +160,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records }: {
       "inline-flex h-10 items-center rounded-lg px-4 text-[12.5px]",
       recommendApply ? "bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300" : "border border-white/14 bg-white/4 font-medium text-zinc-200 hover:text-white",
       "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-zinc-500",
-    )}>{o.sameHero ? `Apply — ${heroName} already queued` : "Apply — to the Worklist"}</button>
+    )}>{o.sameHero ? `Apply — ${heroName} already ${inWorklist ? "queued" : "applied"}` : "Apply — to the Worklist"}</button>
   );
 
   return (
@@ -178,7 +182,9 @@ function PresetStep({ hook, o, row, ctx, game, hero, records }: {
         <Banner tone="rose"><strong className="text-rose-50">{lost}.</strong> Skip leaves this preset without its {lostSlots}.</Banner>
       )}
       {o.sameHero && (
-        <Banner tone="amber"><strong className="text-amber-50">{heroName} is already in the Worklist</strong>{appliedFor ? ` for ${appliedFor.presetName || "an earlier preset"}` : ""}, applied above: one entry per hero, so this preset isn't solved and can only be skipped. Save the first one in-game, then run Re-optimize again.</Banner>
+        inWorklist
+          ? <Banner tone="amber"><strong className="text-amber-50">{heroName} is already in the Worklist</strong> for {appliedName}, applied above: one entry per hero, so this preset isn't solved and can only be skipped. Save the first one in-game, then run Re-optimize again.</Banner>
+          : <Banner tone="amber"><strong className="text-amber-50">{heroName} already wears the outfit applied for {appliedName}</strong>, above: one preset per hero in a pass, so this preset isn't solved and can only be skipped. Save that one in-game, then run Re-optimize again.</Banner>
       )}
       {!o.build && !o.sameHero && <Banner tone="amber"><strong className="text-amber-50">No new outfit</strong>{o.reason ? ` — ${o.reason}` : ""}.</Banner>}
       <div className="flex flex-wrap justify-center gap-4">
@@ -309,7 +315,11 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
           ? { t, name, status: "Applied", tone: "text-emerald-300", detail: `${pickRuleLabel(t.rule)} ${fmt(line.before)} → ${fmt(line.after)}` }
           : { t, name, status: "Already worn", tone: "text-emerald-300", detail: "No change to queue" };
       }
-      if (rec.sameHero) return { t, name, status: "Skipped", tone: "text-zinc-400", detail: `${name} already queued` };
+      if (rec.sameHero) {
+        const first = pass.records.find((r) => r.decision === "apply" && r.heroUid === rec.heroUid);
+        const detail = !first || queued.has(first.presetNum) ? `${name} already queued` : `${name} already wears the outfit applied for ${first.presetName || "an earlier preset"}`;
+        return { t, name, status: "Skipped", tone: "text-zinc-400", detail };
+      }
       if (!rec.build) return { t, name, status: "No outfit", tone: "text-amber-300", detail: rec.reason ?? "" };
       const lostSlots = rec.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
       return { t, name, status: "Skipped", tone: "text-zinc-400", detail: lostSlots ? `Kept without its ${lostSlots}` : "Kept as it is" };

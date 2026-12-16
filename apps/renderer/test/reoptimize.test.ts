@@ -249,7 +249,7 @@ describe("runPresetsReoptimize, step by step", () => {
     });
     expect(solved).toEqual(["X1", "Y"]);
     expect(out.map((o) => [o.presetName, o.sameHero, o.decision, o.lost.length])).toEqual([["X1", false, "apply", 0], ["X2", true, "skip", 0], ["Y", false, "apply", 0]]);
-    expect(out[1]).toMatchObject({ build: null, reason: "Already in the Worklist for X1" });
+    expect(out[1]).toMatchObject({ build: null, reason: "Its hero was applied for X1" });
     expect(canApply(out[1]!)).toBe(false);
     expect(out[2]!.build!.pieceUids[0]).toBe("w5");
   });
@@ -400,13 +400,26 @@ describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, por
 
   it("a second preset of a hero already applied: not solved, only Skip", () => {
     const applied: ReoptimizeRecord = { ...outcome(1, ["w2", "h1"]), decision: "apply" };
-    const html = render(state({ index: 1, current: outcome(2, null, { sameHero: true, reason: "Already in the Worklist for Mage 1" }), records: [applied], queued: [1] }));
+    const html = render(state({ index: 1, current: outcome(2, null, { sameHero: true, reason: "Its hero was applied for Mage 1" }), records: [applied], queued: [1] }));
     expect(html).toContain("Demiurge Luna is already in the Worklist");
     expect(html).toContain(" for Mage 1, applied above");
     expect(html).not.toContain("No new outfit");
     expect(html.match(/data-gear-grid="narrow"/g)).toHaveLength(1);
     expect(html).toMatch(/disabled=""[^>]*>Apply — Demiurge Luna already queued/);
     expect(html).toContain(">Skip<");
+  });
+
+  it("R-163: applied with nothing queued (already worn): the second preset says the hero wears it, never « in the Worklist »", () => {
+    const applied: ReoptimizeRecord = { ...outcome(1, ["w2", "h1"]), decision: "apply" };
+    const second = outcome(2, null, { sameHero: true, reason: "Its hero was applied for Mage 1" });
+    const html = render(state({ index: 1, current: second, records: [applied], queued: [] }));
+    expect(html).toContain("Demiurge Luna already wears the outfit applied for Mage 1");
+    expect(html).not.toContain("already in the Worklist");
+    expect(html).toMatch(/disabled=""[^>]*>Apply — Demiurge Luna already applied/);
+    const done = render(state({ phase: "done", records: [applied, { ...second, decision: "skip" }], queued: [] }));
+    expect(done).toContain(">Already worn<");
+    expect(done).toContain("Demiurge Luna already wears the outfit applied for Mage 1");
+    expect(done).not.toContain("already queued");
   });
 
   it("solving, then the summary: one line per preset, those not reached too", () => {

@@ -288,7 +288,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
   const kept = new Set<string>();
   /** Pieces of the outfits applied so far → the preset's name and hero. */
   const takenBy = new Map<string, { by: string; hero: string }>();
-  /** Heroes applied so far → the preset applied for them. */
+  /** Heroes applied so far → the preset applied for them (queued in the
+   *  Worklist, or already worn: either way one preset per hero, R-163). */
   const appliedHeroes = new Map<string, string>();
   const out: ReoptimizeRecord[] = [];
   for (let i = 0; i < pass.targets.length; i++) {
@@ -300,7 +301,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     const lost = current.filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== t.heroUid).map((uid) => ({ uid, by: takenBy.get(uid)!.by }));
     const queuedFor = appliedHeroes.get(t.heroUid);
     // A hero already applied: only Skip is possible, so no solve (R-145).
-    const made = queuedFor != null ? { reason: `Already in the Worklist for ${queuedFor}` }
+    const made = queuedFor != null ? { reason: `Its hero was applied for ${queuedFor}` }
       : t.blocked ? { reason: t.blocked } : await pass.filtersOf(t);
     let outcome: ReoptimizeOutcome;
     if ("reason" in made) {

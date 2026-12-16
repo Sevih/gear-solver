@@ -27,6 +27,9 @@
   fenêtre lit les presets et l'évaluation de la passe (`ReoptimizeState.rows` / `ctx`), ceux qu'elle a pesés.
   R-162 : infobulle du bouton à jour. Suggestion : le second preset d'un héros déjà appliqué n'est plus résolu
   (« Already in the Worklist for … »). Tests : `reoptimize.test.ts` (+1).
+- ✅ **Revue.** R-163 : un héros appliqué sans rien mettre en file (tenue déjà portée) faisait dire à son second
+  preset « is already in the Worklist » et au résumé « already queued ». Skip seul reste ; le texte dit alors
+  « ‹héros› already wears the outfit applied for ‹preset› » (bannière, bouton, résumé). Tests : +1.
 
 ### 📏 Re-optimize presets en jets réels ; Associated de la classe du preset (2026-12-16)
 - ✅ sevih (15:59) : Skadi passait de 701 k à 575 k de dégâts. Le solveur projetait chaque pièce à sa cible de
