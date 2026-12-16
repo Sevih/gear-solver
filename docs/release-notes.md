@@ -19,13 +19,15 @@
 - **No more duplicate builds**: pieces identical but for their gems (several Rogue ATK talismans of the same
   level, for instance) count once. The results no longer repeat the same build for each copy, and the solve skips
   the copies. The card shows a **+N equivalent** badge; hover it to see who holds the others.
+- **Empty slots**: a new button after Transistone potential picks the slots a hero leaves empty in every build, for
+  a hero meant to fall early whose gear does more on the others. Sets count on the remaining pieces. Equip build and
+  the Worklist take off what the hero wears there.
+
+### Teams
 - **Teams by game mode**: the Teams tab opens on the game modes (World Boss, Guild Raid, Chaos Rift, Dimensional
   Singularity), then a mode's bosses, then a boss's teams, with « Live now » on the boss of the current rotation.
   Custom modes for the other fights, **Move to…** in each team, **Unsorted** for the teams made before, and a
   **Compact** view (one line per team). The modes and bosses arrive with a game data update.
-- **Empty slots**: a new button after Transistone potential picks the slots a hero leaves empty in every build, for
-  a hero meant to fall early whose gear does more on the others. Sets count on the remaining pieces. Equip build and
-  the Worklist take off what the hero wears there.
 
 ## [2.5.1] — 2026-12-13
 
