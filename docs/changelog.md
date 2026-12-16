@@ -8,6 +8,23 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Optimizer : pièces équivalentes comptées une fois (2026-12-16)
+- ✅ **Pourquoi.** Demande de sevih (16/12, via coord) : un build forcé avec un talisman Rogue ATK sortait une
+  fois par talisman Rogue ATK possédé, aux stats identiques (seules les gemmes changent).
+- ✅ **Règle** (sevih, 16/12 11:19 et 11:23 : « 100 % match, à l'exception des gemmes »). `equivalenceKey`
+  (`lib/solver/equivalents.ts`, seul endroit) : emplacement, objet (talisman et son passif, ou set et effet),
+  étoile, rareté, niveau, percée, reforges, Singularity, stats principales et passif +15 à la même valeur, et hors
+  talisman les sous-stats avec leurs ticks. Les `subs` d'un talisman sont ses gemmes : ignorées.
+- ✅ **Moteur.** `collapseEquivalents` dans `precomputeContext`, sur les pièces réelles (avant la projection
+  reforge / Transistone, l'élagage et le cartésien), hors verrou keep-current. Pièce gardée : épinglée (build
+  courant en CP, pièces d'une ligne), portée par le héros, libre, puis celle du héros de rang le plus bas, et à
+  égalité l'uid le plus bas. Les autres vont dans `ctx.alternatives`, puis `SolveBuild.alternatives` (par pièce du
+  build, `finalizeBuilds`). Le stock de gemmes ne change pas (bâti sur l'inventaire).
+- ✅ **Interface.** Badge « +N equivalent » sur la carte de la pièce (bande du bas, normale et compacte), qui
+  liste au survol qui porte chacune des autres (`AlternativesBadge.tsx`).
+- ✅ **Tests.** `equivalents.test.ts` (clé, représentant, épingles, moteur sur le vrai contrat) ;
+  `presetHolds.test.ts` compte les équivalentes (ses talismans de test sont identiques).
+
 ### 🌀 Optimizer : filtre Chaos sans reco (2026-12-16)
 - ✅ **Pourquoi.** Demande de sevih (16/12, via coord) : la section Chaos des filtres n'affichait rien sans reco
   chargée (« No Chaos pick from a reco »), elle était en lecture seule. Les filtres doivent marcher sans reco.

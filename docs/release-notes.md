@@ -16,6 +16,9 @@
 - **Chaos filter without a reco**: the Chaos popover is no longer read-only. Put each reactor line you want in a
   tier (1 to 3) and pick the module effects of the hero's class, in order; **Load reco** still fills it, and you
   can adjust what it set.
+- **No more duplicate builds**: pieces identical but for their gems (several Rogue ATK talismans of the same
+  level, for instance) count once. The results no longer repeat the same build for each copy, and the solve skips
+  the copies. The card shows a **+N equivalent** badge; hover it to see who holds the others.
 
 ## [2.5.1] — 2026-12-13
 

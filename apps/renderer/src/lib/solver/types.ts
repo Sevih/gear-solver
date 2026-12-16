@@ -300,6 +300,10 @@ export interface SolveBuild {
    *  outside `pieceUids` and `upg`. Filled in by `finalizeBuilds`; absent on
    *  builds saved before the field. */
   chaosUids?: string[];
+  /** Piece uid → the uids of the pieces equivalent to it (same stats for the
+   *  build, `equivalents.ts`) that the solve left out in its favor, only for
+   *  the pieces that have some. Filled in by `finalizeBuilds`. */
+  alternatives?: Record<string, string[]>;
 }
 
 /** Per-slot pool stats for the footer. Sent once at the start of each solve

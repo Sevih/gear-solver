@@ -307,6 +307,11 @@ and the set bonuses aren't there: the **Effects** panel lists them for the whole
   in an in-game preset (the full names on hover when they don't fit);
 - **Never use**, top right of the card, which keeps the piece out of every solve from now on
   (**Never used — click to allow** brings it back).
+- **+N equivalent**, on the card's top edge, when you own other pieces identical to this one but
+  for their gems (the same talisman at the same level with the same main, or the same piece with
+  the same main, substats, reforges and +15 passive). The solver counts them once — one build
+  instead of N with the same numbers — and shows the one this hero wears, else a free one, else
+  the one of the lowest-ranked hero; hover the badge to see who holds the others.
 
 **Why this piece?** Rest the pointer on a card for a moment (or move the keyboard focus onto it):
 a popover tells what the piece brings **over the one the hero wears in that slot today**, in your

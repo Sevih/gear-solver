@@ -41,6 +41,7 @@ import {
   type TeamBuff,
 } from "../composeBuild.js";
 import { pickChaos } from "../chaos/chaosPick.js";
+import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
@@ -325,6 +326,10 @@ export interface PrecomputedSolveContext {
    *  excluded set for tertiary checks. */
   excludedWeaponEffects: Set<string>;
   excludedAccessoryEffects: Set<string>;
+  /** Representative uid → the uids of its equivalent pieces
+   *  (`equivalents.ts`), dropped from the pools; `finalizeBuilds` puts each
+   *  build's share on `SolveBuild.alternatives`. */
+  alternatives?: Record<string, string[]>;
   /** Per-tick CP weights the reforge projection used (no priority, projection
    *  on) — null otherwise. The Builder's gear band passes them back to
    *  `projectPieceForReforge` so its cards show the ticks the engine scored. */
@@ -617,6 +622,27 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
       if (lockedSlots.has(slot)) continue;
       pools[slot] = pools[slot].filter((g) => g.armorSetId != null && whitelist.has(g.armorSetId));
     }
+  }
+
+  // Equivalent pieces (`equivalents.ts`): one per class of pieces identical
+  // but for their gems — the others become its alternatives, shown on the
+  // build instead of N identical builds. On the real pieces, before the
+  // reforge / Transistone projection (two pieces projected alike but reforged
+  // apart today are not the same piece), the prune and the cartesian. A
+  // keep-current lock is left alone.
+  const equivalencePins = new Set(req.pinPieceUids ?? []);
+  if (req.mode === "cp") for (const g of inv.gear) if (g.equippedBy === heroUid) equivalencePins.add(g.uid);
+  const alternatives: Record<string, string[]> = {};
+  for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ooparts"] as const) {
+    if (lockedSlots.has(slot)) continue;
+    const collapsed = collapseEquivalents(pools[slot], {
+      heroUid,
+      pinned: equivalencePins,
+      ownerOf: (g) => worklistClaims[g.uid] ?? g.equippedBy,
+      isLower: (a, b) => isLowerPriority(heroPriority, a, b),
+    });
+    pools[slot] = collapsed.pool;
+    Object.assign(alternatives, collapsed.alternatives);
   }
 
   // Star metadata + skills for CP — hoisted above the reforge projection and
@@ -1070,6 +1096,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     excludedWeaponEffects,
     excludedAccessoryEffects,
     reforgeTickWeights: reforgeWeights,
+    alternatives,
     debugCurCp,
     debugKeeps,
     debugRequiredSets,
@@ -2536,7 +2563,8 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     }
     if (upgFilter && !inMinMax(upg, upgFilter)) continue;
     const ratings = ratingsDeferred ? computeCheapRatings(b.finalStats, dmgStat, dmgSec, noCrit, skillFactor, turnFactor) : b.ratings;
-    out.push({ ...b, cp, upg, ratings, chaosUids });
+    const alts = alternativesOfBuild(b.pieceUids, ctx.alternatives ?? {});
+    out.push({ ...b, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}) });
   }
   return out;
 }

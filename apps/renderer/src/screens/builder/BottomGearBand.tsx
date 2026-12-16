@@ -15,6 +15,7 @@ import type { ReforgeContext } from "../../lib/solver/reforge.js";
 import type { FinalStatsBaseline, ScalingMap } from "../../lib/composeBuild.js";
 import { pieceDelta, type PieceDelta } from "../../lib/solver/pieceDelta.js";
 import { PieceDeltaTooltip } from "./PieceDeltaTooltip.js";
+import { alternativeLines, withAlternatives } from "./AlternativesBadge.js";
 
 /** Hover delay of a card's "why this piece?" popover — long enough that the
  *  pointer crossing the band on its way elsewhere doesn't flash it. */
@@ -34,7 +35,7 @@ export const COMPACT_GEAR_GRID: readonly (SlotId | readonly [SlotId, SlotId])[] 
  * Bottom gear band — one card per main slot for the selected result
  * ───────────────────────────────────────────────────────────────────────── */
 export function BottomGearBand({
-  build, diff, chaosDiff = [], game, reforge, sheet = null, charsByUid, presetsOf, excludedPieceUids, onToggleExclude, compact = false,
+  build, diff, chaosDiff = [], game, reforge, sheet = null, charsByUid, pieceByUid, presetsOf, excludedPieceUids, onToggleExclude, compact = false,
 }: {
   build: SolveBuild | null;
   /** The build's per-slot diff vs the hero's loadout (`diffBuildVsLoadout`) —
@@ -54,6 +55,9 @@ export function BottomGearBand({
   sheet?: { baseline: FinalStatsBaseline; scaling: ScalingMap } | null;
   /** Roster indexed by uid — resolves each piece's `equippedBy` to a character. */
   charsByUid: Map<string, Character>;
+  /** The inventory by uid — who holds each equivalent piece of the build
+   *  (`SolveBuild.alternatives`). Absent → no "+N equivalent" badge. */
+  pieceByUid?: ReadonlyMap<string, GearPiece>;
   /** In-game presets holding a piece, other than the one being optimized
    *  (names, best-ranked first) — "preset ‹name›" under its card's Never use. */
   presetsOf?: (uid: string) => string[];
@@ -131,11 +135,17 @@ export function BottomGearBand({
       : piece;
     const fromPresets = piece ? presetsOf?.(piece.uid) : undefined;
     const why = entry?.why ? <PieceDeltaTooltip delta={entry.why} /> : undefined;
-    return { piece: pieceForCard, equippedChar, fromPresets, excluded, addedTicks: entry?.addedTicks, transistoneTicks: entry?.transistoneTicks, why };
+    const altUids = piece ? build?.alternatives?.[piece.uid] : undefined;
+    const alternatives = altUids && pieceByUid ? alternativeLines(altUids, pieceByUid, charsByUid, game) : undefined;
+    return { piece: pieceForCard, equippedChar, fromPresets, excluded, addedTicks: entry?.addedTicks, transistoneTicks: entry?.transistoneTicks, why, alternatives };
   };
   const pairCell = (slot: SlotId): ResultPairCell => {
-    const { why, ...c } = cardOf(slot);
-    return { ...c, piece: c.piece && game ? toUiPiece(c.piece, game) : null, onToggleExclude, emptyLabel: emptyLabelOf(slot, build), wrap: whyWrap(why) };
+    const { why, alternatives, ...c } = cardOf(slot);
+    const whyW = whyWrap(why);
+    const wrap = alternatives?.length
+      ? (card: ReactNode) => withAlternatives(whyW ? whyW(card) : card, alternatives)
+      : whyW;
+    return { ...c, piece: c.piece && game ? toUiPiece(c.piece, game) : null, onToggleExclude, emptyLabel: emptyLabelOf(slot, build), wrap };
   };
 
   // All 8 pieces (EE and Talisman are full citizens of the solver scope: their
@@ -190,7 +200,7 @@ const emptyHintOf = (build: SolveBuild | null): string | undefined =>
  *  use, quality and the +15 effects on one line). The
  *  piece (already reforge-projected upstream in `BottomGearBand`) goes through
  *  the same `toUiPiece` adapter. */
-function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleExclude, addedTicks, transistoneTicks, why, compact, emptyLabel, emptyHint }: {
+function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleExclude, addedTicks, transistoneTicks, why, alternatives, compact, emptyLabel, emptyHint }: {
   slot: SlotId;
   piece: GearPiece | null;
   game: GameData | null;
@@ -208,6 +218,8 @@ function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleEx
   transistoneTicks?: number[];
   /** "Why this piece?" popover body (`PieceDeltaTooltip`) — on hover/focus. */
   why?: ReactNode;
+  /** Who holds each piece equivalent to this one ("+N equivalent"). */
+  alternatives?: string[];
   /** Compact card (Settings › Display › Compact result cards). */
   compact?: boolean;
   /** The card's own empty state when the build has no piece there. */
@@ -235,5 +247,5 @@ function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleEx
     />
   );
   const wrap = ui ? whyWrap(why) : undefined;
-  return wrap ? wrap(card) : card;
+  return withAlternatives(wrap ? wrap(card) : card, ui ? alternatives : undefined);
 }

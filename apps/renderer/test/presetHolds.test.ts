@@ -138,7 +138,10 @@ function talismanPool(gear: GearPiece[], presets: Preset[], extra: Partial<Solve
     presetHolds: presetHolds(inventory, extra.rank ?? {}, extra.locked ?? []),
     ...extra,
   };
-  return precomputeContext(req).pools.ooparts.map((g) => g.uid).sort();
+  // The talismans here are identical: the engine keeps one and lists the
+  // others as its equivalents (`equivalents.ts`) — every one `allow` let in.
+  const ctx = precomputeContext(req);
+  return ctx.pools.ooparts.flatMap((g) => [g.uid, ...(ctx.alternatives?.[g.uid] ?? [])]).sort();
 }
 
 describe("allow() with presetHolds", () => {
