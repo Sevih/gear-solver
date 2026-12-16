@@ -159,8 +159,8 @@ export interface ReoptimizePass {
 /** Run the pass; resolves with the outcomes of the presets it reached. */
 export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<ReoptimizeOutcome[]> {
   const kept = new Set<string>();
-  /** Pieces of the outfits adopted so far → the preset's name. */
-  const takenBy = new Map<string, string>();
+  /** Pieces of the outfits adopted so far → the preset's name and hero. */
+  const takenBy = new Map<string, { by: string; hero: string }>();
   const adoptedHeroes = new Set<string>();
   const out: ReoptimizeOutcome[] = [];
   for (let i = 0; i < pass.targets.length; i++) {
@@ -168,7 +168,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     const t = pass.targets[i]!;
     pass.onStart?.(t, i);
     const current = (pass.presetPieces.get(t.presetNum) ?? []).filter((g) => g.slot !== "exclusive").map((g) => g.uid);
-    const lost = current.filter((u) => takenBy.has(u)).map((uid) => ({ uid, by: takenBy.get(uid)! }));
+    // A piece another preset of the same hero took stays on that hero: not lost (R-146).
+    const lost = current.filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== t.heroUid).map((uid) => ({ uid, by: takenBy.get(uid)!.by }));
     const made = await pass.filtersOf(t);
     let outcome: ReoptimizeOutcome;
     if ("reason" in made) {
@@ -192,7 +193,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       adoptedHeroes.add(t.heroUid);
       for (const u of outcome.build.pieceUids.filter((x) => x)) {
         kept.add(u);
-        takenBy.set(u, t.presetName || "Unnamed preset");
+        takenBy.set(u, { by: t.presetName || "Unnamed preset", hero: t.heroUid });
       }
     } else {
       for (const u of current) kept.add(u);
@@ -291,15 +292,16 @@ export interface PlanLine {
  *  as it is — never a piece of a line after it, R-144). */
 export function previewPlan(lines: readonly ReoptimizeLine[], overrides: Readonly<Record<number, boolean>>): { byNum: Map<number, PlanLine>; applied: Set<number> } {
   const held = new Map<string, string>();
-  const takenBy = new Map<string, string>();
+  const takenBy = new Map<string, { by: string; hero: string }>();
   const heroes = new Set<string>();
   const byNum = new Map<number, PlanLine>();
   const applied = new Set<number>();
   for (const l of lines) {
     const name = l.presetName || "Unnamed preset";
-    const lost = l.currentUids.filter((u) => takenBy.has(u));
+    // A piece a line of the same hero took stays on that hero: not lost (R-146).
+    const lost = l.currentUids.filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== l.heroUid);
     const lostNote = lost.length > 0
-      ? `Lost its ${lost.map((u) => l.currentLabels[u] ?? "piece").join(", ")} to ${[...new Set(lost.map((u) => takenBy.get(u)!))].join(", ")}`
+      ? `Lost its ${lost.map((u) => l.currentLabels[u] ?? "piece").join(", ")} to ${[...new Set(lost.map((u) => takenBy.get(u)!.by))].join(", ")}`
       : null;
     const fresh = !heroes.has(l.heroUid);
     const checked = l.build != null && (overrides[l.presetNum] ?? (fresh && (l.judged || lost.length > 0)));
@@ -309,7 +311,7 @@ export function previewPlan(lines: readonly ReoptimizeLine[], overrides: Readonl
     if (isApplied) {
       applied.add(l.presetNum);
       heroes.add(l.heroUid);
-      for (const u of l.newUids) { held.set(u, name); takenBy.set(u, name); }
+      for (const u of l.newUids) { held.set(u, name); takenBy.set(u, { by: name, hero: l.heroUid }); }
     } else {
       for (const u of l.currentUids) if (!held.has(u)) held.set(u, name);
     }

@@ -173,6 +173,25 @@ describe("runPresetsReoptimize", () => {
     expect(forced.byNum.get(3)!.lostNote).toBeNull();
   });
 
+  it("R-146: a piece another preset of the same hero takes isn't lost", async () => {
+    const twin: ReoptimizeTarget[] = [
+      { presetNum: 1, presetName: "X1", heroUid: "x", rule: "dmg" },
+      { presetNum: 2, presetName: "X2", heroUid: "x", rule: "dmg" },
+    ];
+    // X1 and X2 share w1; X1 keeps it in its new outfit.
+    const pieces = new Map([[1, [piece("w1", "weapon")]], [2, [piece("w1", "weapon"), piece("h2", "helmet")]]]);
+    const out = await runPresetsReoptimize({
+      targets: twin, excluded: new Set(), presetPieces: pieces,
+      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      solve: async (req) => ({ build: build([req.heroUid === "x" && !req.exclusion.has("w1") ? "w1" : "w9", "h2"]), reason: null }),
+      judge: () => true, shouldStop: () => false,
+    });
+    expect(out[1]!.lost).toEqual([]);
+    const ctx = { inventory: { gear: [piece("w1", "weapon"), piece("w9", "weapon"), piece("h2", "helmet")], characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
+    const lines = out.map((o) => reoptimizeLine(o, row(o.presetNum, o.presetName, [...pieces.get(o.presetNum)!]), ctx));
+    expect(previewPlan(lines, {}).byNum.get(2)!.lostNote).toBeNull();
+  });
+
   it("Cancel stops before the next preset", async () => {
     let n = 0;
     const out = await runPresetsReoptimize({
