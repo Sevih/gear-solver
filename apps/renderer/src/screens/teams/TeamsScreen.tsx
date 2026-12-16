@@ -15,7 +15,7 @@
  * Talisman of the main stat of an earlier member's Talisman). "Move to…" puts
  * it under another mode or boss. In Compact, each team is one line (its
  * members, how many are built or stale, Build team and + Worklist), unfolded
- * one at a time on a click.
+ * on a click, several at once.
  *
  * "Optimize →" opens the Optimizer on the member in team context (their own
  * filters, any piece but the never-use ones and the earlier members' builds;
@@ -121,8 +121,13 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   const now = nowProp ?? mountedAt;
   const [view, setView] = useSessionState<TeamsView>("gs.teams.view", HUB);
   const [customModes, setCustomModes] = usePersistedState<CustomMode[]>(TEAM_MODES_KEY, [], TEAM_MODES_CODEC);
-  // Compact: the teams unfolded by a click (one at a time).
-  const [unfolded, setUnfolded] = useState<string | null>(null);
+  // Compact: the teams unfolded by a click (several at once, as the mock-up).
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleUnfolded = (id: string) => setUnfolded((cur) => {
+    const next = new Set(cur);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const pickerHeroes = useMemo(() => heroListOrder(inventory?.characters ?? [], { rank: heroPriority }), [inventory, heroPriority]);
   const heroes = useMemo(() => {
     const m = new Map<string, HeroView>();
@@ -148,7 +153,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   const boss = mode && view.boss ? mode.bosses.find((b) => b.id === view.boss) ?? null : null;
   const level: "hub" | "mode" | "teams" | "unsorted" =
     view.unsorted && unsorted.length > 0 ? "unsorted" : !mode ? "hub" : boss ? "teams" : "mode";
-  const go = (v: Partial<TeamsView>) => { setUnfolded(null); setView((cur) => ({ ...HUB, compact: cur.compact, ...v })); };
+  const go = (v: Partial<TeamsView>) => { setUnfolded(new Set()); setView((cur) => ({ ...HUB, compact: cur.compact, ...v })); };
 
   const teamCount = (modeId: string, bossId?: string | null) => teams.filter((t) => {
     const p = placed.get(t.id);
@@ -161,10 +166,13 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
     : here ? teams.filter((t) => placed.get(t.id) && samePlace(t.place, here))
     : [];
   const headName = level === "unsorted" ? "Unsorted" : boss ? bossLabel(boss, mode!) : mode?.name ?? "";
+  // The name a new team gets when none is typed (the mock-up): « New Drakhan
+  // team », « Team N » when that runs past 40 characters.
+  const newTeamName = validTeamName(`New ${headName} team`) ?? defaultTeamName(teams);
 
   const create = () => {
     if (!here) return;
-    const team = createTeam(validTeamName(draftName) ?? defaultTeamName(teams), newId(), stampNow(), here);
+    const team = createTeam(validTeamName(draftName) ?? newTeamName, newId(), stampNow(), here);
     if (!team) return;
     onTeamsChange((ts) => addTeam(ts, team));
     setDraftName("");
@@ -204,7 +212,10 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
           <div className="flex flex-wrap items-center gap-3">
             <PlaceArt path={mode.icon} name={mode.name} size={40} />
             <h2 className="font-display text-[16px] font-semibold text-white">{mode.name}</h2>
-            <span className="text-[11.5px] text-zinc-400">{`${teamCount(mode.id)} team${teamCount(mode.id) === 1 ? "" : "s"}`}</span>
+            <span className="text-[11.5px] text-zinc-400">
+              {`${teamCount(mode.id)} team${teamCount(mode.id) === 1 ? "" : "s"}`}
+              {mode.bosses.length > 0 && ` · ${mode.bosses.filter((b) => teamCount(mode.id, b.id) > 0).length} of ${mode.bosses.length} boss${mode.bosses.length === 1 ? "" : "es"} with a team`}
+            </span>
             {mode.custom && (
               <DeleteButton
                 className="ml-auto"
@@ -249,7 +260,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
                     key={String(c)}
                     type="button"
                     aria-pressed={view.compact === c}
-                    onClick={() => { setUnfolded(null); setView((v) => ({ ...v, compact: c })); }}
+                    onClick={() => { setUnfolded(new Set()); setView((v) => ({ ...v, compact: c })); }}
                     className={cx("h-full rounded px-3 text-[11.5px]", view.compact === c ? "bg-cyan-400/18 text-cyan-100" : "text-zinc-400 hover:text-zinc-200")}
                   >{c ? "Compact" : "Normal"}</button>
                 ))}
@@ -260,7 +271,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
                     value={draftName}
                     maxLength={TEAM_NAME_MAX}
                     onChange={(e) => setDraftName(e.target.value)}
-                    placeholder={defaultTeamName(teams)}
+                    placeholder={newTeamName}
                     aria-label="New team name"
                     className="h-8 w-56 rounded-md border border-white/8 bg-black/30 px-2 text-[11.5px] text-white placeholder:text-white/45 focus:border-cyan-400/40 focus:outline-none"
                   />
@@ -281,15 +292,15 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
               onBuild: onBuildTeam ? () => onBuildTeam(team.id) : undefined,
               onCancelBuild: onCancelTeamBuild,
             };
-            return view.compact && unfolded !== team.id ? (
-              <TeamLine key={team.id} {...common} onUnfold={() => setUnfolded(team.id)} />
+            return view.compact && !unfolded.has(team.id) ? (
+              <TeamLine key={team.id} {...common} onUnfold={() => toggleUnfolded(team.id)} />
             ) : (
               <TeamCard
                 key={team.id}
                 {...common}
                 roster={pickerHeroes}
                 foldable={view.compact}
-                onFold={() => setUnfolded(null)}
+                onFold={() => toggleUnfolded(team.id)}
                 moveTargets={targets}
                 onMoveTo={(place) => edit(team.id, (t) => moveTeam(t, place))}
                 onRename={(name) => {
@@ -650,7 +661,7 @@ function MemberRow({
     <div
       className={cx(
         "relative flex flex-wrap items-center gap-3 rounded-lg border bg-black/20 px-2 py-1.5",
-        dragOver ? "border-cyan-400/60" : stale ? "border-amber-400/35" : "border-white/6",
+        dragOver ? "border-cyan-400/60" : solving ? "border-cyan-400/45" : stale ? "border-amber-400/35" : "border-white/6",
       )}
       onDragOver={(e) => { e.preventDefault(); onDragOver(); }}
       onDragLeave={onDragLeave}

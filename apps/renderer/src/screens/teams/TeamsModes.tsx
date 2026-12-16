@@ -5,7 +5,7 @@
  * mode's boss cards ("Live now" on the boss of the current rotation, "+ Add
  * boss" in a custom mode).
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { cx } from "../../design/cx.js";
 import { MODE_NAME_MAX, bossLabel, liveWindow, validModeName, type BossView, type ModeView } from "../../lib/teams/teamModes.js";
 
@@ -86,6 +86,48 @@ export function NameForm({ placeholder, label, onSubmit, taken }: {
 const cardClass = "flex min-h-[88px] items-center gap-3 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5 text-left transition-colors hover:border-cyan-400/40 hover:bg-white/4";
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
+/** A mode's colour (the hub's banner, as the mock-up has it); grey for a
+ *  custom mode or a game mode the list doesn't know. */
+const MODE_COLORS: Record<string, string> = {
+  "world-boss": "#fbbf24",
+  "guild-raid": "#34d399",
+  "chaos-rift": "#a78bfa",
+  "dimensional-singularity": "#f472b6",
+};
+export function modeColor(m: Pick<ModeView, "id" | "custom">): string {
+  return (!m.custom && MODE_COLORS[m.id]) || "#a1a1aa";
+}
+
+/** A hub card: a 96 px banner tinted with the mode's colour (its art on the
+ *  left, its kind on the right), then its name and counts. */
+function HubCard({ color, art, kind, name, stats, live, onOpen }: {
+  /** Null: the neutral banner (Unsorted). */
+  color: string | null;
+  art: ReactNode;
+  kind: string;
+  name: string;
+  stats: string;
+  live: string | null;
+  onOpen: () => void;
+}) {
+  const banner = color
+    ? { background: `${color}24`, borderBottom: `1px solid ${color}55` }
+    : { background: "rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.10)" };
+  return (
+    <button type="button" onClick={onOpen} className="flex flex-col overflow-hidden rounded-xl border border-white/8 bg-bg-elev-2 text-left transition-colors hover:border-cyan-400/40">
+      <span style={banner} className="flex h-24 w-full items-end justify-between px-3.5 py-3">
+        {art}
+        <span className="text-[10px] uppercase tracking-[0.12em] text-white/75">{kind}</span>
+      </span>
+      <span className="flex flex-col gap-1 px-3.5 pb-3 pt-2.5">
+        <span className="truncate text-[14px] text-white">{name}</span>
+        <span className="text-[11px] text-zinc-400">{stats}</span>
+        {live && <span className="truncate text-[10.5px] text-amber-200/90">{live}</span>}
+      </span>
+    </button>
+  );
+}
+
 /** The hub: one card per mode, Unsorted when it holds teams, "+ Custom mode". */
 export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing, onOpenMode, onOpenUnsorted, onAddMode }: {
   modes: readonly ModeView[];
@@ -109,36 +151,36 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
           The game modes and their bosses arrive with a game data update (Settings › Data). Until then, use custom modes; teams already placed under a boss wait under Unsorted.
         </p>
       )}
-      <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
         {modes.map((m) => {
           const n = teamCount(m.id);
           const withTeams = m.bosses.filter((b) => teamCount(m.id, b.id) > 0).length;
           const live = m.bosses.find((b) => liveWindow(b, now));
           return (
-            <button key={m.id} type="button" onClick={() => onOpenMode(m.id)} className={cardClass}>
-              <PlaceArt path={m.icon} name={m.name} size={52} />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[9.5px] uppercase tracking-wider text-zinc-500">{m.custom ? "Custom" : "Game mode"}</span>
-                <span className="truncate font-display text-[14px] font-semibold text-white">{m.name}</span>
-                <span className="text-[11px] text-zinc-400">
-                  {m.custom && m.bosses.length === 0 ? plural(n, "team") : `${plural(n, "team")} · ${withTeams} of ${m.bosses.length} boss${m.bosses.length === 1 ? "" : "es"}`}
-                </span>
-                {live && <span className="truncate text-[10.5px] text-amber-200/90">{`Live now: ${bossLabel(live, m)}`}</span>}
-              </span>
-            </button>
+            <HubCard
+              key={m.id}
+              color={modeColor(m)}
+              art={<PlaceArt path={m.icon} name={m.name} size={64} />}
+              kind={m.custom ? "Custom" : "Game mode"}
+              name={m.name}
+              stats={m.custom && m.bosses.length === 0 ? plural(n, "team") : `${plural(n, "team")} · ${withTeams} of ${m.bosses.length} boss${m.bosses.length === 1 ? "" : "es"}`}
+              live={live ? `Live now: ${bossLabel(live, m)}` : null}
+              onOpen={() => onOpenMode(m.id)}
+            />
           );
         })}
         {unsortedCount > 0 && (
-          <button type="button" onClick={onOpenUnsorted} className={cx(cardClass, "border-dashed")}>
-            <PlaceArt path={null} name="—" size={52} />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-[9.5px] uppercase tracking-wider text-zinc-500">To sort</span>
-              <span className="font-display text-[14px] font-semibold text-white">Unsorted</span>
-              <span className="text-[11px] text-zinc-400">{`${plural(unsortedCount, "team")} without a mode or boss · Move to… in each team`}</span>
-            </span>
-          </button>
+          <HubCard
+            color={null}
+            art={<span className="font-mono text-[30px] leading-none text-zinc-400">—</span>}
+            kind="Before modes"
+            name="Unsorted"
+            stats={`${plural(unsortedCount, "team")} made before modes · move each to its boss`}
+            live={null}
+            onOpen={onOpenUnsorted}
+          />
         )}
-        <div className="flex min-h-[88px] flex-col justify-center gap-1.5 rounded-xl border border-dashed border-white/12 px-3 py-2.5">
+        <div className="flex min-h-[150px] flex-col justify-center gap-1.5 rounded-xl border border-dashed border-white/12 px-3.5 py-3">
           <span className="text-[12px] text-white">+ Custom mode</span>
           <span className="text-[10.5px] text-zinc-400">For a fight the list doesn't have (Arena, a tower floor…). Add bosses to it, or keep its teams in it directly.</span>
           <NameForm placeholder="Mode name" label="Custom mode name" onSubmit={onAddMode} taken={modes.map((m) => m.name)} />
@@ -164,7 +206,8 @@ export function BossGrid({ mode, teamCount, now, onOpenBoss, onAddBoss, onRemove
   }
   return (
     <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
-      {mode.bosses.map((b: BossView) => {
+      {/* The bosses with a team first (the mock-up), the list's order kept within. */}
+      {[...mode.bosses].sort((x, y) => Number(teamCount(y.id) > 0) - Number(teamCount(x.id) > 0)).map((b: BossView) => {
         const n = teamCount(b.id);
         const live = !!liveWindow(b, now);
         const label = bossLabel(b, mode);
@@ -174,7 +217,7 @@ export function BossGrid({ mode, teamCount, now, onOpenBoss, onAddBoss, onRemove
               <PlaceArt path={b.image} name={b.name} size={56} />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-[13px] font-semibold text-white" title={label}>{label}</span>
-                <span className={cx("text-[11px]", n > 0 ? "text-zinc-300" : "text-zinc-500")}>{n > 0 ? plural(n, "team") : "No team"}</span>
+                <span className={cx("text-[11px]", n > 0 ? "text-zinc-300" : "text-zinc-500")}>{n > 0 ? plural(n, "team") : "No team yet"}</span>
                 {live && <span className="self-start rounded bg-amber-400/14 px-1.5 py-px text-[9.5px] uppercase tracking-wider text-amber-200">Live now</span>}
               </span>
             </button>

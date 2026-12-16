@@ -98,7 +98,7 @@ describe("TeamsScreen — mode › boss › teams", () => {
     stubStorage({});
     const old = createTeam("Old", "a", 0)!;
     const gone = createTeam("Gone", "b", 0, { mode: "world-boss", boss: "nope" })!;
-    expect(render([old, gone], GAME)).toContain("2 teams without a mode or boss");
+    expect(render([old, gone], GAME)).toContain("2 teams made before modes");
     stubStorage({ unsorted: true });
     const html = render([old, gone], GAME);
     expect(html).toContain(">Old<");
@@ -111,12 +111,26 @@ describe("TeamsScreen — mode › boss › teams", () => {
     const html = render([createTeam("WB 1", "a", 0, { mode: "world-boss", boss: "4086031" })!], GAME);
     expect(html).toContain("World Boss");
     expect(html.match(/>Live now</g)).toHaveLength(1);
-    expect(html).toContain("1 team");
-    expect(html).toContain("No team");
+    expect(html).toContain("1 team · 1 of 2 bosses with a team");
+    expect(html).toContain("No team yet");
     stubStorage({ mode: "dimensional-singularity" });
     const ds = render([], GAME);
     expect(ds).toContain("Skuld (light)");
     expect(ds).toContain("Skuld (dark)");
+  });
+
+  it("the hub cards: a 96 px banner tinted with the mode's colour, the site's icon in it", () => {
+    stubStorage({});
+    const html = render([], GAME);
+    expect(html).toContain("background:#fbbf2424");
+    expect(html).toContain("background:#f472b624");
+    expect(html).toMatch(/class="flex h-24 w-full[^"]*"><img src="\/img\/ui\/guides\/CM_Adventure_WorldBoss.webp"/);
+  });
+
+  it("a mode lists its bosses with a team first", () => {
+    stubStorage({ mode: "world-boss" });
+    const html = render([createTeam("Rag A", "a", 0, { mode: "world-boss", boss: "4086001" })!], GAME);
+    expect(html.indexOf("Dragon of Death Ragnakeus")).toBeLessThan(html.indexOf(">Drakhan<"));
   });
 
   it("a boss: its teams only, + New team, Move to… listing every place", () => {
@@ -127,6 +141,7 @@ describe("TeamsScreen — mode › boss › teams", () => {
     expect(html).toContain(">Drakhan A<");
     expect(html).not.toContain(">Rag A<");
     expect(html).toContain("+ New team");
+    expect(html).toContain('placeholder="New Drakhan team"');
     expect(html).toContain("Move to…");
     expect(html).toContain('<optgroup label="World Boss">');
     expect(html).toContain("World Boss › Dragon of Death Ragnakeus");

@@ -447,8 +447,8 @@ a guild raid boss…): build each hero for that fight without regard for the res
 
 **Game mode › boss › teams.** The tab opens on one card per game mode — **World Boss**, **Guild
 Raid**, **Chaos Rift**, **Dimensional Singularity** —, with how many teams it holds and the boss
-of the current rotation (« Live now: Drakhan »). A mode shows its bosses as cards, « Live now » on
-the current one (Chaos Rift has no rotation); a boss shows its teams. The breadcrumb at the top
+of the current rotation (« Live now: Drakhan »). A mode shows its bosses as cards, those with a team
+first, « Live now » on the current one (Chaos Rift has no rotation); a boss shows its teams. The breadcrumb at the top
 (« Teams › World Boss › Drakhan ») goes back up. The modes and bosses come with the game data
 (Settings › Data); until the update that brings them, the tab says so.
 
@@ -459,10 +459,10 @@ the current one (Chaos Rift has no rotation); a boss shows its teams. The breadc
   whose mode or boss is gone. **Move to…**, in each team's header, puts a team under any boss or
   custom mode.
 - **Normal / Compact**, next to **+ New team**: Compact shows each team on one line (its heroes,
-  « 2/4 built · 1 stale », **Build team** and **+ Worklist**); a click on its name unfolds it, ⌄
-  folds it back.
-- **+ New team** (with the name you type — 40 characters at most) adds a team under the boss (or
-  the custom mode) you are on. **Rename** in place; **Delete team** asks for one more click.
+  « 2/4 built · 1 stale », **Build team** and **+ Worklist**); a click on its name unfolds it
+  (several can be open at once), ⌄ folds it back.
+- **+ New team** (with the name you type — 40 characters at most, « New Drakhan team » when you
+  type none) adds a team under the boss (or the custom mode) you are on. **Rename** in place; **Delete team** asks for one more click.
 - **+ Add hero** picks from your roster: 1 to 4 heroes (the in-game team size), a hero already in
   the team greyed out. A hero can be in several teams. A new member starts on blank filters
   (Settings › Solver's reforge mode and Transistone potential), never on the filters you use for
