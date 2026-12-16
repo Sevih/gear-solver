@@ -27,6 +27,11 @@
   score, and the solve no longer aims crit gems at 100 %. Their sliders are greyed in Priority; a stat filter you
   set on crit still applies.
 
+- **+15 passives, all of them**: the panel lists every passive a +15 piece can roll, one line per kind (vs each
+  element, all targets, Singularity, Singularity Ultimate) aligned across Weapon, Accessory and Armor, so it no
+  longer moves. The ones you don't own are greyed (hover says so). The minimum grade beside a required passive:
+  left click one up, right click one down.
+
 ### Teams
 - **Crit chance from the team**: each member has a **CHC from team +…%** field for the crit chance the rest of the
   fight brings them (another member's buff, say). The Optimizer then aims for 100 % minus it, and the damage

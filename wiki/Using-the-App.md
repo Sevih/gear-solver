@@ -178,13 +178,17 @@ is how many rules it holds. Esc or a click outside closes it.
 - **Talismans** — the same cycle, but each chip shows the talisman itself (the art of the first
   one you own, on its rarity plate as in Gear), not its effect icon. A talisman advised by **Load reco** starts *preferred*
   (dotted outline): used if you own one (any star of the same family), otherwise any talisman is.
-- **+15 passives** — three groups, **Weapon**, **Accessory** and **Armor** (the four armor pieces
-  together), each listing the Singularity passives your pieces of that group already carry
-  (DS DMG+, vs Fire DMG+, DMG-…); a group with none says *no +15 passive*. Click one to cycle
-  off → required → excluded. A required passive gets the five grade letters **C B A S S+** beside
-  it, bold, in the colors a piece's card shows them in: click one to set the minimum grade (C =
-  any grade); only the pieces carrying the passive at that grade or better stay, e.g. **DS DMG+**
-  required at **A** keeps the weapons with DS DMG+ in A, S or S+. Several required passives in a
+- **+15 passives** — every Singularity passive a +15 piece can roll, as a grid: one line per kind
+  (**vs Earth** … **vs Dark**, **All targets**, **In Singularity**, **Singularity Ult**), one column
+  per group, **Weapon**, **Accessory** and **Armor** (the four armor pieces together). A kind sits
+  on the same line in every column: **DMG+** on a weapon or accessory, **DMG−** on armor (armor
+  can't roll the Ultimate one: a dash). A passive none of your pieces carries is greyed and can't
+  be clicked; hovering it says so. Click one to cycle off → required → excluded. A required
+  passive gets its minimum grade beside it (**≥C** at first, in the color a piece's card shows the
+  letter in): left click one grade up, right click one down, from C (any grade) to S+; only the
+  pieces carrying the passive at that grade or better stay, e.g. **In Singularity** required on
+  the weapon at **≥A** keeps the weapons with DS DMG+ in A, S or S+. A pick kept by a filter
+  preset on a passive you no longer own shows amber: a click drops it. Several required passives in a
   group = any of them. A piece without a passive (below +15) is dropped as soon as its group has
   a required one — the filter never guesses the passive a piece would roll at +15 — and an
   excluded passive drops the pieces carrying it at any grade. When a slot ends up empty, the

@@ -3,16 +3,13 @@
  * state badges, shared by the Sets, Weapons, Accessories, Talismans and
  * +15 passives panels.
  */
-import type { GameData } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { raritySlotBg } from "../../design/EquipmentIcon.js";
 import { GameText } from "../../design/GameText.js";
 import { RichTooltip } from "../../design/RichTooltip.js";
 import { ARMOR_SLOTS } from "../../lib/solver/setPlans.js";
-import { GradePicker } from "../../design/GradePicker.js";
-import type { ChipState, PassivePick } from "../../lib/solver/builderFilters.js";
-import type { SingularityGrade } from "../../lib/singularityPassives.js";
-import type { ArmorSetEntry, EffectEntry, PassiveEntry } from "./catalogs.js";
+import type { ChipState } from "../../lib/solver/builderFilters.js";
+import type { ArmorSetEntry, EffectEntry } from "./catalogs.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Icon chip atoms — shared by Sets and the effect panels. Click cycles
@@ -141,58 +138,6 @@ export function EffectIconChip({ effect, state, onClick, iconKind = "effect" }: 
         <EffectBadge state={state} />
       </button>
     </RichTooltip>
-  );
-}
-
-/** +15 passive chip — the family's short label, off → required → excluded
- *  with the effect chips' styling; a required chip carries the minimum grade
- *  picker (the five colored letters) on its right. */
-export function PassiveChip({ entry, pick, onCycle, onGrade, game }: {
-  entry: PassiveEntry;
-  pick: PassivePick | undefined;
-  onCycle: () => void;
-  onGrade: (grade: SingularityGrade) => void;
-  /** Colors of the grade letters (`singularityOptions`). */
-  game?: Pick<GameData, "singularityOptions"> | null;
-}) {
-  const state: ChipState = pick?.state ?? "off";
-  const stateLabel =
-    state === "off" ? "click to require"
-    : state === "required" ? `required, grade ≥ ${pick!.minGrade} (click to exclude)`
-    : "excluded at any grade (click to clear)";
-  return (
-    <span className="inline-flex items-center gap-0.5">
-      <RichTooltip content={
-        <div className="space-y-1">
-          <div className="text-[11.5px] font-semibold">
-            {entry.family} <span className="font-normal text-white/60">({entry.owned} owned)</span>
-          </div>
-          <div className="border-t border-white/10" />
-          <div className="text-[10.5px] italic text-white/70">{stateLabel}</div>
-        </div>
-      }>
-        <button
-          type="button"
-          onClick={onCycle}
-          className={cx(
-            "relative h-6 rounded-md border px-1.5 text-[10.5px] font-medium text-white transition-colors",
-            chipClasses(state === "required", state === "excluded"),
-            state === "excluded" && "line-through",
-          )}
-        >
-          {entry.label}
-          <EffectBadge state={state} />
-        </button>
-      </RichTooltip>
-      {pick?.state === "required" && (
-        <GradePicker
-          label={`Minimum grade for ${entry.label}`}
-          value={pick.minGrade}
-          onChange={onGrade}
-          game={game}
-        />
-      )}
-    </span>
   );
 }
 

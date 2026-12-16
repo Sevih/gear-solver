@@ -19,6 +19,13 @@ export function isSingularityGrade(v: unknown): v is SingularityGrade {
   return typeof v === "string" && (SINGULARITY_GRADES as readonly string[]).includes(v);
 }
 
+/** `grade` one step up (`by` 1) or down (−1), held within C … S+ (the
+ *  +15 panel's minimum grade: left click up, right click down). */
+export function stepGrade(grade: SingularityGrade, by: 1 | -1): SingularityGrade {
+  const i = SINGULARITY_GRADES.indexOf(grade) + by;
+  return SINGULARITY_GRADES[Math.max(0, Math.min(SINGULARITY_GRADES.length - 1, i))]!;
+}
+
 /** Whether `grade` is `min` or better. */
 export function gradeAtLeast(grade: SingularityGrade, min: SingularityGrade): boolean {
   return SINGULARITY_GRADES.indexOf(grade) >= SINGULARITY_GRADES.indexOf(min);
@@ -170,4 +177,81 @@ export function singularityGradeColor(grade: SingularityGrade, game: Pick<GameDa
     if (g?.color && g.grade.toUpperCase() === grade) return g.color;
   }
   return GRADE_COLOR_FALLBACK[grade];
+}
+
+/** A line of the +15 passives matrix: one family kind, aligned across the
+ *  three groups (« vs Fire » is DMG+ on a weapon or accessory, DMG− on an
+ *  armor piece). `cells` holds each group's family of that kind, null where
+ *  the group can't roll one (armor has no Ultimate passive). */
+export interface PassiveMatrixRow {
+  key: string;
+  label: string;
+  /** The element of a « vs ‹element› » line, lower case; null otherwise. */
+  element: string | null;
+  cells: Record<PassiveGroup, string | null>;
+}
+
+const ROW_LABELS: Record<string, string> = { target: "All targets", ds: "In Singularity", dsult: "Singularity Ult" };
+
+/** The kind of line a family sits on (`PassiveMatrixRow.key`): its element,
+ *  "target", "ds", "dsult", else the family itself (its own line). */
+export function passiveRowKey(family: string): string {
+  const el = family.match(/\bvs (Earth|Water|Fire|Light|Dark)$/i);
+  if (el) return el[1]!.toLowerCase();
+  if (/(to target|from targets)$/i.test(family)) return "target";
+  if (/Dimensional Singularity/i.test(family)) return /Ultimate/i.test(family) ? "dsult" : "ds";
+  return family;
+}
+
+/** The groups a Singularity option rolls on, by its stat: DMG+ on weapons and
+ *  accessories, DMG reduction on armor (the game's option groups 30000 and
+ *  31000); none for another stat. */
+function groupsOfStat(st: string): PassiveGroup[] {
+  if (st === "ST_DMG_BOOST") return ["weapon", "accessory"];
+  if (st === "ST_DMG_REDUCE_RATE") return ["armor"];
+  return [];
+}
+
+/** Every +15 passive the game knows, as matrix lines in table order (the
+ *  elements, then all targets, Singularity, Singularity Ultimate), plus a line
+ *  per `extra` family the table doesn't place (a pick kept from a filter
+ *  preset), in its group. Empty without the table and extras. */
+export function passiveMatrix(
+  game: Pick<GameData, "singularityOptions"> | null,
+  extra: Partial<Record<PassiveGroup, readonly string[]>> = {},
+): PassiveMatrixRow[] {
+  const rows = new Map<string, PassiveMatrixRow>();
+  const rowOf = (key: string, family: string): PassiveMatrixRow => {
+    let row = rows.get(key);
+    if (!row) {
+      const isElement = ["earth", "water", "fire", "light", "dark"].includes(key);
+      row = {
+        key,
+        label: isElement ? `vs ${key[0]!.toUpperCase()}${key.slice(1)}` : ROW_LABELS[key] ?? passiveLabel(family),
+        element: isElement ? key : null,
+        cells: { weapon: null, accessory: null, armor: null },
+      };
+      rows.set(key, row);
+    }
+    return row;
+  };
+  const ids = Object.keys(game?.singularityOptions ?? {}).sort((a, b) => Number(a) - Number(b));
+  for (const id of ids) {
+    const o = game!.singularityOptions[id]!;
+    const family = o.name?.trim();
+    if (!family) continue;
+    for (const group of groupsOfStat(o.st)) {
+      const row = rowOf(passiveRowKey(family), family);
+      row.cells[group] ??= family;
+    }
+  }
+  const placed = new Set([...rows.values()].flatMap((r) => PASSIVE_GROUPS.map((g) => (r.cells[g] ? `${g}|${r.cells[g]}` : ""))));
+  for (const group of PASSIVE_GROUPS) {
+    for (const family of extra[group] ?? []) {
+      if (placed.has(`${group}|${family}`)) continue;
+      const row = rowOf(`${group}|${family}`, family);
+      row.cells[group] = family;
+    }
+  }
+  return [...rows.values()];
 }

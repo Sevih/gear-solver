@@ -252,6 +252,8 @@ export type SolverAction =
   | { type: "cyclePassivePick"; group: PassiveGroup; family: string }
   /** Minimum grade of a required passive family (no-op on any other state). */
   | { type: "setPassiveMinGrade"; group: PassiveGroup; family: string; grade: SingularityGrade }
+  /** A pick dropped at once (one on a passive no piece carries any more). */
+  | { type: "clearPassivePick"; group: PassiveGroup; family: string }
   | { type: "clearPriority" }
   /** Back to the hero defaults (`filterDefaults`). */
   | { type: "resetAll"; to: SolverFilters }
@@ -409,6 +411,13 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       if (!cur) group[action.family] = { state: "required", minGrade: SINGULARITY_GRADES[0] };
       else if (cur.state === "required") group[action.family] = { state: "excluded", minGrade: SINGULARITY_GRADES[0] };
       else delete group[action.family];
+      return { ...state, passivePicks: { ...picks, [action.group]: group } };
+    }
+    case "clearPassivePick": {
+      const picks = state.passivePicks ?? emptyPassivePicks();
+      if (!picks[action.group]?.[action.family]) return state;
+      const group = { ...picks[action.group] };
+      delete group[action.family];
       return { ...state, passivePicks: { ...picks, [action.group]: group } };
     }
     case "setPassiveMinGrade": {
