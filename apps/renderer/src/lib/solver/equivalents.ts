@@ -46,8 +46,9 @@ export function equivalenceKey(p: GearPiece): string {
     p.reforgeCount,
     p.singularityLevel,
     p.ascended ? 1 : 0,
-    p.main.map(lineKey).join(","),
-    talisman ? "" : p.subs.map(lineKey).join(","),
+    // Sorted: the same lines in another order are the same piece (R-135).
+    p.main.map(lineKey).sort().join(","),
+    talisman ? "" : p.subs.map(lineKey).sort().join(","),
   ].join("|");
 }
 

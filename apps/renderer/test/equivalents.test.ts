@@ -66,6 +66,12 @@ function precompute(gear: GearPiece[], filters: Partial<SolveFilters>, mode: "sc
 }
 
 describe("equivalenceKey", () => {
+  it("the same lines in another order are the same piece (R-135)", () => {
+    const a = helmet("a", "7", [["atkPct", 8], ["critRate", 4]]);
+    const b = helmet("b", "7", [["critRate", 4], ["atkPct", 8]]);
+    expect(equivalenceKey(a)).toBe(equivalenceKey(b));
+  });
+
   it("talismans: same item, main and level are one, whatever their gems", () => {
     const a = talisman("a", "atkPct", { gemSlots: [15001, 15001, 0, 0, 0], subs: [{ stat: "atkPct", value: 0.3, percent: true }] });
     const b = talisman("b", "atkPct", { gemSlots: [15049, 0, 0, 0, 0], subs: [{ stat: "critRate", value: 3, percent: true }] });
