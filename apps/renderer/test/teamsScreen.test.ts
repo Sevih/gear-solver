@@ -142,6 +142,8 @@ describe("TeamsScreen — mode › boss › teams", () => {
     expect(html).not.toContain(">Rag A<");
     expect(html).toContain("+ New team");
     expect(html).toContain('placeholder="New Drakhan team"');
+    // A second unnamed team under the boss gets a number.
+    expect(render([here, createTeam("New Drakhan team", "c", 0, { mode: "world-boss", boss: "4086031" })!], GAME)).toContain('placeholder="New Drakhan team 2"');
     expect(html).toContain("Move to…");
     expect(html).toContain('<optgroup label="World Boss">');
     expect(html).toContain("World Boss › Dragon of Death Ragnakeus");

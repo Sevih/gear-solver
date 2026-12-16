@@ -108,6 +108,18 @@ export function renameTeam(team: Team, name: string): Team | null {
   return n === team.name ? team : { ...team, name: n };
 }
 
+/** `base` when no team holds it, else `base 2`, `base 3`… (R-139: two teams
+ *  made without a name under one boss); null when that runs past the 40
+ *  characters. */
+export function freeTeamName(base: string, teams: readonly Team[]): string | null {
+  const taken = new Set(teams.map((t) => t.name));
+  for (let n = 1; ; n++) {
+    const name = validTeamName(n === 1 ? base : `${base} ${n}`);
+    if (!name) return null;
+    if (!taken.has(name)) return name;
+  }
+}
+
 /** The first `Team N` name no team holds yet (N from the team count + 1). */
 export function defaultTeamName(teams: readonly Team[]): string {
   const taken = new Set(teams.map((t) => t.name));

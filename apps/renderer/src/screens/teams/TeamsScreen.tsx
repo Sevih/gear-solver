@@ -53,7 +53,7 @@ import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { TEAM_MODES_KEY, parseTeamModes } from "../../lib/storage/teamModes.js";
 import {
-  addMember, addTeam, buildStaleness, createTeam, defaultTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, updateTeam,
+  addMember, addTeam, buildStaleness, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, updateTeam,
   TEAM_MAX_MEMBERS, TEAM_NAME_MAX, validTeamName, type BuildStaleness, type Team, type TeamMember,
 } from "../../lib/teams/teams.js";
 import {
@@ -167,8 +167,9 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
     : [];
   const headName = level === "unsorted" ? "Unsorted" : boss ? bossLabel(boss, mode!) : mode?.name ?? "";
   // The name a new team gets when none is typed (the mock-up): « New Drakhan
-  // team », « Team N » when that runs past 40 characters.
-  const newTeamName = validTeamName(`New ${headName} team`) ?? defaultTeamName(teams);
+  // team », numbered when taken (« New Drakhan team 2 »), « Team N » when
+  // that runs past 40 characters.
+  const newTeamName = freeTeamName(`New ${headName} team`, teams) ?? defaultTeamName(teams);
 
   const create = () => {
     if (!here) return;

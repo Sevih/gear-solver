@@ -10,7 +10,7 @@ import {
   addCustomBoss, addCustomMode, bossLabel, liveWindow, modesOf, moveTargets, removeCustomBoss, removeCustomMode, resolvePlace, samePlace,
   type CustomMode,
 } from "../src/lib/teams/teamModes.js";
-import { createTeam, moveTeam } from "../src/lib/teams/teams.js";
+import { createTeam, freeTeamName, moveTeam } from "../src/lib/teams/teams.js";
 import { isReadableTeamMode, parseTeamModes } from "../src/lib/storage/teamModes.js";
 import { isReadableTeam } from "../src/lib/storage/teams.js";
 
@@ -87,6 +87,16 @@ describe("resolvePlace / samePlace / moveTargets", () => {
     expect(t.place).toEqual({ mode: "arena" });
     expect(moveTeam(t, { mode: "world-boss", boss: "4086031" }).place).toEqual({ mode: "world-boss", boss: "4086031" });
     expect("place" in createTeam("B", "u", 0)!).toBe(false);
+  });
+});
+
+describe("freeTeamName (R-139)", () => {
+  it("the proposed name, numbered when a team holds it; null past 40 characters", () => {
+    const t = (name: string) => createTeam(name, name, 0)!;
+    expect(freeTeamName("New Drakhan team", [])).toBe("New Drakhan team");
+    expect(freeTeamName("New Drakhan team", [t("New Drakhan team")])).toBe("New Drakhan team 2");
+    expect(freeTeamName("New Drakhan team", [t("New Drakhan team"), t("New Drakhan team 2")])).toBe("New Drakhan team 3");
+    expect(freeTeamName("x".repeat(39), [t("x".repeat(39))])).toBeNull();
   });
 });
 
