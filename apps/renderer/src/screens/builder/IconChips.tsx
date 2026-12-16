@@ -1,22 +1,16 @@
 /**
- * Builder icon chips — set / effect / +15 passive chips, their tooltips and
- * state badges, shared by the Sets, Weapons, Accessories, Talismans and
- * +15 passives panels.
+ * Builder icon chips — the armor-set chips of the Sets panel, their tooltip
+ * and state badge.
  */
 import { cx } from "../../design/cx.js";
-import { raritySlotBg } from "../../design/EquipmentIcon.js";
 import { GameText } from "../../design/GameText.js";
 import { RichTooltip } from "../../design/RichTooltip.js";
 import { ARMOR_SLOTS } from "../../lib/solver/setPlans.js";
-import type { ChipState } from "../../lib/solver/builderFilters.js";
-import type { ArmorSetEntry, EffectEntry } from "./catalogs.js";
+import type { ArmorSetEntry } from "./catalogs.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Icon chip atoms — shared by Sets and the effect panels. Click cycles
- * the chip through its valid states; the surrounding panel owns the state
- * map. Two state machines:
- *  - effect chips:   off → required → excluded → off (a talisman's
- *                    `preferred`, set by a reco, goes to required)
+ * Set chip atoms of the Sets panel. Click cycles the chip through its
+ * valid states; the panel owns the state map:
  *  - set chips (require mode): off → req-2pc → req-4pc → off in the active plan
  *  - set chips (exclude mode): off → excluded → off (global ban list)
  *                    (each step the inventory/set can't form is skipped —
@@ -25,7 +19,7 @@ import type { ArmorSetEntry, EffectEntry } from "./catalogs.js";
 export type SetChipState = "off" | "req-4pc" | "req-2pc" | "excluded";
 
 /** State-driven chip styling — cyan for required, rose for excluded, dim
- *  for off. Reused by both chip flavors. */
+ *  for off. */
 function chipClasses(picked: boolean, excluded: boolean): string {
   if (picked) return "border-cyan-400/40 bg-cyan-500/10 hover:bg-cyan-500/20";
   if (excluded) return "border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25 opacity-90";
@@ -93,86 +87,9 @@ function SetTooltipBody({ set, stateLabel }: { set: ArmorSetEntry; stateLabel: s
   );
 }
 
-/** Weapon / accessory / talisman effect chip — off/required/excluded, plus a
- *  talisman's `preferred` (the required tone with a dashed border). The icon
- *  is the effect's (`iconKind="effect"`, weapons and accessories) or the
- *  item's own art (`"item"`, talismans: their effect icons look alike) on
- *  its rarity slot plate, as the Gear tiles paint it; no image → the
- *  effect's initials. */
-export function EffectIconChip({ effect, state, onClick, iconKind = "effect" }: {
-  effect: EffectEntry;
-  state: ChipState;
-  onClick: () => void;
-  iconKind?: "effect" | "item";
-}) {
-  const stateLabel =
-    state === "off" ? "click to require"
-    : state === "preferred" ? "preferred by the recommendation (click to require)"
-    : state === "required" ? "required (click to exclude)"
-    : "excluded (click to clear)";
-  const src = iconKind === "item"
-    ? (effect.image ? `/img/equipment/${effect.image}.webp` : null)
-    : (effect.icon ? `/img/ui/effect/${effect.icon}.webp` : null);
-  const plate = iconKind === "item" && src && effect.rarity ? `/img/ui/bg/${raritySlotBg(effect.rarity)}.webp` : null;
-  return (
-    <RichTooltip content={<EffectTooltipBody effect={effect} stateLabel={stateLabel} />}>
-      <button
-        type="button"
-        onClick={onClick}
-        className={cx(
-          "relative grid h-7 w-7 place-items-center rounded-md border transition-colors",
-          chipClasses(state === "required" || state === "preferred", state === "excluded"),
-          state === "preferred" && "border-dashed",
-        )}
-      >
-        {plate && (
-          <img src={plate} alt="" className="pointer-events-none absolute inset-0 h-full w-full rounded-[5px] object-cover" draggable={false} />
-        )}
-        {src ? (
-          <img src={src} alt={effect.name} className={cx("pointer-events-none relative object-contain", iconKind === "item" ? "h-6 w-6" : "h-5 w-5")} />
-        ) : (
-          // No image — show the effect's initials so the chip is still
-          // identifiable (and we don't request an empty `.webp` → 404).
-          <span className="pointer-events-none text-[9px] font-semibold uppercase text-white/70">{effect.name.slice(0, 2)}</span>
-        )}
-        <EffectBadge state={state} />
-      </button>
-    </RichTooltip>
-  );
-}
-
-/** Same three-section layout as `SetTooltipBody` — header / T4 description
- *  via `GameText` (renders the in-game `<color>` highlights) / state hint. */
-function EffectTooltipBody({ effect, stateLabel }: { effect: EffectEntry; stateLabel: string }) {
-  return (
-    <div className="space-y-1">
-      <div className="text-[11.5px] font-semibold">
-        {effect.name} <span className="font-normal text-white/60">({effect.owned} owned)</span>
-      </div>
-      <div className="border-t border-white/10" />
-      <div className="text-[11px] leading-snug">
-        <GameText text={effect.descT4 ?? "(no description)"} />
-      </div>
-      <div className="border-t border-white/10" />
-      <div className="text-[10.5px] italic text-white/70">{stateLabel}</div>
-    </div>
-  );
-}
-
 function SetBadge({ state }: { state: SetChipState }) {
   if (state === "off") return null;
   const label = state === "req-4pc" ? "4" : state === "req-2pc" ? "2" : "✕";
-  const tone = state === "excluded" ? "text-rose-300" : "text-cyan-200";
-  return (
-    <span className={cx("absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-zinc-900 font-mono text-[9px] font-bold", tone)}>
-      {label}
-    </span>
-  );
-}
-
-function EffectBadge({ state }: { state: ChipState }) {
-  if (state === "off") return null;
-  const label = state === "required" ? "✓" : state === "preferred" ? "~" : "✕";
   const tone = state === "excluded" ? "text-rose-300" : "text-cyan-200";
   return (
     <span className={cx("absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-zinc-900 font-mono text-[9px] font-bold", tone)}>

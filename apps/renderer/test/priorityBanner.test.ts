@@ -18,7 +18,7 @@ const noop = () => {};
 function toolbar(over: { solveMode?: SolveMode; recoLoading?: boolean; priorityBanner?: PriorityBannerState | null; solving?: boolean } = {}) {
   return renderToStaticMarkup(createElement(BuilderToolbar, {
     heroes: [], game: null, selectedUid: null, onSelect: noop, dmgSkill: null,
-    armorSets: [], weaponEffects: [], accessoryEffects: [], talismanEffects: [], mainStatCatalogs: {},
+    armorSets: [],
     filters: INITIAL_FILTERS, dispatch: noop,
     solving: over.solving ?? false, canSolve: true,
     solveMode: over.solveMode ?? "score", setSolveMode: noop, onSolve: noop, onCancelSolve: noop,

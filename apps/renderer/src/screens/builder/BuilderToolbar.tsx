@@ -12,16 +12,16 @@ import type { ReforgeMode } from "../../lib/solver/engine.js";
 import type { SolveMode } from "../../lib/solver/types.js";
 import { filterDefaults, passivePickCount, type SolverAction, type SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { PassiveGroup } from "../../lib/singularityPassives.js";
-import type { ArmorSetEntry, EffectEntry, MainStatEntry, PassiveEntry } from "./catalogs.js";
+import type { ArmorSetEntry, PassiveEntry } from "./catalogs.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { HeroPicker } from "../../design/HeroPicker.js";
 import { OptionsPanel } from "./OptionsPanel.js";
 import { StatFiltersPanel } from "./StatFiltersPanel.js";
 import { RatingFiltersPanel } from "./RatingFiltersPanel.js";
 import { SubstatPriorityPanel } from "./SubstatPriorityPanel.js";
-import { AccessoryMainStatsPanel } from "./AccessoryMainStatsPanel.js";
 import { SetsPanel } from "./SetsPanel.js";
-import { EffectPanel } from "./EffectPanel.js";
+import { UniqueGearPanel } from "./UniqueGearPanel.js";
+import { uniqueGearPickCount, type UniqueColumnCatalog } from "./uniqueGear.js";
 import { PassivesPanel } from "./PassivesPanel.js";
 import { ChaosPanel } from "./ChaosPanel.js";
 import { EmptySlotsPanel } from "./EmptySlotsPanel.js";
@@ -40,7 +40,7 @@ import { heroCannotCrit } from "../../lib/solver/noCrit.js";
  * ───────────────────────────────────────────────────────────────────────── */
 export function BuilderToolbar({
   heroes, game, heroClass = null, selectedUid, onSelect,
-  armorSets, weaponEffects, accessoryEffects, talismanEffects, passiveCatalog, mainStatCatalogs,
+  armorSets, uniqueGear = [], passiveCatalog,
   filters, dispatch,
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
   solving, canSolve, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
@@ -57,12 +57,11 @@ export function BuilderToolbar({
   selectedUid: string | null;
   onSelect: (uid: string | null) => void;
   armorSets: ArmorSetEntry[];
-  weaponEffects: EffectEntry[];
-  accessoryEffects: EffectEntry[];
-  talismanEffects: EffectEntry[];
+  /** Unique gear panel: per slot, the main stats and the unique pieces of
+   *  the hero's class (`uniqueGearCatalog`). */
+  uniqueGear?: readonly UniqueColumnCatalog[];
   /** +15 passive families the inventory carries, per group (+15 passives panel). */
   passiveCatalog?: Record<PassiveGroup, PassiveEntry[]>;
-  mainStatCatalogs: Record<string, MainStatEntry[]>;
   filters: SolverFilters;
   dispatch: Dispatch<SolverAction>;
   /** Reforge mode and Transistone potential of a hero's first solve
@@ -106,12 +105,8 @@ export function BuilderToolbar({
   const statCount = Object.keys(filters.statFilters).length;
   const ratingCount = Object.keys(filters.ratingFilters).length;
   const priorityCount = Object.keys(filters.priority).length;
-  const mainCount = [...Object.values(filters.mainPicks), ...Object.values(filters.mainExcludes)]
-    .reduce((n, m) => n + Object.values(m).filter(Boolean).length, 0);
   const setCount = filters.setPlans.filter((p) => p.length > 0).length + filters.excludedSets.length;
-  const weaponCount = Object.keys(filters.weaponEffectPicks).length;
-  const accessoryCount = Object.keys(filters.accessoryEffectPicks).length;
-  const talismanCount = Object.keys(filters.talismanEffectPicks).length;
+  const uniqueCount = uniqueGearPickCount(uniqueGear, filters);
   const passiveCount = passivePickCount(filters.passivePicks);
   const chaosCount = (filters.chaos?.reactor.flat().length ?? 0) + (filters.chaos?.module.length ?? 0);
   // Options badge counts only the constraints that deviate from the defaults
@@ -132,7 +127,7 @@ export function BuilderToolbar({
   return (
     <div className="relative flex shrink-0 flex-col gap-2 rounded-lg border border-white/8 bg-bg-elev-2 px-2.5 py-2">
       {/* Row 1 — selected hero (portrait + search) and the primary actions on
-       *  the left, the ten filter popovers on one line on the right; a narrow
+       *  the left, the seven filter popovers on one line on the right; a narrow
        *  window wraps the popover group onto its own line rather than hiding
        *  any. */}
       <div className="flex flex-wrap items-center gap-2">
@@ -178,7 +173,7 @@ export function BuilderToolbar({
             ✕
           </button>
         )}
-        {/* The ten filter popovers, on one line on the right in toolbar order
+        {/* The seven filter popovers, on one line on the right in toolbar order
          *  (the group wraps under the hero in a narrow window, still flush
          *  right). Talismans and +15 passives open from their right edge so
          *  their panel stays inside the toolbar's width; the others fit from
@@ -193,20 +188,11 @@ export function BuilderToolbar({
           <PopoverButton label="Priority" count={priorityCount} accent="violet" openKey={openKey} myKey="priority" onToggle={toggle} onClose={close}>
             <SubstatPriorityPanel priority={filters.priority} topPct={filters.topPct} dispatch={dispatch} noCrit={heroCannotCrit(game, heroes, selectedUid)} />
           </PopoverButton>
-          <PopoverButton label="Mains" count={mainCount} openKey={openKey} myKey="mains" onToggle={toggle} onClose={close}>
-            <AccessoryMainStatsPanel catalogs={mainStatCatalogs} picks={filters.mainPicks} excludes={filters.mainExcludes} dispatch={dispatch} />
-          </PopoverButton>
           <PopoverButton label="Sets" count={setCount} accent="violet" openKey={openKey} myKey="sets" onToggle={toggle} onClose={close}>
             <SetsPanel sets={armorSets} setPlans={filters.setPlans} excludedSets={filters.excludedSets} dispatch={dispatch} />
           </PopoverButton>
-          <PopoverButton label="Weapons" count={weaponCount} openKey={openKey} myKey="weapons" onToggle={toggle} onClose={close}>
-            <EffectPanel group="weapon" effects={weaponEffects} picks={filters.weaponEffectPicks} dispatch={dispatch} />
-          </PopoverButton>
-          <PopoverButton label="Accessories" count={accessoryCount} openKey={openKey} myKey="accessories" onToggle={toggle} onClose={close}>
-            <EffectPanel group="accessory" effects={accessoryEffects} picks={filters.accessoryEffectPicks} dispatch={dispatch} />
-          </PopoverButton>
-          <PopoverButton label="Talismans" count={talismanCount} align="right" openKey={openKey} myKey="talismans" onToggle={toggle} onClose={close}>
-            <EffectPanel group="talisman" effects={talismanEffects} picks={filters.talismanEffectPicks} dispatch={dispatch} />
+          <PopoverButton label="Unique gear" count={uniqueCount} align="right" openKey={openKey} myKey="unique" onToggle={toggle} onClose={close}>
+            <UniqueGearPanel catalog={uniqueGear} filters={filters} heroClass={heroClass} dispatch={dispatch} />
           </PopoverButton>
           <PopoverButton label="+15 passives" count={passiveCount} align="right" openKey={openKey} myKey="passives" onToggle={toggle} onClose={close}>
             <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />

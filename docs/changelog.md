@@ -8,6 +8,22 @@
 
 ## Items de backlog clôturés (index)
 
+### 🗡️ Optimizer, panneau Unique gear (2026-12-16)
+- ✅ **Pourquoi.** Demande 8 de sevih : un seul panneau pour l'arme, l'accessoire et le talisman, avec la stat
+  principale ; maquette validée le 16/12 à 14:03 (« oui ça me va, il peut coder »), avec mes trois choix : le groupe
+  grisé « Owned, not with ‹stat› » entre les utilisables et les non possédées ; une pièce choisie devenue
+  inutilisable en ambre, un clic l'enlève ; une stat principale grisée quand aucune pièce de la colonne ne l'a.
+- ✅ **Panneau.** `screens/builder/UniqueGearPanel.tsx` remplace Mains, Weapons, Accessories et Talismans
+  (`AccessoryMainStatsPanel.tsx`, `EffectPanel.tsx`, `EffectIconChip`, `effectCatalogFromInventory` retirés). Trois
+  colonnes : stats principales (vues sur l'emplacement dans l'inventaire), puis toutes les pièces uniques de la
+  classe du héros, possédées ou non, dans l'ordre des `setId` ; un talisman = sa famille (même `name`, un `setId`
+  par étoile). Modèle pur dans `uniqueGear.ts` : `uniqueGearCatalog`, `uniqueGearView` (utilisables, puis possédées
+  avec une autre stat, puis non possédées ; `fitsMains` = la règle du moteur), `uniqueGearPickCount`.
+- ✅ **Filtres.** Aucun changement de format : `mainPicks` / `mainExcludes` et les trois `*EffectPicks` restent.
+  Actions ajoutées : `cycleUniquePick` / `clearUniquePick` (les clés d'une famille bougent ensemble), `clearUniqueGear`.
+- ✅ **Tests.** `uniqueGear.test.ts` (13) remplace `effectPanels.test.ts` ; `builderToolbar.test.ts` : sept boutons,
+  le badge Unique gear.
+
 ### ♻️ Re-optimize presets, règle de choix par preset et par membre (2026-12-16)
 - ✅ **Pourquoi.** Demande 6 de sevih (16/12, validée 12:58 via coord) : refaire tous les presets d'un coup, dans
   l'ordre des héros ; une règle de choix par rôle. Teams et presets restent séparés (« va pas écraser des presets

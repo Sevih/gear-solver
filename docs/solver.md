@@ -396,17 +396,15 @@ bord gauche), puis :
 
 ### Popovers de filtres (`BuilderToolbar.tsx`, `PopoverButton`)
 
-Neuf boutons sur une ligne à droite de la ligne 1 (groupe `ml-auto flex-wrap` : dans une fenêtre trop étroite, il
-passe sous le héros, toujours collé à droite), dans l'ordre de la barre : Stat filters, Ratings, Priority, Mains,
-Sets, Weapons, Accessories, Talismans, +15 passives ; le dixième, **Options**, ouvre la ligne 2, devant Reforge
-(tous en `h-6`, texte à 10,5 px, comme Reforge et les bascules de la ligne 2). Talismans et +15 passives ouvrent
-leur panneau depuis leur bord droit (`align="right"`), pour qu'il reste dans la largeur de la barre ; les sept
-autres, et Options, depuis leur bord gauche (mesuré à 1280 px : Accessories, le plus à droite des sept, finit à
-68 px du bord sans badge ; Talismans ouvert à gauche en débordait de 36). Le groupe tient à droite du héros à partir
-d'une fenêtre d'environ 1350 px sans badge (774 px de boutons) ; à 1280 px il passe sous le héros. Un seul
-popover ouvert à la fois (clic dehors ou Échap le ferment) ; le badge d'un bouton compte les contraintes qu'il
-porte (Options : celles qui s'écartent des défauts, plus les héros cochés dans Don't take from…). Chaque popover
-est un composant `Panel` (`screens/builder/Panel.tsx`), décrit ici dans l'ordre du manuel.
+Six boutons sur une ligne à droite de la ligne 1 (groupe `ml-auto flex-wrap` : dans une fenêtre trop étroite, il
+passe sous le héros, toujours collé à droite), dans l'ordre de la barre : Stat filters, Ratings, Priority, Sets,
+Unique gear, +15 passives, puis Chaos ; **Options** ouvre la ligne 2, devant Reforge (tous en `h-6`, texte à
+10,5 px, comme Reforge et les bascules de la ligne 2). Unique gear, +15 passives et Chaos ouvrent leur panneau
+depuis leur bord droit (`align="right"`), pour qu'il reste dans la largeur de la barre ; les autres, et Options,
+depuis leur bord gauche. Un seul popover ouvert à la fois (clic dehors ou Échap le ferment) ; le badge d'un bouton
+compte les contraintes qu'il porte (Options : celles qui s'écartent des défauts, plus les héros cochés dans Don't
+take from…). Chaque popover est un composant `Panel` (`screens/builder/Panel.tsx`), décrit ici dans l'ordre du
+manuel.
 
 #### Priority (`screens/builder/SubstatPriorityPanel.tsx`)
 - Slider par stat (les 12 de `SOLVER_STATS`, `statColumns.ts`) : valeur entière `-1..3`, action `setPriority`.
@@ -446,35 +444,38 @@ desc 2pc / desc 4pc / état).
 - **Exclude** — clic = `toggleExcludedSet` : la liste globale `excludedSets`, orthogonale aux plans (un set
   exclu ne rentre dans aucun build).
 
-#### Mains (`screens/builder/AccessoryMainStatsPanel.tsx`)
-Trois lignes (`MAIN_STAT_SLOTS` : Weapon / Accessory / Talisman). Chaque ligne montre les mains
-réellement présents dans l'inventaire pour ce slot (chips icône, catalogue `mainStatCatalogs` de l'écran). Click
-cycle off → **allowed** (cyan, `toggleMainPick` ; OR-allow : pièce exclue si aucune de ses mains ne match)
-→ **excluded** (rose, ✕, `toggleMainExclude` : une pièce qui porte cette main ne rentre jamais dans le
-pool, testée avant les acceptables) → off. Une main n'est jamais les deux à la fois
-(`toggleMainPick` / `toggleMainExclude` effacent l'autre état). Cas d'usage : le
-Talisman, dont les mains sont partagées dans l'équipe et ne se cumulent pas —
-exclure ATK quand un coéquipier en porte déjà un. Le compteur du bouton « Mains »
-compte acceptées + exclues ; le reco ne touche pas aux exclusions.
-
-Les autres slots (helmet/armor/gloves/boots) n'apparaissent pas : leur main est
-fixe en jeu.
-
-#### Weapons, Accessories, Talismans (`screens/builder/EffectPanel.tsx`)
-Trois boutons, trois panneaux (`EffectPanel`, paramétré par `group` : `weapon` / `accessory` / `talisman`) de chips
-d'effet, filtrées par class du héros (gated par `classLimit`), clés sur le `setId` de la pièce. Click =
-`cycleEffectPick` (`nextChipState`) : `off → required → excluded → off`. Tooltip : nom + (N owned) / desc T4 /
-state. L'icône d'une chip (`EffectIconChip`, `iconKind`) : l'icône d'effet pour Weapons et Accessories
-(`EffectEntry.icon`), l'image de l'objet pour Talismans (`iconKind="item"`, `EffectEntry.image` : l'image de la
-première pièce possédée de ce `setId`, `effectCatalogFromInventory`, servie à `/img/equipment/<image>.webp`, sur la
-plaque de rareté de cette pièce, `EffectEntry.rarity` → `raritySlotBg`, comme les tuiles de Gear) ; sans image, les
-initiales de l'effet. Le badge de chaque bouton compte les picks de son groupe.
+#### Unique gear (`screens/builder/UniqueGearPanel.tsx`, `uniqueGear.ts`)
+Un panneau pour les trois emplacements dont la stat principale se choisit en jeu, **Weapon**, **Accessory** et
+**Talisman** (il remplace les panneaux Mains, Weapons, Accessories et Talismans ; demande 8, maquette validée par
+sevih le 16/12 à 14:03). Par colonne :
+- **Main stat** : les stats principales vues sur cet emplacement dans l'inventaire, toutes classes
+  (`mainStatCatalogFromInventory` ; une stat que toutes les pièces ont, l'ATK fixe des armes, est écartée), en
+  puces texte. Un clic : off → **wanted** (cyan, `toggleMainPick` ; plusieurs = l'une d'elles : une pièce sans
+  aucune ne passe pas) → **excluded** (rose, barrée, `toggleMainExclude` : une pièce qui la porte n'entre jamais
+  dans le pool, testé avant les voulues) → off ; jamais les deux. Une stat qu'aucune pièce portable par le héros
+  n'a est grisée ; une stat encore choisie passe en ambre pour pouvoir l'enlever. Cas d'usage : le Talisman, dont
+  les stats principales sont partagées dans l'équipe et ne se cumulent pas.
+- **Unique pieces** : toutes les armes, accessoires ou talismans uniques de la classe du héros, possédés ou non
+  (`uniqueGearCatalog` : `equipment.json`, `grade` `unique`, `classLimit` vide ou celui du héros), dans l'ordre du
+  jeu (`setId`), avec le nom et l'image de leur plus haute étoile sur sa plaque de rareté. Une arme ou un
+  accessoire = un `setId` (le même à toutes les étoiles) ; un talisman = sa famille, les talismans de même `name`
+  (un `setId` par étoile, comme `talismanFamilyKeys`), dont les clés bougent ensemble (`cycleUniquePick`). Un
+  clic : `off → required → excluded → off` (`nextChipState`). Trois groupes (`uniqueGearView`), chacun dans l'ordre
+  du jeu : **utilisables** (un exemplaire possédé passe les choix de stat principale de la colonne, `fitsMains`, la
+  règle du moteur), puis grisées sous « Owned, not with ‹stat› » (possédées seulement avec d'autres stats), puis
+  grisées sous « Not owned ». Une pièce grisée n'est pas cliquable ; une pièce requise ou exclue passe en ambre et
+  un clic l'enlève (`clearUniquePick`). Une pièce d'une autre classe reste listée tant qu'un choix la tient.
+  Infobulle : nom, texte T4, état (avec le nombre d'exemplaires utilisables).
+Le titre nomme la classe du héros ; **Clear** enlève les stats principales et les pièces des trois emplacements
+(`clearUniqueGear`). Le badge compte les stats voulues ou exclues et les pièces choisies, une famille de talismans
+une fois (`uniqueGearPickCount`).
 Un talisman conseillé par **Load reco** (`Talisman` de `/api/reco`, `translateReco.ts`) arrive, avec toute sa
 famille (les talismans de même `name` dans `equipment.json` : le conseil désigne le 6★, les 4★/5★ ont leur propre
 `setId`, `talismanFamilyKeys`), en état **`preferred`** (contour pointillé, badge `~`) : si au moins une pièce du pool talisman — après tous les filtres
 d'`allow()` — porte l'un des `setId` préférés, le pool est restreint à celles-là ; sinon il reste ouvert, comme sans
 conseil (jamais 0 build à cause d'un talisman préféré, contrairement à `required`). En « keep current », le talisman
-porté reste verrouillé. Un clic le fait passer en `required`. Le statut de Load reco signale quand aucun membre
+porté reste verrouillé ; dans le panneau il est violet (utilisé s'il est possédé), jamais grisé. Un clic le fait
+passer en `required`. Le statut de Load reco signale quand aucun membre
 des familles conseillées n'est possédé.
 
 #### +15 passives (`screens/builder/PassivesPanel.tsx`)
@@ -1313,8 +1314,8 @@ apps/renderer/src/
     │   ├── useSolverSession.ts     ← orchestrator wiring : solve/cancel, estimation pré-solve, progression, résultats
     │   ├── BuilderToolbar.tsx      ← ligne 1 (héros, Score | CP, Solve / Cancel, Filter, les neuf popovers de filtres à droite, sur une ligne) + ligne 2 (Options, Reforge, bascules, reset filters)
     │   ├── PriorityBanner.tsx      ← bandeau « No priority set » / « Priority from outerpedia reco »
-    │   ├── SubstatPriorityPanel.tsx · SetsPanel.tsx · AccessoryMainStatsPanel.tsx · EffectPanel.tsx · PassivesPanel.tsx
-    │   ├── StatFiltersPanel.tsx · RatingFiltersPanel.tsx · OptionsPanel.tsx   ← les dix popovers
+    │   ├── SubstatPriorityPanel.tsx · SetsPanel.tsx · UniqueGearPanel.tsx (uniqueGear.ts) · PassivesPanel.tsx
+    │   ├── StatFiltersPanel.tsx · RatingFiltersPanel.tsx · OptionsPanel.tsx   ← les popovers de filtres
     │   ├── ResultsTable.tsx        ← table virtualisée, tri, heatmap, menu des colonnes, hauteur, menu de seuil, d'épingle et Use for team
     │   ├── ComparePanel.tsx        ← panneau Compare : build épinglé vs sélectionné ou loadout (lib/solver/compareBuilds.ts)
     │   ├── StatsPanel.tsx · BuildEffectsPanel.tsx · SubValuePanel.tsx · DmgPer1PctPanel.tsx · RightSidebar.tsx   ← colonne de droite

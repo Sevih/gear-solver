@@ -58,8 +58,9 @@ import { migrateReforge, REFORGE_MODES } from "../../lib/solver/reforge.js";
 import type { SelectedComposition } from "./composition.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
-import { armorSetCatalogFromInventory, effectCatalogFromInventory, mainStatCatalogFromInventory, passiveCatalogFromInventory, type MainStatEntry } from "./catalogs.js";
-import { MAIN_STAT_SLOTS, statLabelFor } from "./statColumns.js";
+import { armorSetCatalogFromInventory, passiveCatalogFromInventory } from "./catalogs.js";
+import { uniqueGearCatalog } from "./uniqueGear.js";
+import { statLabelFor } from "./statColumns.js";
 import { BuilderToolbar } from "./BuilderToolbar.js";
 import { ResultsTable, RESULT_ROW_H } from "./ResultsTable.js";
 import { EquipBuildButton } from "./EquipBuildButton.js";
@@ -921,21 +922,13 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
    *  optimizer — picking a set / effect with 0 owned matches blocks every
    *  result. */
   const armorSetCatalog = useMemo(() => armorSetCatalogFromInventory(inventory, game), [inventory, game]);
-  const weaponEffectCatalog = useMemo(() => effectCatalogFromInventory(inventory, game, "weapon", heroClass), [inventory, game, heroClass]);
-  const accessoryEffectCatalog = useMemo(() => effectCatalogFromInventory(inventory, game, "accessory", heroClass), [inventory, game, heroClass]);
-  const talismanEffectCatalog = useMemo(() => effectCatalogFromInventory(inventory, game, "talisman", heroClass), [inventory, game, heroClass]);
   const passiveCatalog = useMemo(() => passiveCatalogFromInventory(inventory, game), [inventory, game]);
-  /** Per-slot main-stat catalogs keyed by SlotId — only the variable-main
-   *  slots from `MAIN_STAT_SLOTS` appear, each populated by scanning the
-   *  inventory for owned pieces. Stats from `STAT_DISPLAY_ORDER` come
-   *  first; unknown keys sort last. */
-  const mainStatCatalogs = useMemo(() => {
-    const out: Record<string, MainStatEntry[]> = {};
-    for (const row of MAIN_STAT_SLOTS) {
-      out[row.slot] = mainStatCatalogFromInventory(inventory, row.slot, heroClass);
-    }
-    return out;
-  }, [inventory, heroClass]);
+  /** Unique gear panel: per slot, the main stats and every unique piece of
+   *  the hero's class; a picked piece of another class stays listed. */
+  const uniqueGear = useMemo(
+    () => uniqueGearCatalog(inventory, game, heroClass, { weapon: filters.weaponEffectPicks, accessory: filters.accessoryEffectPicks, talisman: filters.talismanEffectPicks }),
+    [inventory, game, heroClass, filters.weaponEffectPicks, filters.accessoryEffectPicks, filters.talismanEffectPicks],
+  );
   // Team context: the Talisman main stats the members before took (banner).
   const teamTalismanNotice = useMemo(() => teamActive ? talismanMainsNotice(teamActive.talismanMains, (uid) => {
     const c = inventory?.characters.find((x) => x.uid === uid);
@@ -983,11 +976,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         selectedUid={selectedUid}
         onSelect={setSelectedUid}
         armorSets={armorSetCatalog}
-        weaponEffects={weaponEffectCatalog}
-        accessoryEffects={accessoryEffectCatalog}
-        talismanEffects={talismanEffectCatalog}
+        uniqueGear={uniqueGear}
         passiveCatalog={passiveCatalog}
-        mainStatCatalogs={mainStatCatalogs}
         filters={filters}
         dispatch={dispatch}
         defaultReforgeMode={defaultReforgeMode}

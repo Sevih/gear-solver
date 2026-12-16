@@ -2,7 +2,6 @@
  * Builder stat / rating tables — the columns, labels, icons and tooltips the
  * filter panels and the results table share.
  */
-import type { SlotId } from "../../design/tokens.js";
 import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
 
 /** Compact main-stat-axis labels rendered in the Stats / Stat filters /
@@ -99,17 +98,6 @@ export function statColumnsOfKey(key: string): ReadonlyArray<typeof SOLVER_STATS
   const keys = new Set(key.split(","));
   return SOLVER_STATS.filter((s) => keys.has(s.key));
 }
-
-/** Slots whose in-game main is user-selectable — Weapon, Accessory, Talisman.
- *  Helmet / Armor / Gloves / Boots all have a fixed in-game main stat and
- *  don't need a filter. The actual stat options per slot are derived from
- *  the user's inventory (see `mainStatCatalogFromInventory`); the only
- *  hardcoded part is which rows show up. */
-export const MAIN_STAT_SLOTS: ReadonlyArray<{ slot: SlotId; label: string }> = [
-  { slot: "weapon",    label: "Weapon" },
-  { slot: "accessory", label: "Accessory" },
-  { slot: "talisman",  label: "Talisman" },
-];
 
 /** Canonical display order for main-stat chips — all engine stat keys we
  *  expect to ever encounter on a rolled main, ordered so the user sees the

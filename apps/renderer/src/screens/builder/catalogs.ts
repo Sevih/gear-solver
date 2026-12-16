@@ -3,7 +3,7 @@
  * the toolbar panels render.
  */
 import type { GameData, Inventory } from "@gear-solver/core";
-import { toDesignRarity, toDesignSlot, type DesignRarity, type SlotId } from "../../design/tokens.js";
+import { toDesignSlot, type SlotId } from "../../design/tokens.js";
 import { STAT_DISPLAY_ORDER, statLabelFor } from "./statColumns.js";
 import { passiveFamilyOrder, passiveGroupOf, passiveLabel, passiveOfGearPiece, type PassiveGroup } from "../../lib/singularityPassives.js";
 import { setTiersOf } from "../../lib/solver/setPlans.js";
@@ -35,34 +35,6 @@ export interface ArmorSetEntry {
    *  the bare "no description" marker. */
   desc2pc: string | null;
   desc4pc: string | null;
-}
-export interface EffectEntry {
-  /** Unique effect identity = `EquipmentDef.setId` (the game's UniqueOptionID).
-   *  This is the filter/dedup key — NOT the icon. Several distinct effects
-   *  (e.g. the five Recklessness variants) share one icon, so keying on the
-   *  icon collapsed them into one chip and the filter matched all five. */
-  key: string;
-  /** Icon filename for display only — `/img/ui/effect/<icon>.webp`. May be
-   *  shared across different effects; never used as an identity. Null when the
-   *  effect has no curated icon (→ the chip shows a text placeholder). */
-  icon: string | null;
-  /** Item art of the first owned piece rolling this effect
-   *  (`EquipmentDef.image`, `/img/equipment/<image>.webp`) — the talisman
-   *  chips show it instead of the effect icon. Null when that piece has none. */
-  image: string | null;
-  /** Rarity of that piece (`EquipmentDef.grade`) — the talisman chips paint
-   *  its slot plate under the art, as the Gear tiles do. Null without a grade. */
-  rarity: DesignRarity | null;
-  /** Effect display name — pulled from `game.equipmentPassives[itemId].name`
-   *  (the canonical effect title like "Destruction"), with a fallback to
-   *  the equipment item name and finally the effect key. */
-  name: string;
-  /** Localized T4 effect description (`textByTier[4]`). Same passive applies
-   *  to every item sharing this `key` (same UniqueOptionID), so any sample is
-   *  canonical. Null when no passive is resolved (data gap). */
-  descT4: string | null;
-  /** Number of owned weapons / accessories rolling this effect (≥ 1). */
-  owned: number;
 }
 export interface MainStatEntry {
   /** Engine stat key from `RolledStat.stat` (e.g. "atkPct", "eff"). Stable
@@ -131,47 +103,6 @@ export function armorSetCatalogFromInventory(inventory: Inventory | null, game: 
     });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/** Build the per-slot effect palette — only effects the player actually
- *  owns a piece for, gated by the picked hero's class restriction. The
- *  chip's identity is the effect (`setId` = UniqueOptionID); it shows the
- *  effect icon, the one the gear renderer overlays on equipped pieces, or
- *  for a talisman the item art of the first owned piece (`image`). */
-export function effectCatalogFromInventory(
-  inventory: Inventory | null,
-  game: GameData | null,
-  slot: "weapon" | "accessory" | "talisman",
-  heroClass: string | null,
-): EffectEntry[] {
-  if (!game || !inventory) return [];
-  // Key on the effect IDENTITY (`setId` = UniqueOptionID), not the icon — the
-  // icon is shared across distinct effects (the Recklessness family), so icon-
-  // keying collapsed five effects into one chip. Store the icon for display.
-  const map = new Map<string, { icon: string | null; image: string | null; rarity: DesignRarity | null; name: string; descT4: string | null; owned: number }>();
-  for (const g of inventory.gear) {
-    // Use the design SlotId so the comparison is symmetric with the rest
-    // of the panels (weapon/accessory happen to match the engine name 1:1
-    // but going through `toDesignSlot` is the cheapest insurance against
-    // future slot renames).
-    if (toDesignSlot(g.slot) !== slot) continue;
-    if (heroClass && g.classLimit && g.classLimit !== heroClass) continue;
-    const def = game.equipment[String(g.itemId)];
-    if (!def?.setId) continue; // no unique-option effect → not filterable
-    const existing = map.get(def.setId);
-    if (existing) { existing.owned++; continue; }
-    // First-seen effect: snapshot its title + T4 text from this item's passive.
-    // Items sharing a `setId` (UniqueOptionID) carry the same passive, so a
-    // single sample is canonical. textByTier[4] = T4 (build pipeline already
-    // substituted Value/Rate/Turn placeholders).
-    const passive = game.equipmentPassives[String(g.itemId)];
-    const name = passive?.name ?? def.name ?? def.setId;
-    const descT4 = passive?.textByTier?.[4] ?? null;
-    map.set(def.setId, { icon: def.effectIcon ?? null, image: def.image ?? null, rarity: def.grade ? toDesignRarity(def.grade) : null, name, descT4, owned: 1 });
-  }
-  return Array.from(map.entries())
-    .map(([key, { icon, image, rarity, name, descT4, owned }]) => ({ key, icon, image, rarity, name, descT4, owned }))
-    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export interface PassiveEntry {

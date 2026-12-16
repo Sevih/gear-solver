@@ -1,5 +1,5 @@
 // Optimizer toolbar rows: row 1 carries the hero, Score | CP, Solve and
-// Filter on the left and the ten filter popovers on one line on the right
+// Filter on the left and the seven filter popovers on one line on the right
 // (the group wraps onto its own line in a narrow window), row 2 the Options
 // popover first, then Reforge, Maxed only, Transistone potential and "reset
 // filters". Rendered server-side.
@@ -10,14 +10,14 @@ import { INITIAL_FILTERS, type SolverFilters } from "../src/lib/solver/builderFi
 import { BuilderToolbar } from "../src/screens/builder/BuilderToolbar.js";
 
 const noop = () => {};
-const POPOVERS = ["Stat filters", "Ratings", "Priority", "Mains", "Sets", "Weapons", "Accessories", "Talismans", "+15 passives", "Chaos"];
+const POPOVERS = ["Stat filters", "Ratings", "Priority", "Sets", "Unique gear", "+15 passives", "Chaos"];
 const POPOVER_GROUP = '<div class="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">';
 const ROW2 = '<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">';
 
 function rows(filterActive = false, filters: SolverFilters = INITIAL_FILTERS): [string, string] {
   const html = renderToStaticMarkup(createElement(BuilderToolbar, {
     heroes: [], game: null, selectedUid: null, onSelect: noop, dmgSkill: null,
-    armorSets: [], weaponEffects: [], accessoryEffects: [], talismanEffects: [], mainStatCatalogs: {},
+    armorSets: [],
     filters, dispatch: noop,
     solving: false, canSolve: true, solveMode: "score", setSolveMode: noop, onSolve: noop, onCancelSolve: noop,
     recoLoading: false, priorityBanner: null, onLoadReco: noop, onUseCp: noop,
@@ -34,7 +34,7 @@ const popovers = (html: string) => [...html.matchAll(/<button[^>]*aria-expanded=
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]);
 
 describe("Optimizer toolbar — rows", () => {
-  it("row 1: Score | CP, Solve, Filter, then the ten popovers on one line on the right", () => {
+  it("row 1: Score | CP, Solve, Filter, then the seven popovers on one line on the right", () => {
     const [row1] = rows();
     expect(row1).toContain('<div class="flex flex-wrap items-center gap-2">');
     expect(row1).toContain(POPOVER_GROUP);
@@ -64,14 +64,16 @@ describe("Optimizer toolbar — rows", () => {
   });
 });
 
-describe("Optimizer toolbar — Weapons, Accessories, Talismans and +15 passives counts", () => {
+describe("Optimizer toolbar — Unique gear and +15 passives counts", () => {
   /** The badge right after a trigger's label, null without one. */
   const badge = (html: string, label: string) =>
     html.match(new RegExp(`>${label.replace(/[+]/g, "\\+")}(?:<span[^>]*>(\\d+)</span>)?`))?.[1] ?? null;
 
-  it("each button counts the picks of its own group; +15 passives those of every group", () => {
+  it("Unique gear counts the main stats and pieces of its three slots; +15 passives the picks of every group", () => {
     const filters: SolverFilters = {
       ...INITIAL_FILTERS,
+      mainPicks: { weapon: { atkPct: true } },
+      mainExcludes: { talisman: { defPct: true } },
       weaponEffectPicks: { "1001": "required" },
       accessoryEffectPicks: { "2001": "excluded", "2002": "required" },
       talismanEffectPicks: { "3001": "preferred", "3002": "required", "3003": "excluded" },
@@ -82,11 +84,10 @@ describe("Optimizer toolbar — Weapons, Accessories, Talismans and +15 passives
       },
     };
     const [row1] = rows(false, filters);
-    expect(badge(row1, "Weapons")).toBe("1");
-    expect(badge(row1, "Accessories")).toBe("2");
-    expect(badge(row1, "Talismans")).toBe("3");
+    // 2 main stats + 6 pieces (no catalog: each key counts once).
+    expect(badge(row1, "Unique gear")).toBe("8");
     expect(badge(row1, "+15 passives")).toBe("3");
     const [empty] = rows();
-    for (const label of ["Weapons", "Accessories", "Talismans", "+15 passives"]) expect(badge(empty, label)).toBeNull();
+    for (const label of ["Unique gear", "+15 passives"]) expect(badge(empty, label)).toBeNull();
   });
 });

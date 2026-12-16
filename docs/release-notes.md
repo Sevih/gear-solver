@@ -13,6 +13,11 @@
 ## [Unreleased]
 
 ### Optimizer
+- **Unique gear**: the Mains, Weapons, Accessories and Talismans buttons become one panel, with the Weapon, the
+  Accessory and the Talisman side by side. Each column starts with its main stats, then lists every unique piece
+  your hero's class can wear, owned or not: the ones you can use first, then, greyed, the ones you own only with
+  another main stat, then the ones you don't own. Picking a main stat re-sorts the list. A piece you picked that you
+  can no longer use shows amber; a click drops it.
 - **Chaos filter without a reco**: the Chaos popover is no longer read-only. Put each reactor line you want in a
   tier (1 to 3) and pick the module effects of the hero's class, in order; **Load reco** still fills it, and you
   can adjust what it set.

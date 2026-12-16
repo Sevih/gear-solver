@@ -33,10 +33,9 @@ button itself is the header's (or Setup's).
 3. On **Heroes**, click **Optimize →** on the hero to work on: the **Optimizer** opens on them,
    with the filters you left them with.
 4. Set what you want, or let the reco do it: with no priority set, **Solve** takes the weights of
-   the hero's Outerpedia reco; **Load reco** (Library) loads the whole reco (mains, effects,
-   sets, priority); the **Priority** popover sets the weights by hand; **CP** needs none.
-5. Add rules if you need them — **Sets**, **Mains**, **Weapons**, **Talismans**, **+15 passives**,
-   **Stat filters**…
+   the hero's Outerpedia reco; **Load reco** (Library) loads the whole reco (main stats, unique
+   pieces, sets, priority); the **Priority** popover sets the weights by hand; **CP** needs none.
+5. Add rules if you need them — **Sets**, **Unique gear**, **+15 passives**, **Stat filters**…
 6. Click **Solve**.
 7. Read: click a row of the table; **Current → Projected** shows the stat change, the line above
    the cards gives **ΔCP**, the cards show the pieces.
@@ -151,8 +150,8 @@ until you change them (**Clear** puts every weight back to 0).
 ### The filter popovers
 
 The buttons on the right of the first row, on one line (below the hero in a narrow window) —
-**Stat filters**, **Ratings**, **Priority**, **Mains**, **Sets**, **Weapons**, **Accessories**,
-**Talismans**, **+15 passives**, **Chaos** — and **Options**, first on the second row ahead of
+**Stat filters**, **Ratings**, **Priority**, **Sets**, **Unique gear**, **+15 passives**, **Chaos** — and
+**Options**, first on the second row ahead of
 **Reforge**, open one popover each; the number on a button
 is how many rules it holds. Esc or a click outside closes it.
 
@@ -168,16 +167,18 @@ is how many rules it holds. Esc or a click outside closes it.
   a build matches if any plan holds (the **Match:** line spells it out). Steps your gear can't form
   are skipped. **Exclude**: click a set to keep it out of every build, whatever the plans. Pair a
   required set with **Allow broken sets** (Options) to still let the remaining slots be anything.
-- **Mains** — for Weapon / Accessory / Talisman, click a main-stat icon to cycle off → allowed →
-  excluded. Allowed = the mains you'll accept for that slot; excluded = never use a piece with
-  that main — e.g. rule out ATK talismans when a teammate already brings one (talisman mains are
-  shared by the team and don't stack). Only the mains you own appear.
-- **Weapons** and **Accessories** — click an effect icon to cycle off → required → excluded.
-  Required = only the pieces rolling one of the required effects; excluded = never that effect.
-  Empty = any effect. Only the effects you own (for the hero's class) appear.
-- **Talismans** — the same cycle, but each chip shows the talisman itself (the art of the first
-  one you own, on its rarity plate as in Gear), not its effect icon. A talisman advised by **Load reco** starts *preferred*
-  (dotted outline): used if you own one (any star of the same family), otherwise any talisman is.
+- **Unique gear** — the Weapon, the Accessory and the Talisman in three columns, for the hero's
+  class (named in the title). At the top of each column, its **main stats**: click one to cycle
+  off → wanted → excluded. Wanted = the mains you'll accept for that slot (several = any of them);
+  excluded = never use a piece with that main — e.g. rule out ATK talismans when a teammate already
+  brings one (talisman mains are shared by the team and don't stack). A main none of your pieces
+  has is greyed. Below, **every unique piece** the class can wear, in the game's order: click one to
+  cycle off → required → excluded (several required = any of them; a talisman counts with all its
+  stars). The pieces you can use come first; then, greyed, the ones you own only with another
+  main stat (« Owned, not with ATK% »), then the ones you don't own. Picking a main stat re-sorts
+  the list. A piece you picked that you can no longer use shows amber: a click drops it. A
+  talisman advised by **Load reco** shows violet (*preferred*): used if you own one (any star of
+  the same family), otherwise any talisman is. **Clear** empties the panel.
 - **+15 passives** — every Singularity passive a +15 piece can roll, as a grid: one line per kind
   (**All targets**, **In Singularity**, **Singularity Ult**, then **vs Earth** … **vs Dark** last), one column
   per group, **Weapon**, **Accessory** and **Armor** (the four armor pieces together). A kind sits

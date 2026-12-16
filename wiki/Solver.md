@@ -386,16 +386,13 @@ edge), then:
 
 ### Filter popovers (`BuilderToolbar.tsx`, `PopoverButton`)
 
-Nine buttons on one line on the right of row 1 (an `ml-auto flex-wrap` group: in a window too narrow for it, it
-drops below the hero, still flush right), in the bar's order: Stat filters, Ratings, Priority, Mains, Sets,
-Weapons, Accessories, Talismans, +15 passives; the tenth, **Options**, opens row 2, ahead of Reforge (all at
-`h-6`, 10.5 px text, like Reforge and the toggles of row 2). Talismans and +15 passives open their panel from
-their right edge (`align="right"`) so it stays inside the toolbar's width; the other seven, and Options, from
-their left edge (measured at 1280 px: Accessories, the rightmost of the seven, ends 68 px from the edge without
-badges; Talismans opened from the left overflowed by 36). The group fits to the right of the hero from a window of
-about 1350 px without badges (774 px of buttons); at 1280 px it drops below the hero. One popover
-open at a time (outside click or Esc closes it); a button's badge counts the constraints it holds (Options:
-those off the defaults, plus the heroes ticked in Don't take from…). Each popover is a `Panel` component
+Six buttons on one line on the right of row 1 (an `ml-auto flex-wrap` group: in a window too narrow for it, it
+drops below the hero, still flush right), in the bar's order: Stat filters, Ratings, Priority, Sets, Unique gear,
++15 passives, then Chaos; **Options** opens row 2, ahead of Reforge (all at `h-6`, 10.5 px text, like Reforge and
+the toggles of row 2). Unique gear, +15 passives and Chaos open their panel from their right edge
+(`align="right"`) so it stays inside the toolbar's width; the others, and Options, from their left edge. One
+popover open at a time (outside click or Esc closes it); a button's badge counts the constraints it holds
+(Options: those off the defaults, plus the heroes ticked in Don't take from…). Each popover is a `Panel` component
 (`screens/builder/Panel.tsx`), described here in the manual's order.
 
 #### Priority (`screens/builder/SubstatPriorityPanel.tsx`)
@@ -434,31 +431,34 @@ state).
 - **Exclude** — a click = `toggleExcludedSet`: the global `excludedSets` list, orthogonal to the plans (an
   excluded set enters no build).
 
-#### Mains (`screens/builder/AccessoryMainStatsPanel.tsx`)
-Three rows (`MAIN_STAT_SLOTS`: Weapon / Accessory / Talisman). Each row shows the mains actually present in the
-inventory for that slot (icon chips, the screen's `mainStatCatalogs`). A click cycles off → **allowed** (cyan,
-`toggleMainPick`; OR-allow: a piece is dropped if none of its mains match) → **excluded** (rose, ✕,
-`toggleMainExclude`: a piece carrying that main never enters the pool, tested before the acceptable ones) → off.
-A main is never both (`toggleMainPick` / `toggleMainExclude` clear the other state). Use case: the Talisman,
-whose mains are shared by the team and don't stack — exclude ATK when a teammate already wears one. The "Mains"
-button counter counts allowed + excluded; the reco doesn't touch exclusions.
-
-The other slots (helmet/armor/gloves/boots) don't appear: their main is fixed in-game.
-
-#### Weapons, Accessories, Talismans (`screens/builder/EffectPanel.tsx`)
-Three buttons, three panels (`EffectPanel`, parameterized by `group`: `weapon` / `accessory` / `talisman`) of
-effect chips, filtered by the hero's class (gated by `classLimit`), keyed on the piece's `setId`. A click =
-`cycleEffectPick` (`nextChipState`): `off → required → excluded → off`. Tooltip: name + (N owned) / T4 desc /
-state. A chip's icon (`EffectIconChip`, `iconKind`): the effect icon for Weapons and Accessories
-(`EffectEntry.icon`), the item's art for Talismans (`iconKind="item"`, `EffectEntry.image`: the art of the first
-owned piece of that `setId`, `effectCatalogFromInventory`, served at `/img/equipment/<image>.webp`, on that piece's
-rarity plate, `EffectEntry.rarity` → `raritySlotBg`, as the Gear tiles paint it); no image → the effect's initials. Each button's badge counts the picks of its group.
+#### Unique gear (`screens/builder/UniqueGearPanel.tsx`, `uniqueGear.ts`)
+One panel for the three slots whose main is chosen in-game, **Weapon**, **Accessory** and **Talisman** (it replaced
+the Mains, Weapons, Accessories and Talismans panels, demand 8, mock-up validated by sevih 16/12 14:03). Per column:
+- **Main stat**: the mains seen on that slot in the inventory, any class (`mainStatCatalogFromInventory`; a stat
+  every piece has, flat ATK on weapons, is left out), text chips. A click cycles off → **wanted** (cyan,
+  `toggleMainPick`; several = any of them: a piece is dropped if none of its mains match) → **excluded** (rose,
+  struck through, `toggleMainExclude`: a piece carrying it never enters the pool, tested before the wanted ones)
+  → off; a main is never both. A main no piece the hero can wear has is greyed; one still picked shows amber so it
+  can be dropped. Use case: the Talisman, whose mains are shared by the team and don't stack.
+- **Unique pieces**: every unique weapon, accessory or talisman of the hero's class, owned or not
+  (`uniqueGearCatalog`: `equipment.json`, `grade` `unique`, `classLimit` empty or the hero's), in the game's order
+  (`setId`), named and drawn after its top star on its rarity plate. A weapon or accessory is one `setId` (the same
+  at every star); a talisman is its family, the talismans of the same `name` (one `setId` per star, as
+  `talismanFamilyKeys`), whose keys move together (`cycleUniquePick`). A click: `off → required → excluded → off`
+  (`nextChipState`). The pieces come in three groups (`uniqueGearView`), each in the game's order: **usable** (an
+  owned copy passes the column's main-stat picks, `fitsMains`, the engine's rule), then greyed under « Owned, not
+  with ‹stat› » (owned only with other mains), then greyed under « Not owned ». A greyed piece isn't clickable; one
+  required or excluded shows amber and a click drops it (`clearUniquePick`). A piece of another class stays listed
+  while a pick holds it. Tooltip: name, T4 text, state (with the usable count).
+The title names the hero's class; **Clear** drops the mains and pieces of the three slots (`clearUniqueGear`).
+The badge counts the mains wanted or excluded and the pieces picked, a talisman family once (`uniqueGearPickCount`).
 A talisman advised by **Load reco** (`Talisman` of `/api/reco`, `translateReco.ts`) arrives, with its whole
 family (the talismans of the same `name` in `equipment.json`: the advice names the 6★, the 4★/5★ have their own
 `setId`, `talismanFamilyKeys`), in the **`preferred`** state (dashed outline, `~` badge): if at least one piece
 of the talisman pool — after every `allow()` filter — carries one of the preferred `setId`s, the pool is narrowed
 to those; otherwise it stays open, as with no advice (never 0 builds because of a preferred talisman, unlike
-`required`). Under "keep current", the worn talisman stays locked. A click turns it into `required`. The Load
+`required`); in the panel it shows violet (used if owned), never greyed out. Under "keep current", the worn
+talisman stays locked. A click turns it into `required`. The Load
 reco status says when no member of the advised families is owned.
 
 #### +15 passives (`screens/builder/PassivesPanel.tsx`)
@@ -1224,9 +1224,9 @@ apps/renderer/src/
     ├── builder/                    ← Optimizer tab
     │   ├── BuilderScreen.tsx       ← useReducer(SolverFilters) + layout + hero switch + builds/presets/reco + selected build
     │   ├── useSolverSession.ts     ← orchestrator wiring: solve/cancel, pre-solve estimate, progress, results
-    │   ├── BuilderToolbar.tsx      ← row 1 (hero, Score | CP, Solve / Cancel, Filter, the ten filter popovers on the right (Chaos last), on one line) + row 2 (Options, Reforge, toggles, reset filters)
+    │   ├── BuilderToolbar.tsx      ← row 1 (hero, Score | CP, Solve / Cancel, Filter, the seven filter popovers on the right (Chaos last), on one line) + row 2 (Options, Reforge, toggles, reset filters)
     │   ├── PriorityBanner.tsx      ← the "No priority set" / "Priority from outerpedia reco" banner
-    │   ├── SubstatPriorityPanel.tsx · SetsPanel.tsx · AccessoryMainStatsPanel.tsx · EffectPanel.tsx · PassivesPanel.tsx
+    │   ├── SubstatPriorityPanel.tsx · SetsPanel.tsx · UniqueGearPanel.tsx (uniqueGear.ts) · PassivesPanel.tsx
     │   ├── StatFiltersPanel.tsx · RatingFiltersPanel.tsx · OptionsPanel.tsx   ← the ten popovers
     │   ├── ResultsTable.tsx        ← virtualized table, sort, heatmap, columns menu, height, threshold, pin and Use for team menu
     │   ├── ComparePanel.tsx        ← Compare panel: pinned build vs selected or loadout (lib/solver/compareBuilds.ts)

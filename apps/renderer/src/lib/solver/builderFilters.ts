@@ -247,6 +247,12 @@ export type SolverAction =
   /** Toggle a set in/out of the hard-excluded list. */
   | { type: "toggleExcludedSet"; setId: string }
   | { type: "cycleEffectPick"; group: "weapon" | "accessory" | "talisman"; key: string }
+  /** Unique gear: a piece's keys move together (a talisman family has one
+   *  per star) — cycled from the first one's state, or dropped. */
+  | { type: "cycleUniquePick"; group: "weapon" | "accessory" | "talisman"; keys: string[] }
+  | { type: "clearUniquePick"; group: "weapon" | "accessory" | "talisman"; keys: string[] }
+  /** Unique gear's Clear: the main stats and pieces of the three slots. */
+  | { type: "clearUniqueGear" }
   /** Cycle a +15 passive family in a group: off → required (grade C) →
    *  excluded → off. */
   | { type: "cyclePassivePick"; group: PassiveGroup; family: string }
@@ -403,6 +409,30 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       if (nxt === "off") delete map[action.key];
       else map[action.key] = nxt;
       return { ...state, [mapKey]: map };
+    }
+    case "cycleUniquePick":
+    case "clearUniquePick": {
+      const mapKey = action.group === "weapon" ? "weaponEffectPicks"
+        : action.group === "accessory" ? "accessoryEffectPicks" : "talismanEffectPicks";
+      const map: Record<string, ChipState> = { ...state[mapKey] };
+      const cur = action.keys.map((k) => map[k]).find((v) => v != null) ?? "off";
+      const nxt = action.type === "clearUniquePick" ? "off" : nextChipState(cur);
+      for (const k of action.keys) {
+        if (nxt === "off") delete map[k];
+        else map[k] = nxt;
+      }
+      return { ...state, [mapKey]: map };
+    }
+    case "clearUniqueGear": {
+      const slots = ["weapon", "accessory", "talisman"];
+      const strip = (m: Record<string, Record<string, boolean>> | undefined) =>
+        Object.fromEntries(Object.entries(m ?? {}).filter(([slot]) => !slots.includes(slot)));
+      return {
+        ...state,
+        mainPicks: strip(state.mainPicks),
+        mainExcludes: strip(state.mainExcludes),
+        weaponEffectPicks: {}, accessoryEffectPicks: {}, talismanEffectPicks: {},
+      };
     }
     case "cyclePassivePick": {
       const picks = state.passivePicks ?? emptyPassivePicks();
