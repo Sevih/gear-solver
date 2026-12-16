@@ -24,7 +24,7 @@ export function EmptySlotsPanel({ emptySlots, dispatch }: {
     <Panel
       title="Empty slots"
       width="w-80"
-      hint="Slots this hero leaves empty in every build — say a hero meant to fall early, whose gear does more on the others. Sets count on the remaining pieces. Equip build and the Worklist take off what the hero wears there. Laid out like the game's equipment screen."
+      hint="Slots this hero leaves empty in every build — say a hero meant to fall early, whose gear does more on the others. Sets count on the remaining pieces. Apply to snapshot and the Worklist take off what the hero wears there. Laid out like the game's equipment screen."
       hintWidth={300}
       action={on.size > 0 ? (
         <button type="button" onClick={() => dispatch({ type: "clearEmptySlots" })} className="text-[10px] text-white/55 hover:text-white/80 hover:underline">

@@ -35,8 +35,9 @@
   icons: the rule's value first, then the CP, then every stat, PEN and CDMG RED included. **Apply** sends the new
   outfit to the Worklist at once, **Skip** keeps the preset as it is; then the next preset is solved. A preset that
   lost a piece to one you applied says so. **Stop** ends the pass; a summary lists every preset.
-- **100 % CHC kept**: a preset at 100 % crit chance is only given an outfit that keeps it (the window says so); the
-  hero's minimum Speed is kept too.
+- **100 % CHC kept**: a preset at 100 % crit chance is only given an outfit that keeps it, unless it lost a piece to
+  a preset you applied and no outfit left can: it then gets the best one left, and the window says so. The hero's
+  minimum Speed is kept too.
 - **Re-optimize order**: the order presets are processed in, set in its own panel (header): drag the presets (the
   list scrolls when you hold one near its edge), or use the arrow keys on the handle. Each hero's presets come
   together, at the place of their best one. The cards keep the game's order: the Class and Rank sorts and the rank
@@ -61,7 +62,7 @@
   level, for instance) count once. The results no longer repeat the same build for each copy, and the solve skips
   the copies. The card shows a **+N equivalent** badge; hover it to see who holds the others.
 - **Empty slots**: a new button after Transistone potential picks the slots a hero leaves empty in every build, for
-  a hero meant to fall early whose gear does more on the others. Sets count on the remaining pieces. Equip build and
+  a hero meant to fall early whose gear does more on the others. Sets count on the remaining pieces. **Apply to snapshot** and
   the Worklist take off what the hero wears there.
 - **Heroes who can't crit** (Rhona, K.Tamamo, G.Nella): crit chance and crit damage no longer count in their
   score, and the solve no longer aims crit gems at 100 %. Their sliders are greyed in Priority; a stat filter you

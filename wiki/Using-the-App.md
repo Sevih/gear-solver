@@ -147,7 +147,7 @@ until you change them (**Clear** puts every weight back to 0).
   Boots; a slot left empty shows red): for a hero meant to fall early in a fight,
   whose gear does more on the others. The sets count on the remaining pieces (three armor
   pieces can still make a 2-piece set, not a 4-piece one), and the result card says « Helmet
-  left empty ». **Equip build** and **+ Worklist** take off what the hero wears there (a
+  left empty ». **Apply to snapshot** and **+ Worklist** take off what the hero wears there (a
   « take off » line in the Worklist). Kept per hero with their filters, and per member in a
   team.
 
