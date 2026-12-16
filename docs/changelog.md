@@ -30,6 +30,10 @@
 - ✅ **Revue.** R-163 : un héros appliqué sans rien mettre en file (tenue déjà portée) faisait dire à son second
   preset « is already in the Worklist » et au résumé « already queued ». Skip seul reste ; le texte dit alors
   « ‹héros› already wears the outfit applied for ‹preset› » (bannière, bouton, résumé). Tests : +1.
+- ✅ **Revue** (note non bloquante) : le hook n'était pas couvert. L'attente entre la passe et la fenêtre sort du
+  hook dans `lib/presets/reoptimizeGate.ts` (`createDecisionGate` : `ask`, `apply`, `skip`, `stop`) ; testée sans
+  DOM avec la vraie passe (`reoptimizeGate.test.ts`, 5 tests : Apply met en file avant la suite, Skip non, Stop et
+  démontage pendant l'attente arrêtent la passe, une seconde réponse est ignorée, branchement du hook).
 
 ### 📏 Re-optimize presets en jets réels ; Associated de la classe du preset (2026-12-16)
 - ✅ sevih (15:59) : Skadi passait de 701 k à 575 k de dégâts. Le solveur projetait chaque pièce à sa cible de

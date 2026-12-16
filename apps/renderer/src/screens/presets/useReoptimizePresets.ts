@@ -18,9 +18,10 @@ import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
 import {
   chcFloorFilters, heroLookups, lockedPresetPieces, pickInRealRolls, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize,
-  type PresetRules, type ReoptimizeDecision, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
+  type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
+import { createDecisionGate } from "../../lib/presets/reoptimizeGate.js";
 import { evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
@@ -78,14 +79,12 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
   const stopRef = useRef(false);
   const runningRef = useRef(false);
   const disposeRef = useRef<(() => void) | null>(null);
-  /** The pending decision's answer (phase « deciding »). */
-  const answerRef = useRef<((d: ReoptimizeDecision) => void) | null>(null);
-  /** The outcome waiting and how to queue it (the pass's inventory and game). */
-  const applyRef = useRef<(() => void) | null>(null);
+  /** The wait for Apply / Skip / Stop on each preset (phase « deciding »). */
+  const [gate] = useState(() => createDecisionGate((o, index) => setPass((p) => (p ? { ...p, index, phase: "deciding", current: o } : p))));
   // The pass reads the inputs as they are when it starts.
   const inputs = useRef(input);
   useLayoutEffect(() => { inputs.current = input; });
-  useEffect(() => () => { stopRef.current = true; answerRef.current?.("stop"); disposeRef.current?.(); }, []);
+  useEffect(() => () => { stopRef.current = true; gate.stop(); disposeRef.current?.(); }, [gate]);
 
   const start = useCallback(() => {
     const {
@@ -131,18 +130,14 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           claims: worklistClaims,
           cannotCrit: (uid) => heroCannotCrit(game, inventory.characters, uid),
           // Wait for Apply / Skip / Stop; Apply queues the entry first.
-          decide: (o, index) => new Promise<ReoptimizeDecision>((resolve) => {
-            answerRef.current = (d) => { answerRef.current = null; applyRef.current = null; resolve(d); };
-            applyRef.current = () => {
-              // Against what the hero wears NOW: a capture may have come in
-              // while the preset waited (R-161).
-              const entry = reoptimizeEntry(o, inputs.current.inventory ?? inventory, inputs.current.game ?? game, () => crypto.randomUUID(), Date.now());
-              if (entry) {
-                inputs.current.queue(`Re-optimized ${o.presetName || "preset"}`, [entry]);
-                setPass((p) => (p ? { ...p, queued: [...p.queued, o.presetNum] } : p));
-              }
-            };
-            setPass((p) => (p ? { ...p, index, phase: "deciding", current: o } : p));
+          decide: (o, index) => gate.ask(o, index, () => {
+            // Against what the hero wears NOW: a capture may have come in
+            // while the preset waited (R-161).
+            const entry = reoptimizeEntry(o, inputs.current.inventory ?? inventory, inputs.current.game ?? game, () => crypto.randomUUID(), Date.now());
+            if (entry) {
+              inputs.current.queue(`Re-optimized ${o.presetName || "preset"}`, [entry]);
+              setPass((p) => (p ? { ...p, queued: [...p.queued, o.presetNum] } : p));
+            }
           }),
           presetPieces: new Map(rows.map((r) => [r.preset.num, r.presentPieces])),
           filtersOf: async (t) => {
@@ -179,28 +174,21 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       (err: unknown) => notify(`Re-optimize presets failed — ${err instanceof Error ? err.message : String(err)}`),
     ).finally(() => {
       runningRef.current = false;
-      answerRef.current = null;
-      applyRef.current = null;
       // The summary stays until Close.
       setPass((p) => (p ? { ...p, phase: "done", current: null, stopping: false } : p));
     });
-  }, []);
+  }, [gate]);
 
-  const apply = useCallback(() => {
-    if (!answerRef.current) return;
-    applyRef.current?.();
-    answerRef.current("apply");
-  }, []);
+  const apply = useCallback(() => { gate.apply(); }, [gate]);
 
-  const skip = useCallback(() => { answerRef.current?.("skip"); }, []);
+  const skip = useCallback(() => { gate.skip(); }, [gate]);
 
   /** Stop: at once while a preset waits, after the solve in progress else. */
   const stop = useCallback(() => {
     if (!runningRef.current) return;
     stopRef.current = true;
-    if (answerRef.current) answerRef.current("stop");
-    else setPass((p) => (p ? { ...p, stopping: true } : p));
-  }, []);
+    if (!gate.stop()) setPass((p) => (p ? { ...p, stopping: true } : p));
+  }, [gate]);
 
   const close = useCallback(() => { if (!runningRef.current) setPass(null); }, []);
 
