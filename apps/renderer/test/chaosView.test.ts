@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ChaosLines } from "../src/design/ChaosLines.js";
 import type { GearPiece } from "@gear-solver/core";
 import { chaosViewOf } from "../src/lib/chaos/chaosView.js";
 
@@ -61,6 +64,21 @@ describe("chaosViewOf — a Chaos piece as the UI words it", () => {
       { text: "Crimson Dimension: Smite: Attack +6.2% (Lv 2)", combatOnly: true, content: "Singularity" },
       { text: "Prism #16315: HP +5% (Lv 1)", combatOnly: true, content: "Chaos Rift" },
     ]);
+  });
+
+  it("G1: a prism with its icon reads only its stat and amount; name and level go to the hover", () => {
+    const g = { items: { ...(game as { items: object }).items, "16101": { name: "Crimson Dimension: Smite", icon: "TI_Prism_Fire_Singularity" } } } as never;
+    const v = chaosViewOf(piece({
+      main: [{ stat: "atkPct", value: 14, percent: true, source: "option" }],
+      prisms: [{ itemId: 16101, element: "CET_FIRE", level: 2, content: "BT_STAT_SINGULARITY", stat: "atkPct", value: 6.2, percent: true }],
+    } as Partial<GearPiece>), g)!;
+    expect(v.lines[1]).toEqual({
+      text: "Attack +6.2%", combatOnly: true, content: "Singularity", icon: "TI_Prism_Fire_Singularity", detail: "Crimson Dimension: Smite (Lv 2)",
+    });
+    const html = renderToStaticMarkup(createElement(ChaosLines, { lines: v.lines }));
+    expect(html).toContain('src="/img/items/TI_Prism_Fire_Singularity.webp"');
+    expect(html).toContain('title="Crimson Dimension: Smite (Lv 2) — In Singularity only — not counted in stats or CP."');
+    expect(html).not.toContain("Singularity only)");
   });
 
   it("a reactor line and a module effect carry their rank (OptionGrade → SSS…E); a prism none", () => {

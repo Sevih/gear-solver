@@ -23,6 +23,12 @@ export interface ChaosLine {
   /** The line's rank as the game shows it (a reactor line, a module effect);
    *  absent on a prism (a level, no rank) or when the table doesn't say. */
   rank?: ChaosRank;
+  /** An Astral Prism's icon (`/img/items/<icon>.webp`): its element and its
+   *  content in one picture, so the line says only the stat and its amount
+   *  (sevih, 16/12: G1). */
+  icon?: string;
+  /** An Astral Prism's name and level, for the hover text. */
+  detail?: string;
 }
 
 export interface ChaosRank { letter: string; color: string }
@@ -102,10 +108,15 @@ export function chaosViewOf(g: GearPiece, game: Pick<GameData, "items"> | null |
     lines = [];
   }
   for (const p of g.prisms ?? []) {
-    const prismName = game?.items[String(p.itemId)]?.name ?? `Prism #${p.itemId}`;
+    const item = game?.items[String(p.itemId)];
+    const prismName = item?.name ?? `Prism #${p.itemId}`;
     const stat = `${STAT[p.stat]?.longLabel ?? p.stat} +${p.value}${p.percent ? "%" : ""}`;
     const content = p.content ? (PRISM_CONTENT_LABEL[p.content] ?? p.content) : "one content";
-    lines.push({ text: `${prismName}: ${stat} (Lv ${p.level})`, combatOnly: true, content });
+    // With its icon (element + content), the line is the stat and its amount;
+    // without one, the name and level stay in the text.
+    lines.push(item?.icon
+      ? { text: stat, combatOnly: true, content, icon: item.icon, detail: `${prismName} (Lv ${p.level})` }
+      : { text: `${prismName}: ${stat} (Lv ${p.level})`, combatOnly: true, content });
   }
   return {
     uid: g.uid,

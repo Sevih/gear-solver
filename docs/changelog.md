@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 💠 Prismes : l'icône dit l'élément et le mode, la ligne dit la stat (G1, 2026-12-16)
+- ✅ sevih : « utiliser l'image du prisme permet de connaître à la fois l'élément et le mode de jeu, ça permet aussi
+  de raccourcir le libellé ». Une ligne de prisme (`chaosViewOf`) porte l'icône de l'objet (`items.json › icon`,
+  `TI_Prism_<Élément>_<Mode>`, les dix présentes sur le bucket d'images, rien à demander à datagen) et ne dit plus
+  que « Attack +6.2% » ; nom, niveau et mode passent au survol. Sans icône connue, l'ancien libellé reste.
+  Test : `chaosView.test.ts` (+1).
+
 ### 🔢 Heroes : tri par rank par défaut, colonne rank en édition seulement (H1, 2026-12-16)
 - ✅ sevih : « la colonne rank prend trop de place, surtout que par défaut il faudrait afficher l'ordre rank (et pas
   CP) et donc ne sert à rien en dehors de l'édition du rank ». Tri par rank par défaut (`byRank` absent = vrai) ;

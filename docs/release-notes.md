@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### Gear
+- **Astral Prisms by their picture**: on a Reactor or a Module, each prism shows its icon (its element and its game
+  mode) and just its stat and amount; the prism's name and level on hover.
+
 ### Heroes
 - **Sorted by rank by default**; the rank boxes show only after **Edit ranks**, leaving the cards their room.
 
