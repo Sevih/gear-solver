@@ -37,7 +37,7 @@ import { settingDefault } from "../../lib/settings.js";
  * the existing panel components verbatim — only the layout/chrome is new.
  * ───────────────────────────────────────────────────────────────────────── */
 export function BuilderToolbar({
-  heroes, game, selectedUid, onSelect,
+  heroes, game, heroClass = null, selectedUid, onSelect,
   armorSets, weaponEffects, accessoryEffects, talismanEffects, passiveCatalog, mainStatCatalogs,
   filters, dispatch,
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
@@ -47,6 +47,9 @@ export function BuilderToolbar({
 }: {
   heroes: Inventory["characters"];
   game: GameData | null;
+  /** Picked hero's class (`CCT_*`), null without a hero: the Chaos panel's
+   *  module effects. */
+  heroClass?: string | null;
   /** Picked hero's best-skill factor (Rating filters tooltips). */
   dmgSkill: DmgSkillInfo | null;
   selectedUid: string | null;
@@ -108,7 +111,7 @@ export function BuilderToolbar({
   const accessoryCount = Object.keys(filters.accessoryEffectPicks).length;
   const talismanCount = Object.keys(filters.talismanEffectPicks).length;
   const passiveCount = passivePickCount(filters.passivePicks);
-  const chaosCount = (filters.chaos?.reactor.length ?? 0) + (filters.chaos?.module.length ?? 0);
+  const chaosCount = (filters.chaos?.reactor.flat().length ?? 0) + (filters.chaos?.module.length ?? 0);
   // Options badge counts only the constraints that deviate from the defaults
   // (equipped scope off its "lower" baseline either way, keep-current on,
   // broken-sets disallowed, min-quality set, plus each excluded hero).
@@ -207,7 +210,7 @@ export function BuilderToolbar({
             <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />
           </PopoverButton>
           <PopoverButton label="Chaos" count={chaosCount} align="right" openKey={openKey} myKey="chaos" onToggle={toggle} onClose={close}>
-            <ChaosPanel chaos={filters.chaos} game={game} dispatch={dispatch} />
+            <ChaosPanel chaos={filters.chaos} game={game} heroClass={heroClass} dispatch={dispatch} />
           </PopoverButton>
         </div>
       </div>

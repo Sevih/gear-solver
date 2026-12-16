@@ -145,7 +145,7 @@ until you change them (**Clear** puts every weight back to 0).
 
 The buttons on the right of the first row, on one line (below the hero in a narrow window) —
 **Stat filters**, **Ratings**, **Priority**, **Mains**, **Sets**, **Weapons**, **Accessories**,
-**Talismans**, **+15 passives** — and **Options**, first on the second row ahead of
+**Talismans**, **+15 passives**, **Chaos** — and **Options**, first on the second row ahead of
 **Reforge**, open one popover each; the number on a button
 is how many rules it holds. Esc or a click outside closes it.
 
@@ -183,6 +183,14 @@ is how many rules it holds. Esc or a click outside closes it.
   passive each piece carries goes into **DMG UP%** (weapon, accessory) or **DMG RED%** (armor) —
   and into the ratings and stat filters. The cell then shows a small cyan **+15**; hover it for
   the passives counted.
+- **Chaos** — the Chaos Reactor and Module the solve puts on the hero. **Load reco** fills it from
+  the reco; you can also set it by hand, with or without a reco. **Reactor lines**: each line
+  (ATK%, C.DMG, DMG+ vs element…) has tier buttons **1 2 3** — click one to put the line in that
+  tier (1 = most wanted), click it again to take the line out; the solver wears the owned reactor
+  whose lines best fill the tiers. **Module effect**: the effects of the hero's class, in the game's
+  words — click them in the order you want; the solver takes the module carrying the first one you
+  own, at its best level. **(clear)** drops everything: the solver then wears the reactor that
+  scores best and the module of best level.
 - **Stat filters** — min / max on any final stat (e.g. SPD ≥ 200). Gems: a stat filter's minimum
   is served before the priority — a build short of it gets that stat's gems first, the priority
   fills the remaining slots; a build that only passes with its socketed gems keeps them (its

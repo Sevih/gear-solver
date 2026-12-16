@@ -65,3 +65,55 @@ export function knownModuleEffects(game: Pick<GameData, "chaosModuleOptions"> | 
   if (!table) return undefined;
   return new Set(Object.values(table).map((o) => o.effect));
 }
+
+/** Every reactor token the Chaos panel offers, stat lines then ELEM lines. */
+export const REACTOR_TOKENS: readonly string[] = [
+  ...REACTOR_LINE_STATS,
+  ...REACTOR_ELEM_STATS.map((s) => reactorToken(s, true)),
+];
+
+/** The tier (0 = best) a token sits in, null when it's in none. */
+export function reactorTierOf(p: ChaosPrefs | undefined, token: string): number | null {
+  const i = (p?.reactor ?? []).findIndex((t) => t.includes(token));
+  return i < 0 ? null : i;
+}
+
+/** Edited by hand (Chaos panel, no reco needed): `token` moved to tier
+ *  `tier` (0 = best), or out of every tier with null. Empty tiers are
+ *  dropped, as the solve reads them (a token put in tier 3 while tiers 1 and
+ *  2 are empty becomes tier 1); undefined when nothing is left. */
+export function withReactorTier(p: ChaosPrefs | undefined, token: string, tier: number | null): ChaosPrefs | undefined {
+  const reactor = (p?.reactor ?? []).map((t) => t.filter((x) => x !== token));
+  if (tier != null && isReactorToken(token)) {
+    while (reactor.length <= tier) reactor.push([]);
+    reactor[tier] = [...reactor[tier]!, token];
+  }
+  const out = { reactor: reactor.filter((t) => t.length > 0), module: [...(p?.module ?? [])] };
+  return isEmptyChaosPrefs(out) ? undefined : out;
+}
+
+/** A module effect added at the end of the OR-list, or taken out of it;
+ *  undefined when nothing is left. */
+export function withModuleEffectToggled(p: ChaosPrefs | undefined, effect: string): ChaosPrefs | undefined {
+  const module = p?.module ?? [];
+  const next = module.includes(effect) ? module.filter((e) => e !== effect) : [...module, effect];
+  const out = { reactor: (p?.reactor ?? []).map((t) => [...t]), module: next };
+  return isEmptyChaosPrefs(out) ? undefined : out;
+}
+
+/** The module effects of a class (`CCT_*`) in the game's order, each with
+ *  its text at its best level (level 1); every class's when `cls` is null. */
+export function moduleEffectsOfClass(
+  game: Pick<GameData, "chaosModuleOptions"> | null | undefined,
+  cls: string | null,
+): Array<{ effect: string; classLimit: string; desc: string | null }> {
+  const best = new Map<string, { effect: string; classLimit: string; desc: string | null; level: number }>();
+  for (const o of Object.values(game?.chaosModuleOptions ?? {})) {
+    if (cls && o.classLimit !== cls) continue;
+    const cur = best.get(o.effect);
+    if (!cur || o.level < cur.level) best.set(o.effect, { effect: o.effect, classLimit: o.classLimit, desc: o.desc, level: o.level });
+  }
+  return [...best.values()]
+    .sort((a, b) => a.classLimit.localeCompare(b.classLimit) || a.effect.localeCompare(b.effect))
+    .map(({ effect, classLimit, desc }) => ({ effect, classLimit, desc }));
+}

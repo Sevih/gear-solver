@@ -9,7 +9,7 @@ import type { GearPiece } from "@gear-solver/core";
 import type { SlotId } from "../../design/tokens.js";
 import type { QualityTier } from "../quality.js";
 import { SINGULARITY_GRADES, type PassiveGroup, type SingularityGrade } from "../singularityPassives.js";
-import type { ChaosPrefs } from "../chaos/chaosPrefs.js";
+import { withModuleEffectToggled, withReactorTier, type ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RecoFilterPatch } from "../reco/translateReco.js";
 import type { ReforgeMode } from "./engine.js";
 import { ARMOR_SLOTS } from "./setPlans.js";
@@ -263,8 +263,19 @@ export type SolverAction =
   | { type: "mergePreset"; patch: RecoFilterPatch }
   /** Drop the Chaos reactor / module preferences (Chaos popover). */
   | { type: "clearChaos" }
+  /** Chaos popover, by hand: a reactor line token to a tier (0 = best), or
+   *  out of every tier with null. */
+  | { type: "setChaosReactorTier"; token: string; tier: number | null }
+  /** Chaos popover, by hand: a module effect in / out of the OR-list. */
+  | { type: "toggleChaosModule"; effect: string }
   /** Reset the excluded-heroes list (action button on the multi-select). */
   | { type: "clearExcludedHeroes" };
+
+/** `state` with these Chaos preferences, the key dropped when there are none. */
+function withChaos(state: SolverFilters, chaos: ChaosPrefs | undefined): SolverFilters {
+  const { chaos: _drop, ...rest } = state;
+  return chaos ? { ...rest, chaos } : rest;
+}
 
 export function solverFiltersReducer(state: SolverFilters, action: SolverAction): SolverFilters {
   switch (action.type) {
@@ -424,6 +435,10 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       const { chaos: _drop, ...rest } = state;
       return rest;
     }
+    case "setChaosReactorTier":
+      return withChaos(state, withReactorTier(state.chaos, action.token, action.tier));
+    case "toggleChaosModule":
+      return withChaos(state, withModuleEffectToggled(state.chaos, action.effect));
     case "clearExcludedHeroes":
       return { ...state, excludedHeroes: new Set() };
   }

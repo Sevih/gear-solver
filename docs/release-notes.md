@@ -12,7 +12,10 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Optimizer
+- **Chaos filter without a reco**: the Chaos popover is no longer read-only. Put each reactor line you want in a
+  tier (1 to 3) and pick the module effects of the hero's class, in order; **Load reco** still fills it, and you
+  can adjust what it set.
 
 ## [2.5.1] — 2026-12-13
 

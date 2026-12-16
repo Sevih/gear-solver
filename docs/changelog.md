@@ -8,6 +8,20 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Optimizer : filtre Chaos sans reco (2026-12-16)
+- ✅ **Pourquoi.** Demande de sevih (16/12, via coord) : la section Chaos des filtres n'affichait rien sans reco
+  chargée (« No Chaos pick from a reco »), elle était en lecture seule. Les filtres doivent marcher sans reco.
+- ✅ **Panneau.** `ChaosPanel` devient un éditeur : les 11 lignes de réacteur (`REACTOR_TOKENS`, lignes ELEM
+  comprises) avec des boutons de palier 1 à 3 (autant que les paliers d'une reco s'il y en a plus), un second clic
+  retire la ligne ; les effets de module de la classe du héros (`moduleEffectsOfClass`, texte du niveau 1), dans
+  l'ordre des clics (liste OU, comme la reco). Sans héros, les effets des cinq classes groupés ; un effet choisi
+  d'une autre classe reste affiché pour pouvoir le retirer.
+- ✅ **Réducteur.** Actions `setChaosReactorTier` et `toggleChaosModule` (`withReactorTier`,
+  `withModuleEffectToggled`) : paliers vides retirés comme le solveur les lit, `chaos` absent quand plus rien
+  n'est choisi. Une reco chargée puis retouchée garde le reste de ses choix. Badge du bouton : nombre de lignes et
+  d'effets choisis (plus le nombre de paliers).
+- ✅ **Tests.** `builderFilters.test.ts` (édition à la main, retouche d'une reco), `chaosPanelEffects.test.ts`.
+
 ### 💰 Scrap value : Reactors et Modules comptés quand les tables portent leur prix (2026-12-13)
 - ✅ **Pourquoi.** R-130 : les pièces Chaos ne sont pas dans `equipment.json`, la carte « Scrap value » les
   comptait « without price data » alors que le jeu les vend (5000 Rare, 20000 Unique) et les dissout.

@@ -968,6 +968,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       <BuilderToolbar
         heroes={pickerHeroes}
         game={game}
+        heroClass={heroClass}
         selectedUid={selectedUid}
         onSelect={setSelectedUid}
         armorSets={armorSetCatalog}
