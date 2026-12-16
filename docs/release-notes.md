@@ -12,55 +12,40 @@
 
 ## [Unreleased]
 
-### Gear
-- **Astral Prisms by their picture**: on a Reactor or a Module, each prism shows its icon (its element and its game
-  mode) and just its stat and amount; the prism's name and level on hover.
-- **Bigger gem and prism icons**, about a third larger.
-
-### Heroes
-- **Hero ranks come from the presets**: a hero who is the reference of a ranked preset takes its place (their best
-  one if several); every other hero is unranked. Reorder them in **Presets › Re-optimize order**. The Heroes tab
-  shows each card's rank but no longer edits it (no Edit ranks, no drag), and new heroes no longer get a rank by CP.
-  The Optimizer's **≤ Lower** reads these ranks: a ranked hero may take the pieces of every unranked one.
-- **Sorted by rank by default.**
+### Teams
+- **Teams by game mode**: the Teams tab opens on the game modes (World Boss, Guild Raid, Chaos Rift, Dimensional
+  Singularity), then a mode's bosses, then a boss's teams, with « Live now » on the boss of the current rotation.
+  Custom modes for the other fights, **Move to…** in each team, **Unsorted** for the teams made before, and a
+  **Compact** view (one line per team). The modes and bosses arrive with a game data update.
+- **Build team picks by role**: each member has a **Pick** rule (Damage, DPS, EHP, EHP × SPD or Score, by default
+  the class's: Damage for Strikers, Rangers and Mages, EHP for Defenders, Score for Healers), and Build team keeps
+  the result it picks.
+- **Crit chance from the team**: each member has a **CHC from team +…%** field for the crit chance the rest of the
+  fight brings them (another member's buff, say). The Optimizer then aims for 100 % minus it, and the damage
+  columns count it. The other members' Talismans are still counted on their own.
 
 ### Presets
-- **Dragging a preset in Re-optimize order scrolls the list**: hold it near the top or bottom edge to reach
-  presets off screen.
-- **No more preset lock**: the Lock button is gone from the preset cards. A preset's rank alone decides which
-  pieces **Optimize preset →** and Re-optimize presets may take; an old backup still imports.
+- **Re-optimize presets**: one button solves again every preset that has a reference hero (the one its card shows:
+  the hero you picked, else its only current wearer), as **Optimize preset →** does, on your pieces' current rolls.
+  Each preset gets the best outfit on its rule (**Pick** on the card: Damage, DPS, EHP, EHP × SPD or Score, by
+  default the class's), and never takes the pieces of a preset solved before it. With no preset to solve, the
+  button is greyed and says why.
+- **One preset at a time**: a window shows each preset in turn, with its reference hero, its outfit today and the
+  new one in the game's 5 × 2 grid (the pieces that change highlighted) and the stats before → after with their
+  icons: the rule's value first, then the CP, then every stat, PEN and CDMG RED included. **Apply** sends the new
+  outfit to the Worklist at once, **Skip** keeps the preset as it is; then the next preset is solved. A preset that
+  lost a piece to one you applied says so. **Stop** ends the pass; a summary lists every preset.
+- **100 % CHC kept**: a preset at 100 % crit chance is only given an outfit that keeps it (the window says so); the
+  hero's minimum Speed is kept too.
+- **Re-optimize order**: the order presets are processed in, set in its own panel (header): drag the presets (the
+  list scrolls when you hold one near its edge), or use the arrow keys on the handle. Each hero's presets come
+  together, at the place of their best one. The cards keep the game's order: the Class and Rank sorts and the rank
+  box on each card are gone.
+- **No more preset lock**: the Lock button is gone from the preset cards. A preset's rank alone decides which pieces
+  **Optimize preset →** and Re-optimize presets may take; an old backup still imports.
 - **Reference and associated heroes of the preset's class**: the Reference and Associated pickers offer only the
   heroes who can wear the preset's class weapon and accessory; one of another class is flagged, and Re-optimize
   presets says why it skips it.
-- **Re-optimize presets, one preset at a time**: a window shows each preset in turn, with its reference hero, its
-  outfit today and the new one in the game's 5 × 2 grid (the pieces that change highlighted) and the stats before
-  → after with their icons: the rule's value first, then the CP, then every stat, PEN and CDMG RED included. **Apply** sends the new outfit to the Worklist at once, **Skip** keeps the preset
-  as it is; then the next preset is solved. A preset that lost a piece to one you applied says so. **Stop** ends
-  the pass; a summary lists every preset.
-- **Re-optimize presets counts today's stats**: it solves and picks on your pieces' current rolls, as its window
-  compares them.
-- **Re-optimize presets keeps 100 % CHC**: a preset at 100 % crit chance is only given an outfit that keeps it
-  (the window says so); the hero's minimum Speed was already kept.
-- **One order on screen, the game's**: the Class and Rank sorts and the rank box on each card are gone.
-  The order presets are processed in is set in **Re-optimize order** (header): drag the presets, or use the
-  arrow keys on the handle.
-
-### Optimizer
-- **Five result rows by default** (was twelve); a height you set yourself stays (except twelve, the old default).
-- **Result cards all the same height**, full and compact.
-
-### Fixes
-- **Re-optimize presets** now takes the reference hero each preset card shows (the one you picked, else its only
-  current wearer); with no preset to solve, the button is greyed and says why instead of doing nothing.
-
-### Layout
-- **Optimizer side panels**: each panel of the right column folds onto its title, and **Hide ›** hides the whole
-  column so the result cards get its width (two rows of five on a wide window). Kept from one launch to the next.
-- **Gear laid out as in the game**: a hero's ten slots follow the game's equipment screen — Weapon, EE, Reactor,
-  Helmet, Armor, then Accessory, Talisman, Module, Gloves, Boots — on Heroes, Presets, Teams, the
-  Optimizer's result cards (five per row at most; the compact cards no longer pair EE with Talisman and Reactor with
-  Module) and in the Empty slots popover. Compare uses the game's narrow layout: Weapon, Helmet, Armor / Accessory,
-  Gloves, Boots / EE, Reactor / Talisman, Module.
 
 ### Optimizer
 - **Unique gear**: the Mains, Weapons, Accessories and Talismans buttons become one panel, with the Weapon, the
@@ -78,32 +63,37 @@
 - **Empty slots**: a new button after Transistone potential picks the slots a hero leaves empty in every build, for
   a hero meant to fall early whose gear does more on the others. Sets count on the remaining pieces. Equip build and
   the Worklist take off what the hero wears there.
-
 - **Heroes who can't crit** (Rhona, K.Tamamo, G.Nella): crit chance and crit damage no longer count in their
   score, and the solve no longer aims crit gems at 100 %. Their sliders are greyed in Priority; a stat filter you
   set on crit still applies.
-
 - **+15 passives, all of them**: the panel lists every passive a +15 piece can roll, one line per kind (all
-  targets, Singularity, Singularity Ultimate, then vs each element) aligned across Weapon, Accessory and Armor, so it no
-  longer moves. The ones you don't own are greyed (hover says so). The minimum grade beside a required passive:
-  left click one up, right click one down.
+  targets, Singularity, Singularity Ultimate, then vs each element) aligned across Weapon, Accessory and Armor, so
+  it no longer moves. The ones you don't own are greyed (hover says so). The minimum grade beside a required
+  passive: left click one up, right click one down.
+- **Five result rows by default** (was twelve); a height you set yourself stays (except twelve, the old default).
+- **Result cards all the same height**, full and compact.
 
-### Presets
-- **Re-optimize presets**: one button solves again every preset that has a reference hero, as **Optimize preset →**
-  does, by hero rank then preset rank, a preset never taking the pieces of one solved before it. Each keeps the best
-  result on its rule (**Pick** on the card: Damage, DPS, EHP, EHP × SPD or Score, by default the class's).
+### Heroes
+- **Hero ranks come from the presets**: the heroes who are the reference of a ranked preset are ranked in the order
+  of their best such preset; every other hero is unranked. Reorder them in **Presets › Re-optimize order**. The
+  Heroes tab shows each card's rank but no longer edits it (no Edit ranks, no drag), and new heroes no longer get a
+  rank by CP. The Optimizer's **≤ Lower** reads these ranks: a ranked hero may take the pieces of every unranked
+  one.
+- **Sorted by rank by default.**
 
-### Teams
-- **Build team picks by role**: each member has a **Pick** rule (Damage, DPS, EHP, EHP × SPD or Score, by default
-  the class's: Damage for Strikers, Rangers and Mages, EHP for Defenders, Score for Healers), and Build team keeps
-  the result it picks.
-- **Crit chance from the team**: each member has a **CHC from team +…%** field for the crit chance the rest of the
-  fight brings them (another member's buff, say). The Optimizer then aims for 100 % minus it, and the damage
-  columns count it. The other members' Talismans are still counted on their own.
-- **Teams by game mode**: the Teams tab opens on the game modes (World Boss, Guild Raid, Chaos Rift, Dimensional
-  Singularity), then a mode's bosses, then a boss's teams, with « Live now » on the boss of the current rotation.
-  Custom modes for the other fights, **Move to…** in each team, **Unsorted** for the teams made before, and a
-  **Compact** view (one line per team). The modes and bosses arrive with a game data update.
+### Gear
+- **Astral Prisms by their picture**: on a Reactor or a Module, each prism shows its icon (its element and its game
+  mode) and just its stat and amount; the prism's name and level on hover.
+- **Bigger gem and prism icons**, about a third larger.
+
+### Layout
+- **Gear laid out as in the game**: a hero's ten slots follow the game's equipment screen — Weapon, EE, Reactor,
+  Helmet, Armor, then Accessory, Talisman, Module, Gloves, Boots — on Heroes, Presets, Teams, the
+  Optimizer's result cards (five per row at most; the compact cards no longer pair EE with Talisman and Reactor with
+  Module) and in the Empty slots popover. Compare uses the game's narrow layout: Weapon, Helmet, Armor / Accessory,
+  Gloves, Boots / EE, Reactor / Talisman, Module.
+- **Optimizer side panels**: each panel of the right column folds onto its title, and **Hide ›** hides the whole
+  column so the result cards get its width (two rows of five on a wide window). Kept from one launch to the next.
 
 ## [2.5.1] — 2026-12-13
 

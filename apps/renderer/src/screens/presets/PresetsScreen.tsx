@@ -490,7 +490,7 @@ function PresetCard({
   /** In-game card: save its pieces as a local preset, the hero shown as its
    *  reference with them. False when nothing was saved. */
   onCopyLocal?: (heroUid: string | null) => boolean;
-  /** Set on a local preset's card: no rank, lock, favorite, associated heroes,
+  /** Set on a local preset's card: no rank, favorite, associated heroes,
    *  Worklist or "Optimize preset →"; a "Local" badge, Rename and Delete. */
   local?: LocalActions;
 }) {
