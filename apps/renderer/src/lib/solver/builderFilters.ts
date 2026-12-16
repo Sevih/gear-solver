@@ -9,7 +9,7 @@ import type { GearPiece } from "@gear-solver/core";
 import type { SlotId } from "../../design/tokens.js";
 import type { QualityTier } from "../quality.js";
 import { SINGULARITY_GRADES, type PassiveGroup, type SingularityGrade } from "../singularityPassives.js";
-import { withModuleEffectToggled, withReactorTier, type ChaosPrefs } from "../chaos/chaosPrefs.js";
+import { sanitizeChaosPrefs, withModuleEffectToggled, withModuleOrder, withReactorLineToggled, withReactorOrder, type ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RecoFilterPatch } from "../reco/translateReco.js";
 import type { ReforgeMode } from "./engine.js";
 import { ARMOR_SLOTS } from "./setPlans.js";
@@ -277,11 +277,16 @@ export type SolverAction =
   | { type: "mergePreset"; patch: RecoFilterPatch }
   /** Drop the Chaos reactor / module preferences (Chaos popover). */
   | { type: "clearChaos" }
-  /** Chaos popover, by hand: a reactor line token to a tier (0 = best), or
-   *  out of every tier with null. */
-  | { type: "setChaosReactorTier"; token: string; tier: number | null }
-  /** Chaos popover, by hand: a module effect in / out of the OR-list. */
+  /** Chaos popover, by hand: a reactor line ticked (last) or unticked. */
+  | { type: "toggleChaosReactorLine"; token: string }
+  /** Chaos popover, dragged: the reactor lines wanted, best first. */
+  | { type: "setChaosReactorOrder"; tokens: string[] }
+  /** Chaos popover, by hand: a module effect in (last) / out of the OR-list. */
   | { type: "toggleChaosModule"; effect: string }
+  /** Chaos popover, dragged: the module effects wanted, in order. */
+  | { type: "setChaosModuleOrder"; effects: string[] }
+  /** Chaos popover's Load reco: the reco's Chaos part alone (none → cleared). */
+  | { type: "setChaos"; chaos: ChaosPrefs | undefined }
   /** Reset the excluded-heroes list (action button on the multi-select). */
   | { type: "clearExcludedHeroes" };
 
@@ -490,8 +495,14 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       const { chaos: _drop, ...rest } = state;
       return rest;
     }
-    case "setChaosReactorTier":
-      return withChaos(state, withReactorTier(state.chaos, action.token, action.tier));
+    case "toggleChaosReactorLine":
+      return withChaos(state, withReactorLineToggled(state.chaos, action.token));
+    case "setChaosReactorOrder":
+      return withChaos(state, withReactorOrder(state.chaos, action.tokens));
+    case "setChaosModuleOrder":
+      return withChaos(state, withModuleOrder(state.chaos, action.effects));
+    case "setChaos":
+      return withChaos(state, sanitizeChaosPrefs(action.chaos));
     case "toggleChaosModule":
       return withChaos(state, withModuleEffectToggled(state.chaos, action.effect));
     case "clearExcludedHeroes":

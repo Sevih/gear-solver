@@ -60,6 +60,7 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import { armorSetCatalogFromInventory, passiveCatalogFromInventory } from "./catalogs.js";
 import { uniqueGearCatalog } from "./uniqueGear.js";
+import { chaosOwnedRanks } from "../../lib/chaos/chaosPanel.js";
 import { statLabelFor } from "./statColumns.js";
 import { BuilderToolbar } from "./BuilderToolbar.js";
 import { ResultsTable, RESULT_ROW_H } from "./ResultsTable.js";
@@ -677,6 +678,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceKey, resetSolveProgress]);
 
+  // What the next reco applies: all of it (Library's Load reco), or its Chaos
+  // part alone (the Chaos panel's) — kept until a build is picked.
+  const recoScopeRef = useRef<"all" | "chaos">("all");
   const applyRecoBuild = (name: string, build: StructuredRecoBuild) => {
     // Resolve each recommended item to its unique effect key (setId) via the
     // loaded game data — the reco only carries effectIcon, which isn't unique.
@@ -684,8 +688,15 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const resolveEffectKey = (itemId: number | null) =>
       itemId != null && game ? game.equipment[String(itemId)]?.setId ?? null : null;
     const { patch, warnings } = translateRecoBuild(build, resolveEffectKey, game ? talismanFamilyKeys(game.equipment) : undefined, knownModuleEffects(game));
-    dispatch({ type: "mergePreset", patch });
     setRecoPicker(null);
+    if (recoScopeRef.current === "chaos") {
+      dispatch({ type: "setChaos", chaos: patch.chaos });
+      setRecoStatus(patch.chaos
+        ? { tone: "ok", text: `Applied the Chaos picks of "${name}".` }
+        : { tone: "warn", text: `"${name}" has no Chaos pick — the Chaos panel is now empty.` });
+      return;
+    }
+    dispatch({ type: "mergePreset", patch });
     // No member of a preferred family owned leaves the pool open — say so.
     const preferredTalismans = Object.keys(patch.talismanEffectPicks);
     const talismanNote = preferredTalismans.length > 0 && game && inventory
@@ -699,8 +710,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     );
   };
 
-  const getPreset = async () => {
+  const getPreset = async (scope: "all" | "chaos" = "all") => {
     if (!selected) return;
+    recoScopeRef.current = scope;
     setRecoBusy(true);
     setRecoStatus(null);
     setRecoPicker(null);
@@ -922,6 +934,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
    *  optimizer — picking a set / effect with 0 owned matches blocks every
    *  result. */
   const armorSetCatalog = useMemo(() => armorSetCatalogFromInventory(inventory, game), [inventory, game]);
+  const chaosOwned = useMemo(() => chaosOwnedRanks(inventory?.gear), [inventory]);
   const passiveCatalog = useMemo(() => passiveCatalogFromInventory(inventory, game), [inventory, game]);
   /** Unique gear panel: per slot, the main stats and every unique piece of
    *  the hero's class; a picked piece of another class stays listed. */
@@ -991,6 +1004,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         recoLoading={recoLoading}
         priorityBanner={priorityBanner}
         onLoadReco={() => void getPreset()}
+        onLoadChaosReco={() => void getPreset("chaos")}
+        chaosOwned={chaosOwned}
         onUseCp={solveByCp}
         canFilter={solveResults.length > 0 && hasAnyBand}
         filterActive={displayFilter != null}

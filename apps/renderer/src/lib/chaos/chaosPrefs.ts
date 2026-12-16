@@ -72,26 +72,6 @@ export const REACTOR_TOKENS: readonly string[] = [
   ...REACTOR_ELEM_STATS.map((s) => reactorToken(s, true)),
 ];
 
-/** The tier (0 = best) a token sits in, null when it's in none. */
-export function reactorTierOf(p: ChaosPrefs | undefined, token: string): number | null {
-  const i = (p?.reactor ?? []).findIndex((t) => t.includes(token));
-  return i < 0 ? null : i;
-}
-
-/** Edited by hand (Chaos panel, no reco needed): `token` moved to tier
- *  `tier` (0 = best), or out of every tier with null. Empty tiers are
- *  dropped, as the solve reads them (a token put in tier 3 while tiers 1 and
- *  2 are empty becomes tier 1); undefined when nothing is left. */
-export function withReactorTier(p: ChaosPrefs | undefined, token: string, tier: number | null): ChaosPrefs | undefined {
-  const reactor = (p?.reactor ?? []).map((t) => t.filter((x) => x !== token));
-  if (tier != null && isReactorToken(token)) {
-    while (reactor.length <= tier) reactor.push([]);
-    reactor[tier] = [...reactor[tier]!, token];
-  }
-  const out = { reactor: reactor.filter((t) => t.length > 0), module: [...(p?.module ?? [])] };
-  return isEmptyChaosPrefs(out) ? undefined : out;
-}
-
 /** A module effect added at the end of the OR-list, or taken out of it;
  *  undefined when nothing is left. */
 export function withModuleEffectToggled(p: ChaosPrefs | undefined, effect: string): ChaosPrefs | undefined {
@@ -116,4 +96,39 @@ export function moduleEffectsOfClass(
   return [...best.values()]
     .sort((a, b) => a.classLimit.localeCompare(b.classLimit) || a.effect.localeCompare(b.effect))
     .map(({ effect, classLimit, desc }) => ({ effect, classLimit, desc }));
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Ordered lists (Chaos panel, mock-up validated by sevih 16/12 14:03): the
+ * reactor lines wanted, best first, and the module effects. A line ticked
+ * goes last; a reorder writes one line per tier, so the order is the weight
+ * the solve gives (3, 2, then 1: `chaosPick`). A reco's tiers stay as they
+ * come until the player reorders them.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** The reactor lines wanted, in order (the tiers flattened). */
+export function wantedReactorLines(p: ChaosPrefs | undefined): string[] {
+  return [...new Set((p?.reactor ?? []).flat())];
+}
+
+/** A reactor line ticked (a tier of its own, last) or unticked; undefined
+ *  when nothing is left. */
+export function withReactorLineToggled(p: ChaosPrefs | undefined, token: string): ChaosPrefs | undefined {
+  const on = wantedReactorLines(p).includes(token);
+  const reactor = (p?.reactor ?? []).map((t) => t.filter((x) => x !== token)).filter((t) => t.length > 0);
+  if (!on && isReactorToken(token)) reactor.push([token]);
+  const out = { reactor, module: [...(p?.module ?? [])] };
+  return isEmptyChaosPrefs(out) ? undefined : out;
+}
+
+/** The reactor lines wanted, in this order (one per tier). */
+export function withReactorOrder(p: ChaosPrefs | undefined, tokens: readonly string[]): ChaosPrefs | undefined {
+  const out = { reactor: [...new Set(tokens)].filter(isReactorToken).map((t) => [t]), module: [...(p?.module ?? [])] };
+  return isEmptyChaosPrefs(out) ? undefined : out;
+}
+
+/** The module effects wanted, in this order. */
+export function withModuleOrder(p: ChaosPrefs | undefined, effects: readonly string[]): ChaosPrefs | undefined {
+  const out = { reactor: (p?.reactor ?? []).map((t) => [...t]), module: [...new Set(effects)] };
+  return isEmptyChaosPrefs(out) ? undefined : out;
 }

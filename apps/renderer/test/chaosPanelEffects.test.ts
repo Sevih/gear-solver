@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChaosModuleOption } from "@gear-solver/core";
-import { moduleEffectsOfClass, reactorTierOf, REACTOR_TOKENS } from "../src/lib/chaos/chaosPrefs.js";
+import { moduleEffectsOfClass, wantedReactorLines, REACTOR_TOKENS } from "../src/lib/chaos/chaosPrefs.js";
 
 const opt = (classLimit: string, effect: string, level: number, desc: string): ChaosModuleOption => ({
   group: "33000", classLimit, effect, level, weight: 1, buffId: "", name: null, desc, combatOnly: true, combatEffects: [],
@@ -25,12 +25,10 @@ describe("Chaos panel helpers", () => {
     expect(moduleEffectsOfClass(null, "CCT_MAGE")).toEqual([]);
   });
 
-  it("every reactor line is offered, ELEM lines last; a token's tier is read back", () => {
+  it("every reactor line is offered, ELEM lines last; the wanted ones read back in order", () => {
     expect(REACTOR_TOKENS.slice(-2)).toEqual(["dmgUp@elem", "dmgReduce@elem"]);
     expect(REACTOR_TOKENS).toHaveLength(11);
-    const prefs = { reactor: [["atkPct"], ["eff", "critDmg"]], module: [] };
-    expect(reactorTierOf(prefs, "critDmg")).toBe(1);
-    expect(reactorTierOf(prefs, "hpPct")).toBeNull();
-    expect(reactorTierOf(undefined, "atkPct")).toBeNull();
+    expect(wantedReactorLines({ reactor: [["atkPct"], ["eff", "critDmg"]], module: [] })).toEqual(["atkPct", "eff", "critDmg"]);
+    expect(wantedReactorLines(undefined)).toEqual([]);
   });
 });

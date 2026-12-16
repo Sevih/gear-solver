@@ -8,6 +8,24 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Optimizer, panneau Chaos en listes ordonnées (2026-12-16)
+- ✅ **Pourquoi.** Demande 8 de sevih, maquette validée le 16/12 à 14:03 : listes à glisser-déposer pour le réacteur
+  et le module, case « je la veux », lettre du meilleur rang possédé, non possédés en fin de liste, grisés, non
+  déplaçables, plus de paliers T1–T3.
+- ✅ **Format.** Inchangé : `ChaosPrefs.reactor` reste en paliers. Une ligne cochée arrive en dernier, dans un palier
+  à elle ; un réordonnancement écrit une ligne par palier, donc l'ordre donne le poids de `chaosPick` (3, 2, puis
+  1). Les paliers groupés d'une reco restent tels quels tant qu'on ne les réordonne pas. `chaosPrefs.ts` :
+  `wantedReactorLines`, `withReactorLineToggled`, `withReactorOrder`, `withModuleOrder` (`withReactorTier` et
+  `reactorTierOf` retirés). Actions : `toggleChaosReactorLine`, `setChaosReactorOrder`, `setChaosModuleOrder`,
+  `setChaos` (à la place de `setChaosReactorTier`).
+- ✅ **Panneau.** `lib/chaos/chaosPanel.ts` (pur) : `chaosOwnedRanks` (meilleur `OptionGrade` possédé par ligne et
+  par effet), `chaosPanelRows`, `orderAfterDrop` (une ligne non cochée lâchée parmi les voulues est cochée à cette
+  place), `orderAfterStep` (↑ / ↓ sur la poignée, pour le clavier). `ChaosPanel.tsx` réécrit : glisser-déposer
+  HTML5, lettre de rang aux couleurs du jeu, orphelins en ambre (voulu non possédé, effet d'une autre classe).
+  « Load reco » dans l'en-tête : la partie Chaos seule de la reco (`getPreset("chaos")`, `setChaos`).
+- ✅ **Tests.** `chaosPanel.test.ts` (8) ; `builderFilters.test.ts` et `chaosPanelEffects.test.ts` passés aux
+  nouvelles actions.
+
 ### 🗡️ Optimizer, panneau Unique gear (2026-12-16)
 - ✅ **Pourquoi.** Demande 8 de sevih : un seul panneau pour l'arme, l'accessoire et le talisman, avec la stat
   principale ; maquette validée le 16/12 à 14:03 (« oui ça me va, il peut coder »), avec mes trois choix : le groupe

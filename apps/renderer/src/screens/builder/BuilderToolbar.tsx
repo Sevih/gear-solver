@@ -22,6 +22,7 @@ import { SubstatPriorityPanel } from "./SubstatPriorityPanel.js";
 import { SetsPanel } from "./SetsPanel.js";
 import { UniqueGearPanel } from "./UniqueGearPanel.js";
 import { uniqueGearPickCount, type UniqueColumnCatalog } from "./uniqueGear.js";
+import type { ChaosOwned } from "../../lib/chaos/chaosPanel.js";
 import { PassivesPanel } from "./PassivesPanel.js";
 import { ChaosPanel } from "./ChaosPanel.js";
 import { EmptySlotsPanel } from "./EmptySlotsPanel.js";
@@ -40,7 +41,7 @@ import { heroCannotCrit } from "../../lib/solver/noCrit.js";
  * ───────────────────────────────────────────────────────────────────────── */
 export function BuilderToolbar({
   heroes, game, heroClass = null, selectedUid, onSelect,
-  armorSets, uniqueGear = [], passiveCatalog,
+  armorSets, uniqueGear = [], passiveCatalog, chaosOwned, onLoadChaosReco,
   filters, dispatch,
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
   solving, canSolve, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
@@ -60,6 +61,10 @@ export function BuilderToolbar({
   /** Unique gear panel: per slot, the main stats and the unique pieces of
    *  the hero's class (`uniqueGearCatalog`). */
   uniqueGear?: readonly UniqueColumnCatalog[];
+  /** Chaos panel: best rank owned per reactor line and module effect. */
+  chaosOwned?: ChaosOwned;
+  /** Chaos panel's Load reco: the reco's Chaos part alone. */
+  onLoadChaosReco?: () => void;
   /** +15 passive families the inventory carries, per group (+15 passives panel). */
   passiveCatalog?: Record<PassiveGroup, PassiveEntry[]>;
   filters: SolverFilters;
@@ -198,7 +203,7 @@ export function BuilderToolbar({
             <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />
           </PopoverButton>
           <PopoverButton label="Chaos" count={chaosCount} align="right" openKey={openKey} myKey="chaos" onToggle={toggle} onClose={close}>
-            <ChaosPanel chaos={filters.chaos} game={game} heroClass={heroClass} dispatch={dispatch} />
+            <ChaosPanel chaos={filters.chaos} game={game} heroClass={heroClass} owned={chaosOwned} onLoadReco={selectedUid ? onLoadChaosReco : undefined} dispatch={dispatch} />
           </PopoverButton>
         </div>
       </div>

@@ -18,9 +18,10 @@
   your hero's class can wear, owned or not: the ones you can use first, then, greyed, the ones you own only with
   another main stat, then the ones you don't own. Picking a main stat re-sorts the list. A piece you picked that you
   can no longer use shows amber; a click drops it.
-- **Chaos filter without a reco**: the Chaos popover is no longer read-only. Put each reactor line you want in a
-  tier (1 to 3) and pick the module effects of the hero's class, in order; **Load reco** still fills it, and you
-  can adjust what it set.
+- **Chaos filter without a reco**: the Chaos popover is no longer read-only. Reactor lines and module effects are
+  two lists: tick what you want and drag to order it by preference, first = best. The letter beside each is the
+  best rank you own; what you don't own sits at the end, greyed. **Load reco** in the panel fills it from the
+  hero's reco, and you can adjust what it set.
 - **No more duplicate builds**: pieces identical but for their gems (several Rogue ATK talismans of the same
   level, for instance) count once. The results no longer repeat the same build for each copy, and the solve skips
   the copies. The card shows a **+N equivalent** badge; hover it to see who holds the others.
