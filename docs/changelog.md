@@ -26,7 +26,9 @@
   l'aperçu : jets réels, valeur de la règle) ; sinon le preset garde sa tenue et ses pièces restent réservées.
   Les réservations Worklist des autres héros sont exclues, celles du héros lui-même non. `applyPlan` écarte à
   l'Apply une ligne cochée qui prend une pièce d'un preset laissé tel quel (point fixe). R-143 : l'aperçu dit de
-  réenregistrer le preset en jeu.
+  réenregistrer le preset en jeu. R-144 : l'ordre des héros décide (sevih) ; un preset laissé tel quel ne bloque
+  que les lignes après lui, et un preset qui a perdu une pièce au profit d'un preset adopté avant lui adopte sa
+  nouvelle tenue même moins bonne (« Lost its Weapon to ‹preset› »).
   Hook `useReoptimizePresets` dans App (survit au changement d'onglet), `ReoptimizePanel`, bouton dans l'en-tête de
   Presets. Une passe à la fois : Build team et Re-optimize se bloquent l'un l'autre, et rien pendant une résolution
   de l'Optimizer. Clé `gs.presets.rules` (sauvegardée, fusion en map).

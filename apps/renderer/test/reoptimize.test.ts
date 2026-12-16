@@ -110,6 +110,33 @@ describe("runPresetsReoptimize", () => {
     expect(calls.map((c) => [c.heroUid, c.mode])).toEqual([["a", "cp"], ["b", "score"]]);
   });
 
+  it("R-144: a preset that lost a piece to one adopted before it takes its new outfit, even worse; Apply keeps the order", async () => {
+    const rankTargets: ReoptimizeTarget[] = [
+      { presetNum: 1, presetName: "Rank1", heroUid: "a", rule: "dmg" },
+      { presetNum: 2, presetName: "Rank2", heroUid: "b", rule: "dmg" },
+    ];
+    const ctx = { inventory: { gear: [piece("w1", "weapon"), piece("w2", "weapon"), piece("w3", "weapon")], characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
+    const presetPieces = new Map([[1, [piece("w1", "weapon")]], [2, [piece("w2", "weapon")]]]);
+    const run = (judge: (o: { heroUid: string }) => boolean) => runPresetsReoptimize({
+      targets: rankTargets, excluded: new Set(), presetPieces,
+      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      // Rank1 (w1, 50) takes w2 (100), Rank2's; Rank2, without w2, finds only w3 (80).
+      solve: async (req) => ({ build: build([req.exclusion.has("w2") ? "w3" : "w2"]), reason: null }),
+      judge, shouldStop: () => false,
+    });
+    const out = await run((o) => o.heroUid === "a");
+    expect(out.map((o) => [o.presetName, o.adopted, o.lost])).toEqual([["Rank1", true, []], ["Rank2", true, [{ uid: "w2", by: "Rank1" }]]]);
+    const rows = [row(1, "Rank1", [piece("w1", "weapon")]), row(2, "Rank2", [piece("w2", "weapon")])];
+    const lines = out.map((o, i) => reoptimizeLine(o, rows[i], ctx));
+    expect(lines[1]!.lostNote).toBe("Lost its Weapon to Rank1");
+    expect([...applyPlan(lines, new Set([1, 2])).applied]).toEqual([1, 2]);
+    // Rank2 unchecked by hand: it holds w2 from the lines after it only, Rank1 still takes it.
+    expect([...applyPlan(lines, new Set([1])).applied]).toEqual([1]);
+    // R-141 still: Rank1 not adopted keeps w1, which Rank2 then never gets.
+    const kept = await run(() => false);
+    expect(kept.map((o) => [o.adopted, o.lost])).toEqual([[false, []], [false, []]]);
+  });
+
   it("Cancel stops before the next preset", async () => {
     let n = 0;
     const out = await runPresetsReoptimize({
@@ -138,7 +165,7 @@ describe("preview and Apply", () => {
   const ctx = { inventory, game, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
   const outcome = (presetNum: number, heroUid: string, uids: string[] | null, adopted = uids != null): ReoptimizeOutcome => ({
     presetNum, presetName: `P${presetNum}`, heroUid, rule: "dmg", priority: {},
-    build: uids ? build(uids) : null, reason: uids ? null : "No result", adopted,
+    build: uids ? build(uids) : null, reason: uids ? null : "No result", adopted, lost: [],
   });
 
   it("pieces changed: the new outfit's pieces the preset doesn't hold; checked when it changes something and does no worse", () => {
@@ -160,7 +187,7 @@ describe("preview and Apply", () => {
     ];
     expect(lines[0]!.currentUids).toEqual(["w1"]);
     expect(lines[1]!.newUids).toEqual(["w1"]);
-    // P1 unchecked keeps w1: P2 is left out, so P2 keeps w3, which P3 then can't take.
+    // P1 unchecked keeps w1: P2 after it is left out, so P2 keeps w3, which P3 then can't take.
     const plan = applyPlan(lines, new Set([2, 3, 4]));
     expect([...plan.applied]).toEqual([4]);
     expect([...plan.conflicts]).toEqual([[2, "P1"], [3, "P2"]]);

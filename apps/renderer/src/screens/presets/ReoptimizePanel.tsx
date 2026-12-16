@@ -119,9 +119,10 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
               const better = l.before != null && l.after != null ? l.after - l.before : null;
               const conflict = plan.conflicts.get(l.presetNum);
               const note = !l.build
-                ? (l.reason ?? "No build")
-                : l.changed === 0 ? "Same outfit"
+                ? [l.reason ?? "No build", l.lostNote].filter(Boolean).join(" · ")
                 : conflict != null ? `Takes a piece of ${conflict}, kept as it is: left out of the Worklist`
+                : l.lostNote != null ? `${l.lostNote}: its new outfit is kept`
+                : l.changed === 0 ? "Same outfit"
                 : isChecked && firstOfHero.get(l.heroUid) !== l.presetNum ? "Same hero as a preset above: left out of the Worklist"
                 : !isChecked && !l.adopted ? "Not better on its rule: the preset stays as it is"
                 : null;
