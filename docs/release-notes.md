@@ -27,8 +27,8 @@
   score, and the solve no longer aims crit gems at 100 %. Their sliders are greyed in Priority; a stat filter you
   set on crit still applies.
 
-- **+15 passives, all of them**: the panel lists every passive a +15 piece can roll, one line per kind (vs each
-  element, all targets, Singularity, Singularity Ultimate) aligned across Weapon, Accessory and Armor, so it no
+- **+15 passives, all of them**: the panel lists every passive a +15 piece can roll, one line per kind (all
+  targets, Singularity, Singularity Ultimate, then vs each element) aligned across Weapon, Accessory and Armor, so it no
   longer moves. The ones you don't own are greyed (hover says so). The minimum grade beside a required passive:
   left click one up, right click one down.
 

@@ -39,7 +39,8 @@ describe("passiveCatalogFromInventory", () => {
 describe("passiveMatrix", () => {
   it("every family the game knows, one line per kind aligned across the groups; armor has no Ultimate", () => {
     const rows = passiveMatrix(GAME);
-    expect(rows.map((r) => r.label)).toEqual(["vs Earth", "vs Water", "vs Fire", "vs Light", "vs Dark", "All targets", "In Singularity", "Singularity Ult"]);
+    // The elements last, rarely used (sevih, 16/12 13:07).
+    expect(rows.map((r) => r.label)).toEqual(["All targets", "In Singularity", "Singularity Ult", "vs Earth", "vs Water", "vs Fire", "vs Light", "vs Dark"]);
     const fire = rows.find((r) => r.key === "fire")!;
     expect(fire.cells).toEqual({ weapon: "DMG Increase vs Fire", accessory: "DMG Increase vs Fire", armor: "Reduced DMG Taken vs Fire" });
     expect(fire.element).toBe("fire");

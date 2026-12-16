@@ -179,7 +179,7 @@ is how many rules it holds. Esc or a click outside closes it.
   one you own, on its rarity plate as in Gear), not its effect icon. A talisman advised by **Load reco** starts *preferred*
   (dotted outline): used if you own one (any star of the same family), otherwise any talisman is.
 - **+15 passives** — every Singularity passive a +15 piece can roll, as a grid: one line per kind
-  (**vs Earth** … **vs Dark**, **All targets**, **In Singularity**, **Singularity Ult**), one column
+  (**All targets**, **In Singularity**, **Singularity Ult**, then **vs Earth** … **vs Dark** last), one column
   per group, **Weapon**, **Accessory** and **Armor** (the four armor pieces together). A kind sits
   on the same line in every column: **DMG+** on a weapon or accessory, **DMG−** on armor (armor
   can't roll the Ultimate one: a dash). A passive none of your pieces carries is greyed and can't

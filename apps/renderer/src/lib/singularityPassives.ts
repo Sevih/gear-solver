@@ -212,8 +212,9 @@ function groupsOfStat(st: string): PassiveGroup[] {
   return [];
 }
 
-/** Every +15 passive the game knows, as matrix lines in table order (the
- *  elements, then all targets, Singularity, Singularity Ultimate), plus a line
+/** Every +15 passive the game knows, as matrix lines: all targets,
+ *  Singularity, Singularity Ultimate, then the elements last — the ones
+ *  rarely used (sevih, 16/12 13:07) — each part in table order; plus a line
  *  per `extra` family the table doesn't place (a pick kept from a filter
  *  preset), in its group. Empty without the table and extras. */
 export function passiveMatrix(
@@ -245,7 +246,8 @@ export function passiveMatrix(
       row.cells[group] ??= family;
     }
   }
-  const placed = new Set([...rows.values()].flatMap((r) => PASSIVE_GROUPS.map((g) => (r.cells[g] ? `${g}|${r.cells[g]}` : ""))));
+  const known = [...rows.values()];
+  const placed = new Set(known.flatMap((r) => PASSIVE_GROUPS.map((g) => (r.cells[g] ? `${g}|${r.cells[g]}` : ""))));
   for (const group of PASSIVE_GROUPS) {
     for (const family of extra[group] ?? []) {
       if (placed.has(`${group}|${family}`)) continue;
@@ -253,5 +255,6 @@ export function passiveMatrix(
       row.cells[group] = family;
     }
   }
-  return [...rows.values()];
+  const extras = [...rows.values()].slice(known.length);
+  return [...known.filter((r) => !r.element), ...known.filter((r) => r.element), ...extras];
 }

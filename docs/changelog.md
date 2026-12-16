@@ -13,7 +13,7 @@
   stable. Maquette Claude Design, variante A retenue et retouchée (12:50) : pas de compteur, infobulle sur un
   passif grisé, lettre de grade clic gauche +1 / clic droit −1.
 - ✅ **Données.** `passiveMatrix` (`lib/singularityPassives.ts`) : les familles de `singularityOptions`, rangées
-  par `passiveRowKey` (élément, cible, Singularity, ultime) ; le groupe vient de la stat (ST_DMG_BOOST → arme et
+  par `passiveRowKey` (cible, Singularity, ultime, puis les éléments en dernier, sevih 16/12 13:07) ; le groupe vient de la stat (ST_DMG_BOOST → arme et
   accessoire, groupe 30000 du jeu ; ST_DMG_REDUCE_RATE → armures, 31000). Un choix hors table garde sa ligne.
 - ✅ **Écran.** `PassivesPanel.tsx` réécrit (grille 4 colonnes) ; `stepGrade` ; action `clearPassivePick` pour un
   choix sur un passif plus possédé (ambre). `PassiveChip` retiré d'`IconChips.tsx`.
