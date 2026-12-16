@@ -17,9 +17,9 @@ import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows } from "../../lib/presets/presetRows.js";
 import {
-  checkedByDefault, lockedPresetPieces, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, type PresetRules, type ReoptimizeOutcome,
+  checkedByDefault, chcFloorFilters, lockedPresetPieces, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, type PresetRules, type ReoptimizeOutcome,
 } from "../../lib/presets/reoptimize.js";
-import { heroBases, type PresetEvalContext } from "../../lib/presets/evaluate.js";
+import { evaluatePresetFor, heroBases, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
@@ -124,7 +124,11 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
               game,
               talismanFamily,
             });
-            return { filters: solverFiltersReducer(base, { type: "mergePreset", patch: result.patch }) };
+            const filters = solverFiltersReducer(base, { type: "mergePreset", patch: result.patch });
+            // CHC at 100 % in real rolls today: kept (sevih, 16/12 15:44).
+            const currentChc = evaluatePresetFor(t.heroUid, rowOf.get(t.presetNum)?.presentPieces ?? [], evalCtx)?.finalStats.critRate ?? null;
+            const floored = chcFloorFilters(filters, currentChc, heroCannotCrit(game, inventory.characters, t.heroUid));
+            return floored ? { filters: floored, chcKept: true } : { filters };
           },
           solve: solver.solve,
           shouldStop: () => stopRef.current,

@@ -14,7 +14,7 @@ import { cx } from "../../design/cx.js";
 import type { PresetEvalContext } from "../../lib/presets/evaluate.js";
 import type { PresetRow } from "../../lib/presets/presetRows.js";
 import {
-  previewPlan, reoptimizeLine, reoptimizeWorklist, type ReoptimizeLine, type ReoptimizeOutcome,
+  CHC_FLOOR, chcFallsShort, previewPlan, reoptimizeLine, reoptimizeWorklist, type ReoptimizeLine, type ReoptimizeOutcome,
 } from "../../lib/presets/reoptimize.js";
 import { pickRuleLabel } from "../../lib/solver/pickRule.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -112,14 +112,19 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
               const p = plan.byNum.get(l.presetNum)!;
               const isChecked = p.checked;
               const better = l.before != null && l.after != null ? l.after - l.before : null;
+              const chcShort = chcFallsShort(l);
+              const chcNote = !l.build || !l.chcKept ? null
+                : chcShort ? `CHC ${fmt(l.chcAfter)}% in real rolls, below the ${CHC_FLOOR}% it has: the preset stays as it is`
+                : `CHC kept at ${CHC_FLOOR}%`;
               const note = !l.build
                 ? [l.reason ?? "No build", p.lostNote].filter(Boolean).join(" · ")
                 : p.sameHero ? "Same hero as a preset above: left out of the Worklist"
                 : p.conflict != null ? `Takes a piece of ${p.conflict}, kept as it is: left out of the Worklist`
                 : p.lostNote != null ? `${p.lostNote}: ${p.applied ? "its new outfit is kept" : "it stays without it"}`
                 : l.changed === 0 ? "Same outfit"
-                : !isChecked && !l.judged ? "Not better on its rule: the preset stays as it is"
+                : !isChecked && !l.judged && !chcShort ? "Not better on its rule: the preset stays as it is"
                 : null;
+              const notes = [chcNote, note].filter(Boolean).join(" · ") || null;
               return (
                 <tr key={l.presetNum} className="border-t border-white/6">
                   <td className="py-1">
@@ -142,7 +147,7 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
                     <span className={cx(better == null ? "text-zinc-200" : better > 0 ? "text-emerald-300" : better < 0 ? "text-rose-300" : "text-zinc-200")}>{fmt(l.after)}</span>
                   </td>
                   <td className="py-1 text-right font-mono tabular-nums text-zinc-200">{l.build ? l.changed : "—"}</td>
-                  <td className="py-1 pl-3 text-zinc-400">{note}</td>
+                  <td className="py-1 pl-3 text-zinc-400">{notes}</td>
                 </tr>
               );
             })}

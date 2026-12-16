@@ -8,6 +8,15 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Re-optimize presets : un preset à 100 % de CHC la garde (2026-12-16)
+- ✅ sevih (15:44) : « la spd si on a mis un minimum faut la garder et pour la chc si on a 100 % faut le garder
+  aussi ». SPD : le minimum des filtres du héros était déjà tenu (le patch du preset se fusionne par-dessus, test
+  `presetOptimize.test.ts`). CHC : quand la tenue actuelle atteint 100 % en jets réels (comme l'aperçu), la passe
+  ajoute CHC ≥ 100 aux filtres du héros (`chcFloorFilters` : un minimum plus bas est relevé, le reste intact ; pas
+  pour un héros qui ne critique pas). L'aperçu dit « CHC kept at 100% » ; sans build à 100 %, le preset reste tel
+  quel avec la raison (`chcFloorReason`) ; une nouvelle tenue sous 100 % en jets réels (le solveur peut lire des
+  jets projetés) n'est pas cochée (`chcFallsShort`). Tests : `reoptimize.test.ts` (+4).
+
 ### 🗂️ Presets : un seul ordre affiché, le rang dans « Re-optimize order » (P1 + P3, 2026-12-16)
 - ✅ sevih : « avoir rank et ingame c'est stupide. On devrait juste avoir l'ordre ingame et le rank pour
   l'ordering » ; drag & drop plutôt que les flèches ; « oui pour l'ordre des presets dans un panneau à part »

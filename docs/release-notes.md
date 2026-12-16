@@ -18,6 +18,8 @@
 - **Bigger gem and prism icons**, about a third larger.
 
 ### Presets
+- **Re-optimize presets keeps 100 % CHC**: a preset at 100 % crit chance is only given an outfit that keeps it
+  (the preview says so); the hero's minimum Speed was already kept.
 - **One order on screen, the game's**: the Class and Rank sorts and the rank box on each card are gone.
   The order presets are processed in is set in **Re-optimize order** (header): drag the presets, or use the
   arrow keys on the handle.

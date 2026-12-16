@@ -5,6 +5,10 @@
  * required, its sets, the reco's mains, the priority of the outfit and the
  * reco (`presetOptimizePatch`), over the hero's kept Optimizer filters (their
  * stat filters, CHC and SPD included, and their required +15 passives).
+ * - CHC kept (sevih, 16/12 15:44): a preset whose current outfit reaches
+ *   100 % CHC in real rolls is solved with CHC ≥ 100 % on top of those
+ *   filters (`chcFloorFilters`; not for a hero who can't crit), and its new
+ *   outfit is kept only if it still has 100 % in real rolls.
  *
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
  * - Pieces: never the never-use pieces, those of a locked preset, those an
@@ -137,12 +141,31 @@ export function claimedByOthers(claims: Readonly<Record<string, string>> | undef
   return Object.entries(claims ?? {}).filter(([, hero]) => hero !== heroUid).map(([uid]) => uid);
 }
 
+/** The CHC a preset at 100 % keeps through the pass. */
+export const CHC_FLOOR = 100;
+
+/** The filters with CHC ≥ 100 % added when the current outfit has it (real
+ *  rolls) and the hero can crit — the hero's own bounds left as they are, a
+ *  lower CHC minimum raised. Null when no floor applies. */
+export function chcFloorFilters(filters: SolverFilters, currentChc: number | null, cannotCrit: boolean): SolverFilters | null {
+  if (cannotCrit || currentChc == null || currentChc < CHC_FLOOR) return null;
+  const prev = filters.statFilters.critRate ?? {};
+  return { ...filters, statFilters: { ...filters.statFilters, critRate: { ...prev, min: Math.max(prev.min ?? 0, CHC_FLOOR) } } };
+}
+
+/** Why a preset kept at 100 % CHC got no outfit. */
+export function chcFloorReason(reason: string | null): string {
+  return `No outfit keeps CHC at ${CHC_FLOOR}%, as the current one does${reason ? ` (${reason})` : ""}`;
+}
+
 /** One preset solved: its new outfit, or none and why; the priority it was
  *  scored with (the outfit's and the reco's). */
 export interface ReoptimizeOutcome extends ReoptimizeTarget {
   build: SolveBuild | null;
   reason: string | null;
   priority: Priority;
+  /** Solved with CHC ≥ 100 %: its current outfit has it (`chcFloorFilters`). */
+  chcKept?: boolean;
   /** `judge`'s verdict on the new outfit alone (worth it on its rule). */
   judged: boolean;
   /** The pass kept the new outfit for this preset (judged, or forced by a
@@ -171,7 +194,7 @@ export interface ReoptimizePass {
   presetPieces: ReadonlyMap<number, readonly GearPiece[]>;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged), null when they can't be made (with the reason). */
-  filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters } | { reason: string }>;
+  filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters; chcKept?: boolean } | { reason: string }>;
   solve: MemberSolver;
   shouldStop: () => boolean;
   onStart?: (t: ReoptimizeTarget, index: number) => void;
@@ -202,7 +225,11 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         heroUid: t.heroUid, filters: made.filters, mode: hasScorePriority(made.filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
         exclusion, gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
       });
-      const solved = { ...t, build, reason, priority: { ...made.filters.priority } };
+      const chcKept = made.chcKept ?? false;
+      const solved = {
+        ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority },
+        ...(chcKept ? { chcKept } : {}),
+      };
       const judged = build != null && (pass.judge ? pass.judge(solved) : true);
       // A preset that lost a piece has no current outfit left to keep; a
       // second preset of an adopted hero can't enter the Worklist.
@@ -248,6 +275,10 @@ export interface ReoptimizeLine {
   currentLabels: Record<string, string>;
   /** The new outfit's pieces (EE aside), empty without a build. */
   newUids: string[];
+  /** Solved with CHC kept at 100 %, and the new outfit's CHC in real rolls
+   *  (null without one, or without the floor). */
+  chcKept: boolean;
+  chcAfter: number | null;
 }
 
 const SLOT_LABEL: Record<string, string> = {
@@ -270,7 +301,9 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "
   const pieces = row?.presentPieces ?? [];
   const current = pieces.filter((g) => g.slot !== "exclusive");
   const before = ruleValue(evaluatePresetFor(o.heroUid, pieces, scored), o.rule);
-  const after = o.build ? ruleValue(evaluateOutfitFor(o.heroUid, o.build.pieceUids, scored, o.build.gemAllocation), o.rule) : null;
+  const afterEval = o.build ? evaluateOutfitFor(o.heroUid, o.build.pieceUids, scored, o.build.gemAllocation) : null;
+  const after = ruleValue(afterEval, o.rule);
+  const chcKept = o.chcKept ?? false;
   const held = new Set(pieces.map((g) => g.uid));
   const slotOf = new Map(ctx.inventory.gear.map((g) => [g.uid, g.slot] as const));
   const changed = o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive" && !held.has(u)).length : 0;
@@ -280,6 +313,7 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "
     currentUids: current.map((g) => g.uid),
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
     newUids: o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive") : [],
+    chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null,
   };
 }
 
@@ -287,7 +321,14 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "
  *  on the rule — the pass's `judge`, and the preview's default tick. */
 export function checkedByDefault(line: ReoptimizeLine): boolean {
   if (!line.build || line.changed === 0) return false;
+  if (chcFallsShort(line)) return false;
   return line.before == null || line.after == null || line.after >= line.before;
+}
+
+/** A preset kept at 100 % CHC whose new outfit falls below it in real rolls
+ *  (the solve may read projected rolls): it stays as it is. */
+export function chcFallsShort(line: Pick<ReoptimizeLine, "chcKept" | "chcAfter">): boolean {
+  return line.chcKept && line.chcAfter != null && line.chcAfter < CHC_FLOOR;
 }
 
 /** One preview line as the ticks leave it. */

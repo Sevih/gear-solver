@@ -16,7 +16,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  checkedByDefault, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
+  chcFallsShort, chcFloorFilters, checkedByDefault, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
   storedPresetRule, withPresetRule, type ReoptimizeOutcome, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
 import { ReoptimizePanel } from "../src/screens/presets/ReoptimizePanel.js";
@@ -119,6 +119,20 @@ describe("runPresetsReoptimize", () => {
     });
     expect(out.map((o) => o.adopted)).toEqual([false, true]);
     expect([...calls[1]!.exclusion]).toEqual(["w1"]);
+  });
+
+  it("CHC kept (sevih 16/12): a preset at 100 % solved with no build says why; with one, the outcome carries the floor", async () => {
+    const out = await runPresetsReoptimize({
+      targets: targets.slice(0, 2),
+      excluded: new Set(),
+      presetPieces: new Map(),
+      filtersOf: async (t) => ({ filters: filterDefaults("classic", false), chcKept: t.heroUid === "a" || undefined }),
+      solve: async (req) => (req.heroUid === "a" ? { build: null, reason: "No result" } : { build: build(["w3"]), reason: null }),
+      shouldStop: () => false,
+    });
+    expect(out[0]!.reason).toBe("No outfit keeps CHC at 100%, as the current one does (No result)");
+    expect(out[0]!.chcKept).toBe(true);
+    expect(out[1]!.chcKept).toBeUndefined();
   });
 
   it("R-142: a hero that can't crit, the outfit and reco weighing crit alone, is solved by CP", async () => {
@@ -255,6 +269,14 @@ describe("preview and Apply", () => {
     expect(checkedByDefault(reoptimizeLine(outcome(2, "a", null), undefined, ctx))).toBe(false);
   });
 
+  it("CHC kept: a new outfit below 100 % in real rolls stays unchecked; at 100 % it goes", () => {
+    const line = reoptimizeLine(outcome(1, "a", ["w2", "h2"]), row(1, "P1", [piece("w1", "weapon"), piece("h2", "helmet", "b")]), ctx);
+    expect(line.chcKept).toBe(false);
+    expect(chcFallsShort({ chcKept: true, chcAfter: 97.5 })).toBe(true);
+    expect(checkedByDefault({ ...line, chcKept: true, chcAfter: 97.5 })).toBe(false);
+    expect(checkedByDefault({ ...line, chcKept: true, chcAfter: 100 })).toBe(true);
+  });
+
   it("R-141: Apply leaves out a checked line taking a piece of a preset that stays as it is, until nothing changes", () => {
     const rowOf = (num: number, uids: string[]) => row(num, `P${num}`, uids.map((u) => piece(u, u.startsWith("w") ? "weapon" : "helmet")));
     const lines = [
@@ -303,5 +325,19 @@ describe("preview and Apply", () => {
     expect(running).toContain(">Cancel<");
     expect(running).not.toContain("Apply (");
     expect(render({ ...hook, outcomes: null })).toBe("");
+  });
+});
+
+describe("chcFloorFilters", () => {
+  const base = { ...filterDefaults("classic", false), statFilters: { spd: { min: 150 }, critRate: { min: 80, max: 100 } } };
+
+  it("100 % today: CHC ≥ 100 on top of the hero's filters, the SPD minimum and the CHC max untouched", () => {
+    expect(chcFloorFilters(base, 100, false)!.statFilters).toEqual({ spd: { min: 150 }, critRate: { min: 100, max: 100 } });
+    expect(chcFloorFilters(filterDefaults("classic", false), 100, false)!.statFilters).toEqual({ critRate: { min: 100 } });
+  });
+  it("below 100 %, unknown, or a hero who can't crit: no floor", () => {
+    expect(chcFloorFilters(base, 99.9, false)).toBeNull();
+    expect(chcFloorFilters(base, null, false)).toBeNull();
+    expect(chcFloorFilters(base, 100, true)).toBeNull();
   });
 });
