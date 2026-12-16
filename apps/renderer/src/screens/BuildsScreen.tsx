@@ -18,6 +18,7 @@ import { GearGrid } from "../design/GearGrid.js";
 import { toUiPiece } from "../design/adapter.js";
 import { presetSignature } from "../lib/presets/presetRows.js";
 import { RankDragHandle, RankInput } from "../design/RankInput.js";
+import { scrollOnDragOver } from "../lib/ui/dragAutoScroll.js";
 import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
 import { heroListOrder } from "../lib/heroes/heroListOrder.js";
 import { FirstCapture } from "./FirstCapture.js";
@@ -1085,7 +1086,8 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
           is already a full-height flex column, so the scroll area fills the
           space left by the FilterBar and stays correct when the status bar
           (dynamic) appears/disappears. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
+      {/* Dragging a hero near the top or bottom edge scrolls the list. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3" onDragOver={scrollOnDragOver} data-drag-scroll="">
         {roster.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
             {inventory.characters.length === 0 ? (

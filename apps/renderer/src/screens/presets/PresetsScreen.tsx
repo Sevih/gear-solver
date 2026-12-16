@@ -103,6 +103,7 @@ import { classMismatchReason, reoptimizeEmptyReason, storedPresetRule, withPrese
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
+import { scrollOnDragOver } from "../../lib/ui/dragAutoScroll.js";
 
 interface PresetsScreenProps {
   inventory: Inventory | null;
@@ -346,7 +347,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
           </Pill>
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
+      {/* Dragging in Re-optimize order near an edge scrolls the tab. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3" onDragOver={scrollOnDragOver} data-drag-scroll="">
         {orderOpen && rows.length > 0 && (
           <ReoptimizeOrderPanel
             rows={orderRows}

@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🖱️ Glisser-déposer : la liste défile aux bords (2026-12-16)
+- ✅ sevih (16:35) : « drag & drop ne fait pas défiler la liste quand on essaye de déplacer un hero plus haut ou plus
+  bas que ce que la fenêtre du GS affiche ». Un glisser natif ne fait défiler que la fenêtre, jamais une `div` qui
+  défile : la liste de Heroes (et l'onglet Presets, pour Re-optimize order) fait défiler son contenu quand le
+  pointeur est à moins de 64 px de son bord haut ou bas, plus vite près du bord (`lib/ui/dragAutoScroll.ts`).
+  Tests : `dragAutoScroll.test.ts`.
+
 ### 🪜 Re-optimize presets pas à pas (2026-12-16)
 - ✅ sevih (16:01) : « oui ça me va, il peut coder. Pour la présentation on fait la version des équipements en 4
   lignes (3 3 2 2) et les stats en dessous » ; maquette relue (16:06) : « rajouter le portrait du personnage de

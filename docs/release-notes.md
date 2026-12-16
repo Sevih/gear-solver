@@ -35,6 +35,8 @@
   arrow keys on the handle.
 
 ### Heroes
+- **Dragging a hero scrolls the list**: hold it near the top or bottom edge to reach heroes off screen (the same in
+  Re-optimize order).
 - **Sorted by rank by default**; the rank boxes show only after **Edit ranks**, leaving the cards their room.
 
 ### Optimizer
