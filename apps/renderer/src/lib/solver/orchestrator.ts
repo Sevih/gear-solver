@@ -16,6 +16,7 @@ import type { TeamBuff } from "../composeBuild.js";
 import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import { hasPriority } from "../heroPriority/weights.js";
+import { heroCannotCrit, withScorePriority } from "./noCrit.js";
 import { collapseTalismanVariants, compareBuilds, maxPartitionChunks, precomputeContext, TALISMAN_VARIANTS_KEPT, type ReforgeTickWeights } from "./engine.js";
 import type {
   EquippedScope,
@@ -332,7 +333,7 @@ export class SolverOrchestrator {
       ...(args.teamTalismanBuffs?.length ? { teamTalismanBuffs: args.teamTalismanBuffs } : {}),
       ...(args.lostHpFraction != null ? { lostHpFraction: args.lostHpFraction } : {}),
       userSkills: args.userSkills,
-      filters: args.filters,
+      filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
       ...(args.pinPieceUids?.length ? { pinPieceUids: args.pinPieceUids } : {}),
       topK,
     };
@@ -470,7 +471,7 @@ export class SolverOrchestrator {
       ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
       ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
       userSkills: args.userSkills,
-      filters: args.filters,
+      filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
     };
     w.postMessage(msg);
   }

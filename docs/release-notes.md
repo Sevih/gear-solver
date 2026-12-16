@@ -23,7 +23,14 @@
   a hero meant to fall early whose gear does more on the others. Sets count on the remaining pieces. Equip build and
   the Worklist take off what the hero wears there.
 
+- **Heroes who can't crit** (Rhona, K.Tamamo, G.Nella): crit chance and crit damage no longer count in their
+  score, and the solve no longer aims crit gems at 100 %. Their sliders are greyed in Priority; a stat filter you
+  set on crit still applies.
+
 ### Teams
+- **Crit chance from the team**: each member has a **CHC from team +…%** field for the crit chance the rest of the
+  fight brings them (another member's buff, say). The Optimizer then aims for 100 % minus it, and the damage
+  columns count it. The other members' Talismans are still counted on their own.
 - **Teams by game mode**: the Teams tab opens on the game modes (World Boss, Guild Raid, Chaos Rift, Dimensional
   Singularity), then a mode's bosses, then a boss's teams, with « Live now » on the boss of the current rotation.
   Custom modes for the other fights, **Move to…** in each team, **Unsorted** for the teams made before, and a

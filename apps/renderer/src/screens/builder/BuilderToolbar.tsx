@@ -29,6 +29,7 @@ import { useClickOutside } from "./useClickOutside.js";
 import { REFORGE_MODES } from "../../lib/solver/reforge.js";
 import { PriorityBanner, type PriorityBannerState } from "./PriorityBanner.js";
 import { settingDefault } from "../../lib/settings.js";
+import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Builder toolbar — Direction B (toolbar + popovers). A slim top bar carries
@@ -190,7 +191,7 @@ export function BuilderToolbar({
             <RatingFiltersPanel filters={filters.ratingFilters} dispatch={dispatch} dmgSkill={dmgSkill} />
           </PopoverButton>
           <PopoverButton label="Priority" count={priorityCount} accent="violet" openKey={openKey} myKey="priority" onToggle={toggle} onClose={close}>
-            <SubstatPriorityPanel priority={filters.priority} topPct={filters.topPct} dispatch={dispatch} />
+            <SubstatPriorityPanel priority={filters.priority} topPct={filters.topPct} dispatch={dispatch} noCrit={heroCannotCrit(game, heroes, selectedUid)} />
           </PopoverButton>
           <PopoverButton label="Mains" count={mainCount} openKey={openKey} myKey="mains" onToggle={toggle} onClose={close}>
             <AccessoryMainStatsPanel catalogs={mainStatCatalogs} picks={filters.mainPicks} excludes={filters.mainExcludes} dispatch={dispatch} />

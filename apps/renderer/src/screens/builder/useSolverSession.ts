@@ -15,6 +15,7 @@ import { buildSolveFilters, type MinMax, type SolverFilters } from "../../lib/so
 import type { ReforgeContext } from "../../lib/solver/reforge.js";
 import { teamSolveScope, type TeamSolveRule } from "../../lib/teams/teamContext.js";
 import { estimateArgsOf, solveArgsOf } from "../../lib/solver/solveArgs.js";
+import { heroCannotCrit, scorePriority } from "../../lib/solver/noCrit.js";
 import { ZERO_SOLVE_COUNTS, createSolveCountsStore } from "./solveCounts.js";
 
 /** Client-side equivalent of the solver's stat/rating band check — used by the
@@ -224,7 +225,8 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     const serializedFilters = buildSolveFilters(solveFilters);
     solveReforgeRef.current = {
       reforgeMode: filters.options.onlyMaxed ? "disable" : filters.options.reforgeMode,
-      priority: { ...filters.priority },
+      // A hero that can't crit: the crit weights out, as the solve reads them.
+      priority: { ...scorePriority(filters.priority, heroCannotCrit(game, inventory?.characters, selectedUid)) },
       rerollPotential: !filters.options.onlyMaxed && (filters.options.rerollPotential ?? false),
       ...(serializedFilters.passivePicks ? { passivePicks: serializedFilters.passivePicks } : {}),
     };

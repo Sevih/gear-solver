@@ -112,9 +112,14 @@ export function talismanBuffsNotice(
   nameOf: (heroUid: string) => string,
   labelOf: (stat: string) => string,
 ): string | null {
-  if (buffs.length === 0) return null;
   const value = (b: TeamTalismanBuff) => `+${Math.round(b.value * 10) / 10}${b.percent ? "%" : ""}`;
-  return `Team talismans: ${buffs.map((b) => `${labelOf(b.stat)} ${value(b)} (${nameOf(b.heroUid)})`).join(", ")}`;
+  const talismans = buffs.filter((b) => !b.stacks);
+  const typed = buffs.filter((b) => b.stacks);
+  const parts = [
+    talismans.length > 0 && `Team talismans: ${talismans.map((b) => `${labelOf(b.stat)} ${value(b)} (${nameOf(b.heroUid)})`).join(", ")}`,
+    ...typed.map((b) => `${labelOf(b.stat)} from the team ${value(b)}`),
+  ].filter((p): p is string => !!p);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 const NO_PRIORITY: HeroPriority = {};
@@ -151,6 +156,6 @@ export function teamSolveScope(
     targetPresetNum: null,
     gemReservedPieceUids: team.gemReserved,
     reservedTalismanMains: new Set(team.talismanMains.keys()),
-    teamTalismanBuffs: team.talismanBuffs.map((b) => ({ stat: b.stat, value: b.value, percent: b.percent, ...(b.fromBuff ? { fromBuff: true } : {}) })),
+    teamTalismanBuffs: team.talismanBuffs.map((b) => ({ stat: b.stat, value: b.value, percent: b.percent, ...(b.fromBuff ? { fromBuff: true } : {}), ...(b.stacks ? { stacks: true } : {}) })),
   };
 }

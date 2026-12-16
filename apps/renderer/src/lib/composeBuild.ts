@@ -297,7 +297,11 @@ function forEachPieceAdd(p: GearPiece, gemOverrideActive: boolean, add: BucketAd
 /** A Talisman main stat another member of the team brings (`teamTalismanBuffs`
  *  in `lib/teams/teams.ts`), as the parser resolved it at that Talisman's
  *  enhance level. */
-export type TeamBuff = Pick<RolledStat, "stat" | "value" | "percent" | "fromBuff">;
+export type TeamBuff = Pick<RolledStat, "stat" | "value" | "percent" | "fromBuff"> & {
+  /** Added in full, not max'ed with the member's own Talisman: the crit
+   *  chance typed for a team member (`TeamMember.teamCritRate`). */
+  stacks?: boolean;
+};
 
 /** What the team buffs add on top of the member's own Talisman (`talisman`,
  *  null without one): per buff, its value minus the own Talisman's main on the
@@ -306,6 +310,7 @@ export type TeamBuff = Pick<RolledStat, "stat" | "value" | "percent" | "fromBuff
 export function teamBuffTopUp(buffs: readonly TeamBuff[], talisman: Pick<GearPiece, "main"> | null): TeamBuff[] {
   const out: TeamBuff[] = [];
   for (const b of buffs) {
+    if (b.stacks) { out.push(b); continue; }
     let own = 0;
     for (const m of talisman?.main ?? []) {
       if (!m.combatOnly && (m.source ?? "option") === "option" && m.stat === b.stat) own = Math.max(own, m.value);

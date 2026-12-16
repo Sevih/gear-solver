@@ -18,7 +18,7 @@ import type { Character, GameData, GearPiece, Inventory, RolledStat } from "@gea
 import { filterDefaults, type SolverFilters } from "../src/lib/solver/builderFilters.js";
 import {
   addMember, addTeam, buildStaleness, createTeam, defaultTeamName, memberExclusion, moveMember, removeMember, removeTeam, renameTeam,
-  reservedGemPieces, reservedTalismanMains, retainBuild, setMemberFilters, teamTalismanBuffs, teamWorklistPlan, updateTeam, validTeamName, TEAM_MAX_MEMBERS,
+  reservedGemPieces, reservedTalismanMains, retainBuild, setMemberFilters, setMemberTeamCritRate, teamCritRateOf, teamTalismanBuffs, teamWorklistPlan, updateTeam, validTeamName, TEAM_MAX_MEMBERS,
   type Team, type TeamBuild, type TeamPieces,
 } from "../src/lib/teams/teams.js";
 import { teamWorklistFor, teamWorklistNotice, upsertWorklistEntries } from "../src/lib/teams/teamWorklist.js";
@@ -323,6 +323,33 @@ describe("teams — the Talisman mains of the other members (G144)", () => {
     expect(talismanBuffsNotice(ctx.talismanBuffs, name, label)).toBe("Team talismans: ATK% +15% (A), CHD +12% (C)");
     expect(talismanBuffsNotice([], name, label)).toBeNull();
   });
+
+  it("the crit chance typed for a member (demand 7): its own, after the Talismans, named apart in the banner", () => {
+    let t = team(["a", "b", "c"], { a: build("w1", "tA15"), c: build("w3", "tD") });
+    t = setMemberTeamCritRate(t, "b", 41);
+    const ctx = teamContextOf([t], { teamId: "t1", heroUid: "b" }, new Set(), inv)!;
+    expect(ctx.talismanBuffs.map(row)).toEqual([["atkPct", 15, "a"], ["critDmg", 12, "c"], ["critRate", 41, "b"]]);
+    // Only for that member.
+    expect(teamContextOf([t], { teamId: "t1", heroUid: "a" }, new Set(), inv)!.talismanBuffs.some((b) => b.stacks)).toBe(false);
+    const label = (k: string) => ({ atkPct: "ATK%", critDmg: "CHD", critRate: "CHC" })[k] ?? k;
+    expect(talismanBuffsNotice(ctx.talismanBuffs, (u) => u.toUpperCase(), label)).toBe("Team talismans: ATK% +15% (A), CHD +12% (C) · CHC from the team +41%");
+    expect(talismanBuffsNotice(ctx.talismanBuffs.filter((b) => b.stacks), (u) => u, label)).toBe("CHC from the team +41%");
+    // The solve scope keeps the mark.
+    const scope = teamSolveScope({ filters: filterDefaults("classic", false), heroPriority: {}, excludedPieceUids: undefined, worklistClaims: undefined, presetHolds: undefined, targetPresetNum: null }, ctx);
+    expect(scope.teamTalismanBuffs!.at(-1)).toEqual({ stat: "critRate", value: 41, percent: true, fromBuff: true, stacks: true });
+  });
+
+  it("a typed crit chance: a whole number 1–100, cleared at 0", () => {
+    expect(teamCritRateOf(41.4)).toBe(41);
+    expect(teamCritRateOf(140)).toBe(100);
+    expect(teamCritRateOf(0)).toBeUndefined();
+    expect(teamCritRateOf(-5)).toBeUndefined();
+    expect(teamCritRateOf("41")).toBeUndefined();
+    const t = setMemberTeamCritRate(team(["a", "b"], {}), "a", 30);
+    expect(t.members[0]!.teamCritRate).toBe(30);
+    expect("teamCritRate" in t.members[1]!).toBe(false);
+    expect("teamCritRate" in setMemberTeamCritRate(t, "a", 0).members[0]!).toBe(false);
+  });
 });
 
 describe("teams — + Worklist entries", () => {
@@ -435,6 +462,14 @@ describe("teams — storage", () => {
     expect(back!.members[0]!.build!.emptySlots).toEqual(["helmet"]);
     expect(bad!.id).toBe("t2");
     expect("place" in bad!).toBe(false);
+  });
+
+  it("round-trips a member's typed crit chance; a malformed one reads as none", () => {
+    const t = setMemberTeamCritRate(team(["a", "b"], {}), "a", 41);
+    persistTeams([{ ...t, members: [t.members[0]!, { ...t.members[1]!, teamCritRate: "x" as unknown as number }] }]);
+    const [back] = loadTeams();
+    expect(back!.members[0]!.teamCritRate).toBe(41);
+    expect("teamCritRate" in back!.members[1]!).toBe(false);
   });
 
   it("skips a malformed team, loads the rest; inside a team, skips a malformed member and reads a bad build as none", () => {

@@ -53,7 +53,7 @@ import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { TEAM_MODES_KEY, parseTeamModes } from "../../lib/storage/teamModes.js";
 import {
-  addMember, addTeam, buildStaleness, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, updateTeam,
+  addMember, addTeam, buildStaleness, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberTeamCritRate, updateTeam,
   TEAM_MAX_MEMBERS, TEAM_NAME_MAX, validTeamName, type BuildStaleness, type Team, type TeamMember,
 } from "../../lib/teams/teams.js";
 import {
@@ -313,6 +313,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
                 onAddMember={(uid) => edit(team.id, (t) => addMember(t, uid, filterDefaults(defaultReforgeMode, defaultRerollPotential)))}
                 onRemoveMember={(uid) => edit(team.id, (t) => removeMember(t, uid))}
                 onMoveMember={(uid, to) => edit(team.id, (t) => moveMember(t, uid, to))}
+                onSetTeamCrit={(uid, v) => edit(team.id, (t) => setMemberTeamCritRate(t, uid, v))}
                 onOptimize={(uid) => onOptimizeMember(team.id, uid)}
                 noBuildReasons={teamBuildReasons[team.id] ?? {}}
               />
@@ -480,7 +481,7 @@ function MoveToPicker({ team, targets, onMoveTo }: { team: Team; targets: readon
 }
 
 function TeamCard({
-  team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onOptimize, onAddToWorklist,
+  team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onOptimize, onAddToWorklist,
   building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], onMoveTo,
 }: {
   /** Compact: a ⌄ folds the card back to its line. */
@@ -501,6 +502,8 @@ function TeamCard({
   onAddMember: (heroUid: string) => void;
   onRemoveMember: (heroUid: string) => void;
   onMoveMember: (heroUid: string, to: number) => void;
+  /** The crit chance the rest of the fight brings a member (0 = none). */
+  onSetTeamCrit: (heroUid: string, value: number) => void;
   onOptimize: (heroUid: string) => void;
   onAddToWorklist?: (teamName: string, entries: WorklistEntry[]) => void;
   /** This team's "Build team" pass, null when it isn't being built. */
@@ -595,6 +598,7 @@ function TeamCard({
             onMove={(to) => onMoveMember(m.heroUid, to)}
             onOptimize={() => onOptimize(m.heroUid)}
             onRemove={() => onRemoveMember(m.heroUid)}
+            onSetTeamCrit={(v) => onSetTeamCrit(m.heroUid, v)}
             solving={building?.heroUid === m.heroUid}
             noBuildReason={noBuildReasons[m.heroUid] ?? null}
           />
@@ -616,7 +620,7 @@ function TeamCard({
 }
 
 function MemberRow({
-  member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove,
+  member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetTeamCrit,
   solving = false, noBuildReason = null,
 }: {
   member: TeamMember;
@@ -636,6 +640,7 @@ function MemberRow({
   onMove: (to: number) => void;
   onOptimize: () => void;
   onRemove: () => void;
+  onSetTeamCrit: (value: number) => void;
   /** "Build team" is solving this member now. */
   solving?: boolean;
   /** Why the last "Build team" found no build for them (shown while they
@@ -729,6 +734,25 @@ function MemberRow({
       )}
 
       <div className="flex shrink-0 items-center gap-1.5">
+        <label
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-white/8 bg-black/25 px-1.5 text-[11px] text-zinc-300"
+          title="Crit chance the rest of the fight brings this member (another member's buff…), counted on top of the team's Talismans: the Optimizer aims for 100% minus this, and the damage counts it"
+        >
+          <span>CHC from team +</span>
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            inputMode="numeric"
+            value={member.teamCritRate ?? ""}
+            placeholder="0"
+            onChange={(e) => onSetTeamCrit(e.target.value === "" ? 0 : Number(e.target.value))}
+            aria-label="Crit chance from the team, in %"
+            className="w-9 bg-transparent text-right font-mono text-[11px] tabular-nums text-white placeholder:text-zinc-500 focus:outline-none"
+          />
+          <span>%</span>
+        </label>
         <button
           type="button"
           onClick={onOptimize}

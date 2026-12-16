@@ -10,7 +10,7 @@
  * dropped), a malformed build reads as none.
  */
 import { cloneFilters, deserializeFilters, serializeFilters, type SerializedFilters } from "./heroFilters.js";
-import { TEAM_MAX_MEMBERS, validTeamName, type Team, type TeamBuild, type TeamMember } from "../teams/teams.js";
+import { TEAM_MAX_MEMBERS, teamCritRateOf, validTeamName, type Team, type TeamBuild, type TeamMember } from "../teams/teams.js";
 
 export const TEAMS_KEY = "gs.teams";
 const KEY = TEAMS_KEY;
@@ -39,7 +39,8 @@ function readMember(m: unknown): TeamMember | null {
   if (!isRecord(m) || typeof m.heroUid !== "string") return null;
   const f = m.filters;
   if (!isRecord(f) || !isRecord(f.options)) return null;
-  return { heroUid: m.heroUid, filters: cloneFilters(deserializeFilters(f as unknown as SerializedFilters)), build: readBuild(m.build) };
+  const teamCritRate = teamCritRateOf(m.teamCritRate);
+  return { heroUid: m.heroUid, filters: cloneFilters(deserializeFilters(f as unknown as SerializedFilters)), build: readBuild(m.build), ...(teamCritRate ? { teamCritRate } : {}) };
 }
 
 /** The stored team as it loads, or null when the loader skips it. */

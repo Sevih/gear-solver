@@ -16,7 +16,8 @@ import { compareBuilds, finalizeBuilds, precomputeContext, solveChunk } from "..
 import { solveArgsOf } from "../src/lib/solver/solveArgs.js";
 import type { SolveBuild, SolveMode, SolveRequest } from "../src/lib/solver/types.js";
 import { teamContextOf, teamSolveScope, type SolveScope } from "../src/lib/teams/teamContext.js";
-import { addMember, createTeam, retainBuild, type Team } from "../src/lib/teams/teams.js";
+import { addMember, createTeam, retainBuild, setMemberTeamCritRate, type Team } from "../src/lib/teams/teams.js";
+import { teamBuffTopUp } from "../src/lib/composeBuild.js";
 
 const derived = (f: string): unknown =>
   JSON.parse(readFileSync(new URL(`../../../data/derived/${f}`, import.meta.url), "utf8"));
@@ -81,10 +82,11 @@ function inventory(own: GearPiece[], aLevel: number): Inventory {
 
 /** Team B, A — member 2 (A, placed AFTER B: G143 leaves B's Talisman pool
  *  alone) retains tA. */
-function team(): Team {
+function team(bCrit = 0): Team {
   let t = createTeam("WB", "t1", 0)!;
   t = addMember(t, "B", filterDefaults("classic", false))!;
   t = addMember(t, "A", filterDefaults("classic", false))!;
+  t = setMemberTeamCritRate(t, "B", bCrit);
   return retainBuild(t, "A", { pieceUids: ["", "", "", "", "", "", "tA", ""], mode: "score", cp: 1, at: 1 });
 }
 
@@ -92,7 +94,7 @@ const NO_TEAM: SolveScope = { filters: filterDefaults("classic", false), heroPri
 
 /** B's solve, in team context or outside it (tA a never-use piece in both,
  *  so both see the same pools), ATK as priority, `atkMin` as an ATK bound. */
-async function solve(inv: Inventory, inTeam: boolean, opts: { mode?: SolveMode; atkMin?: number } = {}): Promise<SolveBuild[]> {
+async function solve(inv: Inventory, inTeam: boolean, opts: { mode?: SolveMode; atkMin?: number; bCrit?: number } = {}): Promise<SolveBuild[]> {
   const mode = opts.mode ?? "score";
   const base = filterDefaults("classic", false);
   const filters: SolverFilters = {
@@ -101,7 +103,7 @@ async function solve(inv: Inventory, inTeam: boolean, opts: { mode?: SolveMode; 
     options: { ...base.options, reforgeMode: "disable" as const, allowBrokenSets: true, equippedScope: "all" },
   };
   // tA is a never-use piece here, so member 1 can't take it (in team, member 1 takes anything).
-  const ctx = inTeam ? teamContextOf([team()], { teamId: "t1", heroUid: "B" }, new Set(["tA"]), new Map(inv.gear.map((g) => [g.uid, g])))! : null;
+  const ctx = inTeam ? teamContextOf([team(opts.bCrit)], { teamId: "t1", heroUid: "B" }, new Set(["tA"]), new Map(inv.gear.map((g) => [g.uid, g])))! : null;
   const scope = teamSolveScope({ ...NO_TEAM, filters }, ctx);
   const args = solveArgsOf({
     mode, hero: inv.characters.find((c) => c.uid === "B")!, inventory: inv, game: GAME, userGeasLevels: null, userCodexLevel: null,
@@ -158,5 +160,27 @@ describe("team context — the other members' Talisman mains in a member's stats
     expect(low[0]!.finalStats.atk).toBeGreaterThan(alone[0]!.finalStats.atk);
     // Its CP is the one of its own sheet (12 %).
     expect(low[0]!.cp).toBe(alone[0]!.cp);
+  });
+
+  it("the crit chance typed for a member (demand 7) counts in full on its sheet, its damage with it", async () => {
+    const inv = inventory([talisman("tH", HP_PCT_6, 10, null)], 10);
+    const without = (await solve(inv, true))[0]!;
+    const withCrit = (await solve(inv, true, { bCrit: 41 }))[0]!;
+    expect(withCrit.pieceUids).toEqual(without.pieceUids);
+    expect(withCrit.finalStats.critRate).toBeCloseTo(Math.min(100, without.finalStats.critRate + 41), 5);
+    expect(withCrit.ratings.dmg).toBeGreaterThan(without.ratings.dmg);
+    // Capped at 100: a typed 100 can't lift it past the cap.
+    expect((await solve(inv, true, { bCrit: 100 }))[0]!.finalStats.critRate).toBe(100);
+    // The in-game CP reads the hero's own sheet.
+    expect(withCrit.cp).toBe(without.cp);
+    // In the context: after the Talisman buffs, marked to stack.
+    const ctx = teamContextOf([team(41)], { teamId: "t1", heroUid: "B" }, new Set(), new Map(inv.gear.map((g) => [g.uid, g])))!;
+    expect(ctx.talismanBuffs.at(-1)).toEqual({ stat: "critRate", value: 41, percent: true, fromBuff: true, stacks: true, heroUid: "B" });
+  });
+
+  it("a typed crit chance stacks with a CHC Talisman, where two Talismans don't", () => {
+    const own = { main: [{ stat: "critRate", value: 12, percent: true, fromBuff: true } as RolledStat] };
+    expect(teamBuffTopUp([{ stat: "critRate", value: 15, percent: true, fromBuff: true }], own)).toEqual([{ stat: "critRate", value: 3, percent: true, fromBuff: true }]);
+    expect(teamBuffTopUp([{ stat: "critRate", value: 41, percent: true, fromBuff: true, stacks: true }], own)).toEqual([{ stat: "critRate", value: 41, percent: true, fromBuff: true, stacks: true }]);
   });
 });

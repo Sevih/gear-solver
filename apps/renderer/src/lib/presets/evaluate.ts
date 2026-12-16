@@ -24,6 +24,7 @@ import { dmgSkillInfo } from "../dmgSkill.js";
 import { overcapOf, type Overcap } from "../overcap.js";
 import type { SavedBuildsMap } from "../storage/savedBuilds.js";
 import { effectivePriority, latestSavedBuild, type PriorityPick, type PrioritySource } from "../heroPriority/weights.js";
+import { scorePriority } from "../solver/noCrit.js";
 
 /** What the evaluation needs of one hero, composed once per screen render. */
 export interface HeroBase {
@@ -70,7 +71,7 @@ function rate(hero: HeroBase, finalStats: FinalStats): PresetEval {
   return {
     finalStats,
     ratings: computeCheapRatings(finalStats, hero.dmgStat, hero.dmgSec, hero.noCrit, hero.skillFactor, hero.turnFactor),
-    score: hero.priority ? computeScore(finalStats, hero.priority) : null,
+    score: hero.priority ? computeScore(finalStats, scorePriority(hero.priority, hero.noCrit)) : null,
   };
 }
 

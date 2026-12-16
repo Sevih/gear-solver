@@ -160,6 +160,9 @@ is how many rules it holds. Esc or a click outside closes it.
   puts them all back to 0. Under the sliders, **Top %**: a speed / quality dial (5 to 100, 100 =
   search everything). Lower = faster but may skip the absolute-best build — a warning above the
   table says when a search would take minutes.
+  A hero who can't crit (a passive zeroes their crit for good — Rhona, K.Tamamo, G.Nella) gets
+  their **CHC** and **CHD** sliders greyed: the score ignores them, crit gems aren't aimed for, and
+  the popover says so. A stat filter you set on them still applies.
 - **Sets** — two modes. **Require**: click an armor-set icon to cycle off → 2pc → 4pc → off in
   the active plan; a plan is an AND group (2pc A + 2pc B), **+ OR** adds an alternative plan, and
   a build matches if any plan holds (the **Match:** line spells it out). Steps your gear can't form
@@ -480,6 +483,10 @@ first, « Live now » on the current one (Chaos Rift has no rotation); a boss sh
   the hero's own gear only). The banner of **Optimize →** lists them (*Team talismans: ATK% +15%
   (Akarie)*), and its Current column counts them too. **Build team** uses the Talismans just kept
   for the members before and the current ones of the members after.
+- **CHC from team +…%** on a member's line: the crit chance the rest of the fight brings them that
+  the app can't read (another member's skill buff…), typed by hand. It counts in full, on top of the
+  team's Talismans: the Optimizer aims for 100 % minus it, the damage columns count it (capped at
+  100 %), the banner says it (*CHC from the team +41%*); the CP doesn't, like the game's.
 - **Optimize →** on a member opens the Optimizer on them with their filters for this team, under a
   banner (**Team: ‹name› · ‹hero› (2/4)**, **← Back to Teams**). Every filter you change goes to the
   team only, **Equipped items** is pinned to **All**, and **Use for team** (next to **+ Worklist**,

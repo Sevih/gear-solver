@@ -8,6 +8,22 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Crit chance selon le héros et la compo (2026-12-16)
+- ✅ **Pourquoi.** Demande 7 de sevih (16/12, via coord) : certains héros ne critiquent pas (Heavy Strike), et des
+  compos apportent de la CC par buff (A : talisman CC, B : +50 % ; C n'a besoin que de 41 %).
+- ✅ **Héros sans crit.** `lib/solver/noCrit.ts` : `heroCannotCrit` (donnée `noCrit` du héros), `scorePriority`
+  retire `critRate` et `critDmg` de la priorité (celle de l'utilisateur ou de la reco) à l'entrée de
+  l'orchestrateur, donc le score, le tri et la cible de 100 % des gemmes de crit (`wantCritCap`) les ignorent ;
+  le score de la ligne Current et celui des presets aussi. Les filtres de stats restent. Panneau Priority : CHC et
+  CHD grisés, mention « Can't crit ».
+- ✅ **CC apportée par la team.** `TeamMember.teamCritRate` (saisi par membre, 1 à 100) ; `teamTalismanBuffs`
+  l'ajoute au contexte du membre comme buff `stacks` : `teamBuffTopUp` le compte en entier, jamais en max avec
+  son talisman. Il passe par le même chemin que les talismans des coéquipiers (moteur, colonne Current,
+  Build team) : la CC plafonnée à 100 vise donc 100 − X, les dégâts comptent CC + X, le CP non. Bandeau :
+  « CHC from the team +X% ». Champ « CHC from team + …% » sur la ligne du membre.
+- ✅ **Tests.** `noCrit.test.ts`, `teamTalismanBuff.test.ts` (résolution réelle avec 41 et 100), `teams.test.ts`
+  (contexte, bandeau, bornes, aller-retour), `teamsScreen.test.ts`.
+
 ### 🗂️ Teams : mode › boss › teams (2026-12-16)
 - ✅ **Pourquoi.** Demande 5 de sevih (16/12, via coord) : grouper les teams par mode de jeu, repli en Compact.
   Maquette Claude Design v2 validée par sevih (16/12 11:23) : hub des modes, boss en cartes, teams du boss,

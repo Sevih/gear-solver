@@ -70,6 +70,30 @@ export interface TeamMember {
    *  written to the hero's own (`gs.solver.heroFilters`). */
   filters: SolverFilters;
   build: TeamBuild | null;
+  /** Crit chance the rest of the fight brings this member (another member's
+   *  buff…), typed by hand, 1–100 (`teamCritRateOf`); absent = none. Added on
+   *  top of the team Talismans (`teamTalismanBuffs`). */
+  teamCritRate?: number;
+}
+
+/** A team crit chance as kept: a whole number 1–100, else none. */
+export function teamCritRateOf(v: unknown): number | undefined {
+  if (typeof v !== "number" || !Number.isFinite(v)) return undefined;
+  const n = Math.round(v);
+  return n >= 1 ? Math.min(100, n) : undefined;
+}
+
+/** Member `heroUid` with team crit chance `value` (none below 1). */
+export function setMemberTeamCritRate(team: Team, heroUid: string, value: number): Team {
+  const v = teamCritRateOf(value);
+  return {
+    ...team,
+    members: team.members.map((m) => {
+      if (m.heroUid !== heroUid) return m;
+      const { teamCritRate: _old, ...rest } = m;
+      return v ? { ...rest, teamCritRate: v } : rest;
+    }),
+  };
 }
 
 export interface Team {
@@ -260,6 +284,7 @@ export function reservedTalismanMains(team: Team, heroUid: string, pieces: TeamP
 /** A Talisman main stat a member receives from another member's Talisman,
  *  with that member. */
 export interface TeamTalismanBuff extends TeamBuff {
+  /** The member bringing it; the member itself for its team crit chance. */
   heroUid: string;
 }
 
@@ -287,6 +312,10 @@ export function teamTalismanBuffs(team: Team, heroUid: string, pieces: TeamPiece
       else if (s.value > out[i]!.value) out[i] = buff;
     }
   }
+  // The crit chance typed for the member: counted in full, on top of a
+  // Talisman's (`stacks`, never max'ed with it).
+  const crit = teamCritRateOf(team.members.find((m) => m.heroUid === heroUid)?.teamCritRate);
+  if (crit) out.push({ stat: "critRate", value: crit, percent: true, fromBuff: true, stacks: true, heroUid });
   return out;
 }
 
