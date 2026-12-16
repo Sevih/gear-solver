@@ -38,6 +38,7 @@ import type { Priority } from "../heroPriority/weights.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import type { SolverFilters } from "../solver/builderFilters.js";
 import { isPickRule, type PickRule } from "../solver/pickRule.js";
+import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
 import { evaluateOutfitFor, evaluatePresetFor, type PresetEval, type PresetEvalContext } from "./evaluate.js";
@@ -128,6 +129,9 @@ export interface ReoptimizePass {
   /** Unapplied Worklist claims (piece uid → hero uid): a solve leaves out
    *  those of the other heroes. */
   claims?: Readonly<Record<string, string>>;
+  /** Whether a hero can't crit (`heroCannotCrit`): a priority on crit alone
+   *  then counts as none and the preset is solved by CP (R-142). */
+  cannotCrit?: (heroUid: string) => boolean;
   /** Whether the pass keeps the new outfit (absent: whenever there is one). */
   judge?: (o: Omit<ReoptimizeOutcome, "adopted">) => boolean;
   /** The current pieces of each preset (`presentPieces`), by num: what an
@@ -157,7 +161,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     } else {
       const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
       const { build, reason } = await pass.solve({
-        heroUid: t.heroUid, filters: made.filters, mode: hasPriority(made.filters.priority) ? "score" : "cp",
+        heroUid: t.heroUid, filters: made.filters, mode: hasScorePriority(made.filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
         exclusion, gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
       });
       const solved = { ...t, build, reason, priority: { ...made.filters.priority } };

@@ -98,6 +98,18 @@ describe("runPresetsReoptimize", () => {
     expect([...calls[1]!.exclusion]).toEqual(["w1"]);
   });
 
+  it("R-142: a hero that can't crit, the outfit and reco weighing crit alone, is solved by CP", async () => {
+    const calls: MemberSolveRequest[] = [];
+    await runPresetsReoptimize({
+      targets: targets.slice(0, 2), excluded: new Set(), presetPieces: new Map(),
+      filtersOf: async () => ({ filters: { ...filterDefaults("classic", false), priority: { critRate: 3, critDmg: 2 } } }),
+      solve: async (req) => { calls.push(req); return { build: null, reason: "none" }; },
+      cannotCrit: (uid) => uid === "a",
+      shouldStop: () => false,
+    });
+    expect(calls.map((c) => [c.heroUid, c.mode])).toEqual([["a", "cp"], ["b", "score"]]);
+  });
+
   it("Cancel stops before the next preset", async () => {
     let n = 0;
     const out = await runPresetsReoptimize({

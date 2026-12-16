@@ -59,7 +59,8 @@
   « CHC from the team +X% ». Champ « CHC from team + …% » sur la ligne du membre.
 - ✅ **Revue R-142.** Un héros sans crit dont la priorité ne pèse que CHC ou CHD n'a, pour le score, aucune
   priorité : `hasScorePriority` (SOLVE, bandeau, Build team) le traite comme une priorité vide, donc reprend la
-  reco ou passe au CP ; une reco qui ne pèse que le crit compte comme absente (`scoreRecoPriority`).
+  reco ou passe au CP ; une reco qui ne pèse que le crit compte comme absente (`scoreRecoPriority`). Même règle
+  dans Re-optimize presets (`cannotCrit` de la passe : un tel preset est résolu au CP).
 - ✅ **Tests.** `noCrit.test.ts`, `teamTalismanBuff.test.ts` (résolution réelle avec 41 et 100), `teams.test.ts`
   (contexte, bandeau, bornes, aller-retour), `teamsScreen.test.ts`.
 

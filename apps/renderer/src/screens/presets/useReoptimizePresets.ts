@@ -13,6 +13,7 @@ import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { priorityOf } from "../../lib/heroPriority/weights.js";
 import { filterDefaults, solverFiltersReducer } from "../../lib/solver/builderFilters.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
+import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows } from "../../lib/presets/presetRows.js";
 import {
@@ -109,6 +110,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           targets,
           excluded,
           claims: worklistClaims,
+          cannotCrit: (uid) => heroCannotCrit(game, inventory.characters, uid),
           judge: (o) => checkedByDefault(reoptimizeLine(o, rowOf.get(o.presetNum), evalCtx)),
           presetPieces: new Map(rows.map((r) => [r.preset.num, r.presentPieces])),
           filtersOf: async (t) => {
