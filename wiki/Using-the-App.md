@@ -396,7 +396,11 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   not). A card you open or close by hand afterwards keeps it until the next Expand all / Collapse
   all. The chips and the open cards stay when you switch tabs, and reset on the next
   launch.
-- **Reference** — the hero the preset was built for (solve them in the Optimizer as usual). If a
+- **Reference** — the hero the preset was built for (solve them in the Optimizer as usual). The
+  picker offers only the heroes of the preset's class, read from its class-restricted weapon and
+  accessory (all heroes when neither is restricted, or they disagree); a reference of another class
+  picked earlier stays, flagged (« … can't wear this preset's Striker weapon and accessory »), and
+  Re-optimize presets leaves that preset as it is with the same reason. If a
   single hero wears the preset, they're proposed by default.
 - **Associated** — the heroes you plan to share the preset with (add with the picker, remove
   with ✕). They wear it as-is and adjust through their own EE gems.

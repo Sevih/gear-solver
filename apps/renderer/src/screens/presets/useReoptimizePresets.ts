@@ -17,7 +17,7 @@ import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows } from "../../lib/presets/presetRows.js";
 import {
-  checkedByDefault, chcFloorFilters, lockedPresetPieces, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, type PresetRules, type ReoptimizeOutcome,
+  checkedByDefault, chcFloorFilters, heroLookups, lockedPresetPieces, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, type PresetRules, type ReoptimizeOutcome,
 } from "../../lib/presets/reoptimize.js";
 import { evaluatePresetFor, heroBases, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
@@ -80,6 +80,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       rows, presetHeroes: loadPresetHeroes(), locked: presetLocked, heroPriority, presetRank,
       roster: new Set(inventory.characters.map((c) => c.uid)), rules: presetRules,
       defaultRule: (uid) => defaultRuleOfHero(game, inventory.characters, uid),
+      ...heroLookups(inventory, game),
     });
     if (targets.length === 0) {
       notify("No preset to re-optimize — give a preset a reference hero (locked presets are left out)");

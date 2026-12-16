@@ -116,7 +116,10 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
               // « Stays as it is » only when it does: an outfit adopted for a
               // lost piece says the CHC is gone instead (R-157).
               const chcNote = !l.build ? null
-                : l.chcDropped ? `CHC no longer at ${CHC_FLOOR}%: no outfit keeps it without the lost piece`
+                : l.chcDropped ? (p.lostNote != null ? `CHC no longer at ${CHC_FLOOR}%: no outfit keeps it without the lost piece`
+                  : p.applied ? `CHC no longer at ${CHC_FLOOR}%`
+                  // Its piece is back (the preset that took it unchecked): R-159.
+                  : `Its piece is back: this outfit without CHC at ${CHC_FLOOR}% is left out, the preset stays as it is`)
                 : !l.chcKept ? null
                 : chcShort ? (p.applied
                   ? `CHC no longer at ${CHC_FLOOR}% (${fmt(l.chcAfter)}% in real rolls)`
@@ -128,7 +131,7 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
                 : p.conflict != null ? `Takes a piece of ${p.conflict}, kept as it is: left out of the Worklist`
                 : p.lostNote != null ? `${p.lostNote}: ${p.applied ? "its new outfit is kept" : "it stays without it"}`
                 : l.changed === 0 ? "Same outfit"
-                : !isChecked && !l.judged && !chcShort ? "Not better on its rule: the preset stays as it is"
+                : !isChecked && !l.judged && !chcShort && !l.chcDropped ? "Not better on its rule: the preset stays as it is"
                 : null;
               const notes = [chcNote, note].filter(Boolean).join(" · ") || null;
               return (

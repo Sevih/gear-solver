@@ -52,7 +52,8 @@ import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
 import { evaluateOutfitFor, evaluatePresetFor, type PresetEval, type PresetEvalContext } from "./evaluate.js";
-import type { PresetRow } from "./presetRows.js";
+import { unwearablePieces, type PresetRow } from "./presetRows.js";
+import { CLASSES } from "../gear/overviewStats.js";
 
 /** Preset num (as a string) → its rule (`gs.presets.rules`). Absent = the
  *  class default of its reference hero. */
@@ -75,6 +76,9 @@ export interface ReoptimizeTarget {
   presetName: string;
   heroUid: string;
   rule: PickRule;
+  /** Set when the preset can't be solved for its reference: the reason, said
+   *  on its line (a hero of another class than its weapon / accessory). */
+  blocked?: string;
 }
 
 /** The hero the pass solves preset `row` for — the one its card shows as the
@@ -83,20 +87,49 @@ export interface ReoptimizeTarget {
  *  roster. */
 export function reoptimizeHeroOf(
   row: PresetRow, presetHeroes: PresetHeroesMap, locked: ReadonlySet<number>, roster: ReadonlySet<string>,
+  classOf: (heroUid: string) => string | null = () => null,
 ): string | null {
   if (row.localId || locked.has(row.preset.num)) return null;
-  const heroUid = presetHeroes[String(row.preset.num)]?.referenceUid
-    ?? (row.wearerUids.length === 1 ? row.wearerUids[0]! : null);
+  // The current wearer only of the preset's class (sevih, 16/12); a reference
+  // picked by hand stays, its line saying why it can't be solved.
+  const wearer = row.wearerUids.length === 1 && unwearablePieces(row, classOf(row.wearerUids[0]!)).length === 0 ? row.wearerUids[0]! : null;
+  const heroUid = presetHeroes[String(row.preset.num)]?.referenceUid ?? wearer;
   return heroUid && roster.has(heroUid) ? heroUid : null;
+}
+
+/** A roster's class (`CCT_*`, through its fusion) and display name lookups. */
+export function heroLookups(inventory: Pick<Inventory, "characters">, game: Pick<GameData, "characters"> | null): {
+  classOf: (heroUid: string) => string | null; nameOf: (heroUid: string) => string;
+} {
+  const byUid = new Map(inventory.characters.map((c) => [c.uid, c] as const));
+  const defOf = (uid: string) => { const c = byUid.get(uid); return c ? { c, def: effectiveCharacter(c, game?.characters).def } : null; };
+  return {
+    classOf: (uid) => defOf(uid)?.def?.cls ?? null,
+    nameOf: (uid) => { const d = defOf(uid); return d ? displayNameOf(d.c, d.def) : "Unknown hero"; },
+  };
+}
+
+const CLASS_LABEL: Readonly<Record<string, string>> = Object.fromEntries(CLASSES.map((c) => [c.id, c.label]));
+
+/** Why `heroUid` can't be a preset's reference: the class-restricted weapon /
+ *  accessory it can't wear, in words; null when it can. */
+export function classMismatchReason(row: Pick<PresetRow, "presentPieces">, heroName: string, heroCls: string | null): string | null {
+  const off = unwearablePieces(row, heroCls);
+  if (off.length === 0) return null;
+  const byClass = new Map<string, string[]>();
+  for (const o of off) byClass.set(o.classLimit, [...(byClass.get(o.classLimit) ?? []), o.slot]);
+  const what = [...byClass].map(([cls, slots]) => `${CLASS_LABEL[cls] ?? cls} ${slots.join(" and ")}`).join(" and ");
+  return `${heroName} (${CLASS_LABEL[heroCls ?? ""] ?? heroCls}) can't wear this preset's ${what}`;
 }
 
 /** Why « Re-optimize presets » has nothing to do, null when some preset
  *  qualifies — said beside the disabled button rather than after a click. */
 export function reoptimizeEmptyReason(
   rows: readonly PresetRow[], presetHeroes: PresetHeroesMap, locked: readonly number[], roster: ReadonlySet<string>,
+  classOf?: (heroUid: string) => string | null,
 ): string | null {
   const set = new Set(locked);
-  if (rows.some((r) => reoptimizeHeroOf(r, presetHeroes, set, roster))) return null;
+  if (rows.some((r) => reoptimizeHeroOf(r, presetHeroes, set, roster, classOf))) return null;
   return "No preset to re-optimize: pick a reference hero on a preset card (locked presets are left out)";
 }
 
@@ -112,14 +145,19 @@ export function reoptimizeQueue(input: {
   roster: ReadonlySet<string>;
   rules: PresetRules;
   defaultRule: (heroUid: string) => PickRule;
+  /** A hero's class (`CCT_*`) and name: a reference that can't wear the
+   *  preset's weapon / accessory gets a line saying so, no solve. */
+  classOf?: (heroUid: string) => string | null;
+  nameOf?: (heroUid: string) => string;
 }): ReoptimizeTarget[] {
   const locked = new Set(input.locked);
   const out: Array<ReoptimizeTarget & { at: number }> = [];
   input.rows.forEach((row, at) => {
-    const heroUid = reoptimizeHeroOf(row, input.presetHeroes, locked, input.roster);
+    const heroUid = reoptimizeHeroOf(row, input.presetHeroes, locked, input.roster, input.classOf);
     if (!heroUid) return;
     const rule = storedPresetRule(input.rules, row.preset.num) ?? input.defaultRule(heroUid);
-    out.push({ presetNum: row.preset.num, presetName: row.preset.name, heroUid, rule, at });
+    const blocked = input.classOf ? classMismatchReason(row, input.nameOf?.(heroUid) ?? "This hero", input.classOf(heroUid)) : null;
+    out.push({ presetNum: row.preset.num, presetName: row.preset.name, heroUid, rule, ...(blocked ? { blocked } : {}), at });
   });
   const order = (t: ReoptimizeTarget & { at: number }) => [
     rankOrder(input.heroPriority, t.heroUid), rankOrder(input.presetRank, String(t.presetNum)), t.at,
@@ -220,7 +258,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     const current = (pass.presetPieces.get(t.presetNum) ?? []).filter((g) => g.slot !== "exclusive").map((g) => g.uid);
     // A piece another preset of the same hero took stays on that hero: not lost (R-146).
     const lost = current.filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== t.heroUid).map((uid) => ({ uid, by: takenBy.get(uid)!.by }));
-    const made = await pass.filtersOf(t);
+    const made = t.blocked ? { reason: t.blocked } : await pass.filtersOf(t);
     let outcome: ReoptimizeOutcome;
     if ("reason" in made) {
       outcome = { ...t, build: null, reason: made.reason, priority: {}, judged: false, adopted: false, lost };
@@ -235,7 +273,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       let chcDropped = false;
       // Lost a piece and nothing keeps 100 %: it can't stay as it is either,
       // so the best outfit left, without the floor (R-157, as R-144).
-      if (!build && chcKept && lost.length > 0) {
+      if (!build && chcKept && lost.length > 0 && !pass.shouldStop()) {
         ({ build, reason } = await solveWith(made.filters));
         chcKept = false;
         chcDropped = true;
@@ -337,7 +375,8 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "
  *  on the rule — the pass's `judge`, and the preview's default tick. */
 export function checkedByDefault(line: ReoptimizeLine): boolean {
   if (!line.build || line.changed === 0) return false;
-  if (chcFallsShort(line)) return false;
+  // Below 100 % CHC: never by default — a lost piece alone adopts it (R-159).
+  if (chcFallsShort(line) || line.chcDropped) return false;
   return line.before == null || line.after == null || line.after >= line.before;
 }
 

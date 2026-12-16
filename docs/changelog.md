@@ -8,6 +8,20 @@
 
 ## Items de backlog clôturés (index)
 
+### 🛡️ Presets : la référence de la classe du preset (2026-12-16)
+- ✅ sevih (15:53, 15:54) : Striker 1 avait Demiurge Luna (Mage) pour référence, enregistrée (aucun porteur dans les
+  captures ; les références sont rangées par numéro de preset), d'où « Weapon: 0 pieces after filters ». « Avec
+  l'arme et l'accessoire on peut déduire la classe du preset et donc réduire les propositions dans le champ
+  reference ». `presetGearClass` : la classe de l'arme et de l'accessoire réservés (aucune si aucun ne l'est ou
+  s'ils se contredisent) ; le sélecteur Reference ne propose que les héros de cette classe ; le porteur unique n'est
+  ni proposé ni pris s'il ne peut pas porter l'arme ou l'accessoire (`unwearablePieces`, `reoptimizeHeroOf`) ; une
+  référence enregistrée d'une autre classe reste affichée, signalée sous le sélecteur, et sa ligne d'aperçu le dit
+  sans lancer de résolution (`classMismatchReason` : « Demiurge Luna (Mage) can't wear this preset's Striker weapon
+  and accessory »). Tests : `presets.test.ts` (+2), `reoptimize.test.ts` (+3).
+- ✅ **Revue.** R-159 : une tenue résolue sans le plancher de CHC (`chcDropped`) n'est jamais cochée par défaut :
+  la pièce perdue seule l'adopte ; si le preset qui l'a prise est décoché, elle se décoche et la note le dit. Un
+  Cancel pendant la première résolution empêche la seconde. Tests : `reoptimize.test.ts` (+2).
+
 ### 🎯 Re-optimize presets : un preset à 100 % de CHC la garde (2026-12-16)
 - ✅ sevih (15:44) : « la spd si on a mis un minimum faut la garder et pour la chc si on a 100 % faut le garder
   aussi ». SPD : le minimum des filtres du héros était déjà tenu (le patch du preset se fusionne par-dessus, test

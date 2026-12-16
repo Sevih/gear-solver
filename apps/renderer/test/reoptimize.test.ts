@@ -16,7 +16,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  chcFallsShort, chcFloorFilters, checkedByDefault, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
+  chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, reoptimizeHeroOf, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
   storedPresetRule, withPresetRule, type ReoptimizeOutcome, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
 import { ReoptimizePanel } from "../src/screens/presets/ReoptimizePanel.js";
@@ -391,5 +391,75 @@ describe("chcFloorFilters", () => {
     expect(chcFloorFilters(base, 99.9, false)).toBeNull();
     expect(chcFloorFilters(base, null, false)).toBeNull();
     expect(chcFloorFilters(base, 100, true)).toBeNull();
+  });
+});
+
+describe("the preset's class (sevih 16/12: Striker 1 and Demiurge Luna)", () => {
+  const classed = (uid: string, slot: string, cls: string | null) => ({ ...piece(uid, slot), classLimit: cls }) as unknown as GearPiece;
+  const striker = row(1, "Striker 1", [classed("w", "weapon", "CCT_ATTACKER"), classed("a", "accessory", "CCT_ATTACKER"), classed("h", "helmet", null)]);
+  const cls: Record<string, string> = { luna: "CCT_MAGE", lambda: "CCT_ATTACKER" };
+  const classOf = (uid: string) => cls[uid] ?? null;
+
+  it("a hero of another class can't wear the preset's weapon and accessory: said in words", () => {
+    expect(classMismatchReason(striker, "Demiurge Luna", "CCT_MAGE")).toBe("Demiurge Luna (Mage) can't wear this preset's Striker weapon and accessory");
+    expect(classMismatchReason(striker, "Lambda", "CCT_ATTACKER")).toBeNull();
+    expect(classMismatchReason(striker, "Someone", null)).toBeNull();
+  });
+  it("the current wearer of another class is never taken; one of its class is", () => {
+    const worn = (uid: string) => ({ ...striker, wearerUids: [uid] }) as PresetRow;
+    expect(reoptimizeHeroOf(worn("luna"), {}, new Set(), new Set(["luna"]), classOf)).toBeNull();
+    expect(reoptimizeHeroOf(worn("lambda"), {}, new Set(), new Set(["lambda"]), classOf)).toBe("lambda");
+  });
+  it("a reference picked of another class gets its line, with the reason, and no solve", async () => {
+    const targets = reoptimizeQueue({
+      rows: [striker], presetHeroes: { 1: { referenceUid: "luna", associatedUids: [] } }, locked: [], heroPriority: {}, presetRank: {},
+      roster: new Set(["luna"]), rules: {}, defaultRule: () => "dmg", classOf, nameOf: () => "Demiurge Luna",
+    });
+    expect(targets).toEqual([{ presetNum: 1, presetName: "Striker 1", heroUid: "luna", rule: "dmg", blocked: "Demiurge Luna (Mage) can't wear this preset's Striker weapon and accessory" }]);
+    let solved = 0;
+    const out = await runPresetsReoptimize({
+      targets, excluded: new Set(), presetPieces: new Map([[1, striker.presentPieces]]),
+      filtersOf: async () => { solved++; return { filters: filterDefaults("classic", false) }; },
+      solve: async () => { solved++; return { build: null, reason: null }; },
+      shouldStop: () => false,
+    });
+    expect(solved).toBe(0);
+    expect(out[0]).toMatchObject({ build: null, adopted: false, reason: "Demiurge Luna (Mage) can't wear this preset's Striker weapon and accessory" });
+  });
+});
+
+describe("R-159: an outfit solved without the CHC floor goes only for its lost piece", () => {
+  const ctx = { inventory: { gear: [piece("w1", "weapon"), piece("w2", "weapon"), piece("w3", "weapon")], characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
+  const outcome = (presetNum: number, heroUid: string, uids: string[], extra: Partial<ReoptimizeOutcome> = {}): ReoptimizeOutcome => ({
+    presetNum, presetName: `P${presetNum}`, heroUid, rule: "dmg", priority: {}, build: build(uids), reason: null, judged: true, adopted: true, lost: [], ...extra,
+  });
+  const rows = [row(1, "P1", []), row(2, "P2", [piece("w1", "weapon")])];
+
+  it("never checked by default; checked while its piece is lost, unchecked once the preset that took it is", () => {
+    const lines = [reoptimizeLine(outcome(1, "b", ["w1"]), rows[0], ctx), reoptimizeLine(outcome(2, "a", ["w2"], { chcDropped: true }), rows[1], ctx)];
+    expect(checkedByDefault(lines[1]!)).toBe(false);
+    // As the pass judges it: not judged, adopted for the lost piece only.
+    const judged = lines.map((l) => ({ ...l, judged: checkedByDefault(l) }));
+    expect(previewPlan(judged, {}).byNum.get(2)).toMatchObject({ checked: true, applied: true });
+    expect(previewPlan(judged, { 1: false }).byNum.get(2)).toMatchObject({ checked: false, applied: false, lostNote: null });
+  });
+
+  it("a Cancel during the floored solve stops before the second one", async () => {
+    let stop = false;
+    const calls: MemberSolveRequest[] = [];
+    const base = filterDefaults("classic", false);
+    await runPresetsReoptimize({
+      targets: [{ presetNum: 1, presetName: "P1", heroUid: "b", rule: "dmg" }, { presetNum: 2, presetName: "P2", heroUid: "a", rule: "dmg" }],
+      excluded: new Set(), presetPieces: new Map([[1, []], [2, [piece("w1", "weapon")]]]),
+      filtersOf: async (t) => (t.heroUid === "a" ? { filters: base, floored: chcFloorFilters(base, 100, false)! } : { filters: base }),
+      solve: async (req) => {
+        calls.push(req);
+        if (req.heroUid === "b") return { build: build(["w1"]), reason: null };
+        stop = true;
+        return { build: null, reason: "No result" };
+      },
+      shouldStop: () => stop,
+    });
+    expect(calls.map((c) => c.heroUid)).toEqual(["b", "a"]);
   });
 });

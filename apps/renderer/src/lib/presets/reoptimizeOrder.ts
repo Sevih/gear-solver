@@ -35,6 +35,7 @@ export function reoptimizeOrderRows(
   locked: readonly number[],
   presetHeroes: PresetHeroesMap,
   roster: ReadonlySet<string>,
+  classOf?: (heroUid: string) => string | null,
 ): OrderRow[] {
   const lockedSet = new Set(locked);
   return rows
@@ -49,7 +50,7 @@ export function reoptimizeOrderRows(
           num: row.preset.num,
           name: row.preset.name,
           rank: rank[key] ?? null,
-          heroUid: reoptimizeHeroOf(row, presetHeroes, lockedSet, roster),
+          heroUid: reoptimizeHeroOf(row, presetHeroes, lockedSet, roster, classOf),
         } satisfies OrderRow,
       };
     })

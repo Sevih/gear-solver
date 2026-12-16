@@ -62,7 +62,7 @@ import { toUiPiece } from "../../design/adapter.js";
 import { toDesignSlot, toEngineSlot } from "../../design/tokens.js";
 import { GearGrid } from "../../design/GearGrid.js";
 import {
-  filterPresets, localPresetRows, presetClasses, presetRows, type PresetPiece, type PresetRow,
+  filterPresets, localPresetRows, presetClasses, presetGearClass, presetRows, unwearablePieces, type PresetPiece, type PresetRow,
 } from "../../lib/presets/presetRows.js";
 import { CLASSES } from "../../lib/gear/overviewStats.js";
 import {
@@ -99,7 +99,7 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { SETTINGS, settingRange } from "../../lib/settings.js";
-import { reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
+import { classMismatchReason, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizePanel, type ReoptimizeHook } from "./ReoptimizePanel.js";
@@ -201,11 +201,6 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
 
   const rows = useMemo(() => (inventory ? presetRows(inventory) : []), [inventory]);
   const roster = useMemo(() => new Set(inventory?.characters.map((c) => c.uid) ?? []), [inventory]);
-  // « Re-optimize presets » with nothing to solve: the button says why (F1).
-  const reoptimizeEmpty = useMemo(
-    () => reoptimizeEmptyReason(rows, presetHeroes, presetLocked, roster),
-    [rows, presetHeroes, presetLocked, roster],
-  );
   // Hero picker order (Reference / Associated): rank, then capture — the
   // screen holds no CP for the whole roster.
   const pickerHeroes = useMemo(() => heroListOrder(inventory?.characters ?? [], { rank: heroPriority }), [inventory, heroPriority]);
@@ -217,6 +212,12 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
     }
     return m;
   }, [inventory, game]);
+  const classOf = useCallback((uid: string) => heroes.get(uid)?.cls ?? null, [heroes]);
+  // « Re-optimize presets » with nothing to solve: the button says why (F1).
+  const reoptimizeEmpty = useMemo(
+    () => reoptimizeEmptyReason(rows, presetHeroes, presetLocked, roster, classOf),
+    [rows, presetHeroes, presetLocked, roster, classOf],
+  );
   const ctx = useMemo<PresetEvalContext | null>(() => {
     if (!inventory) return null;
     const bases = heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds }));
@@ -228,8 +229,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
   }), [rows, presetHeroes, roster, heroes]);
   const shown = useMemo(() => filterPresets(cards, classFilter), [cards, classFilter]);
   const orderRows = useMemo(
-    () => reoptimizeOrderRows(rows, presetRank, presetLocked, presetHeroes, roster),
-    [rows, presetRank, presetLocked, presetHeroes, roster],
+    () => reoptimizeOrderRows(rows, presetRank, presetLocked, presetHeroes, roster, classOf),
+    [rows, presetRank, presetLocked, presetHeroes, roster, classOf],
   );
   // Local presets: same class filter, always in their own order (newest first).
   const localCards = useMemo(() => {
@@ -509,8 +510,15 @@ function PresetCard({
   const [copied, setCopied] = useState(false);
   // A unique current wearer is proposed as the reference until one is picked
   // (in-game presets only — a local preset keeps the hero it was saved with).
-  const suggested = !local && stored.referenceUid == null && wearerUids.length === 1 ? wearerUids[0]! : null;
+  // Only a hero of the preset's class (its weapon / accessory, sevih 16/12).
+  const gearClass = local ? null : presetGearClass(row);
+  const wearsIt = (uid: string) => unwearablePieces(row, heroes.get(uid)?.cls).length === 0;
+  const suggested = !local && stored.referenceUid == null && wearerUids.length === 1 && wearsIt(wearerUids[0]!) ? wearerUids[0]! : null;
   const referenceUid = stored.referenceUid ?? suggested;
+  const referenceHeroes = gearClass ? roster.filter((c) => heroes.get(c.uid)?.cls === gearClass || c.uid === referenceUid) : roster;
+  const referenceMismatch = !local && stored.referenceUid
+    ? classMismatchReason(row, heroes.get(stored.referenceUid)?.name ?? "This hero", heroes.get(stored.referenceUid)?.cls ?? null)
+    : null;
   const associatedUids = stored.associatedUids.filter((u) => u !== referenceUid);
   const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid));
   const sharedWith = [...new Map(pieces.flatMap((p) => p.sharedWith).map((r) => [r.num, r])).values()];
@@ -629,13 +637,16 @@ function PresetCard({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="w-20 text-[11px] uppercase tracking-wider text-zinc-400">Reference</span>
                   <div className="w-56">
-                    <HeroPicker mode="single" heroes={roster} game={game} value={referenceUid} onChange={onSetReference} />
+                    <HeroPicker mode="single" heroes={referenceHeroes} game={game} value={referenceUid} onChange={onSetReference} />
                   </div>
                   {suggested && <span className="text-[11.5px] italic text-zinc-400">current wearer</span>}
                   {stored.referenceUid && (
                     <button type="button" onClick={() => onSetReference(null)} className="text-[11px] text-cyan-300 hover:text-cyan-200">Clear</button>
                   )}
                 </div>
+                {referenceMismatch && (
+                  <span className="text-[11px] text-amber-200" data-reference-mismatch="">{referenceMismatch} — pick a hero of its class.</span>
+                )}
                 {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} reference nameAbove />}
               </div>
 

@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Character, GameData, GearPiece, Inventory, Preset, RolledStat, StatScaling } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
-import { filterPresets, presetClasses, presetRows, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
+import { filterPresets, presetClasses, presetGearClass, unwearablePieces, presetRows, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
 import { bestKnownFor, evaluatePresetFor, presetLoss, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { effectivePriority } from "../src/lib/heroPriority/weights.js";
 import { computeFinalStats, type FinalStatsBaseline, type ScalingMap } from "../src/lib/composeBuild.js";
@@ -342,5 +342,23 @@ describe("gs.presetHeroes store", () => {
   it("garbage in storage reads as empty", () => {
     store.set(PRESET_HEROES_KEY, "{not json");
     expect(loadPresetHeroes()).toEqual({});
+  });
+});
+
+describe("presetGearClass / unwearablePieces (sevih 16/12)", () => {
+  const rowOf = (pieces: Array<[string, string | null]>) => ({ presentPieces: pieces.map(([slot, classLimit], i) => ({ uid: `u${i}`, slot, classLimit })) }) as unknown as PresetRow;
+  it("the class of its restricted weapon and accessory; none without one, or when they disagree", () => {
+    expect(presetGearClass(rowOf([["weapon", "CCT_ATTACKER"], ["accessory", "CCT_ATTACKER"], ["helmet", null]]))).toBe("CCT_ATTACKER");
+    expect(presetGearClass(rowOf([["weapon", null], ["accessory", "CCT_MAGE"]]))).toBe("CCT_MAGE");
+    expect(presetGearClass(rowOf([["weapon", null], ["accessory", null]]))).toBeNull();
+    expect(presetGearClass(rowOf([["weapon", "CCT_ATTACKER"], ["accessory", "CCT_MAGE"]]))).toBeNull();
+    // A Chaos module's class doesn't count.
+    expect(presetGearClass(rowOf([["chaosModule", "CCT_MAGE"]]))).toBeNull();
+  });
+  it("the restricted pieces a class can't wear; none for an unknown class", () => {
+    const r = rowOf([["weapon", "CCT_ATTACKER"], ["accessory", null]]);
+    expect(unwearablePieces(r, "CCT_MAGE")).toEqual([{ slot: "weapon", classLimit: "CCT_ATTACKER" }]);
+    expect(unwearablePieces(r, "CCT_ATTACKER")).toEqual([]);
+    expect(unwearablePieces(r, null)).toEqual([]);
   });
 });

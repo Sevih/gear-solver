@@ -221,6 +221,25 @@ export function presetClasses(row: PresetRow, refs: PresetHeroRefs, classOf: (he
   return [];
 }
 
+/** The class a preset is for, read from its class-restricted weapon and
+ *  accessory (sevih, 16/12): null when neither is restricted, or they say
+ *  two classes. */
+export function presetGearClass(row: Pick<PresetRow, "presentPieces">): string | null {
+  const classes = distinct(row.presentPieces.filter((p) => p.slot === "weapon" || p.slot === "accessory").map((p) => p.classLimit));
+  return classes.length === 1 ? classes[0]! : null;
+}
+
+/** The preset's class-restricted weapon and accessory a hero of class `cls`
+ *  can't wear (`CCT_*`); none when the hero's class is unknown. */
+export function unwearablePieces(row: Pick<PresetRow, "presentPieces">, cls: string | null | undefined): Array<{ slot: "weapon" | "accessory"; classLimit: string }> {
+  if (!cls) return [];
+  const out: Array<{ slot: "weapon" | "accessory"; classLimit: string }> = [];
+  for (const p of row.presentPieces) {
+    if ((p.slot === "weapon" || p.slot === "accessory") && p.classLimit && p.classLimit !== cls) out.push({ slot: p.slot, classLimit: p.classLimit });
+  }
+  return out;
+}
+
 function distinct(values: Array<string | null>): string[] {
   return [...new Set(values.filter((v): v is string => !!v))];
 }
