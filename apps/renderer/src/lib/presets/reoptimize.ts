@@ -236,7 +236,7 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
    *  preset's name): it can't stay as it is (R-144). */
   lost: Array<{ uid: string; by: string }>;
   /** Its hero has a preset applied before it: one Worklist entry per hero,
-   *  so it can only be skipped (R-145). */
+   *  so it can only be skipped, and isn't solved (R-145). */
   sameHero: boolean;
 }
 
@@ -288,7 +288,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
   const kept = new Set<string>();
   /** Pieces of the outfits applied so far → the preset's name and hero. */
   const takenBy = new Map<string, { by: string; hero: string }>();
-  const appliedHeroes = new Set<string>();
+  /** Heroes applied so far → the preset applied for them. */
+  const appliedHeroes = new Map<string, string>();
   const out: ReoptimizeRecord[] = [];
   for (let i = 0; i < pass.targets.length; i++) {
     if (pass.shouldStop()) break;
@@ -297,10 +298,13 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     const current = (pass.presetPieces.get(t.presetNum) ?? []).filter((g) => g.slot !== "exclusive").map((g) => g.uid);
     // A piece another preset of the same hero took stays on that hero: not lost (R-146).
     const lost = current.filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== t.heroUid).map((uid) => ({ uid, by: takenBy.get(uid)!.by }));
-    const made = t.blocked ? { reason: t.blocked } : await pass.filtersOf(t);
+    const queuedFor = appliedHeroes.get(t.heroUid);
+    // A hero already applied: only Skip is possible, so no solve (R-145).
+    const made = queuedFor != null ? { reason: `Already in the Worklist for ${queuedFor}` }
+      : t.blocked ? { reason: t.blocked } : await pass.filtersOf(t);
     let outcome: ReoptimizeOutcome;
     if ("reason" in made) {
-      outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: appliedHeroes.has(t.heroUid) };
+      outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
     } else {
       const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
       const solveWith = (filters: SolverFilters) => pass.solve({
@@ -321,7 +325,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       outcome = {
         ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority },
         ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
-        lost, sameHero: appliedHeroes.has(t.heroUid),
+        lost, sameHero: false,
       };
     }
     if (pass.shouldStop()) break;
@@ -331,7 +335,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     // What this preset keeps from now on: its new outfit when applied, else
     // what is left of its current one.
     if (decision === "apply" && outcome.build) {
-      appliedHeroes.add(t.heroUid);
+      appliedHeroes.set(t.heroUid, t.presetName || "Unnamed preset");
       for (const u of outcome.build.pieceUids.filter((x) => x)) {
         kept.add(u);
         takenBy.set(u, { by: t.presetName || "Unnamed preset", hero: t.heroUid });

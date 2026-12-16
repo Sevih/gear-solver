@@ -64,15 +64,15 @@ function delta(before: number | null, after: number | null, unit = ""): { text: 
   return { text: `${d > 0 ? "+" : "−"}${fmt(Math.abs(d), unit)}${pct}`, tone: d > 0 ? "text-emerald-300" : "text-rose-300" };
 }
 
-export function ReoptimizeWindow({ hook, rows, ctx, game, hero }: {
+export function ReoptimizeWindow({ hook, game, hero }: {
   hook: ReoptimizeHook;
-  rows: readonly PresetRow[];
-  ctx: PresetEvalContext;
   game: GameData | null;
   hero: (uid: string) => ReoptimizeHero | null;
 }) {
   const { pass } = hook;
   if (!pass) return null;
+  // The pass's own presets and evaluation (its inventory at the start, R-161).
+  const { rows, ctx } = pass;
   const total = pass.targets.length;
   const at = pass.phase === "done" ? total : pass.index;
   const target = pass.targets[pass.index];
@@ -178,9 +178,9 @@ function PresetStep({ hook, o, row, ctx, game, hero, records }: {
         <Banner tone="rose"><strong className="text-rose-50">{lost}.</strong> Skip leaves this preset without its {lostSlots}.</Banner>
       )}
       {o.sameHero && (
-        <Banner tone="amber"><strong className="text-amber-50">{heroName} is already in the Worklist</strong>{appliedFor ? ` for ${appliedFor.presetName || "an earlier preset"}` : ""}, applied above: one entry per hero, so this preset can only be skipped. Save the first one in-game, then run Re-optimize again.</Banner>
+        <Banner tone="amber"><strong className="text-amber-50">{heroName} is already in the Worklist</strong>{appliedFor ? ` for ${appliedFor.presetName || "an earlier preset"}` : ""}, applied above: one entry per hero, so this preset isn't solved and can only be skipped. Save the first one in-game, then run Re-optimize again.</Banner>
       )}
-      {!o.build && <Banner tone="amber"><strong className="text-amber-50">No new outfit</strong>{o.reason ? ` — ${o.reason}` : ""}.</Banner>}
+      {!o.build && !o.sameHero && <Banner tone="amber"><strong className="text-amber-50">No new outfit</strong>{o.reason ? ` — ${o.reason}` : ""}.</Banner>}
       <div className="flex flex-wrap justify-center gap-4">
         <Outfit title="Before · today" tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
         {view.after && <Outfit title="After · new outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set()} game={game} />}
@@ -309,8 +309,8 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
           ? { t, name, status: "Applied", tone: "text-emerald-300", detail: `${pickRuleLabel(t.rule)} ${fmt(line.before)} → ${fmt(line.after)}` }
           : { t, name, status: "Already worn", tone: "text-emerald-300", detail: "No change to queue" };
       }
-      if (!rec.build) return { t, name, status: "No outfit", tone: "text-amber-300", detail: rec.reason ?? "" };
       if (rec.sameHero) return { t, name, status: "Skipped", tone: "text-zinc-400", detail: `${name} already queued` };
+      if (!rec.build) return { t, name, status: "No outfit", tone: "text-amber-300", detail: rec.reason ?? "" };
       const lostSlots = rec.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
       return { t, name, status: "Skipped", tone: "text-zinc-400", detail: lostSlots ? `Kept without its ${lostSlots}` : "Kept as it is" };
     });

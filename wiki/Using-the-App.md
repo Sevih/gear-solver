@@ -484,7 +484,9 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   changes something and does no worse on the rule (and keeps 100 % CHC when the preset had it), Skip
   otherwise. A preset whose piece was taken by a preset you applied before it says so (*Lost its
   Weapon to ‹preset›*, the piece marked in red): Skip then leaves it without that piece. A second preset
-  of a hero you already applied can only be skipped (the Worklist holds one entry per hero). A preset
+  of a hero you already applied isn't solved and can only be skipped (the Worklist holds one entry per
+  hero). The window shows the presets as they were when the pass started; Apply's Worklist entry is made
+  against what the hero wears when you click it. A preset
   never takes a piece that a preset before it keeps (the new outfit you applied, or the one you
   skipped), a locked preset holds, or a Worklist entry holds for another hero. **Stop** ends the pass
   (after the preset being solved); what you applied stays in the Worklist. A summary then lists every

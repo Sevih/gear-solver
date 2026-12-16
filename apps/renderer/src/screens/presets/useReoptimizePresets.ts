@@ -15,7 +15,7 @@ import { filterDefaults, solverFiltersReducer } from "../../lib/solver/builderFi
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
-import { presetRows } from "../../lib/presets/presetRows.js";
+import { presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
 import {
   chcFloorFilters, heroLookups, lockedPresetPieces, pickInRealRolls, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize,
   type PresetRules, type ReoptimizeDecision, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
@@ -42,6 +42,11 @@ export interface ReoptimizeState {
    *  one left out wears its outfit already. */
   queued: readonly number[];
   stopping: boolean;
+  /** The presets and the evaluation the pass works on — the inventory as it
+   *  was when it started: the window reads them, so what it shows is what
+   *  the pass weighed (R-161). */
+  rows: readonly PresetRow[];
+  ctx: PresetEvalContext;
 }
 
 interface ReoptimizeInput {
@@ -102,7 +107,6 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     runningRef.current = true;
     stopRef.current = false;
     setRunId((n) => n + 1);
-    setPass({ targets, index: 0, phase: "solving", current: null, records: [], queued: [], stopping: false });
     const rowOf = new Map(rows.map((r) => [r.preset.num, r]));
     const excluded = new Set([...excludedPieces, ...lockedPresetPieces(rows, presetLocked)]);
     const savedBuilds = loadSavedBuilds();
@@ -113,6 +117,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       inventory, game, savedBuilds, worklistClaims,
       heroes: heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds })),
     });
+    setPass({ targets, index: 0, phase: "solving", current: null, records: [], queued: [], stopping: false, rows, ctx: evalCtx });
     const defaults = filterDefaults(defaultReforgeMode, defaultRerollPotential);
     const talismanFamily = talismanFamilyKeys(game.equipment);
     const run = async () => {
@@ -129,7 +134,9 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           decide: (o, index) => new Promise<ReoptimizeDecision>((resolve) => {
             answerRef.current = (d) => { answerRef.current = null; applyRef.current = null; resolve(d); };
             applyRef.current = () => {
-              const entry = reoptimizeEntry(o, inventory, game, () => crypto.randomUUID(), Date.now());
+              // Against what the hero wears NOW: a capture may have come in
+              // while the preset waited (R-161).
+              const entry = reoptimizeEntry(o, inputs.current.inventory ?? inventory, inputs.current.game ?? game, () => crypto.randomUUID(), Date.now());
               if (entry) {
                 inputs.current.queue(`Re-optimized ${o.presetName || "preset"}`, [entry]);
                 setPass((p) => (p ? { ...p, queued: [...p.queued, o.presetNum] } : p));

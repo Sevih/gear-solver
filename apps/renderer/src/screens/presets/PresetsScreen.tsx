@@ -152,7 +152,7 @@ interface PresetsScreenProps {
 const LOSS_SCORE_TITLE = "Scores use the priority each hero has in the Optimizer (else their latest saved build's) with the EE gems proposed for them, in real rolls on both sides: a saved build is recomposed from its pieces as captured, with the gems it allocated. A line turns orange past this loss.";
 
 /** Hover help of « Re-optimize presets ». */
-const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero, unlocked, as Optimize preset → does (the outfit's effects and sets, the hero's stat filters and +15 passives), by hero rank then preset rank; a preset never takes the pieces of a preset solved before it nor of a locked one. Each preset keeps the best result on its rule (Pick on the card). A preview comes first; Apply queues the outfits in the Worklist.";
+const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero, unlocked, as Optimize preset → does (the outfit's effects and sets, the hero's stat filters and +15 passives), by hero rank then preset rank; a preset never takes the pieces of a preset solved before it nor of a locked one. Each preset gets the best result on its rule (Pick on the card). One preset at a time: Apply sends its new outfit to the Worklist at once, Skip keeps it as it is, Stop ends the pass.";
 
 
 /** Same rounding as the Builder's results table. */
@@ -359,8 +359,6 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
           <ReoptimizeWindow
             key={reoptimize.runId}
             hook={reoptimize}
-            rows={rows}
-            ctx={ctx}
             game={game}
             hero={(uid) => heroes.get(uid) ?? null}
           />

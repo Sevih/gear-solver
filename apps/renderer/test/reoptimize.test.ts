@@ -231,22 +231,25 @@ describe("runPresetsReoptimize, step by step", () => {
     expect(kept[1]!.build!.pieceUids[0]).toBe("w2");
   });
 
-  it("R-145: a second preset of a hero already applied can only be skipped, and takes nothing", async () => {
+  it("R-145: a second preset of a hero already applied isn't solved, can only be skipped, and takes nothing", async () => {
     const xy: ReoptimizeTarget[] = [
       { presetNum: 1, presetName: "X1", heroUid: "x", rule: "dmg" },
       { presetNum: 2, presetName: "X2", heroUid: "x", rule: "dmg" },
       { presetNum: 3, presetName: "Y", heroUid: "y", rule: "dmg" },
     ];
     const pieces = new Map([[1, [piece("w1", "weapon")]], [2, [piece("w2", "weapon")]], [3, [piece("w5", "weapon")]]]);
+    const solved: string[] = [];
     const out = await runPresetsReoptimize({
       targets: xy, excluded: new Set(), presetPieces: pieces,
-      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      filtersOf: async (t) => { solved.push(t.presetName); return { filters: filterDefaults("classic", false) }; },
       // X1 → w1b, X2 → w5 (Y's weapon); Y without w5 would find w6.
       solve: async (req) => ({ build: build([req.heroUid === "y" ? (req.exclusion.has("w5") ? "w6" : "w5") : req.exclusion.has("w1b") ? "w5" : "w1b"]), reason: null }),
       decide: applyAll,
       shouldStop: () => false,
     });
+    expect(solved).toEqual(["X1", "Y"]);
     expect(out.map((o) => [o.presetName, o.sameHero, o.decision, o.lost.length])).toEqual([["X1", false, "apply", 0], ["X2", true, "skip", 0], ["Y", false, "apply", 0]]);
+    expect(out[1]).toMatchObject({ build: null, reason: "Already in the Worklist for X1" });
     expect(canApply(out[1]!)).toBe(false);
     expect(out[2]!.build!.pieceUids[0]).toBe("w5");
   });
@@ -330,6 +333,18 @@ describe("the line, the recommendation and the Worklist entry", () => {
     expect(checkedByDefault({ ...line, chcDropped: true })).toBe(false);
   });
 
+  it("R-161: Apply's entry is made against what the hero wears when it is clicked", () => {
+    // At the start a wears w1 and h1; a capture comes in while the preset waits: h1 taken off in-game.
+    const now = { ...inventory, gear: [piece("w1", "weapon", "a"), piece("w2", "weapon"), piece("h1", "helmet"), piece("w3", "weapon")] } as unknown as Inventory;
+    const start = { ...inventory, gear: [piece("w1", "weapon", "a"), piece("w2", "weapon"), piece("h1", "helmet", "a"), piece("w3", "weapon")] } as unknown as Inventory;
+    const o = outcome(1, "a", ["w2", "h1"]);
+    const slots = (inv: Inventory) => reoptimizeEntry(o, inv, game, () => "e", 0)!.changes.map((c) => (c as { slot?: string }).slot ?? c.kind);
+    expect(slots(start)).toHaveLength(1);
+    expect(slots(now)).toHaveLength(2);
+    const src = readFileSync(new URL("../src/screens/presets/useReoptimizePresets.ts", import.meta.url), "utf8");
+    expect(src).toContain("reoptimizeEntry(o, inputs.current.inventory ?? inventory, inputs.current.game ?? game,");
+  });
+
   it("the Worklist entry of an applied preset; none for an outfit already worn", () => {
     const entry = reoptimizeEntry(outcome(1, "a", ["w2"]), inventory, game, () => "e1", 7);
     expect(entry && [entry.id, entry.heroUid, entry.mode, entry.createdAt]).toEqual(["e1", "a", "preset", 7]);
@@ -353,9 +368,10 @@ describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, por
   const hero = (uid: string) => ({ name: uid === "a" ? "Demiurge Luna" : "Regina", displayCharId: 1, cls: "CCT_MAGE", element: null });
   const render = (pass: ReoptimizeState | null) => {
     const hook: ReoptimizeHook = { pass, runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {} };
-    return renderToStaticMarkup(createElement(ReoptimizeWindow, { hook, rows, ctx, game: null, hero }));
+    return renderToStaticMarkup(createElement(ReoptimizeWindow, { hook, game: null, hero }));
   };
-  const state = (extra: Partial<ReoptimizeState>): ReoptimizeState => ({ targets, index: 0, phase: "deciding", current: null, records: [], queued: [], stopping: false, ...extra });
+  // R-161: the window reads the pass's own presets and evaluation.
+  const state = (extra: Partial<ReoptimizeState>): ReoptimizeState => ({ targets, index: 0, phase: "deciding", current: null, records: [], queued: [], stopping: false, rows, ctx, ...extra });
 
   it("a preset: before and after in the narrow layout, the changed slot marked, the stats below, Skip and Apply", () => {
     const html = render(state({ current: outcome(1, ["w2", "h1"]) }));
@@ -382,12 +398,15 @@ describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, por
     expect(html).toMatch(/bg-cyan-400[^"]*"[^>]*>Apply — to the Worklist/);
   });
 
-  it("a second preset of a hero already applied: only Skip", () => {
+  it("a second preset of a hero already applied: not solved, only Skip", () => {
     const applied: ReoptimizeRecord = { ...outcome(1, ["w2", "h1"]), decision: "apply" };
-    const html = render(state({ index: 1, current: outcome(2, ["w2"], { sameHero: true }), records: [applied], queued: [1] }));
+    const html = render(state({ index: 1, current: outcome(2, null, { sameHero: true, reason: "Already in the Worklist for Mage 1" }), records: [applied], queued: [1] }));
     expect(html).toContain("Demiurge Luna is already in the Worklist");
     expect(html).toContain(" for Mage 1, applied above");
+    expect(html).not.toContain("No new outfit");
+    expect(html.match(/data-gear-grid="narrow"/g)).toHaveLength(1);
     expect(html).toMatch(/disabled=""[^>]*>Apply — Demiurge Luna already queued/);
+    expect(html).toContain(">Skip<");
   });
 
   it("solving, then the summary: one line per preset, those not reached too", () => {

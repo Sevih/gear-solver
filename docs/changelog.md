@@ -22,6 +22,11 @@
   changées marquées, stats dessous (valeur de la règle d'abord), bouton recommandé en accent, résumé final
   (Applied, Already worn, Skipped, No outfit, Not reached). Plancher de CHC, ordre, règles, verrous et jets réels
   inchangés. Tests : `reoptimize.test.ts` (pas à pas, Stop, fenêtre).
+- ✅ **Revue.** R-161 : Apply faisait l'entrée de Worklist sur l'inventaire du début de la passe ; une capture
+  arrivée pendant l'attente (une pièce ôtée en jeu) n'y était pas. L'entrée se fait sur l'inventaire courant ; la
+  fenêtre lit les presets et l'évaluation de la passe (`ReoptimizeState.rows` / `ctx`), ceux qu'elle a pesés.
+  R-162 : infobulle du bouton à jour. Suggestion : le second preset d'un héros déjà appliqué n'est plus résolu
+  (« Already in the Worklist for … »). Tests : `reoptimize.test.ts` (+1).
 
 ### 📏 Re-optimize presets en jets réels ; Associated de la classe du preset (2026-12-16)
 - ✅ sevih (15:59) : Skadi passait de 701 k à 575 k de dégâts. Le solveur projetait chaque pièce à sa cible de
