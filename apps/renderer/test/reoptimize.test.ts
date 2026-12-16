@@ -16,7 +16,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, reoptimizeHeroOf, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
+  chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, pickInRealRolls, realRollsFilters, reoptimizeHeroOf, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
   storedPresetRule, withPresetRule, type ReoptimizeOutcome, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
 import { ReoptimizePanel } from "../src/screens/presets/ReoptimizePanel.js";
@@ -461,5 +461,51 @@ describe("R-159: an outfit solved without the CHC floor goes only for its lost p
       shouldStop: () => stop,
     });
     expect(calls.map((c) => c.heroUid)).toEqual(["b", "a"]);
+  });
+});
+
+describe("today's stats (sevih 16/12: Skadi 701 k → 575 k)", () => {
+  it("the pass solves in real rolls: no reforge projection, no Transistone potential, the rest as is", () => {
+    const base = { ...filterDefaults("classic", true), statFilters: { spd: { min: 150 } } };
+    const real = realRollsFilters(base);
+    expect(real.options).toEqual({ ...base.options, reforgeMode: "disable", rerollPotential: false });
+    expect(real.statFilters).toEqual({ spd: { min: 150 } });
+  });
+
+  it("each solve carries the pass's pick, made for its preset and its priority", async () => {
+    const seen: Array<[number, unknown]> = [];
+    const picks: Array<MemberSolveRequest["pick"]> = [];
+    const chosen = build(["w9"]);
+    const out = await runPresetsReoptimize({
+      targets: [{ presetNum: 2, presetName: "P2", heroUid: "a", rule: "dmg" }],
+      excluded: new Set(), presetPieces: new Map(),
+      filtersOf: async () => ({ filters: { ...filterDefaults("classic", false), priority: { hp: 2 } } }),
+      pick: (t, priority) => { seen.push([t.presetNum, priority]); return () => chosen; },
+      solve: async (req) => { picks.push(req.pick); return { build: req.pick!([build(["w1"]), chosen]), reason: null }; },
+      shouldStop: () => false,
+    });
+    expect(seen).toEqual([[2, { hp: 2 }]]);
+    expect(picks[0]).toBeTypeOf("function");
+    expect(out[0]!.build).toBe(chosen);
+  });
+
+  it("pickInRealRolls: none without builds; the first when no build can be read", () => {
+    const ctx = { inventory: { gear: [], characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
+    expect(pickInRealRolls([], "a", "dmg", {}, ctx)).toBeNull();
+    const first = build(["w1"]);
+    expect(pickInRealRolls([first, build(["w2"])], "a", "dmg", {}, ctx)).toBe(first);
+  });
+
+  it("the team solver honours a request's pick over pickByRule", () => {
+    const src = readFileSync(new URL("../src/lib/teams/teamSolver.ts", import.meta.url), "utf8");
+    expect(src).toContain("pending?.pick ? pending.pick(builds) : pickByRule(builds, pending?.rule ?? \"score\")");
+  });
+});
+
+describe("Associated heroes of the preset's class (sevih 16/12)", () => {
+  it("the Associated picker offers only the preset's class; a stored one of another class is flagged", () => {
+    const src = readFileSync(new URL("../src/screens/presets/PresetsScreen.tsx", import.meta.url), "utf8");
+    expect(src).toContain("const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));");
+    expect(src).toContain("data-associated-mismatch");
   });
 });

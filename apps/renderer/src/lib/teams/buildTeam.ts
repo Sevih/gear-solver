@@ -65,6 +65,9 @@ export interface MemberSolveRequest {
   talismanBuffs: readonly TeamTalismanBuff[];
   /** How the build is picked among the results (`pickByRule`). */
   rule: PickRule;
+  /** Set: picks the build in place of `pickByRule` (Re-optimize presets: the
+   *  rule read in real rolls, as its preview). */
+  pick?: (builds: readonly SolveBuild[]) => SolveBuild | null;
 }
 
 export type MemberSolver = (req: MemberSolveRequest) => Promise<MemberSolveOutcome>;

@@ -397,7 +397,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   all. The chips and the open cards stay when you switch tabs, and reset on the next
   launch.
 - **Reference** — the hero the preset was built for (solve them in the Optimizer as usual). The
-  picker offers only the heroes of the preset's class, read from its class-restricted weapon and
+  picker (and the **Associated** one) offers only the heroes of the preset's class, read from its class-restricted weapon and
   accessory (all heroes when neither is restricted, or they disagree); a reference of another class
   picked earlier stays, flagged (« … can't wear this preset's Striker weapon and accessory »), and
   Re-optimize presets leaves that preset as it is with the same reason. If a
@@ -466,7 +466,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
   effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
-  passives). A preset at **100 % CHC** today (real rolls) keeps it: it is solved with CHC ≥ 100 %
+  passives), on today's stats: the pieces' current rolls, no reforge projection, and the best
+  outfit on the rule read as the preview reads it. A preset at **100 % CHC** today (real rolls) keeps it: it is solved with CHC ≥ 100 %
   on top of those filters (not for a hero who can't crit), the preview says **CHC kept at 100%**, and
   with no outfit at 100 % the preset stays as it is, with the reason — unless a preset before it
   took one of its pieces: then it gets the best outfit left and the preview says **CHC no longer at

@@ -181,6 +181,30 @@ export function claimedByOthers(claims: Readonly<Record<string, string>> | undef
   return Object.entries(claims ?? {}).filter(([, hero]) => hero !== heroUid).map(([uid]) => uid);
 }
 
+/** The filters in real rolls (sevih 16/12: « on compte les stats
+ *  d'aujourd'hui »): no reforge projection, no Transistone potential — the
+ *  pass solves on what the pieces roll today, as its preview judges. */
+export function realRollsFilters(filters: SolverFilters): SolverFilters {
+  return { ...filters, options: { ...filters.options, reforgeMode: "disable", rerollPotential: false } };
+}
+
+/** The build the preset's rule picks among `builds`, each read in real rolls
+ *  as the preview reads it (`evaluateOutfitFor`, Score with `priority`); the
+ *  first on a tie or when none can be read. */
+export function pickInRealRolls(
+  builds: readonly SolveBuild[], heroUid: string, rule: PickRule, priority: Priority, ctx: PresetEvalContext,
+): SolveBuild | null {
+  if (builds.length === 0) return null;
+  const scored = scoredContext(ctx, heroUid, priority);
+  let best = builds[0]!;
+  let bestValue = Number.NEGATIVE_INFINITY;
+  for (const b of builds) {
+    const v = ruleValue(evaluateOutfitFor(heroUid, b.pieceUids, scored, b.gemAllocation), rule);
+    if (v != null && v > bestValue) { best = b; bestValue = v; }
+  }
+  return best;
+}
+
 /** The CHC a preset at 100 % keeps through the pass. */
 export const CHC_FLOOR = 100;
 
@@ -238,6 +262,9 @@ export interface ReoptimizePass {
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged), null when they can't be made (with the reason). */
   filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters; floored?: SolverFilters } | { reason: string }>;
+  /** How preset `t`'s build is picked among the results, scored with
+   *  `priority` (absent: its rule on the solver's ratings, `pickByRule`). */
+  pick?: (t: ReoptimizeTarget, priority: Priority) => (builds: readonly SolveBuild[]) => SolveBuild | null;
   solve: MemberSolver;
   shouldStop: () => boolean;
   onStart?: (t: ReoptimizeTarget, index: number) => void;
@@ -267,6 +294,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       const solveWith = (filters: SolverFilters) => pass.solve({
         heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
         exclusion, gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
+        ...(pass.pick ? { pick: pass.pick(t, filters.priority) } : {}),
       });
       let { build, reason } = await solveWith(made.floored ?? made.filters);
       let chcKept = made.floored != null;
@@ -339,6 +367,12 @@ const SLOT_LABEL: Record<string, string> = {
   weapon: "Weapon", accessory: "Accessory", helmet: "Helmet", armor: "Armor", gloves: "Gloves", boots: "Boots", ooparts: "Talisman",
 };
 
+/** `ctx` with `heroUid` scored on `priority` (when it has one). */
+function scoredContext(ctx: PresetEvalContext, heroUid: string, priority: Priority): PresetEvalContext {
+  const hero = ctx.heroes.get(heroUid);
+  return hero && hasPriority(priority) ? { ...ctx, heroes: new Map(ctx.heroes).set(heroUid, { ...hero, priority }) } : ctx;
+}
+
 /** The value `rule` reads on an evaluation. */
 function ruleValue(e: PresetEval | null, rule: PickRule): number | null {
   if (!e) return null;
@@ -348,10 +382,7 @@ function ruleValue(e: PresetEval | null, rule: PickRule): number | null {
 /** The preview line of outcome `o` (`row`: its preset as captured). Both sides
  *  in real rolls, the hero's own EE when the outfit has none. */
 export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "judged"> & { judged?: boolean }, row: PresetRow | undefined, ctx: PresetEvalContext): ReoptimizeLine {
-  const hero = ctx.heroes.get(o.heroUid);
-  const scored: PresetEvalContext = hero && hasPriority(o.priority)
-    ? { ...ctx, heroes: new Map(ctx.heroes).set(o.heroUid, { ...hero, priority: o.priority }) }
-    : ctx;
+  const scored = scoredContext(ctx, o.heroUid, o.priority);
   const pieces = row?.presentPieces ?? [];
   const current = pieces.filter((g) => g.slot !== "exclusive");
   const before = ruleValue(evaluatePresetFor(o.heroUid, pieces, scored), o.rule);

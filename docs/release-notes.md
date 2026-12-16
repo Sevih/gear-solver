@@ -18,8 +18,11 @@
 - **Bigger gem and prism icons**, about a third larger.
 
 ### Presets
-- **Reference heroes of the preset's class**: the Reference picker offers only the heroes who can wear the preset's
-  class weapon and accessory; a reference of another class is flagged, and Re-optimize presets says why it skips it.
+- **Reference and associated heroes of the preset's class**: the Reference and Associated pickers offer only the
+  heroes who can wear the preset's class weapon and accessory; one of another class is flagged, and Re-optimize
+  presets says why it skips it.
+- **Re-optimize presets counts today's stats**: it solves and picks on your pieces' current rolls, as its preview
+  compares them.
 - **Re-optimize presets keeps 100 % CHC**: a preset at 100 % crit chance is only given an outfit that keeps it
   (the preview says so); the hero's minimum Speed was already kept.
 - **One order on screen, the game's**: the Class and Rank sorts and the rank box on each card are gone.

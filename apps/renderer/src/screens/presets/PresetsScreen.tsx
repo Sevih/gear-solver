@@ -516,11 +516,11 @@ function PresetCard({
   const suggested = !local && stored.referenceUid == null && wearerUids.length === 1 && wearsIt(wearerUids[0]!) ? wearerUids[0]! : null;
   const referenceUid = stored.referenceUid ?? suggested;
   const referenceHeroes = gearClass ? roster.filter((c) => heroes.get(c.uid)?.cls === gearClass || c.uid === referenceUid) : roster;
-  const referenceMismatch = !local && stored.referenceUid
-    ? classMismatchReason(row, heroes.get(stored.referenceUid)?.name ?? "This hero", heroes.get(stored.referenceUid)?.cls ?? null)
-    : null;
+  const mismatchOf = (uid: string) => (local ? null : classMismatchReason(row, heroes.get(uid)?.name ?? "This hero", heroes.get(uid)?.cls ?? null));
+  const referenceMismatch = stored.referenceUid ? mismatchOf(stored.referenceUid) : null;
   const associatedUids = stored.associatedUids.filter((u) => u !== referenceUid);
-  const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid));
+  // Associated heroes: the same class rule as the reference (sevih 16/12).
+  const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));
   const sharedWith = [...new Map(pieces.flatMap((p) => p.sharedWith).map((r) => [r.num, r])).values()];
 
   return (
@@ -658,9 +658,15 @@ function PresetCard({
                   </div>
                   {associatedUids.length === 0 && <span className="text-[11.5px] italic text-zinc-400">Add the heroes who will share this preset</span>}
                 </div>
-                {associatedUids.map((uid) => (
-                  <HeroLine key={uid} uid={uid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onRemove={() => onRemoveAssociated(uid)} />
-                ))}
+                {associatedUids.map((uid) => {
+                  const mismatch = mismatchOf(uid);
+                  return (
+                    <Fragment key={uid}>
+                      {mismatch && <span className="text-[11px] text-amber-200" data-associated-mismatch="">{mismatch} — remove it, or pick a hero of its class.</span>}
+                      <HeroLine uid={uid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onRemove={() => onRemoveAssociated(uid)} />
+                    </Fragment>
+                  );
+                })}
               </div>
             </div>
             )}

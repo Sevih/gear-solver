@@ -8,6 +8,16 @@
 
 ## Items de backlog clôturés (index)
 
+### 📏 Re-optimize presets en jets réels ; Associated de la classe du preset (2026-12-16)
+- ✅ sevih (15:59) : Skadi passait de 701 k à 575 k de dégâts. Le solveur projetait chaque pièce à sa cible de
+  reforge (mode « classic ») et la règle choisissait sur ces valeurs, quand l'aperçu juge en jets réels. « Oui, on
+  compte les stats d'aujourd'hui » : la passe résout sans projection ni potentiel Transistone (`realRollsFilters`),
+  et la règle choisit chaque build réévalué en jets réels comme l'aperçu (`pickInRealRolls`, `pick` d'une requête
+  de `createTeamSolver` à la place de `pickByRule`). Reste : la règle ne voit que les builds gardés au Score ou au
+  CP (Result count).
+- ✅ sevih : « Associated : oui (sinon ça n'a aucun sens) » — le sélecteur Associated ne propose que les héros de la
+  classe du preset ; un associé enregistré d'une autre classe est signalé. Tests : `reoptimize.test.ts` (+5).
+
 ### 🛡️ Presets : la référence de la classe du preset (2026-12-16)
 - ✅ sevih (15:53, 15:54) : Striker 1 avait Demiurge Luna (Mage) pour référence, enregistrée (aucun porteur dans les
   captures ; les références sont rangées par numéro de preset), d'où « Weapon: 0 pieces after filters ». « Avec
