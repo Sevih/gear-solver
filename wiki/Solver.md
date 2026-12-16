@@ -774,11 +774,8 @@ too; sevih 16/12): Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman, Mod
 worklist, tests), only the display grid changes, and a piece of unknown slot follows the grid. The EE cell
 shows the EE the card's reference hero wears today (`referenceUid`, or the proposed unique wearer, `eeOf`),
 dimmed, tooltip "EE isn't part of a preset — each hero keeps their own"; without a reference (or an EE), an
-empty dashed cell. Under each tile, the icon and value of the main that tells something for its slot
-(`presetTileMain`, `lib/presets/presetQuality.ts`): on the weapon the first main that isn't the flat ATK
-every weapon carries (nothing otherwise), on the accessory and the talisman their first main, nothing on
-helmet, armor, gloves, boots and EE; hovering lists every main, and the set name stays under the armor
-pieces. Between the grid and the hero lines, a column of three lines: **Quality** `X / 138`, the
+empty dashed cell. Nothing under the tiles (sevih, 16/12: the main stat and the set name under them went;
+the tile's hover detail has both). Between the grid and the hero lines, a column of three lines: **Quality** `X / 138`, the
 rolled ticks of the six pieces weapon, accessory, helmet, armor, gloves, boots (`gearPieceQuality`) against a
 fixed 6 × 23 cap (ascended + fully reforged), the cap for the current investment in the tooltip;
 **Offensive** `S / A`, the +15 (Singularity) roll grades of the weapon and accessory (`singularityGrade`);

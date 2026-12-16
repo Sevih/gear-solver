@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### ✂️ Presets : rien sous les tuiles (P4, 2026-12-16)
+- ✅ sevih : « la mention des mainstats / set sous chaque image d'équipement ne sert à rien ». Retirées de la carte de
+  preset ; `presetTileMain` (et ses 4 tests) retiré avec. Le détail au survol garde mains et set.
+
 ### ✂️ Presets : plus de phrase sur ce qu'est un preset (P2, 2026-12-16)
 - ✅ sevih : « pas besoin d'avoir une phrase qui explique ce qu'est un preset (c'est pas le rôle de l'app) ». L'en-tête
   ne garde que le seuil : « Orange past [−/+] % loss » ; la façon dont une ligne est notée passe en infobulle.

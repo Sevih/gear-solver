@@ -50,7 +50,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, GearSlot, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
-import { CharacterPortrait, SlotMini, StatIcon } from "../../design/EquipmentIcon.js";
+import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
 import { GearCardBody } from "../../design/GearCard.js";
 import { RichTooltip } from "../../design/RichTooltip.js";
 import { Pill } from "../../design/Chips.js";
@@ -58,7 +58,7 @@ import { CyanButton } from "../../design/Shell.js";
 import { cx } from "../../design/cx.js";
 import { RankDragHandle, RankInput } from "../../design/RankInput.js";
 import { Stepper, stepBy } from "../../design/settings/SettingsControls.js";
-import { toUiPiece, type UiMainStat } from "../../design/adapter.js";
+import { toUiPiece } from "../../design/adapter.js";
 import { toDesignSlot, toEngineSlot } from "../../design/tokens.js";
 import { GearGrid } from "../../design/GearGrid.js";
 import {
@@ -72,7 +72,7 @@ import { overcapText } from "../../lib/overcap.js";
 import { bestEeGemsFor } from "../../lib/presets/eeGems.js";
 import { presetWorklistFor } from "../../lib/presets/presetWorklist.js";
 import { pendingSetChoice, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type PendingSetChoice, type PresetOptimize } from "../../lib/presets/optimize.js";
-import { presetQuality, presetRolls, presetTileMain, type PresetRoll } from "../../lib/presets/presetQuality.js";
+import { presetQuality, presetRolls, type PresetRoll } from "../../lib/presets/presetQuality.js";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialCardCommand, type CardChoices, type CardOpenCommand } from "../../lib/presets/cardOpen.js";
 import { jsonOneOf, jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
 import { toggleLocked, type PresetRank } from "../../lib/storage/presetPriority.js";
@@ -757,15 +757,13 @@ const EE_NOTE = "EE isn't part of a preset — each hero keeps their own";
  *  reactor and module included, the existing tile + hover detail per piece, flagged
  *  when missing from the inventory or shared with another preset; `ee` (the
  *  reference hero's) dimmed in the EE cell. Pieces
- *  of unknown slot follow the grid. Under each tile, the icon + value of the
- *  main stat that tells something for its slot (`presetTileMain`), then the
- *  set name for an armor piece. */
+ *  of unknown slot follow the grid. Nothing under the tiles (P4, 16/12): the
+ *  hover detail tells the mains and the set. */
 function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPiece[]; chaosPieces?: PresetPiece[]; game: GameData | null; ee: GearPiece | null }) {
   const bySlot = new Map([...pieces, ...chaosPieces].filter((p) => p.slot).map((p) => [p.slot!, p]));
   const unknown = pieces.filter((p) => !p.slot);
   const cell = (key: string, slot: string, p: PresetPiece | null) => {
     const ui = p?.piece ? toUiPiece(p.piece, game) : null;
-    const set = p?.piece?.armorSetId ? game?.sets[p.piece.armorSetId]?.name ?? null : null;
     const tile = <SlotMini slot={slot} piece={ui?.iconPiece ?? null} size={55} />;
     return (
       <div key={key} className="flex w-16 flex-col items-center gap-0.5">
@@ -776,8 +774,6 @@ function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPi
             <Badge tone="amber" title={`Shared with ${p.sharedWith.map((r) => `#${r.num} ${r.name}`).join(", ")}`}>shared</Badge>
           )}
         </div>
-        {ui && <TileMain mains={ui.main} slot={p?.slot ?? null} />}
-        {set && <span className="max-w-16 truncate text-[9.5px] text-zinc-400" title={set}>{set}</span>}
       </div>
     );
   };
@@ -808,19 +804,6 @@ function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPi
         </div>
       )}
     </div>
-  );
-}
-
-/** Icon + value of the tile's telling main stat (`presetTileMain`); nothing
- *  when the slot shows none. The title lists every main. */
-function TileMain({ mains, slot }: { mains: readonly UiMainStat[]; slot: GearSlot | null }) {
-  const m = slot ? presetTileMain(slot, mains) : null;
-  if (!m) return null;
-  return (
-    <span className="flex max-w-16 items-center gap-0.5 text-[11px] text-white/80" title={mains.map((x) => x.label).join(" · ")}>
-      <StatIcon stat={m.stat} size={14} className="shrink-0" title={null} />
-      <span className="truncate font-mono tabular-nums">{m.value}</span>
-    </span>
   );
 }
 

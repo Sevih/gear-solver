@@ -808,11 +808,8 @@ Bottes ; `PRESET_SLOTS` garde ses 7 slots (signature,
 worklist, tests), seule la grille d'affichage change, et une pièce de slot inconnu suit la grille. La case EE
 montre l'EE que porte aujourd'hui le héros de référence de la carte (`referenceUid`, ou le porteur unique
 proposé, `eeOf`), atténuée, tooltip « EE isn't part of a preset — each hero keeps their own » ; sans
-référence (ou sans EE), une case vide en pointillé. Sous chaque tuile, l'icône et la valeur de la main
-qui renseigne selon le slot (`presetTileMain`, `lib/presets/presetQuality.ts`) : sur l'arme la première main
-qui n'est pas l'ATK plat que portent toutes les armes (rien sinon), sur l'accessoire et le talisman leur
-première main, rien sur tête, torse, gants, bottes et EE ; le survol liste toutes les mains, et le nom du
-set reste sous les armures. Entre la grille et les lignes de héros, une colonne de trois lignes :
+référence (ou sans EE), une case vide en pointillé. Rien sous les tuiles (sevih, 16/12 : la main et le nom du
+set sous les tuiles sont partis ; le détail au survol de la tuile donne les deux). Entre la grille et les lignes de héros, une colonne de trois lignes :
 **Quality** `X / 138`, somme des ticks des six pièces arme, accessoire, tête, torse, gants, bottes
 (`gearPieceQuality`) contre le cap fixe 6 × 23 (pièce ascendée + reforgée à fond), le cap de l'investissement
 actuel dans le tooltip ; **Offensive** `S / A`, les grades du roll +15 (Singularity, `singularityGrade`) de

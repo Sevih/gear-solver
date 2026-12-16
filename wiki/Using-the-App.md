@@ -378,10 +378,7 @@ the game's equipment screen — Weapon, EE, Helmet, Armor / Accessory, Talisman,
 the heroes **currently wearing** it (**Worn by**: a loadout identical to the preset, EE aside). The
 EE is never part of a preset — each hero keeps their own: its cell shows the reference hero's EE,
 dimmed. On a wide window an open card shows the pieces on the left and the heroes on the right.
-Under each tile, the icon and value of the main stat that matters for it: the weapon's second main
-(the one that changes — every weapon has flat ATK first), the accessory's and the talisman's main;
-nothing under the helmet, armor, gloves, boots and EE (hover a tile's line for every main), the
-set name under the armor pieces. Between the pieces and the heroes, three lines: **Quality** (the
+Hover a tile for its main stats, substats and set. Between the pieces and the heroes, three lines: **Quality** (the
 six pieces' rolled substat ticks out of 6 × 23 = 138, each piece ascended and fully reforged;
 hover for the cap at the pieces' current investment), **Offensive** (the +15 roll grade of the
 weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" for a piece without a
