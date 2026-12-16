@@ -13,6 +13,7 @@
  */
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { mainStatKeysOf, type ChipState, type SolverFilters } from "../../lib/solver/builderFilters.js";
+import { familyState } from "../../lib/solver/talismanFamily.js";
 import { toDesignRarity, type DesignRarity } from "../../design/tokens.js";
 import { mainStatCatalogFromInventory } from "./catalogs.js";
 import { statLabelFor } from "./statColumns.js";
@@ -29,6 +30,8 @@ export interface UniqueItem {
   /** The effect keys it stands for (one `setId`; a talisman family: several). */
   keys: string[];
   name: string;
+  /** The other names its lower stars carry (same effect), for the tooltip. */
+  otherNames: string[];
   /** Item art and rarity of its top star. */
   image: string | null;
   rarity: DesignRarity | null;
@@ -62,14 +65,15 @@ export function uniqueGearCatalog(
   picked: Readonly<Record<UniqueColumnKey, Readonly<Record<string, unknown>>>> = { weapon: {}, accessory: {}, talisman: {} },
 ): UniqueColumnCatalog[] {
   return UNIQUE_COLUMNS.map((col) => {
-    const groups = new Map<string, { keys: Set<string>; top: { star: number; id: string } | null; rank: number; fits: boolean }>();
+    const groups = new Map<string, { keys: Set<string>; names: Set<string>; top: { star: number; id: string } | null; rank: number; fits: boolean }>();
     for (const [id, def] of Object.entries(game?.equipment ?? {})) {
       if (def.slot !== col.engineSlot || !def.setId || def.grade !== "unique") continue;
       const name = (def.name ?? "").trim();
       const groupKey = col.key === "talisman" ? `name:${name}` : def.setId;
       let g = groups.get(groupKey);
-      if (!g) groups.set(groupKey, g = { keys: new Set(), top: null, rank: setIdRank(def.setId), fits: false });
+      if (!g) groups.set(groupKey, g = { keys: new Set(), names: new Set(), top: null, rank: setIdRank(def.setId), fits: false });
       g.keys.add(def.setId);
+      if (name) g.names.add(name);
       g.rank = Math.min(g.rank, setIdRank(def.setId));
       if (!heroClass || !def.classLimit || def.classLimit === heroClass) g.fits = true;
       const star = def.star ?? 0;
@@ -91,9 +95,11 @@ export function uniqueGearCatalog(
       .map((g) => {
         const def = g.top ? game!.equipment[g.top.id]! : null;
         const passive = g.top ? game!.equipmentPassives?.[g.top.id] : undefined;
+        const name = (def?.name ?? "").trim() || [...g.keys][0]!;
         return {
           keys: [...g.keys],
-          name: (def?.name ?? "").trim() || [...g.keys][0]!,
+          name,
+          otherNames: [...g.names].filter((n) => n !== name),
           image: def?.image ?? null,
           rarity: def?.grade ? toDesignRarity(def.grade) : null,
           descT4: passive?.textByTier?.[4] ?? null,
@@ -147,10 +153,10 @@ const EFFECT_MAP: Record<UniqueColumnKey, "weaponEffectPicks" | "accessoryEffect
   weapon: "weaponEffectPicks", accessory: "accessoryEffectPicks", talisman: "talismanEffectPicks",
 };
 
-/** The state of a piece: that of its first picked key (a family's keys move together). */
+/** The state of a piece over its keys (`familyState`: a pick on one star of
+ *  a talisman counts for the family, required over excluded — R-148). */
 export function itemState(item: UniqueItem, picks: Readonly<Record<string, ChipState>>): ChipState {
-  for (const k of item.keys) if (picks[k]) return picks[k]!;
-  return "off";
+  return familyState(item.keys.map((k) => picks[k]));
 }
 
 /** The panel as the filters leave it. */

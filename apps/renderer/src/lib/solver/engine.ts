@@ -56,6 +56,7 @@ import { allSetsComplete, armorSetWhitelist, planSetIds, setsFeasible } from "./
 import { gearPieceQualityTier, QUALITY_TIERS, type QualityTier } from "../quality.js";
 import { applyRerollPotential } from "./reroll.js";
 import { mainStatKeysOf } from "./builderFilters.js";
+import { spreadFamilyPicks, talismanFamilies } from "./talismanFamily.js";
 import { hasPriority } from "../heroPriority/weights.js";
 
 /** Map engine GearSlot → design SlotId used by the BuilderScreen's
@@ -449,7 +450,9 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   );
   // Talisman: required/excluded filter in `allow` like the weapon ones;
   // preferred narrows the built pool below, only when it leaves something.
-  const talismanEffectPicks = Object.entries(filters.talismanEffectPicks ?? {});
+  // A pick on one star counts for its whole family, as the Unique gear panel
+  // shows it (R-148: required over excluded when the stars disagree).
+  const talismanEffectPicks = Object.entries(spreadFamilyPicks(filters.talismanEffectPicks ?? {}, talismanFamilies(game.equipment)));
   const requiredTalismanEffects = new Set(talismanEffectPicks.filter(([, v]) => v === "required").map(([k]) => k));
   const excludedTalismanEffects = new Set(talismanEffectPicks.filter(([, v]) => v === "excluded").map(([k]) => k));
   const preferredTalismanEffects = new Set(talismanEffectPicks.filter(([, v]) => v === "preferred").map(([k]) => k));

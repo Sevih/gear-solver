@@ -60,6 +60,21 @@ function poolOf(gear: GearPiece[], filters: Partial<SolveFilters>): string[] {
 const heroClass = (GAME.characters["2000001"] as { cls?: string }).cls!;
 const otherClass = ["Striker", "Defender", "Ranger", "Healer", "Mage"].find((c) => c !== heroClass)!;
 
+describe("R-148: a pick on one star of a talisman counts for its family", () => {
+  const EXE_4 = GAME.equipment["10001"]!.setId!;
+  const gear = [talisman("tac", 10207), talisman("exe", 10201)];
+
+  it("the 4★ required, the 6★ owned: the 6★ is kept, as the Unique gear panel shows", () => {
+    expect(EXE_4).not.toBe(EXECUTIONER);
+    expect(poolOf(gear, { talismanEffectPicks: { [EXE_4]: "required" } })).toEqual(["exe"]);
+  });
+
+  it("stars that disagree: required wins over excluded", () => {
+    expect(poolOf(gear, { talismanEffectPicks: { [EXE_4]: "excluded", [EXECUTIONER]: "required" } })).toEqual(["exe"]);
+    expect(poolOf(gear, { talismanEffectPicks: { [EXE_4]: "excluded" } })).toEqual(["tac"]);
+  });
+});
+
 describe("talisman effect picks — preferred narrows only when it can", () => {
   const gear = [talisman("tac", 10207), talisman("tac-variant", 95001), talisman("exe", 10201)];
 

@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { GameData, Inventory } from "@gear-solver/core";
 import { INITIAL_FILTERS, solverFiltersReducer, type SolverFilters } from "../src/lib/solver/builderFilters.js";
 import { fitsMains, uniqueGearCatalog, uniqueGearPickCount, uniqueGearView } from "../src/screens/builder/uniqueGear.js";
+import { familyState, spreadFamilyPicks, talismanFamilies } from "../src/lib/solver/talismanFamily.js";
 import { UniqueGearPanel } from "../src/screens/builder/UniqueGearPanel.js";
 
 const def = (slot: string, setId: string, name: string, star: number, classLimit: string | null = null) => ({
@@ -24,6 +25,7 @@ const game = {
     "7": def("weapon", "1004", "Anvil", 6, "CCT_ATTACKER"),
     // Accessory: one.
     "20": def("accessory", "2001", "Clock Up", 6, "CCT_ATTACKER"),
+    "19": def("accessory", "2001", "Grand Tour", 4, "CCT_ATTACKER"),
     // Talismans: one family over three setIds, then another one.
     "10001": def("ooparts", "3001", "Executioner's Charm", 4),
     "10101": def("ooparts", "3012", "Executioner's Charm", 5),
@@ -126,6 +128,50 @@ describe("uniqueGearView", () => {
       mainPicks: { weapon: { atkPct: true } },
       talismanEffectPicks: { "3001": "required", "3012": "required", "3023, 3123": "required" },
     }))).toBe(2);
+  });
+});
+
+describe("R-148: a talisman family over its stars", () => {
+  const catalog = uniqueGearCatalog(inventory, game, "CCT_ATTACKER");
+  const families = talismanFamilies(game.equipment);
+
+  it("the 4★ required, the 6★ owned: the family shows required, its copies usable, and spreads to every star", () => {
+    const picks = { "3001": "required" as const };
+    const [, , talisman] = uniqueGearView(catalog, filters({ talismanEffectPicks: picks }));
+    expect(talisman!.items[0]).toMatchObject({ state: "required", usable: 2, orphan: false });
+    expect(spreadFamilyPicks(picks, families)).toEqual({ "3001": "required", "3012": "required", "3023, 3123": "required" });
+  });
+
+  it("stars that disagree: required wins over excluded, in the panel and on the next click", () => {
+    const picks = { "3001": "excluded" as const, "3023, 3123": "required" as const };
+    const [, , talisman] = uniqueGearView(catalog, filters({ talismanEffectPicks: picks }));
+    expect(talisman!.items[0]!.state).toBe("required");
+    expect(familyState(["excluded", undefined, "required"])).toBe("required");
+    expect(familyState(["preferred", "excluded"])).toBe("excluded");
+    const f = solverFiltersReducer(filters({ talismanEffectPicks: picks }), { type: "cycleUniquePick", group: "talisman", keys: talisman!.items[0]!.item.keys });
+    expect(Object.values(f.talismanEffectPicks)).toEqual(["excluded", "excluded", "excluded"]);
+  });
+
+  it("R-150: a piece's other names (lower stars, same effect) for its tooltip", () => {
+    const accessory = catalog[1]!;
+    expect(accessory.items[0]).toMatchObject({ name: "Clock Up", otherNames: ["Grand Tour"] });
+  });
+});
+
+describe("R-147: a main stat picked that no piece has", () => {
+  it("amber, and a click drops it (wanted → toggleMainPick, excluded → toggleMainExclude)", () => {
+    const catalog = uniqueGearCatalog(inventory, game, "CCT_ATTACKER");
+    // defPct: seen on the slot (a Ranger's weapon) but on no Striker one.
+    const html = renderToStaticMarkup(createElement(UniqueGearPanel, {
+      catalog, filters: filters({ mainPicks: { weapon: { defPct: true } }, mainExcludes: { weapon: { critRate: true } } }), heroClass: "CCT_ATTACKER", dispatch: () => {},
+    }));
+    expect(html).toContain("DEF% — Wanted, but you don&#x27;t own a weapon with DEF% — click to drop it");
+    expect(html).toContain("CHC — Excluded, but you don&#x27;t own a weapon with CHC — click to drop it");
+    expect(html).toMatch(/aria-label="DEF% — Wanted[^"]*"[^>]*class="[^"]*border-amber/);
+    let f = solverFiltersReducer(filters({ mainPicks: { weapon: { defPct: true } } }), { type: "toggleMainPick", slot: "weapon", stat: "defPct" });
+    expect(f.mainPicks.weapon).toEqual({});
+    f = solverFiltersReducer(filters({ mainExcludes: { weapon: { critRate: true } } }), { type: "toggleMainExclude", slot: "weapon", stat: "critRate" });
+    expect(f.mainExcludes.weapon).toEqual({});
   });
 });
 

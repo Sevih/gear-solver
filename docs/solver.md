@@ -465,7 +465,12 @@ sevih le 16/12 à 14:03). Par colonne :
   règle du moteur), puis grisées sous « Owned, not with ‹stat› » (possédées seulement avec d'autres stats), puis
   grisées sous « Not owned ». Une pièce grisée n'est pas cliquable ; une pièce requise ou exclue passe en ambre et
   un clic l'enlève (`clearUniquePick`). Une pièce d'une autre classe reste listée tant qu'un choix la tient.
-  Infobulle : nom, texte T4, état (avec le nombre d'exemplaires utilisables).
+  Infobulle : nom, les autres noms de ses étoiles inférieures (même effet, `otherNames`), texte T4, état (avec le
+  nombre d'exemplaires utilisables). L'état d'une famille sur ses étoiles est `familyState`
+  (`lib/solver/talismanFamily.ts`) : un choix sur une étoile vaut pour la famille, requis l'emporte sur exclu, exclu
+  sur préféré (R-148) ; le moteur lit les choix de talisman de la même façon (`spreadFamilyPicks` sur
+  `talismanFamilies`), donc un preset de filtres d'avant le panneau, avec une seule étoile choisie, se résout comme
+  il s'affiche. Une stat principale choisie qu'aucune pièce portable n'a passe en ambre, un clic l'enlève (R-147).
 Le titre nomme la classe du héros ; **Clear** enlève les stats principales et les pièces des trois emplacements
 (`clearUniqueGear`). Le badge compte les stats voulues ou exclues et les pièces choisies, une famille de talismans
 une fois (`uniqueGearPickCount`).

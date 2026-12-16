@@ -41,6 +41,12 @@
   Actions ajoutées : `cycleUniquePick` / `clearUniquePick` (les clés d'une famille bougent ensemble), `clearUniqueGear`.
 - ✅ **Tests.** `uniqueGear.test.ts` (13) remplace `effectPanels.test.ts` ; `builderToolbar.test.ts` : sept boutons,
   le badge Unique gear.
+- ✅ **Revue.** R-147 : une stat principale choisie que plus aucune pièce portable n'a passe en ambre, un clic
+  l'enlève (avant : cyan, alors qu'elle vidait l'emplacement). R-148 : un choix sur une seule étoile d'un talisman
+  (filtre d'avant le panneau) vaut pour toute la famille, à l'écran et dans le moteur (`lib/solver/talismanFamily.ts` :
+  `familyState`, requis > exclu > préféré, décision de coord ; `spreadFamilyPicks` dans `precomputeContext`) ; le
+  clic suivant part de cet état. R-150 : l'infobulle cite les autres noms des étoiles inférieures (Grand Tour sous
+  Adventurer's Necklace). Tests : `uniqueGear.test.ts` (17), `talismanPreferred.test.ts` (+2, sur le contrat réel).
 
 ### ♻️ Re-optimize presets, règle de choix par preset et par membre (2026-12-16)
 - ✅ **Pourquoi.** Demande 6 de sevih (16/12, validée 12:58 via coord) : refaire tous les presets d'un coup, dans

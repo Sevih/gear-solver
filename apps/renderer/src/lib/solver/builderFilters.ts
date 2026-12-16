@@ -9,6 +9,7 @@ import type { GearPiece } from "@gear-solver/core";
 import type { SlotId } from "../../design/tokens.js";
 import type { QualityTier } from "../quality.js";
 import { SINGULARITY_GRADES, type PassiveGroup, type SingularityGrade } from "../singularityPassives.js";
+import { familyState } from "./talismanFamily.js";
 import { sanitizeChaosPrefs, withModuleEffectToggled, withModuleOrder, withReactorLineToggled, withReactorOrder, type ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RecoFilterPatch } from "../reco/translateReco.js";
 import type { ReforgeMode } from "./engine.js";
@@ -420,7 +421,7 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       const mapKey = action.group === "weapon" ? "weaponEffectPicks"
         : action.group === "accessory" ? "accessoryEffectPicks" : "talismanEffectPicks";
       const map: Record<string, ChipState> = { ...state[mapKey] };
-      const cur = action.keys.map((k) => map[k]).find((v) => v != null) ?? "off";
+      const cur = familyState(action.keys.map((k) => map[k]));
       const nxt = action.type === "clearUniquePick" ? "off" : nextChipState(cur);
       for (const k of action.keys) {
         if (nxt === "off") delete map[k];

@@ -63,15 +63,21 @@ export function UniqueGearPanel({ catalog, filters, heroClass = null, dispatch }
 }
 
 function MainStatChip({ column, chip, dispatch }: { column: UniqueColumnKey; chip: MainChip; dispatch: Dispatch<SolverAction> }) {
-  // A main no piece of the column has: greyed, unless picked (then a click
-  // goes on so it can be dropped).
-  const disabled = !chip.owned && chip.state === "off";
-  const title = disabled ? `You don't own ${column === "accessory" ? "an accessory" : `a ${column}`} with ${chip.label}`
+  // A main no piece of the column the hero can wear has: greyed; still picked
+  // (filter preset, piece sold, other class), it empties the slot or does
+  // nothing — amber, and a click drops it (R-147).
+  const orphan = !chip.owned && chip.state !== "off";
+  const disabled = !chip.owned && !orphan;
+  const none = `you don't own ${column === "accessory" ? "an accessory" : `a ${column}`} with ${chip.label}`;
+  const title = disabled ? none[0]!.toUpperCase() + none.slice(1)
+    : orphan ? `${chip.state === "wanted" ? "Wanted" : "Excluded"}, but ${none} — click to drop it`
     : chip.state === "off" ? "Click to want it"
     : chip.state === "wanted" ? "Wanted — click to exclude" : "Excluded — click to clear";
   const onClick = () => {
     if (disabled) return;
-    dispatch(chip.state === "off"
+    // off → wanted; wanted → excluded; excluded → off. An orphan goes off:
+    // toggling its own state clears it (`toggleMainPick` on a wanted one).
+    dispatch(chip.state === "off" || (orphan && chip.state === "wanted")
       ? { type: "toggleMainPick", slot: column, stat: chip.key }
       : { type: "toggleMainExclude", slot: column, stat: chip.key });
   };
@@ -80,13 +86,14 @@ function MainStatChip({ column, chip, dispatch }: { column: UniqueColumnKey; chi
       type="button"
       onClick={onClick}
       aria-disabled={disabled || undefined}
+      aria-label={`${chip.label} — ${title}`}
       title={title}
       className={cx(
         "h-6 rounded-md border px-1.5 font-mono text-[10.5px] transition-colors",
         disabled ? "cursor-not-allowed border-dashed border-white/10 bg-transparent text-white/35"
+          : orphan ? cx("border-amber-400/55 bg-amber-500/12 text-amber-100 hover:bg-amber-500/20", chip.state === "excluded" && "line-through")
           : chip.state === "wanted" ? "border-cyan-400/55 bg-cyan-500/15 text-cyan-50 hover:bg-cyan-500/25"
           : chip.state === "excluded" ? "border-rose-400/50 bg-rose-500/12 text-rose-100 line-through hover:bg-rose-500/20"
-          : !chip.owned ? "border-amber-400/55 bg-amber-500/12 text-amber-100"
           : "border-white/12 bg-white/3 text-white/90 hover:bg-white/8",
       )}
     >
@@ -115,6 +122,9 @@ function ItemRow({ column, view, dispatch }: { column: UniqueColumnKey; view: Un
       <RichTooltip className="flex w-full min-w-0" content={(
         <div className="space-y-1">
           <div className="text-[11.5px] font-semibold">{item.name}</div>
+          {item.otherNames.length > 0 && (
+            <div className="text-[10.5px] text-white/60">Also counts: {item.otherNames.join(", ")} (lower stars, same effect)</div>
+          )}
           {item.descT4 && (
             <>
               <div className="border-t border-white/10" />

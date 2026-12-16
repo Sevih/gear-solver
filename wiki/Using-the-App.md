@@ -172,9 +172,10 @@ is how many rules it holds. Esc or a click outside closes it.
   off → wanted → excluded. Wanted = the mains you'll accept for that slot (several = any of them);
   excluded = never use a piece with that main — e.g. rule out ATK talismans when a teammate already
   brings one (talisman mains are shared by the team and don't stack). A main none of your pieces
-  has is greyed. Below, **every unique piece** the class can wear, in the game's order: click one to
+  has is greyed; one still picked (from a filter preset, say) shows amber: a click drops it. Below, **every unique piece** the class can wear, in the game's order: click one to
   cycle off → required → excluded (several required = any of them; a talisman counts with all its
-  stars). The pieces you can use come first; then, greyed, the ones you own only with another
+  stars, and a filter preset that picked only one star counts for all of them; hover a piece to
+  see the other names its lower stars carry). The pieces you can use come first; then, greyed, the ones you own only with another
   main stat (« Owned, not with ATK% »), then the ones you don't own. Picking a main stat re-sorts
   the list. A piece you picked that you can no longer use shows amber: a click drops it. A
   talisman advised by **Load reco** shows violet (*preferred*): used if you own one (any star of

@@ -449,7 +449,12 @@ the Mains, Weapons, Accessories and Talismans panels, demand 8, mock-up validate
   owned copy passes the column's main-stat picks, `fitsMains`, the engine's rule), then greyed under « Owned, not
   with ‹stat› » (owned only with other mains), then greyed under « Not owned ». A greyed piece isn't clickable; one
   required or excluded shows amber and a click drops it (`clearUniquePick`). A piece of another class stays listed
-  while a pick holds it. Tooltip: name, T4 text, state (with the usable count).
+  while a pick holds it. Tooltip: name, the other names of its lower stars (same effect, `otherNames`), T4 text,
+  state (with the usable count). A family's state over its stars is `familyState`
+  (`lib/solver/talismanFamily.ts`): a pick on one star counts for the family, required over excluded over
+  preferred (R-148); the engine reads the talisman picks the same way (`spreadFamilyPicks` over
+  `talismanFamilies`), so a filter preset saved before the panel, with one star picked, solves as it shows.
+  A main stat picked that no wearable piece has shows amber and a click drops it (R-147).
 The title names the hero's class; **Clear** drops the mains and pieces of the three slots (`clearUniqueGear`).
 The badge counts the mains wanted or excluded and the pieces picked, a talisman family once (`uniqueGearPickCount`).
 A talisman advised by **Load reco** (`Talisman` of `/api/reco`, `translateReco.ts`) arrives, with its whole
