@@ -352,8 +352,7 @@ and stars next to the name), set names instead of piece names (« EE » for the 
 value stats with the substats two per row, gems as icons, one-line quality and effects (the
 Singularity +15 bonus as grade + short label + value, e.g. « S+ DS DMG+ +12% » for DMG within
 Dimensional Singularity or « vs Fire DMG- » for DMG taken from Fire targets; details on hover),
-the talisman's passive moved to the hover text of its name, the EE and the talisman sharing one
-card (seven cards, four then three, each half with its own icon), and a small **Never use** icon
+the talisman's passive moved to the hover text of its name, and a small **Never use** icon
 at the top right instead of the button (**preset ‹name›** right under it). A slot
 the build leaves empty says so on its card (« No weapon in this build »).
 

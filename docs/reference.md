@@ -1082,7 +1082,7 @@ apps/renderer/src/
 ├── workers/
 │   └── solver.worker.ts            ← IPC adapter, MessageChannel yield
 ├── design/
-│   ├── GearCard.tsx                ← carte de pièce unique : `GearCardBody` (Gear, infobulles Heroes / Presets, Optimizer ; `effects`, `projection`, `compact`), `GearCardPanel`, `ResultPairDetail`
+│   ├── GearCard.tsx                ← carte de pièce unique : `GearCardBody` (Gear, infobulles Heroes / Presets, Optimizer ; `effects`, `projection`, `compact`), `GearCardPanel`
 │   ├── gearCardText.ts             ← aides pures de la carte : `statLong`, `pickSetLevel`, `QUALITY_TONE`, `QUALITY_HELP`, libellés compacts, `singularityGrade` / `singularityShortLabel`
 │   └── HeroPicker.tsx              ← sélecteur de héros unique, `single` / `multi` (Optimizer, Don't take from…, Presets Reference / Associated)
 └── screens/

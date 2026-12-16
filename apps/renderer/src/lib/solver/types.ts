@@ -283,7 +283,7 @@ export interface SolveBuild {
   /** 8 piece UIDs in the engine's slot order: weapon, helmet, armor, gloves,
    *  boots, accessory, exclusive, ooparts (the talisman last — `variantSignature`).
    *  Display order is separate: the bottom band keys pieces by slot and lays
-   *  them out by `GAME_GEAR_GRID`. */
+   *  them out by `HERO_GRID`. */
   pieceUids: string[];
   /** Gem allocation the build was scored with — OptionIDs in slot order
    *  (length up to 5 each), 0 = empty. Surfaced so the UI can show the

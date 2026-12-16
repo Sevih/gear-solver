@@ -24,6 +24,10 @@
   reactor / tali module ») : `GearGrid layout="narrow"` (`HERO_GRID_NARROW`, 3 + 3 puis 2 + 2 centrés, grille de six
   colonnes, chaque case sur deux). Tests : `compactCard.test.ts` (ordre des dix cartes, cinq colonnes),
   `gameGearGrid.test.ts` (disposition étroite), `compareBuilds.test.ts` (ordre d'une colonne de Compare).
+- ✅ **Revue.** R-153 : code mort retiré, `ResultPairDetail`, `ResultPairCell`, `PairCell` et le paramètre `what` de
+  `CompactExcludeAction` (`GearCard.tsx`), `GAME_GEAR_GRID` et `CHAOS_GRID` (`tokens.ts`), avec leurs tests ;
+  textes périmés corrigés (Using-the-App : plus de carte partagée EE + talisman ; Compare en disposition étroite
+  dans Solver ; commentaires).
 - ✅ **Revue.** R-151 : la grille plus large (299 px au lieu de 238) comprimait le bloc de stats de la carte de héros
   jusqu'au chevauchement ; il garde 460 px au moins et passe à la ligne (la carte est en flex-wrap). Carte de preset
   ouverte : la colonne des héros garde 28rem au moins en xl et passe sous les pièces faute de place. R-152 :

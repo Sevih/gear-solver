@@ -113,19 +113,6 @@ export const SLOTS: SlotMeta[] = [
 ];
 export const SLOT_BY: Record<string, SlotMeta> = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
 
-/** The game's equipment screen, 4 × 2, row by row: Weapon, EE, Helmet, Armor /
- *  Accessory, Talisman, Gloves, Boots. The one order for a build's pieces
- *  (Builds cards, Presets, the Builder's bottom band); `SLOTS` above stays the
- *  Inventory tab's. */
-export const GAME_GEAR_GRID: readonly SlotId[] = [
-  "weapon", "exclusive", "helmet", "armor",
-  "accessory", "talisman", "gloves", "boots",
-];
-
-/** The Chaos reactor and module: a third row under `GAME_GEAR_GRID` in the
- *  Optimizer's result band and Compare panel (sevih, 12/12: option (a)). */
-export const CHAOS_GRID: readonly SlotId[] = ["reactor", "module"];
-
 /** The game's equipment screen with the Chaos pieces, 5 × 2, row by row
  *  (sevih, 16/12 14:30): Weapon, EE, Reactor, Helmet, Armor / Accessory,
  *  Talisman, Module, Gloves, Boots. A hero's whole grid wherever the ten

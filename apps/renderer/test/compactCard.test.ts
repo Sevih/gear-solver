@@ -25,7 +25,7 @@ vi.mock("../src/design/EquipmentIcon.js", async (importOriginal) => ({
   EquipmentIcon: () => createElement("i", { "data-equipment-icon": "" }),
 }));
 
-const { GearCardPanel, ResultPairDetail } = await import("../src/design/GearCard.js");
+const { GearCardPanel } = await import("../src/design/GearCard.js");
 const { compactEffect, compactPassiveTitle, compactSubTitle, compactSubTone, singularityGrade, singularityShortLabel } = await import("../src/design/gearCardText.js");
 const { BottomGearBand } = await import("../src/screens/builder/BottomGearBand.js");
 
@@ -305,42 +305,6 @@ describe("talisman multi-tier passive", () => {
     const t = text(render(talisman, false));
     expect(t).toContain("Base: ATK +5%");
     expect(t).toContain("Locked: CRIT +4%");
-  });
-});
-
-describe("ResultPairDetail — compact EE + talisman card", () => {
-  const ee = piece({ id: "ee1", slot: "exclusive", name: "Blade of Dawn", main: [], subs: [], quality: null });
-  const tal = piece({ id: "t1", slot: "talisman", name: "Charm", subs: [], quality: null });
-  const cell = (p: UiPiece | null, emptyLabel: string) =>
-    ({ piece: p, equippedChar: null, excluded: false, onToggleExclude: () => {}, emptyLabel });
-  const renderPair = (top: UiPiece | null, bottom: UiPiece | null) =>
-    renderToStaticMarkup(createElement(ResultPairDetail, { top: cell(top, "No EE"), bottom: cell(bottom, "No talisman"), game: null, compact: true }));
-
-  it("one w-56 container, both names, two exclude actions named after their piece", () => {
-    const html = renderPair(ee, tal);
-    expect(html.match(/<aside/g)).toHaveLength(1);
-    expect(html).toContain("w-56");
-    expect(text(html)).toContain("EE");
-    expect(text(html)).toContain("Charm");
-    const labels = [...html.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
-    expect(labels).toEqual(["Never use EE", "Never use talisman"]);
-  });
-
-  it("each half's action at its own top right: EE's in its header, the talisman's after its name", () => {
-    const html = renderPair(ee, tal);
-    const [first, second] = [...html.matchAll(/<button/g)].map((m) => m.index!);
-    expect(first).toBeGreaterThan(html.indexOf(">EE<"));
-    expect(first).toBeLessThan(html.indexOf(">Charm<"));
-    expect(second).toBeGreaterThan(html.indexOf(">Charm<"));
-    // The only rule left is the one between the two halves.
-    expect(html.match(/border-t/g)).toHaveLength(1);
-  });
-
-  it("a missing piece shows its empty label, without an action", () => {
-    const html = renderPair(ee, null);
-    expect(text(html)).toContain("No talisman");
-    expect(html.match(/<button/g)).toHaveLength(1);
-    expect(text(renderPair(null, tal))).toContain("No EE");
   });
 });
 

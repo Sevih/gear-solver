@@ -2,8 +2,7 @@
  * The piece card — one body (`GearCardBody`) for the Inventory's inspect
  * panel, the Builds / Presets hover tooltips and the Builder's result cards,
  * one panel (`GearCardPanel`: container, scroll, empty state, actions) for the
- * Inventory and the Builder, and the compact EE + talisman pair
- * (`ResultPairDetail`). Its pure helpers live in `gearCardText.ts`.
+ * Inventory and the Builder. Its pure helpers live in `gearCardText.ts`.
  *
  * Renders, in order: name (and the panel's "Never use" at the top right),
  * icon + a column of rarity/slot line and main rolls + wearer, substats (or gems for talisman/EE — never both), quality, multi-tier
@@ -15,13 +14,13 @@
  * Builder's `BuildEffectsPanel`, shows the talisman's passive as plain lines
  * and the EE as its image + gems only. `projection` marks the reforge ticks a
  * projection added (cyan) and the Transistone ones (`T+n`). `compact`
- * (Settings › Display › Compact result cards) shortens the card for an
- * eight-card comparison: no equipment icon (enhance / breakthrough / stars
+ * (Settings › Display › Compact result cards) shortens the card for a
+ * ten-card comparison: no equipment icon (enhance / breakthrough / stars
  * move to the header), set names instead of item names, icon + value stats
  * (subs on a 2 × 2 grid, details in the `title`), gems as five icons, one-line
  * effects and quality, an icon exclude action at the top right instead of the
- * button, a narrower card, the talisman's multi-tier passive in the name's `title`, and
- * the EE + talisman sharing one card (`ResultPairDetail`). `dense` (the
+ * button, a narrower card, and the talisman's multi-tier passive in the name's
+ * `title`. `dense` (the
  * Optimizer's band only, full and compact): no rarity / slot / "‹Class›
  * Exclusive" text beside the icon, "preset ‹names›" under the header
  * action instead of "from preset ‹names›" under the header, and — full card —
@@ -289,7 +288,7 @@ export interface GearCardBodyProps {
    *  inline instead (`SetCombatBadge` `expanded`). */
   inTooltip?: boolean;
   /** A control at the card's top right, in the header row (the panel's
-   *  "Never use" — `GearCardPanel`, `PairCell`). */
+   *  "Never use" — `GearCardPanel`). */
   headerAction?: ReactNode;
   /** The Optimizer band's denser card (see the file header) — Gear › Pieces,
    *  the piece detail and the tooltips keep the full one. */
@@ -741,8 +740,7 @@ export function GearCardPanel({
   );
 }
 
-/** The card's container (border, background, rounded, column) — shared by the
- *  single card and the compact EE + talisman pair. `fill` stretches it to its
+/** The card's container (border, background, rounded, column). `fill` stretches it to its
  *  grid row (non-compact); compact cards keep their content height. */
 function CardShell({ width, fill, children }: { width: string; fill: boolean; children: ReactNode }) {
   return (
@@ -752,60 +750,8 @@ function CardShell({ width, fill, children }: { width: string; fill: boolean; ch
   );
 }
 
-/** The compact card's "never use" icon action, at its top right. `what`
- *  names the piece in the label when two pieces share the card ("Never use
- *  EE"). */
-function CompactExcludeAction({ excluded = false, onClick, what }: { excluded?: boolean; onClick: () => void; what?: string }) {
-  const label = what
-    ? (excluded ? `${what} never used — click to allow` : `Never use ${what}`)
-    : (excluded ? "Never used — click to allow" : "Never use");
+/** The compact card's "never use" icon action, at its top right. */
+function CompactExcludeAction({ excluded = false, onClick }: { excluded?: boolean; onClick: () => void }) {
+  const label = excluded ? "Never used — click to allow" : "Never use";
   return <CardActions actions={[{ key: "exclude", icon: EXCLUDE_ICON, label, active: excluded, onClick }]} />;
-}
-
-/** One half of a compact pair card: a piece (or the empty label) and the data
- *  its single card would get. */
-export interface ResultPairCell {
-  piece: UiPiece | null;
-  equippedChar: Character | null;
-  fromPresets?: string[];
-  excluded?: boolean;
-  onToggleExclude?: (uid: string) => void;
-  addedTicks?: number[];
-  transistoneTicks?: number[];
-  /** Shown in place of the body when the build has no piece there. */
-  emptyLabel: string;
-  /** Wraps the half (with its piece) — the Optimizer's "why this piece?"
-   *  hover card. */
-  wrap?: (half: ReactNode) => ReactNode;
-}
-
-/** Compact EE + talisman card: two pieces stacked in ONE `w-56` container (the
- *  EE has no main and no effects, the compact talisman is short), split by a
- *  rule, each with its own exclude action at the top right of its half. `fluid`: the width of its grid
- *  column, as `GearCardPanel`'s; `dense`: the Optimizer band's card (`GearCardBody`'s). */
-export function ResultPairDetail({ top, bottom, game, fluid = false, dense = false }: { top: ResultPairCell; bottom: ResultPairCell; game: GameData | null; compact: true; fluid?: boolean; dense?: boolean }) {
-  return (
-    <CardShell width={fluid ? "w-full" : "w-56"} fill={false}>
-      <PairCell cell={top} game={game} dense={dense} />
-      <div className="border-t border-white/8" />
-      <PairCell cell={bottom} game={game} dense={dense} grow />
-    </CardShell>
-  );
-}
-
-function PairCell({ cell, game, grow = false, dense = false }: { cell: ResultPairCell; game: GameData | null; grow?: boolean; dense?: boolean }) {
-  const { piece, onToggleExclude } = cell;
-  if (!piece) {
-    return <div className={cx("px-4 py-4 text-[12px] italic text-white/65", grow && "flex-1")}>{cell.emptyLabel}</div>;
-  }
-  const projection = { addedTicks: cell.addedTicks ?? [], transistoneTicks: cell.transistoneTicks ?? [] };
-  const excludeAction = onToggleExclude
-    ? <CompactExcludeAction excluded={cell.excluded} onClick={() => onToggleExclude(piece.id)} what={piece.slot === "exclusive" ? "EE" : (piece.slot ?? "piece")} />
-    : undefined;
-  const half = (
-    <div className={cx("px-4 py-4", grow && "flex-1")}>
-      <GearCardBody piece={piece} game={game} equippedChar={cell.equippedChar} fromPresets={cell.fromPresets} projection={projection} effects="none" compact dense={dense} headerAction={excludeAction} />
-    </div>
-  );
-  return cell.wrap ? cell.wrap(half) : half;
 }

@@ -156,8 +156,8 @@ function AxisRow({ cmp, icon, unit, title, pinnedStats, otherStats }: {
   );
 }
 
-/** One side's slots in the game's equipment grid (two rows of four), then
- *  the Chaos reactor and module (a third row). */
+/** One side's ten slots in the game's narrow layout (`GearGrid` narrow:
+ *  3 + 3, then EE, Reactor / Talisman, Module centered). */
 function TileColumn({ title, swaps, side, bySlot, game, size }: {
   title: string;
   swaps: number;

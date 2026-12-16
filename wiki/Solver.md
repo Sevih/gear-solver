@@ -564,8 +564,10 @@ itself — the loadout's stats are `composition.current` as captured, its rating
 hero's damage profile, its score `computeScore` in the solve's priority, its CP `currentCp`). Logic in
 `lib/solver/compareBuilds.ts`: `compareBuilds(a, b, pieceByUid)` → per axis (`SOLVER_STATS`, crit on its raw
 sum; `TABLE_RATINGS` but CP; score; CP) both values and `b − a` (null when a side is unknown), and per slot (engine
-order) both pieces, `differs` by uid (an empty slot on one side differs). Each side shows its eight slots in
-`GAME_GEAR_GRID` (two rows of four `SlotMini` tiles, 48 px, 36 px under Compact result cards), the differing ones
+order) both pieces, `differs` by uid (an empty slot on one side differs). Each side shows its ten slots in
+the game's narrow layout (`GearGrid layout="narrow"`, `HERO_GRID_NARROW`: Weapon, Helmet, Armor / Accessory,
+Gloves, Boots / EE, Reactor / Talisman, Module, the last two rows centered; `SlotMini` tiles, 48 px, 36 px under
+Compact result cards), the differing ones
 outlined in amber, the others dimmed; the header line reads "N pieces differ, M swaps vs loadout" (M = the
 right-hand build's live swaps, `diffBuildVsLoadout`; the pinned one's against the loadout). × closes and unpins.
 **Crit past 100**: the CHC cell shows the sheet's value ("100%") followed by an amber "+42"
@@ -680,8 +682,8 @@ column's "Effects" panel shows them), the EE shows only its image and gems, and 
 (`+n` cyan, `T+n` violet) on a substat column as wide as Gear's. An empty card says "No weapon in this build" (or
 "No weapon yet" before any selection, "Solve, then pick a build in the table."). On top:
 - **Compact mode** (Settings › Display › Compact result cards, `gs.builder.compactCards`, off by default):
-  columns at least 224 px wide, the same ten cards in the same order (one card each since 16/12: the pairs
-  EE + Talisman and Reactor + Module, `ResultPairDetail`, are no longer used in the band), each card at its own
+  columns at least 224 px wide, the same ten cards in the same order (one card each since 16/12: no more
+  EE + Talisman and Reactor + Module pairs), each card at its own
   content height (no stretching to the row's tallest); no piece icon; header =
   `compactName` ("EE", the set name for an armor piece, the piece name otherwise, without "- [Singularity]" but with
   the gradient, on two lines when the column is narrow), with on its right two right-aligned lines: the stars and

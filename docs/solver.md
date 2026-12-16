@@ -588,8 +588,9 @@ ligne épinglée elle-même — les stats du loadout sont `composition.current` 
 `currentCp`). Logique dans `lib/solver/compareBuilds.ts` : `compareBuilds(a, b, pieceByUid)` → par axe
 (`SOLVER_STATS`, le crit sur sa somme brute ; `TABLE_RATINGS` hors CP ; score ; CP) les deux valeurs et `b − a`
 (null quand un côté est inconnu), et par slot (ordre du moteur) les deux pièces, `differs` par uid (un slot vide
-d'un seul côté diffère). Chaque côté montre ses huit slots dans `GAME_GEAR_GRID` (deux rangées de quatre tuiles
-`SlotMini`, 48 px, 36 px sous Compact result cards), les différents cerclés d'ambre, les autres estompés ; la
+d'un seul côté diffère). Chaque côté montre ses dix slots dans la disposition étroite du jeu (`GearGrid layout="narrow"`,
+`HERO_GRID_NARROW` : Arme, Tête, Torse / Accessoire, Gants, Bottes / EE, Réacteur / Talisman, Module, les deux
+dernières rangées centrées ; tuiles `SlotMini`, 48 px, 36 px sous Compact result cards), les différents cerclés d'ambre, les autres estompés ; la
 ligne d'en-tête dit « N pieces differ, M swaps vs loadout » (M = les swaps vivants du build de droite,
 `diffBuildVsLoadout` ; ceux de l'épinglé face au loadout). × ferme et désépingle. **Crit au-delà de
 100** : la cellule CHC affiche la valeur de la fiche (« 100% ») suivie d'un exposant ambre « +42 »
@@ -713,8 +714,8 @@ montre), l'EE n'y montre que son image et ses gemmes, et la projection marque se
 violet) sur une colonne de sous-stats aussi large que celle de Gear. Une carte vide dit « No weapon in this
 build » (ou « No weapon yet » avant toute sélection, « Solve, then pick a build in the table. »). En plus :
 - **Mode compact** (Settings › Display › Compact result cards, `gs.builder.compactCards`, éteint par défaut) :
-  colonnes d'au moins 224 px, les mêmes dix cartes dans le même ordre (une carte chacune depuis le 16/12 : les
-  paires EE + Talisman et Réacteur + Module, `ResultPairDetail`, ne servent plus dans la bande), chaque carte à la hauteur de son contenu (pas d'étirement à la plus haute de la
+  colonnes d'au moins 224 px, les mêmes dix cartes dans le même ordre (une carte chacune depuis le 16/12 : plus de
+  paires EE + Talisman et Réacteur + Module), chaque carte à la hauteur de son contenu (pas d'étirement à la plus haute de la
   rangée) ; sans icône de pièce ; en-tête = `compactName` (« EE », le nom du set pour une armure, le nom de la pièce sinon, sans
   « - [Singularity] » mais avec le dégradé, sur deux lignes si la colonne est étroite), à sa droite deux lignes
   alignées à droite : les étoiles et le breakthrough (`6★ | T2`, `6★` seul sans breakthrough) puis l'enhance

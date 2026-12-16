@@ -1,5 +1,5 @@
 // The Optimizer band's denser gear cards (G129, `dense` on `GearCardPanel` /
-// `GearCardBody` / `ResultPairDetail`, passed by `BottomGearBand` only): no
+// `GearCardBody`, passed by `BottomGearBand` only): no
 // rarity, slot nor "‹Class› Exclusive" text beside the icon (G131),
 // "preset ‹names›" under the top-right Never use instead of "from preset
 // ‹names›" under the header, and — full card — quality and the Singularity
@@ -19,7 +19,7 @@ vi.mock("../src/design/EquipmentIcon.js", async (importOriginal) => ({
   EquipmentIcon: () => createElement("i", { "data-equipment-icon": "" }),
 }));
 
-const { GearCardPanel, ResultPairDetail } = await import("../src/design/GearCard.js");
+const { GearCardPanel } = await import("../src/design/GearCard.js");
 const { BottomGearBand } = await import("../src/screens/builder/BottomGearBand.js");
 
 const desc = "<color=#ff00ff>S+</color> DMG increases by <color=#0D99DA>12%</color> within Dimensional Singularity";
@@ -117,18 +117,6 @@ describe("dense compact card (Optimizer band)", () => {
     // Quality and effects keep their compact lines, no bar.
     expect(t).toContain("14/20→17Exc.");
     expect(html).not.toMatch(BAR);
-  });
-
-  it("the EE + talisman pair: « preset X » in each half, without « from »", () => {
-    const cell = (p: UiPiece, emptyLabel: string) =>
-      ({ piece: p, equippedChar: null, fromPresets: ["Arena"], excluded: false, onToggleExclude: () => {}, emptyLabel });
-    const html = renderToStaticMarkup(createElement(ResultPairDetail, {
-      top: cell(piece({ id: "ee1", slot: "exclusive", name: "EE piece", main: [], subs: [], quality: null }), "No EE"),
-      bottom: cell(piece({ id: "t1", slot: "talisman", name: "Charm", subs: [], quality: null, singularity: false, effects: [] }), "No talisman"),
-      game: null, compact: true, dense: true,
-    }));
-    expect(html.match(/>preset Arena</g)).toHaveLength(2);
-    expect(text(html)).not.toContain("from preset");
   });
 });
 
