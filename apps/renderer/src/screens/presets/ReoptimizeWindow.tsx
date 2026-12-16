@@ -11,7 +11,7 @@ import { useMemo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { GameData, GearPiece } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
-import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
+import { CharacterPortrait, SlotMini, StatIcon } from "../../design/EquipmentIcon.js";
 import { GearGrid } from "../../design/GearGrid.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { SLOT_BY, toEngineSlot } from "../../design/tokens.js";
@@ -264,9 +264,10 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
 function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval | null; after: PresetEval | null }) {
   const stat = (e: PresetEval | null, key: string) => (e ? ((e.finalStats as unknown as Record<string, number>)[key] ?? null) : null);
   const rows = [
-    { key: "rule", label: `${pickRuleLabel(rule)} (rule)`, unit: "", b: ruleValue(before, rule), a: ruleValue(after, rule), main: true },
-    { key: "cp", label: "CP", unit: "", b: before?.cp ?? null, a: after?.cp ?? null, main: false },
-    ...SOLVER_STATS.map((s) => ({ key: s.key, label: s.label, unit: s.unit, b: stat(before, s.key), a: stat(after, s.key), main: false })),
+    { key: "rule", label: `${pickRuleLabel(rule)} (rule)`, icon: null as string | null, unit: "", b: ruleValue(before, rule), a: ruleValue(after, rule), main: true },
+    { key: "cp", label: "CP", icon: null as string | null, unit: "", b: before?.cp ?? null, a: after?.cp ?? null, main: false },
+    // Each stat with its icon, as in Compare (sevih, 16/12 16:35).
+    ...SOLVER_STATS.map((s) => ({ key: s.key, label: s.label, icon: s.iconKey as string | null, unit: s.unit, b: stat(before, s.key), a: stat(after, s.key), main: false })),
   ];
   return (
     <table className="w-full text-[12.5px]" data-reoptimize-stats="">
@@ -283,7 +284,12 @@ function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval
           const d = delta(r.b, r.a, r.unit);
           return (
             <tr key={r.key} data-stat={r.key} className={r.main ? "bg-cyan-500/8 font-semibold text-white" : "text-zinc-200"}>
-              <td className="rounded-l px-2 py-1">{r.label}</td>
+              <td className="rounded-l px-2 py-1">
+                <span className="inline-flex items-center gap-2">
+                  <span className="grid w-4 shrink-0 place-items-center" aria-hidden={r.icon ? undefined : true}>{r.icon && <StatIcon stat={r.icon} size={14} title={null} />}</span>
+                  {r.label}
+                </span>
+              </td>
               <td className="px-2 py-1 text-right font-mono tabular-nums text-zinc-400">{fmt(r.b, r.unit)}</td>
               <td className="px-2 py-1 text-right font-mono tabular-nums">{after ? fmt(r.a, r.unit) : ""}</td>
               <td className={cx("rounded-r px-2 py-1 text-right font-mono tabular-nums", d.tone)}>{after ? d.text : ""}</td>

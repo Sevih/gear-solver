@@ -391,6 +391,9 @@ describe("the window (sevih 16/12: gear in the game's 5 × 2 grid, stats below, 
     expect(statRows.slice(0, 2)).toEqual(["rule", "cp"]);
     expect(statRows).toEqual(expect.arrayContaining(["pen", "critDmgReduce", "atk", "critRate"]));
     expect(statRows).toHaveLength(14);
+    // Each stat row carries its icon; the rule and the CP don't.
+    expect(html.match(/src="\/img\/ui\/stat\/[^"]+\.webp"/g)?.length).toBeGreaterThanOrEqual(10);
+    expect(html).toMatch(/data-stat="atk"[^]*?<img[^>]*src="\/img\/ui\/stat\//);
     expect(html).toContain("Skip — keep it as it is");
     expect(html).toContain("Apply — to the Worklist");
     expect(html).toContain(">Stop<");

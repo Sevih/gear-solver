@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏷️ Fenêtre Re-optimize : icônes des stats (2026-12-16)
+- ✅ sevih (16:35) : « ajouter les icônes des stats dans les tableaux de comparatif ». Chaque ligne de stat du tableau
+  avant → après porte son icône (`StatIcon`, comme Compare) ; la règle et le CP gardent leur libellé seul. Tests :
+  `reoptimize.test.ts`.
+
 ### 🔲 Fenêtre Re-optimize : grille 5 × 2 (2026-12-16)
 - ✅ sevih (16:35) : « passer l'affichage des équipements sur le modèle 2 lignes plutôt que 4 ». Avant et après
   dans la grille du jeu en 5 × 2 (`GearGrid` par défaut : Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman,

@@ -22,8 +22,8 @@
   heroes who can wear the preset's class weapon and accessory; one of another class is flagged, and Re-optimize
   presets says why it skips it.
 - **Re-optimize presets, one preset at a time**: a window shows each preset in turn, with its reference hero, its
-  outfit today and the new one in the game's layout (the pieces that change highlighted) and the stats before →
-  after, the rule's value first. **Apply** sends the new outfit to the Worklist at once, **Skip** keeps the preset
+  outfit today and the new one in the game's 5 × 2 grid (the pieces that change highlighted) and the stats before
+  → after with their icons: the rule's value first, then the CP, then every stat, PEN and CDMG RED included. **Apply** sends the new outfit to the Worklist at once, **Skip** keeps the preset
   as it is; then the next preset is solved. A preset that lost a piece to one you applied says so. **Stop** ends
   the pass; a summary lists every preset.
 - **Re-optimize presets counts today's stats**: it solves and picks on your pieces' current rolls, as its window
