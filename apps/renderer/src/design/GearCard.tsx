@@ -661,7 +661,9 @@ export function GearCardPanel({
   effects: "card" | "none";
   compact?: boolean;
   /** Take the width of its grid column (the Optimizer's band) instead of
-   *  the fixed `w-56` / `w-80` of Gear › Pieces and the tooltips. */
+   *  the fixed `w-56` / `w-80` of Gear › Pieces and the tooltips — and its
+   *  row's height, compact included: the band's cards are all as tall as the
+   *  tallest (O1, 16/12). */
   fluid?: boolean;
   /** The Optimizer band's denser card (`GearCardBody`'s `dense`). */
   dense?: boolean;
@@ -672,9 +674,10 @@ export function GearCardPanel({
   excludeHint?: string;
 }) {
   const width = fluid ? "w-full" : compact ? "w-56" : "w-80";
+  const fill = fluid || !compact;
   if (!piece) {
     return (
-      <aside className={cx("flex shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-white/6 bg-white/[0.012] px-6 py-8 text-center", !compact && "h-full", width)}>
+      <aside className={cx("flex shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-white/6 bg-white/[0.012] px-6 py-8 text-center", fill && "h-full", width)}>
         <div className="grid h-10 w-10 place-items-center rounded-md border border-white/6 bg-black/30 text-white/70">
           <svg viewBox="0 0 14 14" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.4}>
             <rect x="2" y="2" width="10" height="10" rx="1.5" />
@@ -711,7 +714,7 @@ export function GearCardPanel({
   );
 
   return (
-    <CardShell width={width} fill={!compact}>
+    <CardShell width={width} fill={fill}>
       <div className="flex-1 overflow-y-auto px-4 py-4">
         <GearCardBody piece={piece} game={game} equippedChar={equippedChar} onOptimizeWearer={onOptimizeWearer} fromPresets={fromPresets} projection={projection} effects={effects} compact={compact} dense={dense} headerAction={excludeAction} />
       </div>

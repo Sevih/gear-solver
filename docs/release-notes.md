@@ -14,6 +14,7 @@
 
 ### Optimizer
 - **Five result rows by default** (was twelve); a height you set yourself stays.
+- **Result cards all the same height**, full and compact.
 
 ### Fixes
 - **Re-optimize presets** now takes the reference hero each preset card shows (the one you picked, else its only

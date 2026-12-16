@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 📏 Optimizer : cartes du résultat de même hauteur (O1, 2026-12-16)
+- ✅ sevih : « vu qu'on n'a plus besoin de tricher : faire en sorte que les cartes d'équipement du résultat
+  sélectionné aient la même hauteur ». La bande a des rangées égales (`gridAutoRows: 1fr`) et chaque carte la
+  remplit, en plein comme en compact (`fill` de `GearCardPanel` suit `fluid` dans la bande ; hors de la bande, une
+  carte compacte garde sa hauteur). Test : `compactCard.test.ts`.
+
 ### 📏 Optimizer : 5 lignes de résultats par défaut (O2, 2026-12-16)
 - ✅ sevih : « hauteur du tableau de résultats à 5 résultats par défaut et conserver le réglage s'il a été changé ».
   `resultRows` passe de 12 à 5 par défaut. Chaque installation a écrit l'ancien défaut à son premier lancement :

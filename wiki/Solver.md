@@ -692,8 +692,8 @@ column's "Effects" panel shows them), the EE shows only its image and gems, and 
 "No weapon yet" before any selection, "Solve, then pick a build in the table."). On top:
 - **Compact mode** (Settings › Display › Compact result cards, `gs.builder.compactCards`, off by default):
   columns at least 224 px wide, the same ten cards in the same order (one card each since 16/12: no more
-  EE + Talisman and Reactor + Module pairs), each card at its own
-  content height (no stretching to the row's tallest); no piece icon; header =
+  EE + Talisman and Reactor + Module pairs), all ten cards as tall
+  as the tallest (as in full mode: `gridAutoRows: 1fr`, each card `h-full` in the band, O1 16/12); no piece icon; header =
   `compactName` ("EE", the set name for an armor piece, the piece name otherwise, without "- [Singularity]" but with
   the gradient, on two lines when the column is narrow), with on its right two right-aligned lines: the stars and
   the breakthrough (`6★ | T2`, `6★` alone without breakthrough) then the enhance (`+15`), and under it, aligned

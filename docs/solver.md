@@ -725,8 +725,8 @@ violet) sur une colonne de sous-stats aussi large que celle de Gear. Une carte v
 build » (ou « No weapon yet » avant toute sélection, « Solve, then pick a build in the table. »). En plus :
 - **Mode compact** (Settings › Display › Compact result cards, `gs.builder.compactCards`, éteint par défaut) :
   colonnes d'au moins 224 px, les mêmes dix cartes dans le même ordre (une carte chacune depuis le 16/12 : plus de
-  paires EE + Talisman et Réacteur + Module), chaque carte à la hauteur de son contenu (pas d'étirement à la plus haute de la
-  rangée) ; sans icône de pièce ; en-tête = `compactName` (« EE », le nom du set pour une armure, le nom de la pièce sinon, sans
+  paires EE + Talisman et Réacteur + Module), les dix cartes aussi hautes que la plus haute (comme en mode
+  plein : `gridAutoRows: 1fr`, chaque carte `h-full` dans la bande, O1 16/12) ; sans icône de pièce ; en-tête = `compactName` (« EE », le nom du set pour une armure, le nom de la pièce sinon, sans
   « - [Singularity] » mais avec le dégradé, sur deux lignes si la colonne est étroite), à sa droite deux lignes
   alignées à droite : les étoiles et le breakthrough (`6★ | T2`, `6★` seul sans breakthrough) puis l'enhance
   (`+15`), et dessous, aligné à droite, « preset ‹noms› » (`dense`) ; main(s) en icône + valeur sur une ligne ; subs en grille 2 × 2, icône + valeur

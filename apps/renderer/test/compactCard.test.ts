@@ -365,20 +365,15 @@ describe("BottomGearBand — compact band", () => {
   const rootClass = (html: string) => /^<div class="([^"]*)"/.exec(html)![1]!.split(" ");
   const asideClasses = (html: string) => [...html.matchAll(/<aside class="([^"]*)"/g)].map((m) => m[1]!.split(" "));
 
-  it("compact: cells and rows don't stretch, no card fills its row", () => {
-    const html = renderBand(true);
-    expect(rootClass(html)).toEqual(expect.arrayContaining(["items-start", "content-start"]));
-    const asides = asideClasses(html);
-    expect(asides).toHaveLength(10);
-    for (const c of asides) expect(c).not.toContain("h-full");
-  });
-
-  it("non-compact: the band stretches and its ten cards fill their row", () => {
-    const html = renderBand(false);
-    expect(rootClass(html)).not.toContain("items-start");
-    const asides = asideClasses(html);
-    expect(asides).toHaveLength(10);
-    for (const c of asides) expect(c).toContain("h-full");
+  it("O1: full and compact, every row as tall as the tallest and every card fills it — ten cards, one height", () => {
+    for (const compact of [true, false]) {
+      const html = renderBand(compact);
+      expect(rootClass(html)).not.toContain("items-start");
+      expect(html).toMatch(/^<div class="[^"]*" style="[^"]*grid-auto-rows:1fr/);
+      const asides = asideClasses(html);
+      expect(asides).toHaveLength(10);
+      for (const c of asides) expect(c).toContain("h-full");
+    }
   });
 
   it("a fluid grid of at most five columns (the game's), no max-content; the band's cards take their column (w-full)", () => {

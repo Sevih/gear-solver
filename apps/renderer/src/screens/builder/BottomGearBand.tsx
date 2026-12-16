@@ -6,7 +6,6 @@ import type { Character, GameData, GearPiece } from "@gear-solver/core";
 import { HERO_GRID, HERO_GRID_COLUMNS, SLOT_BY, toEngineSlot, type SlotId } from "../../design/tokens.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { GearCardPanel } from "../../design/GearCard.js";
-import { cx } from "../../design/cx.js";
 import { HoverCard } from "../../design/HoverCard.js";
 import { projectPieceForReforge } from "../../lib/solver/engine.js";
 import { rerollPotential } from "../../lib/solver/reroll.js";
@@ -143,15 +142,19 @@ export function BottomGearBand({
   // columns as fit at the card's own minimum width (224 px compact, 320 px
   // full), never more than the game's five (the minimum is at least a fifth
   // of the band less its gaps), and each card takes its column's width —
-  // narrower, the same order wraps onto more rows. Compact cells and rows
-  // don't stretch (`items-start content-start`): each card keeps its own
-  // content height.
+  // narrower, the same order wraps onto more rows. Every card is as tall as
+  // the tallest, compact included (`gridAutoRows: 1fr`, the cards `h-full`;
+  // sevih 16/12: no more pairs to even them out).
   const minW = compact ? 224 : 320;
   const gaps = 8 * (HERO_GRID_COLUMNS - 1);
   return (
     <div
-      className={cx("grid shrink-0 gap-2", compact && "items-start content-start")}
-      style={{ gridTemplateColumns: `repeat(auto-fit, minmax(max(${minW}px, calc((100% - ${gaps}px) / ${HERO_GRID_COLUMNS})), 1fr))` }}
+      className="grid shrink-0 gap-2"
+      style={{
+        gridTemplateColumns: `repeat(auto-fit, minmax(max(${minW}px, calc((100% - ${gaps}px) / ${HERO_GRID_COLUMNS})), 1fr))`,
+        // Every row as tall as the tallest: all ten cards the same height (O1).
+        gridAutoRows: "1fr",
+      }}
     >
       {HERO_GRID.map((slot) => <GearCard key={slot} slot={slot} game={game} onToggleExclude={onToggleExclude} compact={compact} emptyLabel={emptyLabelOf(slot, build)} emptyHint={emptyHintOf(build)} {...cardOf(slot)} />)}
     </div>
