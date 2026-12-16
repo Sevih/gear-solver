@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Character, GameData } from "@gear-solver/core";
-import { heroCannotCrit, scorePriority, withScorePriority } from "../src/lib/solver/noCrit.js";
+import { hasScorePriority, heroCannotCrit, scorePriority, scoreRecoPriority, withScorePriority } from "../src/lib/solver/noCrit.js";
 import { computeScore } from "../src/lib/solver/ratings.js";
 import type { FinalStats } from "../src/lib/composeBuild.js";
 import { SubstatPriorityPanel } from "../src/screens/builder/SubstatPriorityPanel.js";
@@ -44,6 +44,18 @@ describe("scorePriority", () => {
   it("withScorePriority keeps the stat filters", () => {
     const f = { priority: { critRate: 2 }, statFilters: { critRate: { min: 50 } } };
     expect(withScorePriority(f, true)).toEqual({ priority: {}, statFilters: { critRate: { min: 50 } } });
+  });
+});
+
+describe("hasScorePriority (R-142)", () => {
+  it("a priority on crit alone is none for a hero that can't crit: SOLVE then takes the reco or goes by CP", () => {
+    expect(hasScorePriority({ critRate: 3, critDmg: 2 }, true)).toBe(false);
+    expect(hasScorePriority({ critRate: 3, critDmg: 2 }, false)).toBe(true);
+    expect(hasScorePriority({ critRate: 3, atkPct: 1 }, true)).toBe(true);
+    expect(hasScorePriority(null, false)).toBe(false);
+    expect(scoreRecoPriority({ critDmg: 2 }, true)).toBeNull();
+    expect(scoreRecoPriority({ critDmg: 2, atk: 1 }, true)).toEqual({ critDmg: 2, atk: 1 });
+    expect(scoreRecoPriority(null, false)).toBeNull();
   });
 });
 

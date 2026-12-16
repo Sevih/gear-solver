@@ -201,6 +201,20 @@ describe("runTeamBuild", () => {
     expect(calls.map((c) => c.filters)).toEqual(t.members.map((m) => m.filters));
   });
 
+  it("R-142: a member who can't crit, weighted on crit alone, takes the reco's weights — none left on crit alone: CP", async () => {
+    const t = team({ ak: withPriority({ critRate: 3 }), ma: withPriority({ critDmg: 1 }) });
+    const { solve, calls } = fakeSolve({ ak: [["w1"]], ma: [["w2"]], ro: [["w3"]], vl: [["w4"]] });
+    const pass = await runTeamBuild({
+      team: t, excludedPieces: new Set(), pieces: new Map(), solve, shouldStop: () => false, now: () => 1,
+      recoPriority: async (uid): Promise<Record<string, number>> => (uid === "ak" ? { atk: 2 } : { critRate: 1 }),
+      cannotCrit: (uid) => uid === "ak" || uid === "ma",
+    });
+    expect(calls[0]).toMatchObject({ mode: "score" });
+    expect(calls[0]!.filters.priority).toEqual({ critRate: 3, atk: 2 });
+    expect(calls[1]).toMatchObject({ mode: "cp" });
+    expect(pass.cpFallback).toEqual(["ma"]);
+  });
+
   it("SOLVE's rule without a priority: the reco's weights become the member's priority, else Combat Power this once", async () => {
     const t = team({ ak: blank(), ma: blank() });
     const { solve, calls } = fakeSolve({ ak: [["w1"]], ma: [["w2"]], ro: [["w3"]], vl: [["w4"]] });

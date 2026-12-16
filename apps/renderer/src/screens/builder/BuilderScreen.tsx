@@ -39,7 +39,7 @@ import { worklistChangesFor } from "../../lib/worklist/changes.js";
 import { cloneFilters, filtersForHero, withHeroFilters, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { talismanBuffsNotice, talismanMainsNotice, type TeamContext } from "../../lib/teams/teamContext.js";
 import { teamBuildOf, type TeamBuild } from "../../lib/teams/teams.js";
-import { hasPriority, priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
+import { priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
 import { recoPriorityOf, samePriority, solveDecision } from "../../lib/reco/recoPriority.js";
 import { deltaCpLabel } from "../../lib/deltaCp.js";
 import { diffBuildVsLoadout, takeOffsOf } from "../../lib/buildDiff.js";
@@ -76,6 +76,7 @@ import { FilterFooter } from "./FilterFooter.js";
 import { PromptDialog } from "./PromptDialog.js";
 import { useSolverSession } from "./useSolverSession.js";
 import { clampSetting, settingDefault } from "../../lib/settings.js";
+import { hasScorePriority, heroCannotCrit, scoreRecoPriority } from "../../lib/solver/noCrit.js";
 
 interface BuilderScreenProps {
   inventory: Inventory | null;
@@ -726,7 +727,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const [recoPriorityFrom, setRecoPriorityFrom] = useState<Record<string, Priority>>({});
   const [noRecoHeroes, setNoRecoHeroes] = useState<ReadonlySet<string>>(() => new Set());
   const solve = async (mode: SolveMode) => {
-    if (!selected || mode === "cp" || hasPriority(filters.priority)) { startSolve(mode); return; }
+    const noCrit = heroCannotCrit(game, inventory?.characters, selected?.uid);
+    if (!selected || mode === "cp" || hasScorePriority(filters.priority, noCrit)) { startSolve(mode); return; }
     let recoPriority: Priority | null = null;
     if (!noRecoHeroes.has(selected.uid)) {
       setRecoLoading(true);
@@ -734,12 +736,13 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       setRecoLoading(false);
       // Hero switched mid-fetch: neither solve nor touch the new hero's filters.
       if (r === null) return;
-      recoPriority = r.status === "ok" ? recoPriorityOf(r.reco) : null;
+      // A hero that can't crit gets nothing from reco weights on crit alone.
+      recoPriority = scoreRecoPriority(r.status === "ok" ? recoPriorityOf(r.reco) : null, noCrit);
       // No reco, or one without weights: known for the session. A failed
       // fetch is tried again at the next SOLVE.
       if (r.status !== "error" && !recoPriority) setNoRecoHeroes((s) => new Set(s).add(selected.uid));
     }
-    const decision = solveDecision({ mode, hasPriority: hasPriority(filtersRef.current.priority), recoPriority });
+    const decision = solveDecision({ mode, hasPriority: hasScorePriority(filtersRef.current.priority, noCrit), recoPriority });
     if (decision === "score-with-reco" && recoPriority) {
       const weights = recoPriority;
       setRecoPriorityFrom((m) => ({ ...m, [selected.uid]: weights }));
@@ -761,7 +764,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // go by CP when the hero has none), or the reco's weights SOLVE set.
   const fromReco = selectedUid ? recoPriorityFrom[selectedUid] : undefined;
   const priorityBanner: PriorityBannerState | null = !selectedUid ? null
-    : !hasPriority(filters.priority) ? (noRecoHeroes.has(selectedUid) ? "no-reco" : "none")
+    : !hasScorePriority(filters.priority, heroCannotCrit(game, inventory?.characters, selectedUid)) ? (noRecoHeroes.has(selectedUid) ? "no-reco" : "none")
       : fromReco && samePriority(fromReco, filters.priority) ? "from-reco" : null;
 
   /** Compose the picked hero's full stats (gear included) via the shared

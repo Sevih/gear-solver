@@ -31,12 +31,13 @@
  * them on the solver's worker pool), the caller applies each member's outcome
  * to the live list as it lands.
  */
-import { hasPriority, type Priority } from "../heroPriority/weights.js";
+import type { Priority } from "../heroPriority/weights.js";
 import { solveDecision } from "../reco/recoPriority.js";
 import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
 import { clearBuild, memberExclusion, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 import type { PickRule } from "../solver/pickRule.js";
+import { hasScorePriority, scoreRecoPriority } from "../solver/noCrit.js";
 
 /** What one member's solve came back with: its best build, or none and why. */
 export interface MemberSolveOutcome {
@@ -107,6 +108,9 @@ export interface TeamBuildPass {
   /** The rule of a member without one of their own (their class's default).
    *  Absent: Score. */
   defaultRule?: (heroUid: string) => PickRule;
+  /** Whether a member can't crit (`heroCannotCrit`): their crit weights don't
+   *  count as a priority (R-142). Absent: every member can. */
+  cannotCrit?: (heroUid: string) => boolean;
   /** True once Cancel was clicked — read before each member. */
   shouldStop: () => boolean;
   now: () => number;
@@ -140,8 +144,9 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     let filters = member.filters;
     let runMode = mode;
     let cpFallback = false;
-    if (mode === "score" && !hasPriority(filters.priority) && pass.recoPriority) {
-      const weights = await pass.recoPriority(member.heroUid);
+    const noCrit = pass.cannotCrit?.(member.heroUid) ?? false;
+    if (mode === "score" && !hasScorePriority(filters.priority, noCrit) && pass.recoPriority) {
+      const weights = scoreRecoPriority(await pass.recoPriority(member.heroUid), noCrit);
       const decision = solveDecision({ mode, hasPriority: false, recoPriority: weights });
       if (decision === "score-with-reco" && weights) filters = withPriority(filters, weights);
       else if (decision === "cp-fallback") { runMode = "cp"; cpFallback = true; }

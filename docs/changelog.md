@@ -57,6 +57,9 @@
   son talisman. Il passe par le même chemin que les talismans des coéquipiers (moteur, colonne Current,
   Build team) : la CC plafonnée à 100 vise donc 100 − X, les dégâts comptent CC + X, le CP non. Bandeau :
   « CHC from the team +X% ». Champ « CHC from team + …% » sur la ligne du membre.
+- ✅ **Revue R-142.** Un héros sans crit dont la priorité ne pèse que CHC ou CHD n'a, pour le score, aucune
+  priorité : `hasScorePriority` (SOLVE, bandeau, Build team) le traite comme une priorité vide, donc reprend la
+  reco ou passe au CP ; une reco qui ne pèse que le crit compte comme absente (`scoreRecoPriority`).
 - ✅ **Tests.** `noCrit.test.ts`, `teamTalismanBuff.test.ts` (résolution réelle avec 41 et 100), `teams.test.ts`
   (contexte, bandeau, bornes, aller-retour), `teamsScreen.test.ts`.
 
