@@ -6,7 +6,24 @@
  * Pure.
  */
 import { SLOT_BY } from "../../design/tokens.js";
-import type { PoolSizes, SolveEmptyCause } from "./types.js";
+import type { PoolSizes, SetPlan, SolveEmptyCause } from "./types.js";
+
+const ARMOR = ["helmet", "armor", "gloves", "boots"] as const;
+
+/** The armor slots left empty (`options.emptySlots`) leave too few slots for
+ *  every set plan required (R-134): « Helmet left empty: 3 armor slots left,
+ *  the sets required need 4 pieces ». Null when a plan still fits, or no
+ *  armor slot is left empty. */
+export function emptySlotsSetsReason(emptySlots: readonly string[] | undefined, setPlans: readonly SetPlan[]): string | null {
+  const empty = ARMOR.filter((s) => emptySlots?.includes(s));
+  const plans = setPlans.filter((p) => p.length > 0);
+  if (empty.length === 0 || plans.length === 0) return null;
+  const left = ARMOR.length - empty.length;
+  const need = plans.map((p) => p.reduce((n, c) => n + c.count, 0));
+  if (need.some((n) => n <= left)) return null;
+  const names = empty.map((s) => SLOT_BY[s]?.label ?? s).join(", ");
+  return `${names} left empty: ${left} armor slot${left === 1 ? "" : "s"} left, the sets required need ${Math.min(...need)} pieces`;
+}
 
 /** The slots whose pool the filters emptied — "Weapon: 0 pieces after filters
  *  (3 dropped: main stat excluded)" — joined by " · "; null when none is. The
@@ -29,10 +46,12 @@ export function deadSlotsReason(ps: PoolSizes | null | undefined): string | null
 }
 
 /** One line for a completed solve without a build: an emptied slot first,
+ *  then sets out of reach of the slots left empty (`emptySlotsSetsReason`),
  *  then the broken-sets rule, else the stat / rating bands. */
-export function emptySolveReason(ps: PoolSizes | null | undefined, cause: SolveEmptyCause | null): string {
+export function emptySolveReason(ps: PoolSizes | null | undefined, cause: SolveEmptyCause | null, setsReason: string | null = null): string {
   const dead = deadSlotsReason(ps);
   if (dead) return `A slot has no pieces left after filtering — ${dead}`;
+  if (setsReason) return `The sets required can't fit — ${setsReason}`;
   if (cause === "brokenSets") return "No armor combination completes its sets with “Allow broken sets” off";
   return "No build passes the filters";
 }

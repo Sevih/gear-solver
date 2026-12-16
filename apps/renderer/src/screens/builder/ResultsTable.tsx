@@ -200,7 +200,7 @@ export function CellMenu({
 }
 
 export function ResultsTable({
-  builds, selectedIdx, onSelect, solving, error, emptyReason, brokenSetsEmpty, filteredOut, statFilters, rows, onRowsChange,
+  builds, selectedIdx, onSelect, solving, error, emptyReason, setsReason = null, brokenSetsEmpty, filteredOut, statFilters, rows, onRowsChange,
   pieceByUid, heroUid, armorSets, game, heatmap, dmgSkill, reforge, onThreshold, pinned = null, onTogglePin, onUseForTeam,
 }: {
   builds: SolveBuild[];
@@ -214,6 +214,9 @@ export function ResultsTable({
   /** Why the last solve returned nothing (e.g. a slot pool collapsed to 0
    *  after filters). Null → show the generic "pick a hero" hint instead. */
   emptyReason: string | null;
+  /** The sets required can't fit in the armor slots left empty
+   *  (`emptySlotsSetsReason`). */
+  setsReason?: string | null;
   /** The last solve searched every slot but "Allow broken sets" off rejected
    *  every armor loadout (`SolveEmptyCause`) — says so instead of the hint. */
   brokenSetsEmpty: boolean;
@@ -542,6 +545,11 @@ export function ResultsTable({
                   <span className="text-amber-300/80">
                     No builds — a slot has no pieces left after filtering.<br />
                     <span className="not-italic font-mono text-[10.5px]">{emptyReason}</span>
+                  </span>
+                ) : setsReason ? (
+                  <span className="text-amber-300/80">
+                    No builds — the sets required can't fit in the armor slots left.<br />
+                    <span className="not-italic text-[10.5px]">{setsReason}. Fill a slot again (Empty slots), or ask for a smaller set.</span>
                   </span>
                 ) : brokenSetsEmpty ? (
                   <span className="text-amber-300/80">

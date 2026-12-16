@@ -18,7 +18,7 @@
 import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { SIMULATED_HP_FRACTION } from "../composeBuild.js";
 import { buildSolveFilters } from "../solver/builderFilters.js";
-import { emptySolveReason } from "../solver/emptyReason.js";
+import { emptySlotsSetsReason, emptySolveReason } from "../solver/emptyReason.js";
 import { SolverOrchestrator } from "../solver/orchestrator.js";
 import { solveArgsOf } from "../solver/solveArgs.js";
 import type { PoolSizes } from "../solver/types.js";
@@ -46,7 +46,7 @@ export interface TeamSolver {
 export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
   // The solve in flight: its promise's resolver and the pool sizes its
   // precompute reported (an empty slot is the reason a solve has no build).
-  let pending: { resolve: (o: MemberSolveOutcome) => void; poolSizes: PoolSizes | null } | null = null;
+  let pending: { resolve: (o: MemberSolveOutcome) => void; poolSizes: PoolSizes | null; setsReason: string | null } | null = null;
   const settle = (o: MemberSolveOutcome) => {
     const p = pending;
     pending = null;
@@ -56,7 +56,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
     onProgress: (p) => { if (pending && p.poolSizes) pending.poolSizes = p.poolSizes; },
     onResult: (builds, _ms, _debug, _tick, cause) => {
       const best = builds[0] ?? null;
-      settle({ build: best, reason: best ? null : emptySolveReason(pending?.poolSizes, cause) });
+      settle({ build: best, reason: best ? null : emptySolveReason(pending?.poolSizes, cause, pending?.setsReason ?? null) });
     },
     onError: (message) => settle({ build: null, reason: `Solve failed: ${message}` }),
   });
@@ -69,7 +69,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
       { exclusion, gemReserved, talismanMains, talismanBuffs },
     );
     return new Promise<MemberSolveOutcome>((resolve) => {
-      pending = { resolve, poolSizes: null };
+      pending = { resolve, poolSizes: null, setsReason: emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans) };
       orchestrator.solve(solveArgsOf(
         {
           mode, hero, inventory: ctx.inventory, game: ctx.game, userGeasLevels: ctx.userGeasLevels, userCodexLevel: ctx.userCodexLevel,

@@ -13,6 +13,7 @@ import { emptyPieceOf, finalizeBuilds, precomputeContext, solveChunk, type Solve
 import type { FinalStatsBaseline, ScalingMap } from "../src/lib/composeBuild.js";
 import type { SetPlan, SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
 import { takeOffsOf } from "../src/lib/buildDiff.js";
+import { emptySlotsSetsReason, emptySolveReason } from "../src/lib/solver/emptyReason.js";
 import { worklistChangesFor } from "../src/lib/worklist/changes.js";
 import { changeState, planWorklist } from "../src/lib/worklist/plan.js";
 import { isChangeApplied, remainingChangeCount, worklistClaims, type WorklistEntry } from "../src/lib/storage/worklist.js";
@@ -254,6 +255,24 @@ describe("R-133 — a take-off never undoes another entry's equip", () => {
     const written = stubSnapshot();
     await equipPieces(game, ["Q"], "A", ["P"]);
     expect([owner(written(), "P"), owner(written(), "Q")]).toEqual(["0", "A"]);
+  });
+});
+
+describe("R-134 — sets out of reach of the slots left empty", () => {
+  it("names the empty slots and what the sets need; null while a plan fits", () => {
+    expect(emptySlotsSetsReason(["helmet"], [[{ setId: "A", count: 4 }]])).toBe("Helmet left empty: 3 armor slots left, the sets required need 4 pieces");
+    expect(emptySlotsSetsReason(["helmet", "boots"], [[{ setId: "A", count: 2 }, { setId: "B", count: 2 }]])).toBe("Helmet, Boots left empty: 2 armor slots left, the sets required need 4 pieces");
+    // One plan of the OR list still fits: nothing to say.
+    expect(emptySlotsSetsReason(["helmet"], [[{ setId: "A", count: 4 }], [{ setId: "B", count: 2 }]])).toBeNull();
+    expect(emptySlotsSetsReason(["weapon"], [[{ setId: "A", count: 4 }]])).toBeNull();
+    expect(emptySlotsSetsReason(["helmet"], [[]])).toBeNull();
+    expect(emptySlotsSetsReason(undefined, [[{ setId: "A", count: 4 }]])).toBeNull();
+  });
+
+  it("a team member's \"no build\" line says it, after an emptied pool", () => {
+    const why = emptySlotsSetsReason(["helmet"], [[{ setId: "A", count: 4 }]]);
+    expect(emptySolveReason(null, null, why)).toBe(`The sets required can't fit — ${why}`);
+    expect(emptySolveReason({ weapon: { hit: 0, total: 3 } } as never, null, why)).toMatch(/^A slot has no pieces left/);
   });
 });
 

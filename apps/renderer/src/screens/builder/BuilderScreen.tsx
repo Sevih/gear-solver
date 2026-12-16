@@ -17,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
-import { deadSlotsReason } from "../../lib/solver/emptyReason.js";
+import { deadSlotsReason, emptySlotsSetsReason } from "../../lib/solver/emptyReason.js";
 import { dmgSkillInfo } from "../../lib/dmgSkill.js";
 import { computeFinalStats, computeFinalStatsInTeam, SIMULATED_HP_FRACTION, type LostHpFraction, type TeamBuff } from "../../lib/composeBuild.js";
 import { calcBattlePower } from "../../lib/solver/cp.js";
@@ -446,6 +446,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // A slot emptied (also) by an excluded main stat or the +15 passive picks
   // says so.
   const emptyReason = useMemo(() => deadSlotsReason(livePoolSizes), [livePoolSizes]);
+  // Sets out of reach of the armor slots left empty (R-134): said before any
+  // solve, the solve itself can only come back empty.
+  const setsReason = useMemo(() => emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans), [filters.options.emptySlots, filters.setPlans]);
 
   // Guard-rail — rough size of the cartesian the solver walks (∏ of the
   // partitionable per-slot pools, post-prune; EE isn't partitioned). While
@@ -1038,6 +1041,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
               solving={solving}
               error={solveError}
               emptyReason={emptyReason}
+              setsReason={setsReason}
               brokenSetsEmpty={!emptyReason && emptyCause === "brokenSets"}
               filteredOut={solveResults.length > 0 && displayedResults.length === 0}
               statFilters={filters.statFilters}
