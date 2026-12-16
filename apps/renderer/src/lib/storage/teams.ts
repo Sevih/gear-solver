@@ -53,7 +53,12 @@ function readTeam(e: unknown): Team | null {
     if (!m || members.length >= TEAM_MAX_MEMBERS || members.some((x) => x.heroUid === m.heroUid)) continue;
     members.push(m);
   }
-  return { id: e.id, name: e.name, members, createdAt: e.createdAt };
+  // The place came later (modes, 16/12): absent or malformed, Unsorted.
+  const p = e.place;
+  const place = isRecord(p) && typeof p.mode === "string" && (p.boss === undefined || typeof p.boss === "string")
+    ? { mode: p.mode, ...(typeof p.boss === "string" ? { boss: p.boss } : {}) }
+    : undefined;
+  return { id: e.id, name: e.name, members, createdAt: e.createdAt, ...(place ? { place } : {}) };
 }
 
 /** Whether `loadTeams` would load this stored team — `applyBackup` merges and

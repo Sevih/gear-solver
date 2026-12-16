@@ -427,6 +427,16 @@ describe("teams — storage", () => {
     expect(back!.members[1]!.build).toEqual(build("w2"));
   });
 
+  it("round-trips a team's place and a build's empty slots; a malformed place reads as none (Unsorted)", () => {
+    const placed = { ...team(["a"], { a: { ...build("w1"), emptySlots: ["helmet"] } }), place: { mode: "world-boss", boss: "4086031" } };
+    persistTeams([placed, { ...team(["b"], {}), id: "t2", place: { mode: 3 } } as unknown as typeof placed]);
+    const [back, bad] = loadTeams();
+    expect(back!.place).toEqual({ mode: "world-boss", boss: "4086031" });
+    expect(back!.members[0]!.build!.emptySlots).toEqual(["helmet"]);
+    expect(bad!.id).toBe("t2");
+    expect("place" in bad!).toBe(false);
+  });
+
   it("skips a malformed team, loads the rest; inside a team, skips a malformed member and reads a bad build as none", () => {
     const member = (heroUid: string, extra: object = {}) => ({ heroUid, filters: { options: {}, excludedHeroes: [] }, build: null, ...extra });
     store.set(TEAMS_KEY, JSON.stringify([

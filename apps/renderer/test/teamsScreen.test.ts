@@ -1,17 +1,20 @@
 /**
- * Teams tab (G139, screens/teams/TeamsScreen.tsx) rendered server-side: the
- * empty state saying what the tab is for, then a team of 4 in order with one
- * member whose build is stale (a piece retained by the member before them) —
- * its "stale" mark and reason, the team full (no "+ Add hero" picker), and
- * "+ Worklist" counting only the fresh builds and saying whom it leaves out;
- * a member stale by its Talisman main stat (G143); and the "+ Add hero" picker
- * listing the team's heroes greyed out.
+ * Teams tab (G139, screens/teams/TeamsScreen.tsx) rendered server-side.
+ * Mode › boss › teams (16/12): the hub (game modes from `team-bosses.json`,
+ * custom modes, Unsorted, "+ Custom mode"), a mode's bosses with "Live now",
+ * a boss's teams with "+ New team", Compact (one line per team) and
+ * "Move to…". Then a team of 4 in order with one member whose build is stale
+ * (a piece retained by the member before them) — its "stale" mark and reason,
+ * the team full (no "+ Add hero" picker), and "+ Worklist" counting only the
+ * fresh builds and saying whom it leaves out; a member stale by its Talisman
+ * main stat (G143); and the "+ Add hero" picker listing the team's heroes
+ * greyed out — those teams have no mode, so they sit under Unsorted.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Character, GearPiece, Inventory } from "@gear-solver/core";
-import { TeamsScreen } from "../src/screens/teams/TeamsScreen.js";
+import type { Character, GameData, GearPiece, Inventory, TeamBossesTable } from "@gear-solver/core";
+import { TeamsScreen, type TeamsView } from "../src/screens/teams/TeamsScreen.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
 import { addMember, createTeam, retainBuild, type Team, type TeamBuild } from "../src/lib/teams/teams.js";
 import { HeroPicker } from "../src/design/HeroPicker.js";
@@ -30,23 +33,142 @@ const inventory = {
 /** A build (engine order: weapon, helmet, …). */
 const build = (weapon: string, helmet = ""): TeamBuild => ({ pieceUids: [weapon, helmet, "", "", "", "", "", ""], mode: "cp", cp: 123456, at: 1 });
 
-function render(teams: Team[]) {
+/** `team-bosses.json` in small: two game modes, one with a live boss. */
+const NOW = Date.parse("2026-12-16T10:00:00Z");
+const BOSSES: TeamBossesTable = {
+  modes: [
+    { id: "world-boss", name: "World Boss", icon: "ui/guides/CM_Adventure_WorldBoss", bosses: [
+      { id: "4086031", name: "Drakhan", image: "ui/guides/T_Banner_World_Boss_05", windows: [{ start: "2026-12-09T00:00:00Z", end: "2026-12-23T00:00:00Z" }] },
+      { id: "4086001", name: "Dragon of Death Ragnakeus", image: "ui/guides/T_Banner_World_Boss_01", windows: [{ start: "2026-10-01T00:00:00Z", end: "2026-10-15T00:00:00Z" }] },
+    ] },
+    { id: "dimensional-singularity", name: "Dimensional Singularity", icon: "ui/guides/CM_Gate_Icon_Monad", bosses: [
+      { id: "60000013", name: "Skuld", element: "light", image: "ui/singularity/MT_Singularity_13", windows: [] },
+      { id: "60000014", name: "Skuld", element: "dark", image: "ui/singularity/MT_Singularity_14", windows: [] },
+    ] },
+  ],
+};
+const GAME = { characters: {}, equipment: {}, sets: {}, teamBosses: BOSSES } as unknown as GameData;
+
+/** Web Storage stubs: the tab's view, and the stored custom modes (the
+ *  render runs no effect, so nothing is written). */
+function stubStorage(view: Partial<TeamsView>, modes: unknown[] = []) {
+  const store: Record<string, string> = {
+    "gs.teams.view": JSON.stringify({ mode: null, boss: null, unsorted: false, compact: false, ...view }),
+    "gs.teams.modes": JSON.stringify(modes),
+  };
+  const stub = { getItem: (k: string) => store[k] ?? null, setItem: () => {} };
+  vi.stubGlobal("localStorage", stub);
+  vi.stubGlobal("sessionStorage", stub);
+}
+afterEach(() => vi.unstubAllGlobals());
+
+function render(teams: Team[], game: GameData | null = null) {
   return renderToStaticMarkup(createElement(TeamsScreen, {
-    inventory, game: null, teams, onTeamsChange: () => {}, heroPriority: {},
-    defaultReforgeMode: "classic", defaultRerollPotential: false, onOptimizeMember: () => {}, onAddToWorklist: () => {},
+    inventory, game, teams, onTeamsChange: () => {}, heroPriority: {},
+    defaultReforgeMode: "classic", defaultRerollPotential: false, onOptimizeMember: () => {}, onAddToWorklist: () => {}, now: NOW,
   }));
 }
 
-describe("TeamsScreen", () => {
-  it("empty: says what the tab is for, offers + New team", () => {
-    const html = render([]);
-    expect(html).toContain("No team yet");
-    expect(html).toContain("one fight");
-    expect(html).toContain("+ New team");
-    expect(html).toContain('placeholder="Team 1"');
+const ARENA = { id: "arena", name: "Arena", bosses: [], createdAt: 1 };
+
+describe("TeamsScreen — mode › boss › teams", () => {
+  it("the hub: the game modes with their art and live boss, the custom ones, + Custom mode", () => {
+    stubStorage({}, [ARENA]);
+    const wb = createTeam("WB 1", "a", 0, { mode: "world-boss", boss: "4086031" })!;
+    const html = render([wb], GAME);
+    expect(html).toContain('aria-label="Breadcrumb"');
+    const order = [">World Boss<", ">Dimensional Singularity<", ">Arena<", "+ Custom mode"].map((t) => html.indexOf(t));
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html).toContain('src="/img/ui/guides/CM_Adventure_WorldBoss.webp"');
+    expect(html).toContain("1 team · 1 of 2 bosses");
+    expect(html).toContain("Live now: Drakhan");
+    expect(html).not.toContain(">Unsorted<");
+    expect(html).not.toContain("+ New team");
   });
 
+  it("without team-bosses.json: says the game modes come with a data update", () => {
+    stubStorage({});
+    const html = render([], null);
+    expect(html).toContain("arrive with a game data update");
+    expect(html).toContain("+ Custom mode");
+  });
+
+  it("a team without a place, or whose boss is gone, sits under Unsorted", () => {
+    stubStorage({});
+    const old = createTeam("Old", "a", 0)!;
+    const gone = createTeam("Gone", "b", 0, { mode: "world-boss", boss: "nope" })!;
+    expect(render([old, gone], GAME)).toContain("2 teams without a mode or boss");
+    stubStorage({ unsorted: true });
+    const html = render([old, gone], GAME);
+    expect(html).toContain(">Old<");
+    expect(html).toContain(">Gone<");
+    expect(html).not.toContain("+ New team");
+  });
+
+  it("a mode: its bosses, Live now on the current one, twins told apart by element", () => {
+    stubStorage({ mode: "world-boss" });
+    const html = render([createTeam("WB 1", "a", 0, { mode: "world-boss", boss: "4086031" })!], GAME);
+    expect(html).toContain("World Boss");
+    expect(html.match(/>Live now</g)).toHaveLength(1);
+    expect(html).toContain("1 team");
+    expect(html).toContain("No team");
+    stubStorage({ mode: "dimensional-singularity" });
+    const ds = render([], GAME);
+    expect(ds).toContain("Skuld (light)");
+    expect(ds).toContain("Skuld (dark)");
+  });
+
+  it("a boss: its teams only, + New team, Move to… listing every place", () => {
+    stubStorage({ mode: "world-boss", boss: "4086031" }, [ARENA]);
+    const here = createTeam("Drakhan A", "a", 0, { mode: "world-boss", boss: "4086031" })!;
+    const there = createTeam("Rag A", "b", 0, { mode: "world-boss", boss: "4086001" })!;
+    const html = render([here, there], GAME);
+    expect(html).toContain(">Drakhan A<");
+    expect(html).not.toContain(">Rag A<");
+    expect(html).toContain("+ New team");
+    expect(html).toContain("Move to…");
+    expect(html).toContain('<optgroup label="World Boss">');
+    expect(html).toContain("World Boss › Dragon of Death Ragnakeus");
+    expect(html).toContain("Dimensional Singularity › Skuld (dark)");
+    expect(html).toContain(">Arena</option>");
+    // The team's own place is greyed out.
+    expect(html).toMatch(/<option value="\d+" disabled="">World Boss › Drakhan<\/option>/);
+  });
+
+  it("Compact: one line per team — its members, built count, Build team and + Worklist", () => {
+    stubStorage({ mode: "world-boss", boss: "4086031", compact: true });
+    let t = createTeam("Drakhan A", "a", 0, { mode: "world-boss", boss: "4086031" })!;
+    for (const uid of ["ak", "ma"]) t = addMember(t, uid, filterDefaults("classic", false))!;
+    t = retainBuild(t, "ak", build("w1"));
+    const html = renderToStaticMarkup(createElement(TeamsScreen, {
+      inventory, game: GAME, teams: [t], onTeamsChange: () => {}, heroPriority: {}, defaultReforgeMode: "classic", defaultRerollPotential: false,
+      onOptimizeMember: () => {}, onAddToWorklist: () => {}, onBuildTeam: () => {}, now: NOW,
+    }));
+    expect(html).toContain('title="Unfold this team"');
+    expect(html).toContain("1/2 built");
+    expect(html).toContain(">Build team<");
+    expect(html).toContain("+ Worklist (1)");
+    expect(html).not.toContain(">Optimize →<");
+  });
+
+  it("a custom mode without bosses keeps its teams in it, + Add boss offered", () => {
+    stubStorage({ mode: "arena" }, [ARENA]);
+    const html = render([createTeam("Arena A", "a", 0, { mode: "arena" })!], GAME);
+    expect(html).toContain("Teams in Arena");
+    expect(html).toContain(">Arena A<");
+    expect(html).toContain("+ Add boss");
+    expect(html).toContain("Delete mode");
+    expect(html).toContain("+ New team");
+  });
+});
+
+describe("TeamsScreen", () => {
+  // The teams below have no mode: the tab is opened on Unsorted.
+  const unsorted = () => stubStorage({ unsorted: true });
+
   it("no capture: the capture hint, no team list", () => {
+    stubStorage({});
     const html = renderToStaticMarkup(createElement(TeamsScreen, {
       inventory: null, game: null, teams: [], onTeamsChange: () => {}, heroPriority: {},
       defaultReforgeMode: "classic", defaultRerollPotential: false, onOptimizeMember: () => {},
@@ -56,6 +178,7 @@ describe("TeamsScreen", () => {
   });
 
   it("a team of 4, in order, one stale member: its mark and reason, + Worklist on the fresh builds only", () => {
+    unsorted();
     let t = createTeam("GR PCU Ep1", "t1", 0)!;
     for (const uid of ["ak", "ma", "ro", "vl"]) t = addMember(t, uid, filterDefaults("classic", false))!;
     t = retainBuild(t, "ak", build("w1", "h1"));
@@ -82,6 +205,7 @@ describe("TeamsScreen", () => {
   });
 
   it("a member stale by its Talisman main stat (G143): the reason, the Talisman ringed, left out of + Worklist", () => {
+    unsorted();
     const talisman = (uid: string, stat: string): GearPiece => ({
       ...piece("ooparts", uid), main: [{ stat, value: 12, percent: true, fromBuff: true, source: "option" }],
     } as unknown as GearPiece);
@@ -104,6 +228,7 @@ describe("TeamsScreen", () => {
   });
 
   it("a team with room: the + Add hero picker", () => {
+    unsorted();
     const t = addMember(createTeam("Solo", "t2", 0)!, "ak", filterDefaults("classic", false))!;
     const html = render([t]);
     expect(html).toContain("1/4");

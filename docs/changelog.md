@@ -8,6 +8,22 @@
 
 ## Items de backlog clôturés (index)
 
+### 🗂️ Teams : mode › boss › teams (2026-12-16)
+- ✅ **Pourquoi.** Demande 5 de sevih (16/12, via coord) : grouper les teams par mode de jeu, repli en Compact.
+  Maquette Claude Design v2 validée par sevih (16/12 11:23) : hub des modes, boss en cartes, teams du boss,
+  fil d'Ariane, modes custom, « Unsorted », « Move to… » dans la carte, icônes et images comme /guides du site.
+- ✅ **Données.** `team-bosses.json` (contrat outerpedia, datagen 16/12) ajouté aux tables facultatives
+  (`solver-files-optional.json`), lu dans `GameData.teamBosses`. Absent : le hub le dit, seuls les modes custom
+  et Unsorted restent. Les images passent par le cache `/img/` (mêmes chemins que le site).
+- ✅ **Modèle.** `lib/teams/teamModes.ts` : `Team.place {mode, boss?}`, `modesOf`, `liveWindow` (start ≤ t <
+  end), `resolvePlace` (sinon Unsorted, la place stockée est gardée), `bossLabel` (élément quand deux boss
+  partagent un nom), `moveTargets`, modes et boss custom. Stockage : `gs.teams.modes` (sauvegardé, fusion par id),
+  `place` lu tolérant dans `gs.teams` ; vue en session (`gs.teams.view`).
+- ✅ **Écran.** `TeamsModes.tsx` (fil d'Ariane, hub, boss, formulaires de nom) ; `TeamsScreen.tsx` (niveaux,
+  Normal / Compact avec `TeamLine`, `MoveToPicker`, actions partagées `TeamActions`).
+- ✅ **Tests.** `teamModes.test.ts`, `teamsScreen.test.ts` (hub, boss, Live now, Unsorted, Compact, Move to…,
+  mode custom), `teams.test.ts` (aller-retour de `place`), `data-sync.test.ts` (26 tables).
+
 ### 🕳️ Optimizer : emplacements laissés vides (2026-12-16)
 - ✅ **Pourquoi.** Demande de sevih (16/12, via coord) : un héros qui doit tomber tôt dans un combat n'a pas
   besoin de tout son équipement, mieux porté par les autres. Règles validées par sevih (16/12 11:20) : un bouton

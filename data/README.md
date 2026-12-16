@@ -50,6 +50,10 @@ outerpedia datagen (solver generator)
 - **`characters.json`** — per-hero identity, stat ingredients and the damage-model
   hints: `dmgStat` / `dmgSec` / `noCrit`, plus `bestSkill` = the strongest S1/S2/S3 hit's
   total factor (‰, max level, bursts included) that scales the Builder's Dmg columns.
+- **`team-bosses.json`** (optional) — the Teams tab's game modes and their bosses:
+  `modes[] { id, name, icon, bosses[] { id, name, element?, image, windows[] { start, end } } }`,
+  `icon` / `image` paths under the image root without extension, `end` exclusive. Absent, the
+  tab shows the custom modes and the unsorted teams only.
 - Plus sets, gems, passives (equipment / multi-tier / EE / singularity),
   characters, and the exp / trust / codex curves.
 

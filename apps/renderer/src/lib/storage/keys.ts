@@ -30,6 +30,7 @@ import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
 import { PRESET_LOCKED_KEY, PRESET_RANK_KEY, PRESET_SEEN_KEY } from "./presetPriority.js";
 import { WORKLIST_KEY, isReadableWorklistEntry } from "./worklist.js";
 import { TEAMS_KEY, isReadableTeam } from "./teams.js";
+import { TEAM_MODES_KEY, isReadableTeamMode } from "./teamModes.js";
 import { FILTERS_STORAGE_KEY } from "../../screens/inventory/filters.js";
 
 /** How an import merges a key's value into the stored one — one rule per shape
@@ -176,6 +177,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   { key: EXCLUDED_PIECES_KEY, store: "local", backup: true, prune: false, label: "Never-use pieces", owner: "lib/storage/excludedPieces.ts", merge: { shape: "set", accept: (uid) => typeof uid === "string" }, summary: "paren" },
   { key: WORKLIST_KEY, store: "local", backup: true, prune: false, label: "Worklist", owner: "lib/storage/worklist.ts", merge: { shape: "list", id: "heroUid", keep: "imported", accept: isReadableWorklistEntry }, summary: "paren" },
   { key: TEAMS_KEY, store: "local", backup: true, prune: false, label: "Teams", owner: "lib/storage/teams.ts", merge: { shape: "list", id: "id", keep: "stored", accept: isReadableTeam }, summary: "count" },
+  { key: TEAM_MODES_KEY, store: "local", backup: true, prune: false, label: "Team modes", owner: "lib/storage/teamModes.ts", merge: { shape: "list", id: "id", keep: "stored", accept: isReadableTeamMode }, summary: "count" },
   { key: "gs.builds.notes", store: "local", backup: true, prune: false, label: "Hero notes", owner: "screens/BuildsScreen.tsx", merge: { shape: "map", accept: (note) => typeof note === "string" && note !== "" }, summary: "label" },
   { key: "gs.builder.cols", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/ResultsTable.tsx", merge: { shape: "map", accept: (shown) => typeof shown === "boolean" }, summary: "label" },
   ...settingKeys(),
@@ -202,6 +204,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   session("gs.inv.selection", "Gear selection", "screens/inventory/InventoryScreen.tsx"),
   session("gs.inv.selectMode", "Gear select mode", "screens/inventory/InventoryScreen.tsx"),
   session("gs.builds.filters", "Heroes filters", "screens/BuildsScreen.tsx"),
+  session("gs.teams.view", "Teams view", "screens/teams/TeamsScreen.tsx"),
   session("gs.gear.view", "Gear view", "screens/gear/GearScreen.tsx"),
   session("gs.gear.breakdownView", "Gear breakdown view", "screens/gear/OverviewView.tsx"),
   session("gs.gear.scrap.filters", "Scrap filters", "screens/inventory/InventoryScreen.tsx"),

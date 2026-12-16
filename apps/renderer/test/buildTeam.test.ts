@@ -10,7 +10,7 @@
  * Teams card rendered during a pass (the member being solved, Cancel) and
  * after it (a member without a build, with the reason).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
@@ -241,6 +241,15 @@ describe("empty solve reason", () => {
 });
 
 describe("TeamsScreen during and after a pass", () => {
+  // The teams made here have no mode: the tab is opened on Unsorted.
+  beforeEach(() => {
+    const view = JSON.stringify({ mode: null, boss: null, unsorted: true, compact: false });
+    const stub = { getItem: (k: string) => (k === "gs.teams.view" ? view : null), setItem: () => {} };
+    vi.stubGlobal("localStorage", stub);
+    vi.stubGlobal("sessionStorage", stub);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
   const piece = (slot: GearPiece["slot"], uid: string): GearPiece => ({
     uid, itemId: 1, slot, setId: null, armorSetId: null, rarity: "unique", star: 6, name: uid, classLimit: null,
     breakthrough: 0, reforgeCount: 0, enhanceLevel: 10, singularityLevel: 0, ascended: false, locked: false,

@@ -34,6 +34,7 @@ import type { GearPiece } from "@gear-solver/core";
 import type { TeamBuff } from "../composeBuild.js";
 import { mainStatKeysOf, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
+import type { TeamPlace } from "./teamModes.js";
 
 /** Heroes in a team — the in-game team size. */
 export const TEAM_MAX_MEMBERS = 4;
@@ -78,6 +79,9 @@ export interface Team {
   /** In team order: member 1 first. */
   members: TeamMember[];
   createdAt: number;
+  /** The mode and boss the team is for (`teamModes.ts`); absent for a team
+   *  made before modes (shown under Unsorted). */
+  place?: TeamPlace;
 }
 
 /** Trimmed name when it is 1–40 characters, else null. */
@@ -87,9 +91,14 @@ export function validTeamName(name: string): string | null {
 }
 
 /** A new empty team; null when the name is refused. */
-export function createTeam(name: string, id: string, createdAt: number): Team | null {
+export function createTeam(name: string, id: string, createdAt: number, place?: TeamPlace): Team | null {
   const n = validTeamName(name);
-  return n ? { id, name: n, members: [], createdAt } : null;
+  return n ? { id, name: n, members: [], createdAt, ...(place ? { place: { ...place } } : {}) } : null;
+}
+
+/** The team moved to `place` (another mode or boss). */
+export function moveTeam(team: Team, place: TeamPlace): Team {
+  return { ...team, place: { ...place } };
 }
 
 /** The team renamed; null when the name is refused. */

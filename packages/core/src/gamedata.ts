@@ -657,6 +657,32 @@ export interface GameData {
   /** Personal Gift nodes (`personal-gift.json`), optional like
    *  `chaosEquipment`: absent, no Personal Gift is counted. */
   personalGift?: PersonalGiftTable;
+  /** The bosses of each game mode (`team-bosses.json`), the Teams tab's
+   *  mode › boss › teams. Optional: absent, the tab shows the custom modes
+   *  and the unsorted teams only. */
+  teamBosses?: TeamBossesTable;
+}
+
+/** One fight window of a boss: `start` ≤ t < `end` (ISO 8601, UTC). */
+export interface TeamBossWindow { start: string; end: string }
+
+/** A boss of a game mode — `id` stable and unique within its mode. Image
+ *  paths are under the image root, without extension (`<path>.webp`). */
+export interface TeamBoss {
+  id: string;
+  name: string;
+  /** Set when two bosses share a name (Dimensional Singularity's light and
+   *  dark ones). */
+  element?: string;
+  image: string;
+  /** Known fight windows (seasons, days); empty when the mode has no
+   *  rotation (Chaos Rift). */
+  windows: TeamBossWindow[];
+}
+
+/** `team-bosses.json`: the game modes in display order, each with its bosses. */
+export interface TeamBossesTable {
+  modes: Array<{ id: string; name: string; icon: string; bosses: TeamBoss[] }>;
 }
 
 /** `{ "<star>": { "<engine stat key>": { step, percent } } }` — `step` is the
