@@ -179,7 +179,13 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     });
   }, [gate]);
 
-  const apply = useCallback(() => { gate.apply(); }, [gate]);
+  // A Worklist entry that can't be queued leaves the preset waiting: said,
+  // and Skip / Stop still answer it (R-164).
+  const apply = useCallback(() => {
+    try { gate.apply(); } catch (err) {
+      inputs.current.notify(`Couldn't queue this outfit in the Worklist — ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }, [gate]);
 
   const skip = useCallback(() => { gate.skip(); }, [gate]);
 

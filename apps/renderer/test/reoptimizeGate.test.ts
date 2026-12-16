@@ -73,11 +73,25 @@ describe("the decision gate", () => {
     expect(records).toHaveLength(3);
   });
 
+  it("R-164: a queue that throws leaves the preset waiting; Skip and Stop still answer it", async () => {
+    const gate = createDecisionGate(() => {});
+    const answer = gate.ask({ presetNum: 1 } as ReoptimizeOutcome, 0, () => { throw new Error("storage full"); });
+    expect(() => gate.apply()).toThrow("storage full");
+    expect(gate.waiting()).toBe(true);
+    expect(gate.skip()).toBe(true);
+    await expect(answer).resolves.toBe("skip");
+    const again = gate.ask({ presetNum: 2 } as ReoptimizeOutcome, 1, () => { throw new Error("storage full"); });
+    expect(() => gate.apply()).toThrow();
+    expect(gate.stop()).toBe(true);
+    await expect(again).resolves.toBe("stop");
+    expect(gate.waiting()).toBe(false);
+  });
+
   it("the hook wires it: decide asks the gate, the buttons answer it, the unmount stops it", () => {
     const src = readFileSync(new URL("../src/screens/presets/useReoptimizePresets.ts", import.meta.url), "utf8");
     expect(src).toContain("decide: (o, index) => gate.ask(o, index, () => {");
     expect(src).toContain("useEffect(() => () => { stopRef.current = true; gate.stop(); disposeRef.current?.(); }, [gate]);");
-    expect(src).toContain("const apply = useCallback(() => { gate.apply(); }, [gate]);");
+    expect(src).toContain("try { gate.apply(); } catch (err) {");
     expect(src).toContain("if (!gate.stop()) setPass((p) => (p ? { ...p, stopping: true } : p));");
   });
 });

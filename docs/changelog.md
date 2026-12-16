@@ -34,6 +34,9 @@
   hook dans `lib/presets/reoptimizeGate.ts` (`createDecisionGate` : `ask`, `apply`, `skip`, `stop`) ; testée sans
   DOM avec la vraie passe (`reoptimizeGate.test.ts`, 5 tests : Apply met en file avant la suite, Skip non, Stop et
   démontage pendant l'attente arrêtent la passe, une seconde réponse est ignorée, branchement du hook).
+- ✅ **Revue.** R-164 : l'attente était vidée avant la mise en file d'Apply ; une mise en file qui lève une erreur
+  laissait la passe sans réponse et la fenêtre bloquée (Skip et Stop ne répondaient plus). La mise en file passe
+  d'abord : en cas d'erreur le preset attend toujours, Skip et Stop y répondent, et un toast dit l'échec. Test : +1.
 
 ### 📏 Re-optimize presets en jets réels ; Associated de la classe du preset (2026-12-16)
 - ✅ sevih (15:59) : Skadi passait de 701 k à 575 k de dégâts. Le solveur projetait chaque pièce à sa cible de
