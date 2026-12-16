@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.6.0] — 2026-12-16
+
 ### Teams
 - **Teams by game mode**: the Teams tab opens on the game modes (World Boss, Guild Raid, Chaos Rift, Dimensional
   Singularity), then a mode's bosses, then a boss's teams, with « Live now » on the boss of the current rotation.
