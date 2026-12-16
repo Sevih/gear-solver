@@ -384,6 +384,11 @@ describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, por
     expect(html).not.toContain('data-slot="helmet" data-differs');
     expect(html.indexOf("data-gear-grid")).toBeLessThan(html.indexOf("data-reoptimize-stats"));
     expect(html).toContain("Damage (rule)");
+    // sevih 16/12 16:35: PEN, CDMG RED and the CP, at 0 too.
+    const statRows = [...html.matchAll(/data-stat="([^"]+)"/g)].map((m) => m[1]);
+    expect(statRows.slice(0, 2)).toEqual(["rule", "cp"]);
+    expect(statRows).toEqual(expect.arrayContaining(["pen", "critDmgReduce", "atk", "critRate"]));
+    expect(statRows).toHaveLength(14);
     expect(html).toContain("Skip — keep it as it is");
     expect(html).toContain("Apply — to the Worklist");
     expect(html).toContain(">Stop<");

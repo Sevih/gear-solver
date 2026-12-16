@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 📊 Fenêtre Re-optimize : PEN, CDMG RED, CP (2026-12-16)
+- ✅ sevih (16:35) : « manque la stat de pen et de cdmg red et les CP ». Le tableau masquait les stats à 0 des deux
+  côtés : il montre désormais toutes les stats, puis le CP juste sous la valeur de la règle. Le CP vient de
+  l'évaluation de la tenue (`PresetEval.cp`, `calcBattlePower` sur ses stats, son EE et son Talisman) avec les
+  termes constants du héros (étoiles, compétences, fusion : `HeroBase.cp`, lus comme `rankDefaults`). Tests :
+  `presets.test.ts`, `reoptimize.test.ts`.
+
 ### 🖱️ Glisser-déposer : la liste défile aux bords (2026-12-16)
 - ✅ sevih (16:35) : « drag & drop ne fait pas défiler la liste quand on essaye de déplacer un hero plus haut ou plus
   bas que ce que la fenêtre du GS affiche ». Un glisser natif ne fait défiler que la fenêtre, jamais une `div` qui

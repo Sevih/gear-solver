@@ -259,13 +259,14 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
   );
 }
 
-/** Before → after: the rule's value first, then the stats either side has. */
+/** Before → after: the rule's value first, then the CP, then every stat
+ *  (PEN and CDMG RED included, at 0 too: sevih, 16/12 16:35). */
 function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval | null; after: PresetEval | null }) {
   const stat = (e: PresetEval | null, key: string) => (e ? ((e.finalStats as unknown as Record<string, number>)[key] ?? null) : null);
   const rows = [
     { key: "rule", label: `${pickRuleLabel(rule)} (rule)`, unit: "", b: ruleValue(before, rule), a: ruleValue(after, rule), main: true },
-    ...SOLVER_STATS.map((s) => ({ key: s.key, label: s.label, unit: s.unit, b: stat(before, s.key), a: stat(after, s.key), main: false }))
-      .filter((r) => (r.b ?? 0) !== 0 || (r.a ?? 0) !== 0),
+    { key: "cp", label: "CP", unit: "", b: before?.cp ?? null, a: after?.cp ?? null, main: false },
+    ...SOLVER_STATS.map((s) => ({ key: s.key, label: s.label, unit: s.unit, b: stat(before, s.key), a: stat(after, s.key), main: false })),
   ];
   return (
     <table className="w-full text-[12.5px]" data-reoptimize-stats="">

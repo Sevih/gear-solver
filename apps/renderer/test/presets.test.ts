@@ -14,6 +14,7 @@ import type { SolveBuild } from "../src/lib/solver/types.js";
 import { effectivePriority } from "../src/lib/heroPriority/weights.js";
 import { computeFinalStats, type FinalStatsBaseline, type ScalingMap } from "../src/lib/composeBuild.js";
 import { computeScore } from "../src/lib/solver/ratings.js";
+import { calcBattlePower } from "../src/lib/solver/cp.js";
 import {
   addPresetAssociated, loadPresetHeroes, persistPresetHeroes, presetHeroesFor, removePresetAssociated, setPresetReference,
   PRESET_HEROES_KEY,
@@ -248,6 +249,17 @@ describe("evaluatePresetFor", () => {
 
   it("a hero without a composed base is not evaluated", () => {
     expect(evaluatePresetFor("B", preset1(), ctxWith([]))).toBeNull();
+  });
+
+  it("the CP of the outfit, its EE and Talisman included, when the hero's constant terms are known (sevih 16/12)", () => {
+    const terms = { showUIStar: 6, starPlus: 2, skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fused: false };
+    const ctx = ctxWith([{ ...base("B"), cp: terms }]);
+    const r = evaluatePresetFor("B", preset1(), ctx)!;
+    const ee = GEAR.find((g) => g.uid === "eeB")!;
+    const t1 = GEAR.find((g) => g.uid === "t1")!;
+    expect(r.cp).toBe(calcBattlePower({ ...terms, stats: r.finalStats, ee, ooparts: t1 }));
+    expect(r.cp).toBeGreaterThan(0);
+    expect(evaluatePresetFor("B", preset1(), ctxWith([base("B")]))!.cp).toBeNull();
   });
 
   it("R-160: the gear index reads the very same stats as the inventory scan", () => {

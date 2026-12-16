@@ -25,6 +25,7 @@ import { overcapOf, type Overcap } from "../overcap.js";
 import type { SavedBuildsMap } from "../storage/savedBuilds.js";
 import { effectivePriority, latestSavedBuild, type PriorityPick, type PrioritySource } from "../heroPriority/weights.js";
 import { scorePriority } from "../solver/noCrit.js";
+import { calcBattlePower, type CpArgs } from "../solver/cp.js";
 
 /** What the evaluation needs of one hero, composed once per screen render. */
 export interface HeroBase {
@@ -42,6 +43,9 @@ export interface HeroBase {
   /** Where `priority` comes from — the Builder's kept filters for the hero,
    *  or their most recent saved build (`priorityOf`). */
   prioritySource?: PrioritySource;
+  /** The hero's constant CP terms (stars, skills, fusion): with them an
+   *  evaluation carries the outfit's CP (`calcBattlePower`). */
+  cp?: Pick<CpArgs, "showUIStar" | "starPlus" | "skills" | "fused">;
 }
 
 export interface PresetEvalContext {
@@ -94,6 +98,9 @@ export interface PresetEval {
   ratings: CheapRatings;
   /** Null when the hero has no priority set. */
   score: number | null;
+  /** In-game CP of the outfit (its EE and Talisman included); null when the
+   *  hero's constant terms are unknown (`HeroBase.cp`). */
+  cp?: number | null;
 }
 
 export interface BestKnown extends PresetEval {
@@ -101,13 +108,23 @@ export interface BestKnown extends PresetEval {
   source: "saved" | "current";
 }
 
-function rate(hero: HeroBase, finalStats: FinalStats): PresetEval {
+function rate(hero: HeroBase, { finalStats, pieces }: Composed): PresetEval {
   return {
     finalStats,
     ratings: computeCheapRatings(finalStats, hero.dmgStat, hero.dmgSec, hero.noCrit, hero.skillFactor, hero.turnFactor),
     score: hero.priority ? computeScore(finalStats, scorePriority(hero.priority, hero.noCrit)) : null,
+    cp: hero.cp
+      ? calcBattlePower({
+          ...hero.cp, stats: finalStats,
+          ee: pieces.find((g) => g.slot === "exclusive") ?? null,
+          ooparts: pieces.find((g) => g.slot === "ooparts") ?? null,
+        })
+      : null,
   };
 }
+
+/** An outfit composed: its stats and the pieces they come from. */
+interface Composed { finalStats: FinalStats; pieces: readonly GearPiece[] }
 
 /** Compose `pieces` for the hero in inventory order — the order the Builds
  *  tab composes equipped gear in, so a preset identical to the hero's gear
@@ -116,10 +133,10 @@ function rate(hero: HeroBase, finalStats: FinalStats): PresetEval {
  *  today, like the EE: a preset is read on its 8 regular slots, so every side
  *  of the comparison carries the same Chaos pieces.
  *  `gems` swaps the socketed gems of the slots it lists (`gemAllocationOverride`). */
-function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick): FinalStats {
+function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick): Composed {
   const pieces = piecesOf(hero.uid, uids, ctx);
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
-  return computeFinalStats(hero.baseline, hero.scaling, pieces, ctx.game, override);
+  return { finalStats: computeFinalStats(hero.baseline, hero.scaling, pieces, ctx.game, override), pieces };
 }
 
 /** The outfit's pieces, plus the Chaos pieces the hero wears in a Chaos slot
@@ -354,5 +371,14 @@ function heroBase(c: Character, game: GameData, userGeasLevels: UserGeasLevels |
     noCrit: meta.noCrit ?? false,
     skillFactor: skill.factor,
     turnFactor: skill.turn.factor,
+    ...cpTermsOf(c, meta),
   };
+}
+
+/** The hero's constant CP terms, as `rankDefaults` reads them (none without
+ *  the transcendence row of their stars). */
+function cpTermsOf(c: Character, meta: CharacterDef): Pick<HeroBase, "cp"> {
+  const trans = meta.ingredients?.transcendByStar?.[String(c.stars)] ?? null;
+  if (!trans) return {};
+  return { cp: { showUIStar: trans.showUIStar ?? 0, starPlus: trans.starPlus ?? 0, skills: c.skills, fused: c.fusionCharId !== 0 } };
 }
