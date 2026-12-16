@@ -79,6 +79,9 @@ describe("chaosViewOf — a Chaos piece as the UI words it", () => {
     expect(html).toContain('src="/img/items/TI_Prism_Fire_Singularity.webp"');
     expect(html).toContain('title="Crimson Dimension: Smite (Lv 2) — In Singularity only — not counted in stats or CP."');
     expect(html).not.toContain("Singularity only)");
+    // sevih 16/12 15:40: prisms a third bigger — 26 px on a full card, 20 px compact.
+    expect(html).toContain("h-6.5 w-6.5");
+    expect(renderToStaticMarkup(createElement(ChaosLines, { lines: v.lines, compact: true }))).toContain("h-5 w-5");
   });
 
   it("a reactor line and a module effect carry their rank (OptionGrade → SSS…E); a prism none", () => {

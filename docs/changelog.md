@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔍 Gemmes et prismes plus grands (2026-12-16)
+- ✅ sevih (15:40) : « faudrait augmenter un peu la taille des gems et prisme ». Gemmes 20 → 26 px partout où
+  elles s'affichent (panneau de gemmes d'une carte pleine et de l'infobulle, rangée compacte, Worklist ; cases vides
+  et verrouillées à la même taille) ; prismes 20 → 26 px sur une carte pleine, 16 → 20 px en compact. La rangée
+  compacte de cinq gemmes fait 154 px, sous les 224 px d'une carte compacte ; la hauteur égale des cartes (O1)
+  vient de la grille, inchangée. Test : `chaosView.test.ts`.
+
 ### 💠 Prismes : l'icône dit l'élément et le mode, la ligne dit la stat (G1, 2026-12-16)
 - ✅ sevih : « utiliser l'image du prisme permet de connaître à la fois l'élément et le mode de jeu, ça permet aussi
   de raccourcir le libellé ». Une ligne de prisme (`chaosViewOf`) porte l'icône de l'objet (`items.json › icon`,

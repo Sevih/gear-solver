@@ -101,7 +101,7 @@ function GemPanel({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
           const valueLabel = `${sign}${Math.abs(s.gem.value)}${s.gem.percent ? "%" : ""}`;
           return (
             <div key={i} className="flex items-center gap-2 font-mono text-[12px] tabular-nums" title={`Gem Lv ${s.gem.level} · ${statLong(s.gem.stat)} ${valueLabel}`}>
-              <img src={`/img/items/TI_GEM_${s.gem.type}_${s.gem.level}.webp`} alt="" className="h-5 w-5 shrink-0 object-contain" />
+              <img src={`/img/items/TI_GEM_${s.gem.type}_${s.gem.level}.webp`} alt="" className="h-6.5 w-6.5 shrink-0 object-contain" />
               <span className="shrink-0 text-white/75">Lv {s.gem.level}</span>
               <span className="flex-1 text-white">{statLong(s.gem.stat)}</span>
               <span className="shrink-0 text-white">{valueLabel}</span>
@@ -110,7 +110,7 @@ function GemPanel({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
         }
         return (
           <div key={i} className="flex items-center gap-2 text-[12px] text-white/65" title={s.unlocked ? "Empty gem slot" : "Locked — unlocks at enhance +5"}>
-            <div className="grid h-5 w-5 shrink-0 place-items-center rounded-sm border border-dashed border-white/10 bg-white/2">
+            <div className="grid h-6.5 w-6.5 shrink-0 place-items-center rounded-sm border border-dashed border-white/10 bg-white/2">
               {!s.unlocked && (
                 <svg viewBox="0 0 14 14" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.4}>
                   <rect x="3" y="6" width="8" height="6" rx="1" />
@@ -162,7 +162,7 @@ function CompactSubCell({ s, added = 0, transistone = 0 }: { s: UiPiece["subs"][
   );
 }
 
-/** Compact gem row: the five sockets as 20 px icons, details in each `title`. */
+/** Compact gem row: the five sockets as 26 px icons, details in each `title`. */
 function CompactGemRow({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
   return (
     <div className="flex items-center gap-1.5">
@@ -176,7 +176,7 @@ function CompactGemRow({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
               src={`/img/items/TI_GEM_${s.gem.type}_${s.gem.level}.webp`}
               alt=""
               title={`Lv ${s.gem.level} · ${statLong(s.gem.stat)} ${valueLabel}`}
-              className="h-5 w-5 shrink-0 object-contain"
+              className="h-6.5 w-6.5 shrink-0 object-contain"
             />
           );
         }
@@ -184,7 +184,7 @@ function CompactGemRow({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
           <div
             key={i}
             title={s.unlocked ? "Empty gem slot" : "Locked — unlocks at enhance +5"}
-            className="grid h-5 w-5 shrink-0 place-items-center rounded-sm border border-dashed border-white/10 bg-white/2 text-white/65"
+            className="grid h-6.5 w-6.5 shrink-0 place-items-center rounded-sm border border-dashed border-white/10 bg-white/2 text-white/65"
           >
             {!s.unlocked && (
               <svg viewBox="0 0 14 14" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.4}>

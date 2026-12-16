@@ -23,7 +23,7 @@ export function ChaosLines({ lines, compact = false }: { lines: readonly ChaosLi
           title={l.content ? `${l.detail ? `${l.detail} — ` : ""}In ${l.content} only — not counted in stats or CP.` : l.combatOnly ? CHAOS_COMBAT_NOTE : undefined}
         >
           {l.rank && <span className="mr-1 font-bold" style={{ color: l.rank.color }} title={`Rank ${l.rank.letter}`}>{l.rank.letter}</span>}
-          {l.icon && <img src={`/img/items/${l.icon}.webp`} alt={l.detail ?? ""} className={cx("shrink-0 object-contain", compact ? "h-4 w-4" : "h-5 w-5")} draggable={false} />}
+          {l.icon && <img src={`/img/items/${l.icon}.webp`} alt={l.detail ?? ""} className={cx("shrink-0 object-contain", compact ? "h-5 w-5" : "h-6.5 w-6.5")} draggable={false} />}
           <GameText text={l.text} />
           {l.combatOnly && !l.icon && <span className="ml-1 text-[10px] text-white/45">({l.content ? `${l.content} only` : "battle only"})</span>}
         </li>

@@ -575,9 +575,9 @@ function GemLine({ c, pieceName, game, applied, stale, nested, slotLabel, onTogg
         className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-cyan-400"
       />
       {def ? (
-        <img src={`/img/items/TI_GEM_${def.type}_${def.level}.webp`} alt="" className="h-5 w-5 shrink-0 object-contain" />
+        <img src={`/img/items/TI_GEM_${def.type}_${def.level}.webp`} alt="" className="h-6.5 w-6.5 shrink-0 object-contain" />
       ) : (
-        <div className="h-5 w-5 shrink-0 rounded-sm border border-dashed border-white/10 bg-white/2" />
+        <div className="h-6.5 w-6.5 shrink-0 rounded-sm border border-dashed border-white/10 bg-white/2" />
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
