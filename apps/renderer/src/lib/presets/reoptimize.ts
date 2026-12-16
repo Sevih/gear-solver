@@ -13,7 +13,7 @@
  *   again without the floor (`chcDropped`, R-157).
  *
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
- * - Pieces: never the never-use pieces, those of a locked preset, those an
+ * - Pieces: never the never-use pieces, those an
  *   unapplied Worklist entry claims for another hero, nor those an earlier
  *   preset of the pass keeps. The other pieces are open, whoever wears them
  *   today: a preset is an outfit, not a loadout (scope "all", as « Build
@@ -81,13 +81,13 @@ export interface ReoptimizeTarget {
 
 /** The hero the pass solves preset `row` for — the one its card shows as the
  *  reference: the stored one, else the unique current wearer (« current
- *  wearer », F1, 16/12); null for a local or locked preset, or no hero in the
+ *  wearer », F1, 16/12); null for a local preset, or no hero in the
  *  roster. */
 export function reoptimizeHeroOf(
-  row: PresetRow, presetHeroes: PresetHeroesMap, locked: ReadonlySet<number>, roster: ReadonlySet<string>,
+  row: PresetRow, presetHeroes: PresetHeroesMap, roster: ReadonlySet<string>,
   classOf: (heroUid: string) => string | null = () => null,
 ): string | null {
-  if (row.localId || locked.has(row.preset.num)) return null;
+  if (row.localId) return null;
   // The current wearer only of the preset's class (sevih, 16/12); a reference
   // picked by hand stays, its line saying why it can't be solved.
   const wearer = row.wearerUids.length === 1 && unwearablePieces(row, classOf(row.wearerUids[0]!)).length === 0 ? row.wearerUids[0]! : null;
@@ -123,21 +123,19 @@ export function classMismatchReason(row: Pick<PresetRow, "presentPieces">, heroN
 /** Why « Re-optimize presets » has nothing to do, null when some preset
  *  qualifies — said beside the disabled button rather than after a click. */
 export function reoptimizeEmptyReason(
-  rows: readonly PresetRow[], presetHeroes: PresetHeroesMap, locked: readonly number[], roster: ReadonlySet<string>,
+  rows: readonly PresetRow[], presetHeroes: PresetHeroesMap, roster: ReadonlySet<string>,
   classOf?: (heroUid: string) => string | null,
 ): string | null {
-  const set = new Set(locked);
-  if (rows.some((r) => reoptimizeHeroOf(r, presetHeroes, set, roster, classOf))) return null;
-  return "No preset to re-optimize: pick a reference hero on a preset card (locked presets are left out)";
+  if (rows.some((r) => reoptimizeHeroOf(r, presetHeroes, roster, classOf))) return null;
+  return "No preset to re-optimize: pick a reference hero on a preset card";
 }
 
 /** The presets the pass solves, in its order: in-game rows (no local preset),
- *  with a reference hero still in the roster (`reoptimizeHeroOf`), not
- *  locked; by hero rank, then preset rank, then the in-game order of `rows`. */
+ *  with a reference hero still in the roster (`reoptimizeHeroOf`); by hero
+ *  rank, then preset rank, then the in-game order of `rows`. */
 export function reoptimizeQueue(input: {
   rows: readonly PresetRow[];
   presetHeroes: PresetHeroesMap;
-  locked: readonly number[];
   heroPriority: PriorityRank;
   presetRank: PriorityRank;
   roster: ReadonlySet<string>;
@@ -148,10 +146,9 @@ export function reoptimizeQueue(input: {
   classOf?: (heroUid: string) => string | null;
   nameOf?: (heroUid: string) => string;
 }): ReoptimizeTarget[] {
-  const locked = new Set(input.locked);
   const out: Array<ReoptimizeTarget & { at: number }> = [];
   input.rows.forEach((row, at) => {
-    const heroUid = reoptimizeHeroOf(row, input.presetHeroes, locked, input.roster, input.classOf);
+    const heroUid = reoptimizeHeroOf(row, input.presetHeroes, input.roster, input.classOf);
     if (!heroUid) return;
     const rule = storedPresetRule(input.rules, row.preset.num) ?? input.defaultRule(heroUid);
     const blocked = input.classOf ? classMismatchReason(row, input.nameOf?.(heroUid) ?? "This hero", input.classOf(heroUid)) : null;
@@ -166,12 +163,6 @@ export function reoptimizeQueue(input: {
     return a1! - b1! || a2! - b2! || a3! - b3!;
   });
   return out.map(({ at: _at, ...t }) => t);
-}
-
-/** Pieces of the locked presets (their regular slots; EE and empty aside). */
-export function lockedPresetPieces(rows: readonly PresetRow[], locked: readonly number[]): Set<string> {
-  const set = new Set(locked);
-  return new Set(rows.filter((r) => !r.localId && set.has(r.preset.num)).flatMap((r) => r.presentPieces.filter((g) => g.slot !== "exclusive").map((g) => g.uid)));
 }
 
 /** Pieces an unapplied Worklist entry claims for another hero than `heroUid`. */
@@ -256,7 +247,7 @@ export function canApply(o: Pick<ReoptimizeOutcome, "build" | "sameHero">): bool
 
 export interface ReoptimizePass {
   targets: readonly ReoptimizeTarget[];
-  /** Pieces every solve leaves out (never-use, locked presets). */
+  /** Pieces every solve leaves out (never-use). */
   excluded: ReadonlySet<string>;
   /** Unapplied Worklist claims (piece uid → hero uid): a solve leaves out
    *  those of the other heroes. */

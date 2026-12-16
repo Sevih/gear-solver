@@ -17,7 +17,7 @@ import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
 import {
-  chcFloorFilters, heroLookups, lockedPresetPieces, pickInRealRolls, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize,
+  chcFloorFilters, heroLookups, pickInRealRolls, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize,
   type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -60,7 +60,6 @@ interface ReoptimizeInput {
   heroFilters: HeroFiltersMap;
   heroPriority: PriorityRank;
   presetRank: PriorityRank;
-  presetLocked: readonly number[];
   presetRules: PresetRules;
   defaultReforgeMode: ReforgeMode;
   defaultRerollPotential: boolean;
@@ -89,12 +88,12 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
   const start = useCallback(() => {
     const {
       inventory, game, userGeasLevels, userCodexLevel, excludedPieces, worklistClaims, heroFilters, heroPriority,
-      presetRank, presetLocked, presetRules, defaultReforgeMode, defaultRerollPotential, topN, topK, simulateHalfHp, notify,
+      presetRank, presetRules, defaultReforgeMode, defaultRerollPotential, topN, topK, simulateHalfHp, notify,
     } = inputs.current;
     if (runningRef.current || !inventory || !game) return;
     const rows = presetRows(inventory);
     const targets = reoptimizeQueue({
-      rows, presetHeroes: loadPresetHeroes(), locked: presetLocked, heroPriority, presetRank,
+      rows, presetHeroes: loadPresetHeroes(), heroPriority, presetRank,
       roster: new Set(inventory.characters.map((c) => c.uid)), rules: presetRules,
       defaultRule: (uid) => defaultRuleOfHero(game, inventory.characters, uid),
       ...heroLookups(inventory, game),
@@ -107,7 +106,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     stopRef.current = false;
     setRunId((n) => n + 1);
     const rowOf = new Map(rows.map((r) => [r.preset.num, r]));
-    const excluded = new Set([...excludedPieces, ...lockedPresetPieces(rows, presetLocked)]);
+    const excluded = new Set(excludedPieces);
     const savedBuilds = loadSavedBuilds();
     // The window's footing (real rolls, the hero's evaluation): the pass
     // picks each outfit on the very comparison the window shows.

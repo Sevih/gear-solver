@@ -4,11 +4,10 @@
  * order the presets are processed in — « Re-optimize presets » after the hero
  * ranks, and « Optimize preset → » never taking a piece from a preset above.
  *
- * The panel lists the unlocked in-game presets (a locked one is never solved
- * and holds its pieces anyway), ranked first (rank 1 on top), the unranked
- * after them in the game's order. A drag or an arrow key moves a preset among
- * the listed ones; a locked preset keeps its rank, between them. Pure: the
- * moves return a new rank map (`reorderRank`, contiguous 1..N).
+ * The panel lists the in-game presets, ranked first (rank 1 on top), the
+ * unranked after them in the game's order. A drag or an arrow key moves a
+ * preset among them. Pure: the moves return a new rank map (`reorderRank`,
+ * contiguous 1..N).
  */
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, reorderRank, type PriorityRank } from "../storage/rankPriority.js";
@@ -27,20 +26,18 @@ export interface OrderRow {
   heroUid: string | null;
 }
 
-/** The panel's rows: unlocked in-game presets, by rank, unranked last in the
+/** The panel's rows: in-game presets, by rank, unranked last in the
  *  game's order (`rows` come in it). */
 export function reoptimizeOrderRows(
   rows: readonly PresetRow[],
   rank: PriorityRank,
-  locked: readonly number[],
   presetHeroes: PresetHeroesMap,
   roster: ReadonlySet<string>,
   classOf?: (heroUid: string) => string | null,
 ): OrderRow[] {
-  const lockedSet = new Set(locked);
   return rows
     .map((row, at) => ({ row, at }))
-    .filter(({ row }) => !row.localId && !lockedSet.has(row.preset.num))
+    .filter(({ row }) => !row.localId)
     .map(({ row, at }) => {
       const key = String(row.preset.num);
       return {
@@ -50,7 +47,7 @@ export function reoptimizeOrderRows(
           num: row.preset.num,
           name: row.preset.name,
           rank: rank[key] ?? null,
-          heroUid: reoptimizeHeroOf(row, presetHeroes, lockedSet, roster, classOf),
+          heroUid: reoptimizeHeroOf(row, presetHeroes, roster, classOf),
         } satisfies OrderRow,
       };
     })

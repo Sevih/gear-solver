@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔓 Presets : plus de verrou (2026-12-16)
+- ✅ sevih (17:23) : « le preset verouiller ne sert a rien enleve ça ». Le bouton Lock des cartes, l'état
+  `presetLocked` d'App et ses lecteurs partent : `presetHolds` (plus de champ `locked`, sans preset ciblé rien n'est
+  retenu), la file de Re-optimize, `reoptimizeHeroOf`, `reoptimizeEmptyReason`, `reoptimizeOrderRows` (le panneau
+  liste tous les presets du jeu), `lockedPresetPieces`, les textes d'aide. `gs.presets.locked` reste connu du
+  registre (une ancienne sauvegarde s'importe), plus lu. Le verrou des pièces lu du jeu (`IsLock`) ne bouge pas.
+  Tests : `presetHolds.test.ts`, `reoptimize.test.ts`, `reoptimizeOrder.test.ts`, `localPresets.test.ts`.
+
 ### 🏷️ Fenêtre Re-optimize : icônes des stats (2026-12-16)
 - ✅ sevih (16:35) : « ajouter les icônes des stats dans les tableaux de comparatif ». Chaque ligne de stat du tableau
   avant → après porte son icône (`StatIcon`, comme Compare) ; la règle et le CP gardent leur libellé seul. Tests :

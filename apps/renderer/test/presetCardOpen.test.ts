@@ -105,7 +105,7 @@ describe("PresetsScreen, Expand all", () => {
   };
   const render = () => renderToStaticMarkup(createElement(PresetsScreen, {
     inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-    presetRank: {}, onPresetRankChange: () => {}, presetLocked: [], onPresetLockedChange: () => {},
+    presetRank: {}, onPresetRankChange: () => {},
   }));
   const expanded = (html: string) => html.split('aria-expanded="true"').length - 1;
 
@@ -163,7 +163,7 @@ describe("PresetsScreen, Expand all", () => {
     localStorage.setItem("gs.presetHeroes", JSON.stringify({ 1: { referenceUid: "A", associatedUids: [] } }));
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
       inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-      presetRank: {}, onPresetRankChange: () => {}, presetLocked: [], onPresetLockedChange: () => {},
+      presetRank: {}, onPresetRankChange: () => {},
       presetRules: { 1: "ehps" }, onPresetRulesChange: () => {},
       reoptimize: { pass: null, runId: 0, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {} },
     }));

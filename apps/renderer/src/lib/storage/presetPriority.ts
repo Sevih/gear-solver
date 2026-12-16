@@ -1,12 +1,12 @@
 /**
- * Preset priority ranking and locks — account-global, persisted, on the model
+ * Preset priority ranking — account-global, persisted, on the model
  * of the hero ranks (`heroPriority`, same `rankPriority` operations).
  *
  * - Rank: a UNIQUE integer per preset (key = `preset.num` as a string), rank 1
  *   = highest priority, unranked = lowest. A preset never offered a rank gets
  *   one in the in-game order (`presetGameOrder`); clearing it sticks.
- * - Lock: the set of locked `preset.num`. A locked preset's pieces never enter
- *   a solve, except the solve of that preset itself.
+ * - No lock any more (sevih, 16/12 17:23): `gs.presets.locked` is no longer
+ *   read; an old backup that carries it still imports (the key stays known).
  *
  * Edited from the Presets tab; read by the solver through `presetHolds`
  * (`lib/presets/presetHolds.ts`). Owned by `App` so an edit is live for the
@@ -17,7 +17,8 @@ import { loadSeen, persistSeen, type PriorityRank } from "./rankPriority.js";
 export const PRESET_RANK_KEY = "gs.presets.rank";
 /** Every preset num (as a string) already offered a default rank. */
 export const PRESET_SEEN_KEY = "gs.presets.seen";
-/** Locked preset nums (`number[]`). */
+/** Locked preset nums (`number[]`) — no longer read (the preset lock is
+ *  gone, 16/12); kept known so an old backup imports as before. */
 export const PRESET_LOCKED_KEY = "gs.presets.locked";
 /** Preset num (string) → how « Re-optimize presets » picks its outfit
  *  (`PresetRules`, `lib/presets/reoptimize.ts`). */
@@ -32,9 +33,4 @@ export function loadSeenPresets(): Set<string> {
 
 export function persistSeenPresets(keys: Iterable<string>): void {
   persistSeen(PRESET_SEEN_KEY, keys);
-}
-
-/** Toggle `num` in the locked list. New array; never mutates the input. */
-export function toggleLocked(locked: readonly number[], num: number): number[] {
-  return locked.includes(num) ? locked.filter((n) => n !== num) : [...locked, num];
 }

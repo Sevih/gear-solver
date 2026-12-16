@@ -3,14 +3,12 @@
  *
  * The rule (on the model of the hero ranks, `heroPriority`): a piece held by a
  * preset P (uid in `P.itemUids`, EE and empty slots left out as in
- * `presetSignature`) leaves the pool when
- *  (a) P is locked and P is not the preset being optimized, or
- *  (b) a preset Q is being optimized and P is not STRICTLY lower priority than
- *      Q (`isLowerPriority` on the preset ranks, P ≠ Q).
- * Without a target preset (a hero solve from Heroes, the Worklist or a
- * hero picked by hand) only (a) applies. A piece held by several presets: the
- * most restrictive wins — locked by one is enough, else the best-ranked holder
- * other than Q counts. Stacks with the other pool rules (`equippedScope`, hero
+ * `presetSignature`) leaves the pool when a preset Q is being optimized and P
+ * is not STRICTLY lower priority than Q (`isLowerPriority` on the preset
+ * ranks, P ≠ Q). Without a target preset (a hero solve from Heroes, the
+ * Worklist or a hero picked by hand) nothing leaves. A piece held by several
+ * presets: the best-ranked holder other than Q counts. No preset lock any
+ * more (sevih, 16/12 17:23). Stacks with the other pool rules (`equippedScope`, hero
  * ranks, `excludedPieceUids`, `worklistClaims`), which are unchanged. Pieces
  * only: the gem pool ignores the presets (`buildGemPool`).
  *
@@ -26,12 +24,10 @@ export interface PresetHolds {
   holders: Record<string, number[]>;
   /** Preset ranks (`gs.presets.rank`, key = num as a string). */
   rank: PresetRank;
-  /** Locked preset nums (`gs.presets.locked`). */
-  locked: number[];
 }
 
-/** The holds table of an inventory's presets, with their ranks and locks. */
-export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank: PresetRank, locked: readonly number[]): PresetHolds {
+/** The holds table of an inventory's presets, with their ranks. */
+export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank: PresetRank): PresetHolds {
   const slotByUid = new Map(inventory.gear.map((g) => [g.uid, g.slot] as const));
   const holders: Record<string, number[]> = {};
   for (const p of inventory.presets) {
@@ -41,28 +37,27 @@ export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank
       if (!list.includes(p.num)) list.push(p.num);
     }
   }
-  return { holders, rank, locked: [...locked] };
+  return { holders, rank };
 }
 
 /** True when preset `holder` keeps its pieces away from a solve aimed at
  *  `targetNum` (null = no target preset). */
-function blocks(holds: PresetHolds, locked: ReadonlySet<number>, holder: number, targetNum: number | null): boolean {
+function blocks(holds: PresetHolds, holder: number, targetNum: number | null): boolean {
   if (holder === targetNum) return false;
-  if (locked.has(holder)) return true;
   return targetNum != null && !isLowerPriority(holds.rank, String(holder), String(targetNum));
 }
 
 /** Piece uids a solve aimed at `targetNum` (null = no target preset) may not
  *  take — built once per solve, checked in `allow()`. The piece pool only: the
- *  gems socketed on a held Talisman stay in the gem pool (a lock holds pieces,
- *  not gems). */
+ *  gems socketed on a held Talisman stay in the gem pool (a preset holds
+ *  pieces, not gems). */
 export function presetBlockedUids(holds: PresetHolds | undefined, targetNum: number | null | undefined): Set<string> {
   const out = new Set<string>();
   if (!holds) return out;
   const target = targetNum ?? null;
-  const locked = new Set(holds.locked);
+  if (target == null) return out;
   for (const [uid, nums] of Object.entries(holds.holders)) {
-    if (nums.some((n) => blocks(holds, locked, n, target))) out.add(uid);
+    if (nums.some((n) => blocks(holds, n, target))) out.add(uid);
   }
   return out;
 }

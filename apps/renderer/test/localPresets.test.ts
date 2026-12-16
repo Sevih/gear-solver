@@ -138,8 +138,8 @@ describe("localPresetRows", () => {
   it("holds nothing for the solver: presetBlockedUids reads the in-game presets only", () => {
     addLocalPreset({ name: "Locked?", itemUids: ["x", "0", "0", "0", "0", "0", "0", "0"], heroUid: null });
     expect(loadLocalPresets()).toHaveLength(1);
-    const holds = presetHolds(inventory, { 1: 1 }, [1]);
+    const holds = presetHolds(inventory, { 1: 1, 2: 2 });
     expect(holds.holders.x).toBeUndefined();
-    expect([...presetBlockedUids(holds, null)].sort()).toEqual(["a", "t", "w"]);
+    expect([...presetBlockedUids(holds, 2)].sort()).toEqual(["a", "t", "w"]);
   });
 });

@@ -18,6 +18,8 @@
 - **Bigger gem and prism icons**, about a third larger.
 
 ### Presets
+- **No more preset lock**: the Lock button is gone from the preset cards. A preset's rank alone decides which
+  pieces **Optimize preset →** and Re-optimize presets may take; an old backup still imports.
 - **Reference and associated heroes of the preset's class**: the Reference and Associated pickers offer only the
   heroes who can wear the preset's class weapon and accessory; one of another class is flagged, and Re-optimize
   presets says why it skips it.

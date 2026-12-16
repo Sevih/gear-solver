@@ -10,7 +10,7 @@ import { dropsBelow, rankAfterDrop, rankAfterStep, type OrderRow } from "../../l
 import { reorderRank, type PriorityRank } from "../../lib/storage/rankPriority.js";
 
 export const REOPTIMIZE_ORDER_HINT =
-  "The order Re-optimize presets solves your presets in, after the hero ranks (a better-ranked hero's presets go first); Optimize preset → never takes a piece from a preset above. Drag the ⠿ handle (↑ / ↓ on it work too); ✕ unranks. Locked presets are left out; unranked ones come last.";
+  "The order Re-optimize presets solves your presets in, after the hero ranks (a better-ranked hero's presets go first); Optimize preset → never takes a piece from a preset above. Drag the ⠿ handle (↑ / ↓ on it work too); ✕ unranks; unranked ones come last.";
 
 /** Where the drop marker shows on row `key` while `drag` is over `over`: on
  *  the target, above or below as the drop lands; over an unranked row, under
@@ -44,7 +44,7 @@ export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
       <div className="font-mono uppercase tracking-wider text-zinc-400">Re-optimize order</div>
       <p className="text-zinc-400">{REOPTIMIZE_ORDER_HINT}</p>
       {rows.length === 0 ? (
-        <span className="italic text-zinc-400">Every preset is locked.</span>
+        <span className="italic text-zinc-400">No in-game preset.</span>
       ) : (
         <div role="list" className="flex max-w-xl flex-col gap-1">
           {rows.map((r) => {

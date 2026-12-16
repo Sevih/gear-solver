@@ -234,8 +234,7 @@ is how many rules it holds. Esc or a click outside closes it.
   heroes you tick out of the solve (same hero list and search as the hero picker; the button
   shows how many are ticked, ✕ clears them).
 
-Pieces you marked **Never use** (in Gear, or on a result card) never enter a solve, and neither do
-the pieces of a **locked** preset (see Presets).
+Pieces you marked **Never use** (in Gear, or on a result card) never enter a solve.
 
 **reset filters**, at the right end of the row, puts every filter back to the defaults (the
 reforge mode and Transistone potential of **Settings › Solver**).
@@ -437,16 +436,14 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   reco, they come from the preset alone.
 - **Optimize →** — on an associated hero's line: opens the Optimizer on that hero, like on the
   Heroes tab.
-- **Rank and lock** — each preset has a **rank**, the order presets are processed in (1 = most
+- **Rank** — each preset has a **rank**, the order presets are processed in (1 = most
   important; unranked = lowest; new presets get one in the in-game order as soon as a capture is
   imported). It isn't shown on the cards: **Re-optimize order** (header) opens the list of the
-  unlocked presets by rank, with the hero Re-optimize would solve each for; drag the ⠿ handle (or
+  in-game presets by rank, with the hero Re-optimize would solve each for; drag the ⠿ handle (or
   ↑ / ↓ on it) to reorder, ✕ to unrank.
   **Optimize preset →** never takes a piece from a preset ranked above or equal to it (unranked
-  counts as lowest). The **Lock** button (🔒 **Locked** once on) keeps a preset's pieces out of
-  every solve — any hero, any preset — except **Optimize preset →** on that preset itself; a
-  locked card has an amber outline. A lock holds pieces, not gems: the gems on a locked (or
-  higher-ranked) preset's Talisman can still be proposed, in the Optimizer as in the EE gems
+  counts as lowest). A rank holds pieces, not gems: the gems on a higher-ranked preset's Talisman
+  can still be proposed, in the Optimizer as in the EE gems
   here. In the Optimizer, a proposed piece that sits in another preset says **preset ‹name›**
   under its card's **Never use**.
 - **Warnings** — a piece no longer in your inventory (**missing**), or a piece that sits in
@@ -458,12 +455,11 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   local preset** on an in-game card (same pieces, the hero shown as reference, the name cut to 12
   characters). They're listed under the in-game presets, most recent first, on the same card
   with a **Local** badge: the pieces (a missing one is marked), the reference hero's line with
-  their score and **Optimize →**. No rank, lock, associated heroes, Worklist or **Optimize preset
+  their score and **Optimize →**. No rank, associated heroes, Worklist or **Optimize preset
   →**; **Rename** in place, **Delete** asks for one more click (**Delete?**). They keep no piece
   away from a solve, and the class filter applies to them too.
 - **Re-optimize presets** (header) — solves again every in-game preset that has a reference hero
-  (the one its card shows: the hero you picked, else its only current wearer) and isn't locked,
-  as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
+  (the one its card shows: the hero you picked, else its only current wearer), as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
   effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
   passives), on today's stats: the pieces' current rolls, no reforge projection, and the best
@@ -489,7 +485,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   hero). The window shows the presets as they were when the pass started; Apply's Worklist entry is made
   against what the hero wears when you click it. A preset
   never takes a piece that a preset before it keeps (the new outfit you applied, or the one you
-  skipped), a locked preset holds, or a Worklist entry holds for another hero. **Stop** ends the pass
+  skipped), or a Worklist entry holds for another hero. **Stop** ends the pass
   (after the preset being solved); what you applied stays in the Worklist. A summary then lists every
   preset: applied, already worn, skipped, no outfit, or not reached. Nothing is written to the game:
   once the hero wears the new outfit, save the preset again in-game, or the next pass starts from the
@@ -781,7 +777,7 @@ passed).
   the same value). **Reset display settings to defaults** puts these three back.
 - **Backup** — **Export backup / Import backup**: one JSON file with everything you set up in the
   app — saved builds, filter sets (Optimizer and Gear), local presets, the heroes of your in-game
-  presets, hero and preset ranks, locked presets, never-use pieces, the worklist, your teams, hero notes, the
+  presets, hero and preset ranks, never-use pieces, the worklist, your teams, hero notes, the
   last filters per hero, the Optimizer layout, the Scrap default and your Solver, Display and
   developer settings (and the Presets loss threshold). The list is shown under the Export button.
   Never the captured gear: that comes from the game (re-capture it on the other PC). Import merges:

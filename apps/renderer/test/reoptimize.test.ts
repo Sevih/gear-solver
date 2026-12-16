@@ -1,7 +1,7 @@
 /**
  * « Re-optimize presets » (`lib/presets/reoptimize.ts`, demand 6): the queue
- * (in-game presets with a reference hero, unlocked; by hero rank then preset
- * rank), the pieces each solve leaves out (locked presets, Worklist claims of
+ * (in-game presets with a reference hero; by hero rank then preset
+ * rank), the pieces each solve leaves out (Worklist claims of
  * heroes outside the pass, what an earlier preset keeps), the pass step by
  * step (Apply / Skip / Stop on each preset), the line, the recommended
  * button, the Worklist entry and the window.
@@ -17,7 +17,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  canApply, chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, lostNote, pickInRealRolls, realRollsFilters, reoptimizeHeroOf, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize,
+  canApply, chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, lostNote, pickInRealRolls, realRollsFilters, reoptimizeHeroOf, claimedByOthers, reoptimizeEmptyReason, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize,
   storedPresetRule, withPresetRule, type ReoptimizeDecision, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "../src/screens/presets/ReoptimizeWindow.js";
@@ -35,19 +35,19 @@ const applyIf = (f: (o: ReoptimizeOutcome) => boolean) => (o: ReoptimizeOutcome)
 const applyAll = () => "apply" as const;
 
 describe("reoptimizeQueue", () => {
-  const rows = [row(1, "PvP", []), row(2, "Raid", []), row(3, "Arena", []), row(4, "Locked", []), row(5, "Nobody", []), row(6, "Gone", []), row(7, "Mine", [], "l1")];
+  const rows = [row(1, "PvP", []), row(2, "Raid", []), row(3, "Arena", []), row(4, "Fourth", []), row(5, "Nobody", []), row(6, "Gone", []), row(7, "Mine", [], "l1")];
   const presetHeroes = {
     1: { referenceUid: "b", associatedUids: [] }, 2: { referenceUid: "a", associatedUids: [] }, 3: { referenceUid: "a", associatedUids: [] },
     4: { referenceUid: "a", associatedUids: [] }, 6: { referenceUid: "zz", associatedUids: [] }, 7: { referenceUid: "a", associatedUids: [] },
   };
-  it("in-game, a reference hero in the roster, unlocked; by hero rank, then preset rank, then in-game order", () => {
+  it("in-game, a reference hero in the roster; by hero rank, then preset rank, then in-game order", () => {
     const q = reoptimizeQueue({
-      rows, presetHeroes, locked: [4], heroPriority: { a: 1, b: 2 }, presetRank: { 3: 1, 2: 2 }, roster: new Set(["a", "b"]),
+      rows, presetHeroes, heroPriority: { a: 1, b: 2 }, presetRank: { 3: 1, 2: 2 }, roster: new Set(["a", "b"]),
       rules: { 1: "ehps" }, defaultRule: (uid) => (uid === "a" ? "dmg" : "score"),
     });
-    expect(q.map((t) => [t.presetNum, t.heroUid, t.rule])).toEqual([[3, "a", "dmg"], [2, "a", "dmg"], [1, "b", "ehps"]]);
+    expect(q.map((t) => [t.presetNum, t.heroUid, t.rule])).toEqual([[3, "a", "dmg"], [2, "a", "dmg"], [4, "a", "dmg"], [1, "b", "ehps"]]);
     // Unranked heroes: the in-game order.
-    const flat = reoptimizeQueue({ rows, presetHeroes, locked: [], heroPriority: {}, presetRank: {}, roster: new Set(["a", "b"]), rules: {}, defaultRule: () => "score" });
+    const flat = reoptimizeQueue({ rows, presetHeroes, heroPriority: {}, presetRank: {}, roster: new Set(["a", "b"]), rules: {}, defaultRule: () => "score" });
     expect(flat.map((t) => t.presetNum)).toEqual([1, 2, 3, 4]);
   });
 
@@ -55,7 +55,7 @@ describe("reoptimizeQueue", () => {
     const worn = (num: number, wearers: string[]) => ({ ...row(num, `P${num}`, []), wearerUids: wearers }) as PresetRow;
     const q = reoptimizeQueue({
       rows: [worn(1, ["a"]), worn(2, ["a", "b"]), worn(3, ["b"]), worn(4, ["zz"])], presetHeroes: { 3: { referenceUid: "a", associatedUids: [] } },
-      locked: [], heroPriority: {}, presetRank: {}, roster: new Set(["a", "b"]), rules: {}, defaultRule: () => "score",
+      heroPriority: {}, presetRank: {}, roster: new Set(["a", "b"]), rules: {}, defaultRule: () => "score",
     });
     expect(q.map((t) => [t.presetNum, t.heroUid])).toEqual([[1, "a"], [3, "a"]]);
   });
@@ -68,9 +68,8 @@ describe("reoptimizeQueue", () => {
 
   it("F1: nothing to solve says why, before any click", () => {
     const roster = new Set(["a"]);
-    expect(reoptimizeEmptyReason([row(1, "P", [])], {}, [], roster)).toMatch(/^No preset to re-optimize: pick a reference hero/);
-    expect(reoptimizeEmptyReason([row(1, "P", [])], { 1: { referenceUid: "a", associatedUids: [] } }, [1], roster)).not.toBeNull();
-    expect(reoptimizeEmptyReason([row(1, "P", [])], { 1: { referenceUid: "a", associatedUids: [] } }, [], roster)).toBeNull();
+    expect(reoptimizeEmptyReason([row(1, "P", [])], {}, roster)).toMatch(/^No preset to re-optimize: pick a reference hero/);
+    expect(reoptimizeEmptyReason([row(1, "P", [])], { 1: { referenceUid: "a", associatedUids: [] } }, roster)).toBeNull();
   });
 
   it("a stored rule, cleared back to the class default; a bad one reads as none", () => {
@@ -293,9 +292,7 @@ describe("runPresetsReoptimize, step by step", () => {
     expect(asked).toEqual([2]);
   });
 
-  it("locked presets' pieces and the Worklist claims of heroes outside the pass", () => {
-    const rows = [row(1, "A", [piece("w1", "weapon"), piece("e1", "exclusive")]), row(2, "B", [piece("w2", "weapon")]), row(1, "Local", [piece("w3", "weapon")], "l1")];
-    expect([...lockedPresetPieces(rows, [1])]).toEqual(["w1"]);
+  it("the Worklist claims of heroes outside the pass", () => {
     expect(claimedByOthers({ p1: "a", p2: "x" }, "a")).toEqual(["p2"]);
   });
 });
@@ -472,12 +469,12 @@ describe("the preset's class (sevih 16/12: Striker 1 and Demiurge Luna)", () => 
   });
   it("the current wearer of another class is never taken; one of its class is", () => {
     const worn = (uid: string) => ({ ...striker, wearerUids: [uid] }) as PresetRow;
-    expect(reoptimizeHeroOf(worn("luna"), {}, new Set(), new Set(["luna"]), classOf)).toBeNull();
-    expect(reoptimizeHeroOf(worn("lambda"), {}, new Set(), new Set(["lambda"]), classOf)).toBe("lambda");
+    expect(reoptimizeHeroOf(worn("luna"), {}, new Set(["luna"]), classOf)).toBeNull();
+    expect(reoptimizeHeroOf(worn("lambda"), {}, new Set(["lambda"]), classOf)).toBe("lambda");
   });
   it("a reference picked of another class gets its line, with the reason, and no solve", async () => {
     const targets = reoptimizeQueue({
-      rows: [striker], presetHeroes: { 1: { referenceUid: "luna", associatedUids: [] } }, locked: [], heroPriority: {}, presetRank: {},
+      rows: [striker], presetHeroes: { 1: { referenceUid: "luna", associatedUids: [] } }, heroPriority: {}, presetRank: {},
       roster: new Set(["luna"]), rules: {}, defaultRule: () => "dmg", classOf, nameOf: () => "Demiurge Luna",
     });
     expect(targets).toEqual([{ presetNum: 1, presetName: "Striker 1", heroUid: "luna", rule: "dmg", blocked: "Demiurge Luna (Mage) can't wear this preset's Striker weapon and accessory" }]);

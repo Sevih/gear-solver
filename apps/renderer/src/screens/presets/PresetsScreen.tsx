@@ -28,10 +28,9 @@
  * `gs.presets.classFilter` / `.forced` / `.open`), not a relaunch.
  * The preset ranks — the order presets are processed in, not shown on the
  * cards — are edited in the « Re-optimize order » panel (P3: ⠿ drag, arrow
- * keys; `ReoptimizeOrderPanel`); each card carries a lock. App owns both
- * (`gs.presets.rank` / `gs.presets.locked`) and the solver reads them
- * through `presetHolds` — a locked preset's pieces never enter another solve,
- * and "Optimize preset →" never takes the pieces of a better-ranked preset. A
+ * keys; `ReoptimizeOrderPanel`). App owns them (`gs.presets.rank`) and the
+ * solver reads them through `presetHolds`: "Optimize preset →" never takes
+ * the pieces of a better-ranked preset (no lock any more: sevih, 16/12 17:23). A
  * preset never offered a rank gets one in the in-game order, set by App on
  * import (`useRankDefaults`).
  *
@@ -75,7 +74,7 @@ import { pendingSetChoice, presetOptimizeNote, presetOptimizePatch, setPlanLabel
 import { presetQuality, presetRolls, type PresetRoll } from "../../lib/presets/presetQuality.js";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialCardCommand, type CardChoices, type CardOpenCommand } from "../../lib/presets/cardOpen.js";
 import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
-import { toggleLocked, type PresetRank } from "../../lib/storage/presetPriority.js";
+import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { reoptimizeOrderRows } from "../../lib/presets/reoptimizeOrder.js";
 import { ReoptimizeOrderPanel } from "./ReoptimizeOrderPanel.js";
 import { fetchRecoForHero } from "../../lib/reco/fetchReco.js";
@@ -133,9 +132,6 @@ interface PresetsScreenProps {
    *  setter (functional updates supported). */
   presetRank: PresetRank;
   onPresetRankChange: Dispatch<SetStateAction<PresetRank>>;
-  /** Locked preset nums (App-owned) and App's setter. */
-  presetLocked: readonly number[];
-  onPresetLockedChange: Dispatch<SetStateAction<number[]>>;
   /** Each preset's rule for « Re-optimize presets » (App-owned,
    *  `gs.presets.rules`) and App's setter. */
   presetRules?: PresetRules;
@@ -153,7 +149,7 @@ interface PresetsScreenProps {
 const LOSS_SCORE_TITLE = "Scores use the priority each hero has in the Optimizer (else their latest saved build's) with the EE gems proposed for them, in real rolls on both sides: a saved build is recomposed from its pieces as captured, with the gems it allocated. A line turns orange past this loss.";
 
 /** Hover help of « Re-optimize presets ». */
-const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero, unlocked, as Optimize preset → does (the outfit's effects and sets, the hero's stat filters and +15 passives), by hero rank then preset rank; a preset never takes the pieces of a preset solved before it nor of a locked one. Each preset gets the best result on its rule (Pick on the card). One preset at a time: Apply sends its new outfit to the Worklist at once, Skip keeps it as it is, Stop ends the pass.";
+const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero, as Optimize preset → does (the outfit's effects and sets, the hero's stat filters and +15 passives), by hero rank then preset rank; a preset never takes the pieces of a preset solved before it. Each preset gets the best result on its rule (Pick on the card). One preset at a time: Apply sends its new outfit to the Worklist at once, Skip keeps it as it is, Stop ends the pass.";
 
 
 /** Same rounding as the Builder's results table. */
@@ -172,7 +168,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, presetRank, onPresetRankChange, presetLocked, onPresetLockedChange, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, presetRank, onPresetRankChange, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -216,8 +212,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const classOf = useCallback((uid: string) => heroes.get(uid)?.cls ?? null, [heroes]);
   // « Re-optimize presets » with nothing to solve: the button says why (F1).
   const reoptimizeEmpty = useMemo(
-    () => reoptimizeEmptyReason(rows, presetHeroes, presetLocked, roster, classOf),
-    [rows, presetHeroes, presetLocked, roster, classOf],
+    () => reoptimizeEmptyReason(rows, presetHeroes, roster, classOf),
+    [rows, presetHeroes, roster, classOf],
   );
   const ctx = useMemo<PresetEvalContext | null>(() => {
     if (!inventory) return null;
@@ -231,8 +227,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
   }), [rows, presetHeroes, roster, heroes]);
   const shown = useMemo(() => filterPresets(cards, classFilter), [cards, classFilter]);
   const orderRows = useMemo(
-    () => reoptimizeOrderRows(rows, presetRank, presetLocked, presetHeroes, roster, classOf),
-    [rows, presetRank, presetLocked, presetHeroes, roster, classOf],
+    () => reoptimizeOrderRows(rows, presetRank, presetHeroes, roster, classOf),
+    [rows, presetRank, presetHeroes, roster, classOf],
   );
   // Local presets: same class filter, always in their own order (newest first).
   const localCards = useMemo(() => {
@@ -385,8 +381,6 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
             worklist={{ heroUids: worklistHeroUids, onAdd: onAddToWorklist }}
             onOptimize={onOptimize}
             onOptimizePreset={onOptimizePreset}
-            locked={presetLocked.includes(row.preset.num)}
-            onToggleLock={() => onPresetLockedChange((l) => toggleLocked(l, row.preset.num))}
             rule={storedPresetRule(presetRules, row.preset.num)}
             onSetRule={onPresetRulesChange ? (rule) => onPresetRulesChange((r) => withPresetRule(r, row.preset.num, rule)) : undefined}
             onSetReference={(uid) => setPresetHeroes((m) => setPresetReference(m, row.preset.num, uid))}
@@ -422,8 +416,6 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
             onChoose={(open) => chooseOpen(row.localId!, open)}
             worklist={NO_WORKLIST}
             onOptimize={onOptimize}
-            locked={false}
-            onToggleLock={noop}
             onSetReference={noop}
             onAddAssociated={noop}
             onRemoveAssociated={noop}
@@ -468,7 +460,7 @@ interface LocalActions {
 
 function PresetCard({
   row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset,
-  locked, onToggleLock, onSetReference, onAddAssociated, onRemoveAssociated,
+  onSetReference, onAddAssociated, onRemoveAssociated,
   onCopyLocal, local, rule = null, onSetRule,
 }: {
   row: PresetRow;
@@ -488,9 +480,6 @@ function PresetCard({
   worklist: WorklistHook;
   onOptimize?: (heroUid: string) => void;
   onOptimizePreset?: (heroUid: string, patch: RecoFilterPatch, note: string, presetNum: number) => void;
-  /** Locked: its pieces stay out of every solve but its own. */
-  locked: boolean;
-  onToggleLock: () => void;
   /** This preset's own rule for « Re-optimize presets » (null = the class
    *  default of its reference hero) and its setter; absent on a local card. */
   rule?: PickRule | null;
@@ -527,10 +516,7 @@ function PresetCard({
     // No backdrop-filter on the card: it would make it a stacking context, and
     // the HeroPicker list (z-30) would then slide under the next card.
     <section
-      className={cx(
-        "relative flex flex-col gap-2.5 rounded-xl border bg-bg-elev-2 px-3 py-2.5",
-        locked ? "border-amber-400/45 ring-1 ring-amber-400/20" : "border-white/7",
-      )}
+      className="relative flex flex-col gap-2.5 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5"
     >
       <header className="flex flex-wrap items-center gap-2">
         {/* No rank on the card: it lives in « Re-optimize order » (P1). */}
@@ -573,21 +559,6 @@ function PresetCard({
             className="ml-auto inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[11px] text-zinc-400 transition-colors hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
           >{copied ? "Copied ✓" : "Copy as local preset"}</button>
         )}
-        <button
-          type="button"
-          onClick={onToggleLock}
-          aria-pressed={locked}
-          title={locked
-            ? "Locked — its pieces are never proposed by a solve, except Optimize preset → on this preset. Click to unlock."
-            : "Lock this preset — its pieces will never be proposed by a solve, except Optimize preset → on this preset."}
-          className={cx(
-            "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] transition-colors",
-            !onCopyLocal && "ml-auto",
-            locked ? "border-amber-400/45 bg-amber-500/12 text-amber-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-zinc-200",
-          )}
-        >
-          <span aria-hidden>{locked ? "🔒" : "🔓"}</span>{locked ? "Locked" : "Lock"}
-        </button>
         {/* As soon as the card has a reference — picked, or the unique current
          *  wearer the pass now takes (R-155). */}
         {onSetRule && referenceUid && (

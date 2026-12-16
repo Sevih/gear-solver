@@ -17,7 +17,7 @@ import { updateBadge } from "./lib/update.js";
 import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
 import { HERO_PRIORITY_KEY, type HeroPriority } from "./lib/storage/heroPriority.js";
-import { PRESET_LOCKED_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, type PresetRank } from "./lib/storage/presetPriority.js";
+import { PRESET_RULES_KEY, PRESET_RANK_KEY, type PresetRank } from "./lib/storage/presetPriority.js";
 import { presetHolds } from "./lib/presets/presetHolds.js";
 import { useSetting } from "./hooks/useSetting.js";
 import { useRankDefaults } from "./hooks/useRankDefaults.js";
@@ -127,11 +127,9 @@ export function App() {
   // for the "Equipped items → ≤ lower priority" scope. Owned here so an edit in
   // Builds is live in the (kept-mounted) Builder.
   const [heroPriority, setHeroPriority] = usePersistedState<HeroPriority>(HERO_PRIORITY_KEY, {});
-  // In-game presets' ranks and locks — edited in Presets, read by the Builder
-  // (a locked preset's pieces stay out of every solve but its own; "Optimize
-  // preset →" also keeps out those of the better-ranked presets).
+  // In-game presets' ranks — edited in Presets, read by the Builder
+  // ("Optimize preset →" keeps out the pieces of the better-ranked presets).
   const [presetRank, setPresetRank] = usePersistedState<PresetRank>(PRESET_RANK_KEY, {});
-  const [presetLocked, setPresetLocked] = usePersistedState<number[]>(PRESET_LOCKED_KEY, []);
   const [presetRules, setPresetRules] = usePersistedState<PresetRules>(PRESET_RULES_KEY, {});
   // Builder filters kept per hero — written by the Builder at every change of
   // the open hero's filters, read live by Presets for the hero's priority.
@@ -276,7 +274,7 @@ export function App() {
   // imported inventory — the Builder reads them without Builds/Presets opened.
   useRankDefaults({ inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, heroPriority, onHeroPriorityChange: setHeroPriority, presetRank, onPresetRankChange: setPresetRank });
   // The presets' pieces with their ranks and locks, for the solver.
-  const solverPresetHolds = useMemo(() => (inv ? presetHolds(inv, presetRank, presetLocked) : undefined), [inv, presetRank, presetLocked]);
+  const solverPresetHolds = useMemo(() => (inv ? presetHolds(inv, presetRank) : undefined), [inv, presetRank]);
   // Pending (not-yet-applied) gear changes across all queued builds — the
   // Worklist tab badge.
   const worklistRemaining = useMemo(() => remainingChangeCount(worklist, inv, equipped), [worklist, inv, equipped]);
@@ -325,7 +323,7 @@ export function App() {
   const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, topN: solverTopN, topK: solverTopK, simulateHalfHp, notify });
   const reoptimize = useReoptimizePresets({
     inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
-    heroFilters, heroPriority, presetRank, presetLocked, presetRules, defaultReforgeMode, defaultRerollPotential,
+    heroFilters, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
     topN: solverTopN, topK: solverTopK, simulateHalfHp, notify, queue: addTeamToWorklist,
   });
   // One pass at a time (Build team, Re-optimize presets), none while the
@@ -666,7 +664,7 @@ export function App() {
               </ScreenErrorBoundary>
             </div>
           )}
-          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetLocked={presetLocked} onPresetLockedChange={setPresetLocked} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
+          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
           {tab === "Heroes" && <ScreenErrorBoundary><BuildsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} onHeroPriorityChange={setHeroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a
