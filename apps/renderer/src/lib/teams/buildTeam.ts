@@ -36,6 +36,7 @@ import { solveDecision } from "../reco/recoPriority.js";
 import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
 import { clearBuild, memberExclusion, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
+import type { PickRule } from "../solver/pickRule.js";
 
 /** What one member's solve came back with: its best build, or none and why. */
 export interface MemberSolveOutcome {
@@ -61,6 +62,8 @@ export interface MemberSolveRequest {
    *  (`teamTalismanBuffs` on the pass's team: the Talismans just retained for
    *  the members before, the current ones of the members after). */
   talismanBuffs: readonly TeamTalismanBuff[];
+  /** How the build is picked among the results (`pickByRule`). */
+  rule: PickRule;
 }
 
 export type MemberSolver = (req: MemberSolveRequest) => Promise<MemberSolveOutcome>;
@@ -101,6 +104,9 @@ export interface TeamBuildPass {
   /** The weights of the hero's reco, null without (or on a failed fetch).
    *  Absent: no reco is looked up (Score runs on the filters as they are). */
   recoPriority?: (heroUid: string) => Promise<Priority | null>;
+  /** The rule of a member without one of their own (their class's default).
+   *  Absent: Score. */
+  defaultRule?: (heroUid: string) => PickRule;
   /** True once Cancel was clicked — read before each member. */
   shouldStop: () => boolean;
   now: () => number;
@@ -144,7 +150,8 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     const gemReserved = reservedGemPieces(working, member.heroUid);
     const talismanMains = reservedTalismanMains(working, member.heroUid, pass.pieces);
     const talismanBuffs = teamTalismanBuffs(working, member.heroUid, pass.pieces);
-    const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, talismanMains, talismanBuffs });
+    const rule = member.rule ?? pass.defaultRule?.(member.heroUid) ?? "score";
+    const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, talismanMains, talismanBuffs, rule });
     const build = outcome.build ? teamBuildOf(outcome.build, runMode, pass.now()) : null;
     const reason = build ? null : (outcome.reason ?? "No build passes the filters");
     working = build ? retainBuild(working, member.heroUid, build) : clearBuild(working, member.heroUid);
@@ -175,11 +182,14 @@ export function buildTeamBlockedReason(team: Team, ctx: {
   /** The team a pass is running on, null when none. */
   passTeam: { id: string; name: string } | null;
   optimizerSolving: boolean;
+  /** « Re-optimize presets » is running (`useReoptimizePresets`). */
+  presetsPass?: boolean;
   /** Game data and a capture are loaded. */
   ready: boolean;
 }): string | null {
   if (ctx.passTeam && ctx.passTeam.id !== team.id) return `${ctx.passTeam.name} is being built — one team at a time`;
   if (ctx.optimizerSolving) return "A solve is running in the Optimizer — wait for it or cancel it";
+  if (ctx.presetsPass) return "Re-optimize presets is running — wait for it or cancel it";
   if (!ctx.ready) return "Game data is still loading";
   if (team.members.length === 0) return "Add a hero first";
   return null;

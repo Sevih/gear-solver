@@ -444,6 +444,22 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   their score and **Optimize →**. No rank, lock, associated heroes, Worklist or **Optimize preset
   →**; **Rename** in place, **Delete** asks for one more click (**Delete?**). They keep no piece
   away from a solve, and the class filter applies to them too.
+- **Re-optimize presets** (header) — solves again every in-game preset that has a reference hero
+  and isn't locked, as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
+  effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
+  the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
+  passives). Presets go by hero rank, then preset rank. Each preset gets the best result on its
+  rule: **Pick** on the card (Damage, DPS, EHP, EHP × SPD or Score; by default the class's —
+  Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score). The new outfit is kept when it
+  changes something and does no worse on the rule, weighed in real rolls as the preview shows it;
+  otherwise the preset stays as it is. A preset never takes a piece that a preset solved before it
+  keeps (its new outfit, or its current one), a locked preset holds, or a Worklist entry holds for
+  another hero. A preview lists each preset with its value before → after on the rule and the
+  pieces changed, the kept ones checked; **Apply** queues the checked ones in the Worklist (one
+  entry per hero: a second preset of the same hero is left out, and so is an outfit that takes a
+  piece of a preset you unchecked). Nothing is written to the game: once the hero wears the new
+  outfit, save the preset again in-game, or the next pass starts from the old one. **Cancel**
+  stops after the preset being solved. Not while a team is being built or the Optimizer solves.
 
 ---
 
@@ -500,8 +516,11 @@ first, « Live now » on the current one (Chaos Rift has no rotation); a boss sh
   their own filters and mode (the one of their kept build, Score if they have none; without a
   priority, Score takes the weights of the hero's reco — or goes by CP when there are none — as
   **SOLVE** does), on everything but your never-use pieces and the builds just kept for the members
-  before them (and without a Talisman of the main stat a member before them just got), and the best
-  result becomes their build. The member being solved says
+  before them (and without a Talisman of the main stat a member before them just got), and the
+  result their **Pick** rule chooses becomes their build: the best Damage, DPS, EHP or EHP × SPD
+  among the results, or the first by Score — by default the class's (Striker, Ranger, Mage:
+  Damage; Defender: EHP; Healer: Score), changed on the member's line. Build team never touches
+  your presets. The member being solved says
   **Solving…**; **Cancel** stops after that member (what was kept stays, the others keep their
   previous build). A member with no possible build gets **No build** and the reason. A notice
   sums it up (*GR PCU Ep1 built — 4/4 members*). One team at a time, and not while the Optimizer

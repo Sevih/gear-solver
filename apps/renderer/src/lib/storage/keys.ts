@@ -27,11 +27,12 @@ import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, builtinScrapSet, expan
 import { LOCAL_PRESETS_KEY, isReadableLocalPreset } from "./localPresets.js";
 import { EXCLUDED_PIECES_KEY } from "./excludedPieces.js";
 import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
-import { PRESET_LOCKED_KEY, PRESET_RANK_KEY, PRESET_SEEN_KEY } from "./presetPriority.js";
+import { PRESET_LOCKED_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, PRESET_SEEN_KEY } from "./presetPriority.js";
 import { WORKLIST_KEY, isReadableWorklistEntry } from "./worklist.js";
 import { TEAMS_KEY, isReadableTeam } from "./teams.js";
 import { TEAM_MODES_KEY, isReadableTeamMode } from "./teamModes.js";
 import { FILTERS_STORAGE_KEY } from "../../screens/inventory/filters.js";
+import { isPickRule } from "../solver/pickRule.js";
 
 /** How an import merges a key's value into the stored one — one rule per shape
  *  of data. `accept` refuses an entry its loader would skip (neither merged nor
@@ -173,6 +174,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   { key: HERO_FILTERS_KEY, store: "local", backup: true, prune: true, label: "Hero filters", owner: "lib/storage/heroFilters.ts", merge: { shape: "map", accept: isRecord }, summary: "label" },
   { key: HERO_PRIORITY_KEY, store: "local", backup: true, prune: false, label: "Hero ranks", owner: "lib/storage/heroPriority.ts", merge: { shape: "map", accept: isRank, ranks: true }, summary: "label" },
   { key: PRESET_RANK_KEY, store: "local", backup: true, prune: false, label: "Preset ranks", owner: "lib/storage/presetPriority.ts", merge: { shape: "map", accept: isRank, ranks: true }, summary: "label" },
+  { key: PRESET_RULES_KEY, store: "local", backup: true, prune: false, label: "Preset rules", owner: "lib/storage/presetPriority.ts", merge: { shape: "map", accept: isPickRule }, summary: "label" },
   { key: PRESET_LOCKED_KEY, store: "local", backup: true, prune: false, label: "Locked presets", owner: "lib/storage/presetPriority.ts", merge: { shape: "set", accept: (n) => typeof n === "number" && Number.isInteger(n) }, summary: "paren" },
   { key: EXCLUDED_PIECES_KEY, store: "local", backup: true, prune: false, label: "Never-use pieces", owner: "lib/storage/excludedPieces.ts", merge: { shape: "set", accept: (uid) => typeof uid === "string" }, summary: "paren" },
   { key: WORKLIST_KEY, store: "local", backup: true, prune: false, label: "Worklist", owner: "lib/storage/worklist.ts", merge: { shape: "list", id: "heroUid", keep: "imported", accept: isReadableWorklistEntry }, summary: "paren" },

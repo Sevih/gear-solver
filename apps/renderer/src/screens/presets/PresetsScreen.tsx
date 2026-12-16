@@ -97,6 +97,10 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { SETTINGS, settingRange } from "../../lib/settings.js";
+import { storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
+import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
+import { RulePicker } from "../../design/RulePicker.js";
+import { ReoptimizePanel, type ReoptimizeHook } from "./ReoptimizePanel.js";
 
 interface PresetsScreenProps {
   inventory: Inventory | null;
@@ -129,12 +133,21 @@ interface PresetsScreenProps {
   /** Locked preset nums (App-owned) and App's setter. */
   presetLocked: readonly number[];
   onPresetLockedChange: Dispatch<SetStateAction<number[]>>;
+  /** Each preset's rule for « Re-optimize presets » (App-owned,
+   *  `gs.presets.rules`) and App's setter. */
+  presetRules?: PresetRules;
+  onPresetRulesChange?: Dispatch<SetStateAction<PresetRules>>;
+  /** « Re-optimize presets » (App's `useReoptimizePresets`). */
+  reoptimize?: ReoptimizeHook;
   /** Open the Builder on a hero (App's `setBuilderHero` + tab switch). */
   onOptimize?: (heroUid: string) => void;
   /** Open the Builder on a preset's reference hero with filters overlaid, the
    *  status line to show and the preset optimized ("Optimize preset →"). */
   onOptimizePreset?: (heroUid: string, patch: RecoFilterPatch, note: string, presetNum: number) => void;
 }
+
+/** Hover help of « Re-optimize presets ». */
+const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero, unlocked, as Optimize preset → does (the outfit's effects and sets, the hero's stat filters and +15 passives), by hero rank then preset rank; a preset never takes the pieces of a preset solved before it nor of a locked one. Each preset keeps the best result on its rule (Pick on the card). A preview comes first; Apply queues the outfits in the Worklist.";
 
 /** Hover help of the rank field on a preset card. */
 const PRESET_RANK_TITLE = "Rank — 1 = highest (smaller number = more important). Type a position or drag the ⠿ handle (Sort: Rank) to reorder; empty = unranked = lowest. Optimize preset → never takes the pieces of a preset ranked above it.";
@@ -156,7 +169,7 @@ interface HeroView {
 const CLASS_ORDER = CLASSES.map((c) => c.id);
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, presetRank, onPresetRankChange, presetLocked, onPresetLockedChange, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, presetRank, onPresetRankChange, presetLocked, onPresetLockedChange, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -316,13 +329,33 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
         {classFilter.size > 0 && (
           <button type="button" onClick={() => setClassFilter(new Set())} className="text-[11px] text-cyan-300 hover:text-cyan-200">Clear</button>
         )}
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          {reoptimize && (
+            <span title={reoptimize.blocked ?? REOPTIMIZE_TITLE}>
+              <CyanButton
+                size="sm"
+                disabled={reoptimize.pass != null || reoptimize.blocked != null}
+                onClick={() => { reoptimize.onClose(); reoptimize.onStart(); }}
+              >Re-optimize presets</CyanButton>
+            </span>
+          )}
           <Pill tone="emerald">
             {rows.filter((r) => !r.empty).length} used · {rows.length} total{shown.length < rows.length ? ` · ${shown.length} shown` : ""}
           </Pill>
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
+        {reoptimize && (
+          <ReoptimizePanel
+            key={reoptimize.runId}
+            hook={reoptimize}
+            rows={rows}
+            ctx={ctx}
+            inventory={inventory}
+            game={game}
+            heroName={(uid) => heroes.get(uid)?.name ?? "Unknown hero"}
+          />
+        )}
         {rows.length === 0
           ? <span className="text-[11.5px] italic text-zinc-400">This capture holds no in-game preset.</span>
           : shown.length === 0 && <span className="text-[11.5px] italic text-zinc-400">No preset of the selected classes.</span>}
@@ -350,6 +383,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
             onDropRank={onDropRank}
             locked={presetLocked.includes(row.preset.num)}
             onToggleLock={() => onPresetLockedChange((l) => toggleLocked(l, row.preset.num))}
+            rule={storedPresetRule(presetRules, row.preset.num)}
+            onSetRule={onPresetRulesChange ? (rule) => onPresetRulesChange((r) => withPresetRule(r, row.preset.num, rule)) : undefined}
             onSetReference={(uid) => setPresetHeroes((m) => setPresetReference(m, row.preset.num, uid))}
             onAddAssociated={(uid) => setPresetHeroes((m) => addPresetAssociated(m, row.preset.num, uid))}
             onRemoveAssociated={(uid) => setPresetHeroes((m) => removePresetAssociated(m, row.preset.num, uid))}
@@ -436,7 +471,7 @@ interface LocalActions {
 function PresetCard({
   row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset,
   rank, onSetRank, dragEnabled, onDragStartRank, onDropRank, locked, onToggleLock, onSetReference, onAddAssociated, onRemoveAssociated,
-  onCopyLocal, local,
+  onCopyLocal, local, rule = null, onSetRule,
 }: {
   row: PresetRow;
   /** Raw `CCT_*` ids (`presetClasses`), empty when unknown. */
@@ -466,6 +501,10 @@ function PresetCard({
   /** Locked: its pieces stay out of every solve but its own. */
   locked: boolean;
   onToggleLock: () => void;
+  /** This preset's own rule for « Re-optimize presets » (null = the class
+   *  default of its reference hero) and its setter; absent on a local card. */
+  rule?: PickRule | null;
+  onSetRule?: (rule: PickRule | null) => void;
   onSetReference: (uid: string | null) => void;
   onAddAssociated: (uid: string) => void;
   onRemoveAssociated: (uid: string) => void;
@@ -566,6 +605,15 @@ function PresetCard({
         >
           <span aria-hidden>{locked ? "🔒" : "🔓"}</span>{locked ? "Locked" : "Lock"}
         </button>
+        {onSetRule && stored.referenceUid && (
+          <RulePicker
+            rule={rule}
+            fallback={defaultRuleOfClass(heroes.get(stored.referenceUid)?.cls)}
+            onChange={onSetRule}
+            label="How Re-optimize presets picks this preset's outfit"
+            title="How Re-optimize presets picks this preset's outfit among the results: the best Damage, DPS, EHP or EHP × SPD, or the first by Score. By default, the one of the reference hero's class."
+          />
+        )}
           </>
         )}
       </header>

@@ -19,6 +19,9 @@ export const PRESET_RANK_KEY = "gs.presets.rank";
 export const PRESET_SEEN_KEY = "gs.presets.seen";
 /** Locked preset nums (`number[]`). */
 export const PRESET_LOCKED_KEY = "gs.presets.locked";
+/** Preset num (string) → how « Re-optimize presets » picks its outfit
+ *  (`PresetRules`, `lib/presets/reoptimize.ts`). */
+export const PRESET_RULES_KEY = "gs.presets.rules";
 
 /** preset num (string) → unique integer rank. Absent = unranked (lowest). */
 export type PresetRank = PriorityRank;

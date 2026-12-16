@@ -49,6 +49,7 @@ const EVERY_KEY: Record<string, unknown> = {
   "gs.priority.rank": { h1: 1, h2: 2 },
   "gs.presets.rank": { 1: 1 },
   "gs.presets.locked": [1],
+  "gs.presets.rules": { 1: "ehp" },
   "gs.solver.excludedPieces": ["junk"],
   "gs.worklist": [worklistEntry("h1")],
   "gs.teams": [{ id: "t1", name: "GR", members: [{ heroUid: "h1", filters: { options: {}, excludedHeroes: ["h2"] }, build: null }], createdAt: 0 }],

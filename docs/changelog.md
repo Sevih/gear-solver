@@ -8,6 +8,31 @@
 
 ## Items de backlog clôturés (index)
 
+### ♻️ Re-optimize presets, règle de choix par preset et par membre (2026-12-16)
+- ✅ **Pourquoi.** Demande 6 de sevih (16/12, validée 12:58 via coord) : refaire tous les presets d'un coup, dans
+  l'ordre des héros ; une règle de choix par rôle. Teams et presets restent séparés (« va pas écraser des presets
+  avec des teams ») : pas d'« Update presets » dans Teams.
+- ✅ **Règle.** `lib/solver/pickRule.ts` : Damage, DPS, EHP, EHP × SPD, Score ; défaut par classe (Striker,
+  Ranger, Mage → Damage ; Defender → EHP ; Healer → Score) ; `pickByRule` trie après coup les résultats gardés par
+  la résolution. `RulePicker` (design) sur la carte de preset et la ligne du membre.
+- ✅ **Teams.** `TeamMember.rule` (lu tolérant), `setMemberRule` ; `MemberSolveRequest.rule`, `createTeamSolver`
+  garde le résultat de la règle ; `runTeamBuild` prend la règle du membre, sinon le défaut de classe.
+- ✅ **Presets.** `lib/presets/reoptimize.ts` : file (`reoptimizeQueue` : presets du jeu avec héros de référence,
+  non verrouillés ; rang du héros puis rang du preset), exclusions (jamais-utiliser, presets verrouillés, pièces
+  réservées dans la Worklist par un héros hors de la passe, ce que garde un preset déjà traité), filtres = ceux du
+  héros + patch d'« Optimize preset → » (`mergePreset`), `runPresetsReoptimize` sur le solveur de Build team,
+  ligne d'aperçu en jets réels (`evaluateOutfitFor` ajouté à `evaluate.ts`), entrées de Worklist (une par héros).
+  Revue R-141 : la passe décide pendant le calcul si elle adopte la nouvelle tenue (`judge`, même base que
+  l'aperçu : jets réels, valeur de la règle) ; sinon le preset garde sa tenue et ses pièces restent réservées.
+  Les réservations Worklist des autres héros sont exclues, celles du héros lui-même non. `applyPlan` écarte à
+  l'Apply une ligne cochée qui prend une pièce d'un preset laissé tel quel (point fixe). R-143 : l'aperçu dit de
+  réenregistrer le preset en jeu.
+  Hook `useReoptimizePresets` dans App (survit au changement d'onglet), `ReoptimizePanel`, bouton dans l'en-tête de
+  Presets. Une passe à la fois : Build team et Re-optimize se bloquent l'un l'autre, et rien pendant une résolution
+  de l'Optimizer. Clé `gs.presets.rules` (sauvegardée, fusion en map).
+- ✅ **Tests.** `pickRule.test.ts`, `reoptimize.test.ts`, `teamSolver.test.ts`, `buildTeam.test.ts`,
+  `teams.test.ts`, `teamsScreen.test.ts`, `presetCardOpen.test.ts`, fixture de `transfer.test.ts`.
+
 ### 🧩 Panneau des passifs +15 en matrice (2026-12-16)
 - ✅ **Pourquoi.** Demande 8 de sevih (16/12) : tous les +15 connus, ceux qu'on n'a pas grisés, un alignement
   stable. Maquette Claude Design, variante A retenue et retouchée (12:50) : pas de compteur, infobulle sur un

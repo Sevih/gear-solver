@@ -16,7 +16,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { filterDefaults, type SolverFilters } from "../src/lib/solver/builderFilters.js";
 import type { SolveBuild } from "../src/lib/solver/types.js";
-import { addMember, clearBuild, createTeam, retainBuild, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
+import { addMember, clearBuild, createTeam, retainBuild, setMemberRule, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
+import type { PickRule } from "../src/lib/solver/pickRule.js";
 import {
   buildTeamBlockedReason, runTeamBuild, teamBuildNotice, type MemberBuilt, type MemberSolveOutcome, type MemberSolveRequest,
 } from "../src/lib/teams/buildTeam.js";
@@ -54,7 +55,7 @@ function fakeSolve(candidates: Record<string, string[][]>, onCall?: (req: Member
   return { solve, calls };
 }
 
-async function run(t: Team, solve: (req: MemberSolveRequest) => Promise<MemberSolveOutcome>, opts: { excluded?: string[]; pieces?: TeamPieces; stop?: () => boolean; reco?: (uid: string) => Promise<Record<string, number> | null> } = {}) {
+async function run(t: Team, solve: (req: MemberSolveRequest) => Promise<MemberSolveOutcome>, opts: { excluded?: string[]; pieces?: TeamPieces; stop?: () => boolean; reco?: (uid: string) => Promise<Record<string, number> | null>; defaultRule?: (uid: string) => PickRule } = {}) {
   const done: MemberBuilt[] = [];
   const started: string[] = [];
   // Apply each outcome as App does, to check what the live team ends as.
@@ -65,6 +66,7 @@ async function run(t: Team, solve: (req: MemberSolveRequest) => Promise<MemberSo
     pieces: opts.pieces ?? new Map(),
     solve,
     ...(opts.reco ? { recoPriority: opts.reco } : {}),
+    ...(opts.defaultRule ? { defaultRule: opts.defaultRule } : {}),
     shouldStop: opts.stop ?? (() => false),
     now: () => 42,
     onMemberStart: (uid) => started.push(uid),
@@ -177,6 +179,16 @@ describe("runTeamBuild", () => {
     expect(summary.notReached).toEqual(["ro", "vl"]);
   });
 
+  it("each member's rule (demand 6): their own, else their class's default, else Score", async () => {
+    const t = setMemberRule(team(), "ma", "ehps");
+    const { solve, calls } = fakeSolve({ ak: [["w1"]], ma: [["w2"]], ro: [["w3"]], vl: [["w4"]] });
+    await run(t, solve, { defaultRule: (uid) => (uid === "ak" ? "dmg" : "score") });
+    expect(calls.map((c) => [c.heroUid, c.rule])).toEqual([["ak", "dmg"], ["ma", "ehps"], ["ro", "score"], ["vl", "score"]]);
+    const plain = fakeSolve({ ak: [["w1"]] });
+    await run(team(), plain.solve);
+    expect(plain.calls[0]!.rule).toBe("score");
+  });
+
   it("each member's mode: the one of their retained build, Score without one", async () => {
     let t = team();
     t = retainBuild(t, "ma", retained(["w5"], "cp"));
@@ -226,6 +238,7 @@ describe("buildTeamBlockedReason", () => {
     expect(buildTeamBlockedReason(t, { passTeam: { id: "t2", name: "WB" }, optimizerSolving: false, ready: true })).toBe("WB is being built — one team at a time");
     expect(buildTeamBlockedReason(t, { passTeam: null, optimizerSolving: true, ready: true })).toMatch(/Optimizer/);
     expect(buildTeamBlockedReason(t, { passTeam: null, optimizerSolving: false, ready: false })).toMatch(/loading/);
+    expect(buildTeamBlockedReason(t, { passTeam: null, optimizerSolving: false, presetsPass: true, ready: true })).toBe("Re-optimize presets is running — wait for it or cancel it");
     expect(buildTeamBlockedReason(createTeam("Empty", "t3", 0)!, { passTeam: null, optimizerSolving: false, ready: true })).toBe("Add a hero first");
   });
 });

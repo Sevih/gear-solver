@@ -14,6 +14,7 @@ import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { recoPriorityOf } from "../../lib/reco/recoPriority.js";
 import { runTeamBuild, teamBuildNotice } from "../../lib/teams/buildTeam.js";
 import { clearBuild, retainBuild, setMemberFilters, updateTeam, type Team } from "../../lib/teams/teams.js";
+import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 
 /** The pass in progress: its team, the member being solved, and whether
  *  Cancel was clicked (it stops after that member). */
@@ -83,6 +84,7 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
             const r = await fetchReco(charId);
             return r.status === "ok" ? recoPriorityOf(r.reco) : null;
           },
+          defaultRule: (uid) => defaultRuleOfHero(game, inventory.characters, uid),
           shouldStop: () => stopRef.current,
           now: Date.now,
           onMemberStart: (heroUid) => setPass((p) => (p && p.teamId === teamId ? { ...p, heroUid } : p)),

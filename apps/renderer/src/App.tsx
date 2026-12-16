@@ -17,7 +17,7 @@ import { updateBadge } from "./lib/update.js";
 import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
 import { HERO_PRIORITY_KEY, type HeroPriority } from "./lib/storage/heroPriority.js";
-import { PRESET_LOCKED_KEY, PRESET_RANK_KEY, type PresetRank } from "./lib/storage/presetPriority.js";
+import { PRESET_LOCKED_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, type PresetRank } from "./lib/storage/presetPriority.js";
 import { presetHolds } from "./lib/presets/presetHolds.js";
 import { useSetting } from "./hooks/useSetting.js";
 import { useRankDefaults } from "./hooks/useRankDefaults.js";
@@ -31,6 +31,8 @@ import { retainBuild, setMemberFilters, updateTeam, type Team, type TeamBuild } 
 import { teamContextOf } from "./lib/teams/teamContext.js";
 import { teamWorklistNotice, upsertWorklistEntries } from "./lib/teams/teamWorklist.js";
 import { useTeamBuild } from "./screens/teams/useTeamBuild.js";
+import { useReoptimizePresets } from "./screens/presets/useReoptimizePresets.js";
+import type { PresetRules } from "./lib/presets/reoptimize.js";
 import type { SolverFilters } from "./lib/solver/builderFilters.js";
 import { onBackupImported } from "./lib/storage/transfer.js";
 import { createOnboardingGate } from "./lib/onboarding.js";
@@ -130,6 +132,7 @@ export function App() {
   // preset →" also keeps out those of the better-ranked presets).
   const [presetRank, setPresetRank] = usePersistedState<PresetRank>(PRESET_RANK_KEY, {});
   const [presetLocked, setPresetLocked] = usePersistedState<number[]>(PRESET_LOCKED_KEY, []);
+  const [presetRules, setPresetRules] = usePersistedState<PresetRules>(PRESET_RULES_KEY, {});
   // Builder filters kept per hero — written by the Builder at every change of
   // the open hero's filters, read live by Presets for the hero's priority.
   // Reloaded when a data patch pruned them on disk (`reconcileDataHash`).
@@ -320,6 +323,17 @@ export function App() {
   // reports its solving state here).
   const [optimizerSolving, setOptimizerSolving] = useState(false);
   const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, topN: solverTopN, topK: solverTopK, simulateHalfHp, notify });
+  const reoptimize = useReoptimizePresets({
+    inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
+    heroFilters, heroPriority, presetRank, presetLocked, presetRules, defaultReforgeMode, defaultRerollPotential,
+    topN: solverTopN, topK: solverTopK, simulateHalfHp, notify,
+  });
+  // One pass at a time (Build team, Re-optimize presets), none while the
+  // Optimizer solves.
+  const reoptimizeBlocked = teamBuild.pass
+    ? `${teamBuild.pass.teamName} is being built — wait for it or cancel it`
+    : optimizerSolving ? "A solve is running in the Optimizer — wait for it or cancel it"
+    : !game || !inv ? "Game data is still loading" : null;
   // A backup import (Settings) writes localStorage behind these maps: reload
   // them, or the next persist would put the pre-import values back (the
   // `usePersistedState` keys reload themselves).
@@ -645,13 +659,14 @@ export function App() {
                   teamBuild={teamBuild.pass}
                   teamBuildReasons={teamBuild.reasons}
                   optimizerSolving={optimizerSolving}
+                  presetsPassRunning={reoptimize.pass != null}
                   onBuildTeam={teamBuild.start}
                   onCancelTeamBuild={teamBuild.cancel}
                 />
               </ScreenErrorBoundary>
             </div>
           )}
-          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetLocked={presetLocked} onPresetLockedChange={setPresetLocked} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
+          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetLocked={presetLocked} onPresetLockedChange={setPresetLocked} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, outcomes: reoptimize.outcomes, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onCancel: reoptimize.cancel, onClose: reoptimize.close, onApply: addTeamToWorklist }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
           {tab === "Heroes" && <ScreenErrorBoundary><BuildsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} onHeroPriorityChange={setHeroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a

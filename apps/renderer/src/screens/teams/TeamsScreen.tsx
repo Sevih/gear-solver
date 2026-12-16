@@ -53,7 +53,7 @@ import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { TEAM_MODES_KEY, parseTeamModes } from "../../lib/storage/teamModes.js";
 import {
-  addMember, addTeam, buildStaleness, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberTeamCritRate, updateTeam,
+  addMember, addTeam, buildStaleness, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberRule, setMemberTeamCritRate, updateTeam,
   TEAM_MAX_MEMBERS, TEAM_NAME_MAX, validTeamName, type BuildStaleness, type Team, type TeamMember,
 } from "../../lib/teams/teams.js";
 import {
@@ -64,6 +64,8 @@ import { teamWorklistFor, type TeamWorklist } from "../../lib/teams/teamWorklist
 import { buildTeamBlockedReason } from "../../lib/teams/buildTeam.js";
 import type { TeamBuildState } from "./useTeamBuild.js";
 import { BossGrid, Breadcrumb, ModeHub, PlaceArt } from "./TeamsModes.js";
+import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
+import { RulePicker } from "../../design/RulePicker.js";
 
 interface TeamsScreenProps {
   inventory: Inventory | null;
@@ -85,6 +87,8 @@ interface TeamsScreenProps {
   teamBuildReasons?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** A solve is running in the Optimizer ("Build team" waits for it). */
   optimizerSolving?: boolean;
+  /** « Re-optimize presets » is running: no Build team meanwhile. */
+  presetsPassRunning?: boolean;
   onBuildTeam?: (teamId: string) => void;
   onCancelTeamBuild?: () => void;
   /** Wall-clock ms for "Live now" (tests pin it); `Date.now()` by default. */
@@ -114,7 +118,7 @@ const newId = () => crypto.randomUUID();
 const stampNow = () => Date.now();
 const TEAM_MODES_CODEC = { deserialize: parseTeamModes };
 
-export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, onBuildTeam, onCancelTeamBuild, now: nowProp }: TeamsScreenProps) {
+export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, now: nowProp }: TeamsScreenProps) {
   const [draftName, setDraftName] = useState("");
   // "Live now" is read at mount (a tab reopened reads it again).
   const [mountedAt] = useState(stampNow);
@@ -288,7 +292,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
             const common = {
               team, game, inventory, heroes, pieceByUid,
               building: teamBuild?.teamId === team.id ? teamBuild : null,
-              buildBlocked: buildTeamBlockedReason(team, { passTeam: teamBuild ? { id: teamBuild.teamId, name: teamBuild.teamName } : null, optimizerSolving, ready: !!game }),
+              buildBlocked: buildTeamBlockedReason(team, { passTeam: teamBuild ? { id: teamBuild.teamId, name: teamBuild.teamName } : null, optimizerSolving, presetsPass: presetsPassRunning, ready: !!game }),
               onAddToWorklist,
               onBuild: onBuildTeam ? () => onBuildTeam(team.id) : undefined,
               onCancelBuild: onCancelTeamBuild,
@@ -314,6 +318,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
                 onRemoveMember={(uid) => edit(team.id, (t) => removeMember(t, uid))}
                 onMoveMember={(uid, to) => edit(team.id, (t) => moveMember(t, uid, to))}
                 onSetTeamCrit={(uid, v) => edit(team.id, (t) => setMemberTeamCritRate(t, uid, v))}
+                onSetRule={(uid, rule) => edit(team.id, (t) => setMemberRule(t, uid, rule))}
                 onOptimize={(uid) => onOptimizeMember(team.id, uid)}
                 noBuildReasons={teamBuildReasons[team.id] ?? {}}
               />
@@ -481,7 +486,7 @@ function MoveToPicker({ team, targets, onMoveTo }: { team: Team; targets: readon
 }
 
 function TeamCard({
-  team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onOptimize, onAddToWorklist,
+  team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onSetRule, onOptimize, onAddToWorklist,
   building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], onMoveTo,
 }: {
   /** Compact: a ⌄ folds the card back to its line. */
@@ -504,6 +509,8 @@ function TeamCard({
   onMoveMember: (heroUid: string, to: number) => void;
   /** The crit chance the rest of the fight brings a member (0 = none). */
   onSetTeamCrit: (heroUid: string, value: number) => void;
+  /** How « Build team » picks a member's build (null = their class's default). */
+  onSetRule: (heroUid: string, rule: PickRule | null) => void;
   onOptimize: (heroUid: string) => void;
   onAddToWorklist?: (teamName: string, entries: WorklistEntry[]) => void;
   /** This team's "Build team" pass, null when it isn't being built. */
@@ -599,6 +606,7 @@ function TeamCard({
             onOptimize={() => onOptimize(m.heroUid)}
             onRemove={() => onRemoveMember(m.heroUid)}
             onSetTeamCrit={(v) => onSetTeamCrit(m.heroUid, v)}
+            onSetRule={(rule) => onSetRule(m.heroUid, rule)}
             solving={building?.heroUid === m.heroUid}
             noBuildReason={noBuildReasons[m.heroUid] ?? null}
           />
@@ -620,7 +628,7 @@ function TeamCard({
 }
 
 function MemberRow({
-  member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetTeamCrit,
+  member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetTeamCrit, onSetRule,
   solving = false, noBuildReason = null,
 }: {
   member: TeamMember;
@@ -641,6 +649,7 @@ function MemberRow({
   onOptimize: () => void;
   onRemove: () => void;
   onSetTeamCrit: (value: number) => void;
+  onSetRule: (rule: PickRule | null) => void;
   /** "Build team" is solving this member now. */
   solving?: boolean;
   /** Why the last "Build team" found no build for them (shown while they
@@ -734,6 +743,13 @@ function MemberRow({
       )}
 
       <div className="flex shrink-0 items-center gap-1.5">
+        <RulePicker
+          rule={member.rule ?? null}
+          fallback={defaultRuleOfClass(hero?.cls)}
+          onChange={onSetRule}
+          label="How Build team picks this member's build"
+          title="How Build team picks this member's build among the results: the best Damage, DPS, EHP or EHP × SPD, or the first by Score. By default, the one of the hero's class."
+        />
         <label
           className="inline-flex h-7 items-center gap-1 rounded-md border border-white/8 bg-black/25 px-1.5 text-[11px] text-zinc-300"
           title="Crit chance the rest of the fight brings this member (another member's buff…), counted on top of the team's Talismans: the Optimizer aims for 100% minus this, and the damage counts it"

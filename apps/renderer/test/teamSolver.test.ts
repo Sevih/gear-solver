@@ -45,7 +45,7 @@ describe("createTeamSolver", () => {
     const solver = createTeamSolver({ inventory, game, userGeasLevels: null, userCodexLevel: 12, topN: 300, topK: 40 });
     const filters = filterDefaults("classic", false);
     filters.options = { ...filters.options, equippedScope: "unequipped" as typeof filters.options.equippedScope };
-    const p = solver.solve({ heroUid: "ak", filters, mode: "cp", exclusion: new Set(["x1", "w9"]), gemReserved: new Set(["t2"]), talismanMains: new Map([["atkPct", "ma"]]), talismanBuffs: [{ stat: "critDmg", value: 12, percent: true, fromBuff: true, heroUid: "ma" }] });
+    const p = solver.solve({ heroUid: "ak", filters, mode: "cp", exclusion: new Set(["x1", "w9"]), gemReserved: new Set(["t2"]), talismanMains: new Map([["atkPct", "ma"]]), talismanBuffs: [{ stat: "critDmg", value: 12, percent: true, fromBuff: true, heroUid: "ma" }], rule: "score" });
     const req = orch.state.solves.at(-1)!;
     expect(req).toMatchObject({
       mode: "cp", heroUid: "ak", inventory, game, userCodexLevel: 12, heroPriority: {}, worklistClaims: undefined,
@@ -67,21 +67,37 @@ describe("createTeamSolver", () => {
     expect(orch.state.disposed).toBe(1);
   });
 
+  it("the member's rule picks among the results: the best Damage or EHP, the first for Score (demand 6)", async () => {
+    const solver = createTeamSolver({ inventory, game, userGeasLevels: null, userCodexLevel: null, topN: 50, topK: 20 });
+    const filters = filterDefaults("classic", false);
+    const rated = (cp: number, dmg: number, ehp: number) => ({ ...build(cp), ratings: { dmg, ehp } as SolveBuild["ratings"] });
+    const results = [rated(900, 10, 300), rated(800, 30, 100), rated(700, 20, 500)];
+    const run = async (rule: "dmg" | "ehp" | "score") => {
+      const p = solver.solve({ heroUid: "ak", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule });
+      orch.state.cb!.onResult(results, 1, undefined, null, null);
+      return (await p).build!.cp;
+    };
+    expect(await run("dmg")).toBe(800);
+    expect(await run("ehp")).toBe(700);
+    expect(await run("score")).toBe(900);
+    solver.dispose();
+  });
+
   it("no result: the solver's reason (an emptied slot); a failure: its message; a hero gone: said so", async () => {
     const solver = createTeamSolver({ inventory, game, userGeasLevels: null, userCodexLevel: null, topN: 200, topK: 20 });
     const filters = filterDefaults("classic", false);
-    const empty = solver.solve({ heroUid: "ak", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [] });
+    const empty = solver.solve({ heroUid: "ak", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: "score" });
     orch.state.cb!.onProgress({ permutations: 0, searched: 0, poolSizes: { weapon: { hit: 0, of: 4 }, helmet: { hit: 2, of: 2 } } });
     expect(orch.state.solves.at(-1)).not.toHaveProperty("gemReservedPieceUids");
     expect(orch.state.solves.at(-1)).not.toHaveProperty("reservedTalismanMains");
     expect(orch.state.solves.at(-1)).not.toHaveProperty("teamTalismanBuffs");
     orch.state.cb!.onResult([], 5, undefined, null, null);
     await expect(empty).resolves.toEqual({ build: null, reason: "A slot has no pieces left after filtering — Weapon: 0 pieces after filters" });
-    const failed = solver.solve({ heroUid: "ak", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [] });
+    const failed = solver.solve({ heroUid: "ak", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: "score" });
     orch.state.cb!.onError("worker 0: boom");
     await expect(failed).resolves.toEqual({ build: null, reason: "Solve failed: worker 0: boom" });
     const solves = orch.state.solves.length;
-    await expect(solver.solve({ heroUid: "gone", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [] })).resolves.toEqual({ build: null, reason: "No longer in the roster" });
+    await expect(solver.solve({ heroUid: "gone", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: "score" })).resolves.toEqual({ build: null, reason: "No longer in the roster" });
     expect(orch.state.solves.length).toBe(solves);
   });
 });

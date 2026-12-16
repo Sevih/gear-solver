@@ -146,6 +146,28 @@ export function evaluatePresetFor(
   return rate(hero, composeFor(hero, uids, ctx, ee && eeGems ? { ee: eeGems } : undefined));
 }
 
+/** The hero wearing the outfit `pieceUids` (a solve's build: its EE when it
+ *  carries one, else the hero's own) with the gems `gems` allocated, in real
+ *  rolls — the « after » side of « Re-optimize presets » (`reoptimize.ts`),
+ *  weighed against `evaluatePresetFor`'s « before ». */
+export function evaluateOutfitFor(
+  heroUid: string,
+  pieceUids: readonly string[],
+  ctx: PresetEvalContext,
+  gems?: GemAllocationPick,
+): PresetEval | null {
+  const hero = ctx.heroes.get(heroUid);
+  if (!hero) return null;
+  const uids = new Set(pieceUids.filter((u) => u));
+  const owned = ctx.inventory.gear.filter((g) => uids.has(g.uid));
+  if (!owned.some((g) => g.slot === "exclusive")) {
+    const ee = eeOf(heroUid, ctx);
+    if (ee) uids.add(ee.uid);
+  }
+  const allocated = [...(gems?.talisman ?? []), ...(gems?.ee ?? [])].some((id) => id);
+  return rate(hero, composeFor(hero, uids, ctx, allocated ? gems : undefined));
+}
+
 /** The hero's best known outfit, in real rolls like the preset it is weighed
  *  against: their most recent saved build RECOMPOSED from its pieces as
  *  captured today (its stored `finalStats` are projected — reforge target,

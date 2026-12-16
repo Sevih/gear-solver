@@ -18,7 +18,7 @@ import type { Character, GameData, GearPiece, Inventory, RolledStat } from "@gea
 import { filterDefaults, type SolverFilters } from "../src/lib/solver/builderFilters.js";
 import {
   addMember, addTeam, buildStaleness, createTeam, defaultTeamName, memberExclusion, moveMember, removeMember, removeTeam, renameTeam,
-  reservedGemPieces, reservedTalismanMains, retainBuild, setMemberFilters, setMemberTeamCritRate, teamCritRateOf, teamTalismanBuffs, teamWorklistPlan, updateTeam, validTeamName, TEAM_MAX_MEMBERS,
+  reservedGemPieces, reservedTalismanMains, retainBuild, setMemberFilters, setMemberRule, setMemberTeamCritRate, teamCritRateOf, teamTalismanBuffs, teamWorklistPlan, updateTeam, validTeamName, TEAM_MAX_MEMBERS,
   type Team, type TeamBuild, type TeamPieces,
 } from "../src/lib/teams/teams.js";
 import { teamWorklistFor, teamWorklistNotice, upsertWorklistEntries } from "../src/lib/teams/teamWorklist.js";
@@ -462,6 +462,15 @@ describe("teams — storage", () => {
     expect(back!.members[0]!.build!.emptySlots).toEqual(["helmet"]);
     expect(bad!.id).toBe("t2");
     expect("place" in bad!).toBe(false);
+  });
+
+  it("round-trips a member's rule; an unknown one reads as the class default (none kept)", () => {
+    const t = setMemberRule(team(["a", "b"], {}), "a", "ehps");
+    expect("rule" in setMemberRule(t, "a", null).members[0]!).toBe(false);
+    persistTeams([{ ...t, members: [t.members[0]!, { ...t.members[1]!, rule: "best" as unknown as "dmg" }] }]);
+    const [back] = loadTeams();
+    expect(back!.members[0]!.rule).toBe("ehps");
+    expect("rule" in back!.members[1]!).toBe(false);
   });
 
   it("round-trips a member's typed crit chance; a malformed one reads as none", () => {

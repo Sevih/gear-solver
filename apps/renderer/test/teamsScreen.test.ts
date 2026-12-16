@@ -207,6 +207,9 @@ describe("TeamsScreen", () => {
     expect(html).toContain("GR PCU Ep1");
     // Each member: its typed crit chance (demand 7), empty when none.
     expect(html.match(/aria-label="Crit chance from the team, in %"/g)).toHaveLength(4);
+    // Each member: how Build team picks their build (demand 6), the class default first.
+    expect(html.match(/aria-label="How Build team picks this member&#x27;s build"/g)).toHaveLength(4);
+    expect(html).toMatch(/<option value="" class="bg-zinc-900" selected="">[A-Za-z ×]+ \(class\)<\/option>/);
     expect(html).toMatch(/value="41"[^>]*aria-label="Crit chance from the team, in %"|aria-label="Crit chance from the team, in %"[^>]*value="41"/);
     expect(html).toContain("4/4");
     const order = ["Akarie", "Maxie", "Roxie", "Vlada"].map((n) => html.indexOf(`>${n}<`));

@@ -35,6 +35,7 @@ import type { TeamBuff } from "../composeBuild.js";
 import { mainStatKeysOf, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
 import type { TeamPlace } from "./teamModes.js";
+import type { PickRule } from "../solver/pickRule.js";
 
 /** Heroes in a team — the in-game team size. */
 export const TEAM_MAX_MEMBERS = 4;
@@ -74,6 +75,21 @@ export interface TeamMember {
    *  buff…), typed by hand, 1–100 (`teamCritRateOf`); absent = none. Added on
    *  top of the team Talismans (`teamTalismanBuffs`). */
   teamCritRate?: number;
+  /** How « Build team » picks this member's build among the results
+   *  (`pickRule.ts`); absent = the default of the hero's class. */
+  rule?: PickRule;
+}
+
+/** Member `heroUid` with rule `rule` (null = back to the class default). */
+export function setMemberRule(team: Team, heroUid: string, rule: PickRule | null): Team {
+  return {
+    ...team,
+    members: team.members.map((m) => {
+      if (m.heroUid !== heroUid) return m;
+      const { rule: _old, ...rest } = m;
+      return rule ? { ...rest, rule } : rest;
+    }),
+  };
 }
 
 /** A team crit chance as kept: a whole number 1–100, else none. */

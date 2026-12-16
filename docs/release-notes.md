@@ -32,7 +32,17 @@
   longer moves. The ones you don't own are greyed (hover says so). The minimum grade beside a required passive:
   left click one up, right click one down.
 
+### Presets
+- **Re-optimize presets**: one button solves again every preset that has a reference hero (locked ones left out),
+  as **Optimize preset →** does, by hero rank then preset rank, a preset never taking the pieces of one solved
+  before it. Each keeps the best result on its rule (**Pick** on the card: Damage, DPS, EHP, EHP × SPD or Score,
+  by default the class's). A preview shows before → after and the pieces changed; **Apply** queues the ones you
+  check in the Worklist.
+
 ### Teams
+- **Build team picks by role**: each member has a **Pick** rule (Damage, DPS, EHP, EHP × SPD or Score, by default
+  the class's: Damage for Strikers, Rangers and Mages, EHP for Defenders, Score for Healers), and Build team keeps
+  the result it picks.
 - **Crit chance from the team**: each member has a **CHC from team +…%** field for the crit chance the rest of the
   fight brings them (another member's buff, say). The Optimizer then aims for 100 % minus it, and the damage
   columns count it. The other members' Talismans are still counted on their own.

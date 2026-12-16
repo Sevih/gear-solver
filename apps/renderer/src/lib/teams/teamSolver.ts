@@ -20,6 +20,7 @@ import { SIMULATED_HP_FRACTION } from "../composeBuild.js";
 import { buildSolveFilters } from "../solver/builderFilters.js";
 import { emptySlotsSetsReason, emptySolveReason } from "../solver/emptyReason.js";
 import { SolverOrchestrator } from "../solver/orchestrator.js";
+import { pickByRule, type PickRule } from "../solver/pickRule.js";
 import { solveArgsOf } from "../solver/solveArgs.js";
 import type { PoolSizes } from "../solver/types.js";
 import { teamSolveScope } from "./teamContext.js";
@@ -46,7 +47,7 @@ export interface TeamSolver {
 export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
   // The solve in flight: its promise's resolver and the pool sizes its
   // precompute reported (an empty slot is the reason a solve has no build).
-  let pending: { resolve: (o: MemberSolveOutcome) => void; poolSizes: PoolSizes | null; setsReason: string | null } | null = null;
+  let pending: { resolve: (o: MemberSolveOutcome) => void; poolSizes: PoolSizes | null; setsReason: string | null; rule: PickRule } | null = null;
   const settle = (o: MemberSolveOutcome) => {
     const p = pending;
     pending = null;
@@ -55,13 +56,14 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
   const orchestrator = new SolverOrchestrator({
     onProgress: (p) => { if (pending && p.poolSizes) pending.poolSizes = p.poolSizes; },
     onResult: (builds, _ms, _debug, _tick, cause) => {
-      const best = builds[0] ?? null;
+      // The member's rule picks among the results kept (Score: the first).
+      const best = pickByRule(builds, pending?.rule ?? "score");
       settle({ build: best, reason: best ? null : emptySolveReason(pending?.poolSizes, cause, pending?.setsReason ?? null) });
     },
     onError: (message) => settle({ build: null, reason: `Solve failed: ${message}` }),
   });
 
-  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, talismanMains, talismanBuffs }) => {
+  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, talismanMains, talismanBuffs, rule }) => {
     const hero = ctx.inventory.characters.find((c) => c.uid === heroUid);
     if (!hero) return Promise.resolve({ build: null, reason: "No longer in the roster" });
     const scope = teamSolveScope(
@@ -69,7 +71,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
       { exclusion, gemReserved, talismanMains, talismanBuffs },
     );
     return new Promise<MemberSolveOutcome>((resolve) => {
-      pending = { resolve, poolSizes: null, setsReason: emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans) };
+      pending = { resolve, poolSizes: null, setsReason: emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans), rule };
       orchestrator.solve(solveArgsOf(
         {
           mode, hero, inventory: ctx.inventory, game: ctx.game, userGeasLevels: ctx.userGeasLevels, userCodexLevel: ctx.userCodexLevel,
