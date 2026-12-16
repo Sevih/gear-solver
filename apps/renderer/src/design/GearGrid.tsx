@@ -5,7 +5,7 @@
  */
 import { Fragment, type ReactNode } from "react";
 import { cx } from "./cx.js";
-import { HERO_GRID, type SlotId } from "./tokens.js";
+import { HERO_GRID, HERO_GRID_COLUMNS, type SlotId } from "./tokens.js";
 
 export function GearGrid({ cell, gap = "gap-1.5", className, label }: {
   /** The content of a slot's cell. */
@@ -17,7 +17,13 @@ export function GearGrid({ cell, gap = "gap-1.5", className, label }: {
   label?: string;
 }) {
   return (
-    <div role={label ? "group" : undefined} aria-label={label} data-gear-grid="" className={cx("grid w-max grid-cols-5", gap, className)}>
+    <div
+      role={label ? "group" : undefined}
+      aria-label={label}
+      data-gear-grid=""
+      className={cx("grid w-max", gap, className)}
+      style={{ gridTemplateColumns: `repeat(${HERO_GRID_COLUMNS}, minmax(0, 1fr))` }}
+    >
       {HERO_GRID.map((slot) => <Fragment key={slot}>{cell(slot)}</Fragment>)}
     </div>
   );

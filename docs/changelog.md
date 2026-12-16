@@ -17,6 +17,10 @@
   La bande de résultat et Compare de l'Optimizer gardent leur grille 4 × 2 + ligne Chaos (`GAME_GEAR_GRID` +
   `CHAOS_GRID`) : proposition à coord avant de les changer.
 - ✅ **Tests.** `gameGearGrid.test.ts` : l'ordre 5 × 2, `GearGrid`, le popover Empty slots.
+- ✅ **Revue.** R-151 : la grille plus large (299 px au lieu de 238) comprimait le bloc de stats de la carte de héros
+  jusqu'au chevauchement ; il garde 460 px au moins et passe à la ligne (la carte est en flex-wrap). Carte de preset
+  ouverte : la colonne des héros garde 28rem au moins en xl et passe sous les pièces faute de place. R-152 :
+  commentaires « 4 × 2 » et « third row » mis à jour ; `GearGrid` tire ses colonnes de `HERO_GRID_COLUMNS`.
 
 ### 🌀 Optimizer, panneau Chaos en listes ordonnées (2026-12-16)
 - ✅ **Pourquoi.** Demande 8 de sevih, maquette validée le 16/12 à 14:03 : listes à glisser-déposer pour le réacteur

@@ -754,7 +754,9 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
         )}
       </div>
 
-      <div className="min-w-0 flex-1">
+      {/* A floor on the stat block's width (R-151): narrower, its four
+          columns overlap; the card (flex-wrap) moves it to the next line. */}
+      <div className="min-w-[min(460px,100%)] flex-1">
         {stats && baseline && <StatBlock stats={stats} baseline={baseline} locked={locked} onToggleLock={debug ? toggleStatLock : undefined} />}
       </div>
 
@@ -923,7 +925,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
       slotByUid.set(g.uid, g.slot);
       if (!g.equippedBy) continue;
       // Every worn piece counts on the sheet and gets a tile, the Chaos
-      // reactor / module included (the grid's third row).
+      // reactor / module included (in the grid's third column, `HERO_GRID`).
       let raws = rawByChar.get(g.equippedBy);
       if (!raws) { raws = []; rawByChar.set(g.equippedBy, raws); }
       raws.push(g);

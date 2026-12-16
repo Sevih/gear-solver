@@ -14,9 +14,9 @@
  * substats from the outfit and outerpedia's reco (`lib/presets/optimize.ts`),
  * plus the sets checked in its set choice (the outfit's checked by default).
  *
- * The pieces are laid out like the game's equipment screen (`HERO_GRID`: the
- * 4 × 2 grid, then the Chaos reactor and module), the EE cell showing the
- * reference hero's own EE, dimmed. On a wide window an
+ * The pieces are laid out like the game's equipment screen (`HERO_GRID`, 5 × 2
+ * with the Chaos reactor and module), the EE cell showing the reference hero's
+ * own EE, dimmed. On a wide window an
  * open card puts the pieces left of the hero lines.
  *
  * Cards come in the in-game editor's order (`presetRows`); the class chips
@@ -634,19 +634,21 @@ function PresetCard({
             </div>
           )}
 
-          <div className="flex flex-col gap-2.5 xl:flex-row xl:items-start xl:gap-4">
+          {/* Wide: pieces left of the hero lines; the lines keep a floor
+              (R-151) and drop below the pieces when the row is too narrow. */}
+          <div className="flex flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-start xl:gap-4">
             <PresetPieces pieces={pieces} chaosPieces={row.chaosPieces} game={game} ee={referenceUid ? eeOf(referenceUid, ctx) : null} />
             <PresetSummary pieces={pieces} />
 
             {local ? (
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:min-w-[28rem]">
                 <span className="text-[11px] uppercase tracking-wider text-zinc-400">Reference</span>
                 {referenceUid
                   ? <HeroLine uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} reference />
                   : <span className="text-[11.5px] italic text-zinc-400">No reference hero — saved without one, or no longer in your roster.</span>}
               </div>
             ) : (
-            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5 xl:min-w-[28rem]">
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="w-20 text-[11px] uppercase tracking-wider text-zinc-400">Reference</span>
@@ -737,8 +739,8 @@ function LocalPresetActions({ name, actions }: { name: string; actions: LocalAct
  *  equipment grid (`HERO_GRID`) shows the reference hero's own. */
 const EE_NOTE = "EE isn't part of a preset — each hero keeps their own";
 
-/** The preset's pieces on the game's 4 × 2 grid, then its Chaos reactor and
- *  module (a third row), the existing tile + hover detail per piece, flagged
+/** The preset's pieces on the game's 5 × 2 grid (`GearGrid`), its Chaos
+ *  reactor and module included, the existing tile + hover detail per piece, flagged
  *  when missing from the inventory or shared with another preset; `ee` (the
  *  reference hero's) dimmed in the EE cell. Pieces
  *  of unknown slot follow the grid. Under each tile, the icon + value of the

@@ -25,7 +25,7 @@ describe("GAME_GEAR_GRID", () => {
 
   it("GearGrid draws the ten cells in that order, five columns", () => {
     const html = renderToStaticMarkup(createElement(GearGrid, { cell: (slot: string) => createElement("i", null, slot) }));
-    expect(html).toContain("grid-cols-5");
+    expect(html).toContain(`grid-template-columns:repeat(${HERO_GRID_COLUMNS}, minmax(0, 1fr))`);
     expect([...html.matchAll(/<i>([a-z]+)<\/i>/g)].map((m) => m[1])).toEqual([...HERO_GRID]);
   });
 
