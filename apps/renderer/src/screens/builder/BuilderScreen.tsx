@@ -71,7 +71,7 @@ import { StatsPanel } from "./StatsPanel.js";
 import { BuildEffectsPanel } from "./BuildEffectsPanel.js";
 import { SubValuePanel } from "./SubValuePanel.js";
 import { DmgPer1PctPanel } from "./DmgPer1PctPanel.js";
-import { RightSidebar } from "./RightSidebar.js";
+import { RecoStatusLines, RightSidebar } from "./RightSidebar.js";
 import { SIDE_COLUMN, SIDE_PANELS_KEY, SidePanelsContext, allFolded, foldAll, toggleFold, type SideFolds } from "./sidePanels.js";
 import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { RecoBuildPicker } from "./RecoBuildPicker.js";
@@ -408,7 +408,19 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // launches (sevih, 16/12 14:45: « replier chaque panneau et masquer la
   // colonne »).
   const [sideFolds, setSideFolds] = usePersistedState<SideFolds>(SIDE_PANELS_KEY, {});
-  const sidePanels = useMemo(() => ({ folds: sideFolds, toggle: (id: string) => setSideFolds((f) => toggleFold(f, id)) }), [sideFolds, setSideFolds]);
+  // The panels on screen (some hide without a build or a hero): « Fold all »
+  // reads them, not the whole list (R-154).
+  const [shownSidePanels, setShownSidePanels] = useState<ReadonlySet<string>>(() => new Set());
+  const registerSidePanel = useCallback((id: string) => {
+    setShownSidePanels((s) => (s.has(id) ? s : new Set([...s, id])));
+    return () => setShownSidePanels((s) => {
+      if (!s.has(id)) return s;
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+  const sidePanels = useMemo(() => ({ folds: sideFolds, toggle: (id: string) => setSideFolds((f) => toggleFold(f, id)), register: registerSidePanel }), [sideFolds, setSideFolds, registerSidePanel]);
   const sideHidden = sideFolds[SIDE_COLUMN] === true;
   const pinnedBuild = pin && pin.results === solveResults ? pin.build : null;
   const togglePin = useCallback((i: number) => {
@@ -1022,6 +1034,14 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         dmgSkill={composition?.dmgSkill ?? null}
         scopeLock={teamActive ? TEAM_SCOPE_LOCK : null}
       />
+      {/* Load reco runs from the priority banner and the Chaos panel too: with
+       *  the Library folded or the column hidden, its result shows here
+       *  rather than nowhere — the panel stays as sevih left it (R-154). */}
+      {(sideHidden || sideFolds.library === true) && (recoStatus || presetStatus) && (
+        <div className="shrink-0 rounded-lg border border-white/8 bg-bg-elev-2 px-3 py-1.5" data-reco-status-out="">
+          <RecoStatusLines recoStatus={recoStatus} presetStatus={presetStatus} />
+        </div>
+      )}
       {cartesianEstimate > CARTESIAN_WARN && (
         <div className="flex shrink-0 items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-[11px] leading-snug text-amber-200">
           <span aria-hidden className="mt-px">⚠</span>
@@ -1184,9 +1204,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           <div className="flex shrink-0 items-center justify-end gap-2 px-0.5 text-[10px]">
             <button
               type="button"
-              onClick={() => setSideFolds((f) => foldAll(f, !allFolded(f)))}
+              onClick={() => setSideFolds((f) => foldAll(f, !allFolded(f, shownSidePanels)))}
               className="text-white/55 hover:text-white hover:underline"
-            >{allFolded(sideFolds) ? "Unfold all" : "Fold all"}</button>
+            >{allFolded(sideFolds, shownSidePanels) ? "Unfold all" : "Fold all"}</button>
             <button
               type="button"
               onClick={() => setSideFolds((f) => toggleFold(f, SIDE_COLUMN))}

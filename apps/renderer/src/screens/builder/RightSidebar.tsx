@@ -70,19 +70,7 @@ export function RightSidebar({
           <ActionButton disabled={!canSave} onClick={onSaveBuild}>Save build + filter set</ActionButton>
           {onSaveLocalPreset && <SaveLocalPreset canSave={canSave} onSave={onSaveLocalPreset} />}
         </div>
-        {recoStatus && (
-          <div className={cx(
-            "mt-1.5 text-[10px] leading-snug",
-            recoStatus.tone === "ok" && "text-emerald-300/80",
-            recoStatus.tone === "warn" && "text-amber-300/80",
-            recoStatus.tone === "error" && "text-rose-300/80",
-          )}>
-            {recoStatus.text}
-          </div>
-        )}
-        {presetStatus && (
-          <div className="mt-1.5 text-[10px] leading-snug text-cyan-200/80">{presetStatus}</div>
-        )}
+        <RecoStatusLines recoStatus={recoStatus} presetStatus={presetStatus} />
       </Panel>
 
       <Panel foldId="saved" title="Saved builds" hint="Click a build to load it into the table + bottom band. The trash icon removes it permanently." width="w-full">
@@ -121,6 +109,33 @@ export function RightSidebar({
         )}
       </Panel>
     </aside>
+  );
+}
+
+/** The last Load reco's result and the « Optimize preset → » note, under the
+ *  Library's buttons — and under the Optimizer's toolbar while the Library is
+ *  folded or the column hidden (R-154), since Load reco also runs from the
+ *  priority banner and the Chaos panel. */
+export function RecoStatusLines({ recoStatus, presetStatus }: {
+  recoStatus: { tone: "ok" | "warn" | "error"; text: string } | null;
+  presetStatus?: string | null;
+}) {
+  return (
+    <>
+      {recoStatus && (
+        <div data-reco-status="" className={cx(
+          "mt-1.5 text-[10px] leading-snug first:mt-0",
+          recoStatus.tone === "ok" && "text-emerald-300/80",
+          recoStatus.tone === "warn" && "text-amber-300/80",
+          recoStatus.tone === "error" && "text-rose-300/80",
+        )}>
+          {recoStatus.text}
+        </div>
+      )}
+      {presetStatus && (
+        <div data-preset-status="" className="mt-1.5 text-[10px] leading-snug text-cyan-200/80 first:mt-0">{presetStatus}</div>
+      )}
+    </>
   );
 }
 

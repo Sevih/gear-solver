@@ -36,9 +36,10 @@ export function toggleFold(folds: SideFolds, id: string): SideFolds {
   return next;
 }
 
-/** True when every panel of the column is folded. */
-export function allFolded(folds: SideFolds): boolean {
-  return SIDE_PANELS.every((p) => folds[p.id]);
+/** True when every panel on screen is folded (`shown`: the panels mounted —
+ *  Effects, Sub tick and Damage hide without a build or a hero, R-154). */
+export function allFolded(folds: SideFolds, shown: ReadonlySet<string>): boolean {
+  return shown.size > 0 && [...shown].every((id) => folds[id]);
 }
 
 /** Every panel folded (or none, with `fold` false); the column's state kept. */
@@ -48,4 +49,9 @@ export function foldAll(folds: SideFolds, fold: boolean): SideFolds {
   return next;
 }
 
-export const SidePanelsContext = createContext<{ folds: SideFolds; toggle: (id: string) => void } | null>(null);
+export const SidePanelsContext = createContext<{
+  folds: SideFolds;
+  toggle: (id: string) => void;
+  /** A panel on screen registers its id; the returned function unregisters it. */
+  register?: (id: string) => () => void;
+} | null>(null);

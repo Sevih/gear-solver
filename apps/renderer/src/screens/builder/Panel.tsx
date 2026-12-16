@@ -1,7 +1,7 @@
 /**
  * Builder panel frame — the titled card every Builder panel renders in.
  */
-import { useContext, type ReactNode } from "react";
+import { useContext, useEffect, type ReactNode } from "react";
 import { cx } from "../../design/cx.js";
 import { HoverHint } from "../../design/HoverHint.js";
 import { SidePanelsContext } from "./sidePanels.js";
@@ -25,6 +25,9 @@ export function Panel({ title, hint, hintWidth, action, children, width, foldId 
   const side = useContext(SidePanelsContext);
   const foldable = foldId != null && side != null;
   const folded = foldable && side.folds[foldId] === true;
+  // On screen: counted by « Fold all » (R-154).
+  const register = foldId != null ? side?.register : undefined;
+  useEffect(() => (register && foldId != null ? register(foldId) : undefined), [register, foldId]);
   const heading = hint ? (
     <HoverHint
       className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70"

@@ -15,7 +15,11 @@
   `Panel` prend un `foldId` : dans la colonne, un chevron replie le panneau sur son titre ; « Fold all » /
   « Unfold all » et « Hide › » en tête de colonne ; colonne masquée = une bande « Panels » de 28 px qui la rouvre.
   Gardé dans `gs.builder.side` (localStorage, sauvegardé comme « Optimizer layout »).
-- ✅ **Tests.** `sidePanels.test.ts` (6) ; `transfer.test.ts` : la nouvelle clé dans la fixture et la fusion par id.
+- ✅ **Tests.** `sidePanels.test.ts` (8) ; `transfer.test.ts` : la nouvelle clé dans la fixture et la fusion par id.
+- ✅ **Revue.** R-154 : le résultat de Load reco (lancé aussi du bandeau de priorité et du panneau Chaos) et la
+  note d'« Optimize preset → » ne vivaient que dans le corps de Library ; Library replié ou colonne masquée, ils
+  s'affichent sous la barre d'outils (`RecoStatusLines`), sans rouvrir le panneau. « Fold all » ne compte que les
+  panneaux à l'écran (chaque `Panel` repliable s'inscrit dans le contexte tant qu'il est monté).
 
 ### 🧩 Les dix emplacements disposés comme en jeu (2026-12-16)
 - ✅ **Pourquoi.** Demande de sevih (16/12 14:30, capture du jeu) : « première ligne arme, ee, reactor, tête, torse ;

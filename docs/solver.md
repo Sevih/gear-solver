@@ -612,7 +612,11 @@ chevron devant, `foldId` de `Panel`, lu dans `SidePanelsContext` ; « Fold all �
 « Hide › » masque la colonne derrière une bande « Panels » de 28 px, les résultats prenant sa largeur (sevih,
 16/12 14:45). Les deux sont gardés d'un lancement à l'autre dans une seule table, `gs.builder.side`
 (`screens/builder/sidePanels.ts` : l'id d'un panneau → replié, `column` → colonne masquée ; sauvegardée avec la
-disposition de l'Optimizer). Un `Panel` hors de la colonne (popovers de la barre d'outils) ne se replie pas.
+disposition de l'Optimizer). Un `Panel` hors de la colonne (popovers de la barre d'outils) ne se replie pas. « Fold all » ne lit que les
+panneaux à l'écran (chacun s'inscrit tant qu'il est monté : Effects, Sub tick et Damage se cachent sans build ou
+sans héros). Library replié ou colonne masquée, le dernier résultat de Load reco et la note d'« Optimize preset → »
+s'affichent sous la barre d'outils (`RecoStatusLines` ; Load reco se lance aussi du bandeau de priorité et du
+panneau Chaos), sans rouvrir le panneau (R-154).
 - **Current → Projected** (`screens/builder/StatsPanel.tsx`) — `FinalStats` et CP du loadout actuel du héros
   (col gauche) vs ceux du build sélectionné (col droite, em-dash tant qu'aucune ligne n'est cliquée). Lecture
   pure, jamais éditable. La colonne projetée porte un **Δ numérique signé** par axe (`proj − current`, arrondi)

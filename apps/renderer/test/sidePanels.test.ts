@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { Panel } from "../src/screens/builder/Panel.js";
-import { RightSidebar } from "../src/screens/builder/RightSidebar.js";
+import { RecoStatusLines, RightSidebar } from "../src/screens/builder/RightSidebar.js";
 import { SIDE_COLUMN, SIDE_PANELS, SidePanelsContext, allFolded, foldAll, toggleFold } from "../src/screens/builder/sidePanels.js";
 
 const inSide = (folds: Record<string, boolean>, el: ReturnType<typeof createElement>) =>
@@ -20,11 +20,20 @@ describe("side panel folds", () => {
   });
 
   it("fold all / unfold all keeps the column's state", () => {
+    const every = new Set(SIDE_PANELS.map((p) => p.id));
     const all = foldAll({ [SIDE_COLUMN]: true, dmg: true }, true);
-    expect(allFolded(all)).toBe(true);
+    expect(allFolded(all, every)).toBe(true);
     expect(all[SIDE_COLUMN]).toBe(true);
     expect(foldAll(all, false)).toEqual({ [SIDE_COLUMN]: true });
-    expect(allFolded({ dmg: true })).toBe(false);
+    expect(allFolded({ dmg: true }, every)).toBe(false);
+  });
+
+  it("R-154: « Fold all » reads only the panels on screen (Effects hides without a build)", () => {
+    const shown = new Set(["stats", "subTick", "dmg", "library", "saved", "filterSets"]);
+    const folds = { stats: true, subTick: true, dmg: true, library: true, saved: true, filterSets: true };
+    expect(allFolded(folds, shown)).toBe(true);
+    expect(allFolded(folds, new Set([...shown, "effects"]))).toBe(false);
+    expect(allFolded({}, new Set())).toBe(false);
   });
 
   it("every panel of the list is wired in its component", () => {
@@ -66,5 +75,22 @@ describe("Panel with a foldId", () => {
     expect(html).toMatch(/data-fold="saved" data-folded="true"/);
     expect(html).not.toContain("No saved builds for this hero.");
     expect(html).toContain("No filter sets for this hero.");
+  });
+
+  it("R-154: the reco result and the preset note sit in the Library's body — folded, the Builder shows them under the toolbar", () => {
+    const props = {
+      canSave: false, onSaveBuild: () => {}, canGetPreset: true, onGetPreset: () => {}, recoBusy: false,
+      recoStatus: { tone: "error" as const, text: "Reco fetch failed" }, presetStatus: "Optimizing preset #3",
+      savedBuilds: [], onRestoreBuild: () => {}, onRemoveBuild: () => {}, presets: [], onLoadPreset: () => {}, onRemovePreset: () => {},
+    };
+    expect(inSide({}, createElement(RightSidebar, props))).toContain("Reco fetch failed");
+    const folded = inSide({ library: true }, createElement(RightSidebar, props));
+    expect(folded).not.toContain("Reco fetch failed");
+    expect(folded).not.toContain("Optimizing preset #3");
+    const out = renderToStaticMarkup(createElement(RecoStatusLines, { recoStatus: props.recoStatus, presetStatus: props.presetStatus }));
+    expect(out).toMatch(/data-reco-status=""[^>]*text-rose-300\/80[^>]*>Reco fetch failed/);
+    expect(out).toContain(">Optimizing preset #3<");
+    const src = readFileSync(new URL("../src/screens/builder/BuilderScreen.tsx", import.meta.url), "utf8");
+    expect(src).toMatch(/\(sideHidden \|\| sideFolds\.library === true\) && \(recoStatus \|\| presetStatus\)[\s\S]{0,200}<RecoStatusLines/);
   });
 });
