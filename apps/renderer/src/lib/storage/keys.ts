@@ -198,6 +198,9 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   // for this install's roster; the ranks themselves are backed up.
   appState(HERO_PRIORITY_SEEN_KEY, "Heroes offered a rank", "lib/storage/heroPriority.ts"),
   appState(PRESET_SEEN_KEY, "Presets offered a rank", "lib/storage/presetPriority.ts"),
+  // The one move of the results table's old default height (12 → 5): done
+  // once per install; imported, it would skip or redo it.
+  appState("gs.builder.resultRowsReset", "Result rows default moved", "lib/storage/resultRowsDefault.ts"),
   // ── Session view state ─────────────────────────────────────────────────
   session(FILTERS_STORAGE_KEY, "Gear filters", "screens/inventory/filters.ts"),
   session("gs.inv.tab", "Gear tab", "screens/inventory/InventoryScreen.tsx"),

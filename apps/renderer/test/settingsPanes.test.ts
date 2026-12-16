@@ -131,7 +131,7 @@ describe("pane resets", () => {
   it("resetDisplaySettings puts back the three display settings only", () => {
     const { calls, rec } = recorder();
     resetDisplaySettings(displaySettings(rec));
-    expect(calls).toEqual({ heatmap: true, compactCards: false, resultRows: 12 });
+    expect(calls).toEqual({ heatmap: true, compactCards: false, resultRows: 5 });
   });
 });
 

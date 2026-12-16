@@ -12,6 +12,9 @@
 
 ## [Unreleased]
 
+### Optimizer
+- **Five result rows by default** (was twelve); a height you set yourself stays.
+
 ### Fixes
 - **Re-optimize presets** now takes the reference hero each preset card shows (the one you picked, else its only
   current wearer); with no preset to solve, the button is greyed and says why instead of doing nothing.

@@ -564,7 +564,8 @@ listée aussi ; une pièce qui ne peut pas ascender ne l'est jamais) ; tooltip �
 dans le `ReforgeContext` des résultats et des builds sauvegardés). Tri par clic sur l'en-tête (null → desc → asc → null). Menu
 **columns** (show/hide colonnes, persisté `gs.builder.cols`, `ColumnsMenu` contrôlé) ouvrable par le bouton de la
 barre du tableau **ou par clic-droit sur n'importe quel en-tête** (`onContextMenu` sur le `<tr>` d'en-tête). Le
-curseur **height** de la même barre règle `resultRows` (5 à 15 lignes, `gs.builder.resultRows`, la valeur de
+curseur **height** de la même barre règle `resultRows` (5 à 15 lignes, 5 par défaut depuis le 16/12 — un 12 enregistré, l'ancien défaut, passé à 5 une
+fois par `lib/storage/resultRowsDefault.ts` ; `gs.builder.resultRows`, la valeur de
 Settings › Display › Result rows) ; le tableau est virtualisé et défile au-delà. **Clic-droit sur une cellule** de
 stat, de rating ou de CP → menu « Min ≥ v » / « Max ≤ v » (v telle qu'affichée) : pose la borne
 (`setStatFilter` / `setRatingFilter`, l'autre borne gardée), que les popovers montrent, et relance le solve dans

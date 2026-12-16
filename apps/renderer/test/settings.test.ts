@@ -56,7 +56,7 @@ describe("registry", () => {
     expect(settingDefault("heatmap")).toBe(true);
     expect(settingDefault("compactCards")).toBe(false);
     expect(SETTINGS.resultRows.key).toBe("gs.builder.resultRows");
-    expect(settingDefault("resultRows")).toBe(12);
+    expect(settingDefault("resultRows")).toBe(5);
     expect(SETTINGS.presetLossWarn.key).toBe("gs.solver.presetLossWarn");
     expect(settingDefault("presetLossWarn")).toBe(15);
     expect(settingDefault("debugSolver")).toBe(false);

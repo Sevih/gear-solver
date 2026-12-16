@@ -543,7 +543,8 @@ build where a piece carries a counted requested passive (above) carry a cyan "+1
 saved builds' `ReforgeContext`). Sort by clicking the header (null → desc → asc → null). **columns** menu
 (show/hide columns, persisted `gs.builder.cols`, controlled `ColumnsMenu`) opened by the table bar's button **or
 by right-clicking any header** (`onContextMenu` on the header `<tr>`). The **height** slider of the same bar sets
-`resultRows` (5 to 15 rows, `gs.builder.resultRows`, the value of Settings › Display › Result rows); the table is
+`resultRows` (5 to 15 rows, 5 by default since 16/12 — a stored 12, the old default, moved to 5 once by
+`lib/storage/resultRowsDefault.ts`; `gs.builder.resultRows`, the value of Settings › Display › Result rows); the table is
 virtualized and scrolls past it. **Right-clicking a cell** of a stat, a rating or CP → a "Min ≥ v" / "Max ≤ v"
 menu (v as displayed): sets the bound (`setStatFilter` / `setRatingFilter`, the other bound kept), which the
 popovers show, and re-runs the solve in the last solve's mode (SOLVE before any solve), once per gesture, the

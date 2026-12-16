@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 📏 Optimizer : 5 lignes de résultats par défaut (O2, 2026-12-16)
+- ✅ sevih : « hauteur du tableau de résultats à 5 résultats par défaut et conserver le réglage s'il a été changé ».
+  `resultRows` passe de 12 à 5 par défaut. Chaque installation a écrit l'ancien défaut à son premier lancement :
+  `resetOldResultRowsDefault` (au démarrage, `main.tsx`) passe une fois un 12 enregistré à 5, toute autre valeur
+  reste ; drapeau `gs.builder.resultRowsReset` (état de l'app, hors sauvegarde). Tests : `resultRowsDefault.test.ts` (3).
+
 ### ✂️ Presets : rien sous les tuiles (P4, 2026-12-16)
 - ✅ sevih : « la mention des mainstats / set sous chaque image d'équipement ne sert à rien ». Retirées de la carte de
   preset ; `presetTileMain` (et ses 4 tests) retiré avec. Le détail au survol garde mains et set.

@@ -165,7 +165,8 @@ export const SETTINGS: { readonly [N in SettingName]: SettingSpec<SettingValues[
   },
   resultRows: {
     key: "gs.builder.resultRows",
-    default: 12,
+    // 12 until 16/12 (sevih: 5); `resetOldResultRowsDefault` moves a stored 12.
+    default: 5,
     kind: "number",
     min: 5,
     max: 15,
