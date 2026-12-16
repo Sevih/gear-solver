@@ -12,7 +12,7 @@
  * the selected hero in one atomic snapshot rewrite — see `equipPieces`) and to
  * the Worklist's Apply locally / Apply all (`equipPieces`, `equipAssignments`).
  */
-import { equipItem, type GameData, type RawUserItem } from "@gear-solver/core";
+import { equipItem, unequipItem, type GameData, type RawUserItem } from "@gear-solver/core";
 import type { SteamStatus } from "./steam.js";
 
 /** Read the current captured snapshot (served live by the dev middleware /
@@ -65,18 +65,22 @@ async function writeUserItem(raw: RawUserItem): Promise<EquipOutcome> {
   }
 }
 
-/** Equip several pieces onto `charUid` in ONE snapshot rewrite — fetch once,
+/** Equip several pieces onto `charUid` in ONE snapshot rewrite (and take
+ *  `takeOffUids` off, for the slots a build leaves empty) — fetch once,
  *  fold `equipItem` over each uid, write once (atomic; no per-piece round-trip).
  *  Used by the Builder's "Apply to snapshot" to apply a whole solved build. Pieces
  *  currently on another hero are moved (stolen); same-slot duplicates within the
  *  list resolve in order. Empty/unknown uids are skipped (no-op clones).
  *  Returns "ok" once persisted (the caller should re-import the inventory),
  *  else why not. */
-export async function equipPieces(game: GameData, itemUids: string[], charUid: string): Promise<EquipOutcome> {
+export async function equipPieces(game: GameData, itemUids: string[], charUid: string, takeOffUids: readonly string[] = []): Promise<EquipOutcome> {
   const raw = await fetchRawUserItem();
   if (!raw) return "no-snapshot";
   let next = raw;
   for (const uid of itemUids) if (uid) next = equipItem(next, game, uid, charUid);
+  // Slots the build leaves empty (`takeOffsOf`): what the hero wears there
+  // goes back to the bag.
+  for (const uid of takeOffUids) if (uid) next = unequipItem(next, uid);
   return writeUserItem(next);
 }
 

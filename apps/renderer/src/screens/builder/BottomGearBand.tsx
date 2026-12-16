@@ -188,6 +188,8 @@ function whyWrap(why: ReactNode | undefined): ((card: ReactNode) => ReactNode) |
  *  `emptyHintOf` saying how to get one. */
 function emptyLabelOf(slot: SlotId, build: SolveBuild | null): string {
   const noun = slot === "exclusive" ? "EE" : (SLOT_BY[slot]?.label ?? slot).toLowerCase();
+  // A slot the solve was asked to leave empty (`options.emptySlots`).
+  if (build?.emptySlots?.includes(toEngineSlot(slot))) return `${noun === "EE" ? "EE" : noun[0]!.toUpperCase() + noun.slice(1)} left empty`;
   return build ? `No ${noun} in this build` : `No ${noun} yet`;
 }
 const emptyHintOf = (build: SolveBuild | null): string | undefined =>

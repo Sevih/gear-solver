@@ -31,9 +31,12 @@
  * the human and for a tidy, dependency-respecting fold, not for correctness.
  */
 import type { Inventory } from "@gear-solver/core";
-import { isChangeApplied, type GemSlotsByUid, type WorklistChange, type WorklistEntry, type WorklistPieceChange } from "../storage/worklist.js";
+import { isChangeApplied, isTakeOff, type GemSlotsByUid, type WorklistChange, type WorklistEntry, type WorklistPieceChange } from "../storage/worklist.js";
 
-/** One piece→hero move to feed the atomic apply. */
+/** The hero uid that means "nobody": `equipItem` onto it unequips. */
+export const UNEQUIPPED_HERO = "0";
+
+/** One piece→hero move to feed the atomic apply (`heroUid` "0" = take off). */
 export interface WorklistAssignment {
   uid: string;
   heroUid: string;
@@ -91,7 +94,9 @@ export function planWorklist(list: WorklistEntry[], inventory: Inventory | null)
   for (const e of list) {
     const live: WorklistPieceChange[] = [];
     for (const c of e.changes) {
-      if (c.kind === "gem" || !invUids.has(c.toUid) || ownerOf.get(c.toUid) === e.heroUid) continue;
+      if (c.kind === "gem") continue;
+      // A take-off line is live while the hero still wears the piece.
+      if (isTakeOff(c) ? ownerOf.get(c.fromUid) !== e.heroUid : !invUids.has(c.toUid) || ownerOf.get(c.toUid) === e.heroUid) continue;
       live.push(c);
     }
     if (live.length > 0) liveByEntry.set(e.id, live);
@@ -107,6 +112,7 @@ export function planWorklist(list: WorklistEntry[], inventory: Inventory | null)
   const wantEntries = new Map<string, Set<string>>(); // uid → entryIds wanting it
   for (const e of entries) {
     for (const c of liveByEntry.get(e.id)!) {
+      if (isTakeOff(c)) continue; // claims no piece
       mapSet(wantHeroes, c.toUid).add(e.heroUid);
       mapSet(wantEntries, c.toUid).add(e.id);
     }
@@ -129,6 +135,7 @@ export function planWorklist(list: WorklistEntry[], inventory: Inventory | null)
   let hasDeps = false;
   for (const b of entries) {
     for (const c of liveByEntry.get(b.id)!) {
+      if (isTakeOff(c)) continue;
       const a = freesByUid.get(c.toUid);        // who frees the piece B wants?
       if (!a || a === b.id) continue;
       const set = mapSet(adj, a);
@@ -203,7 +210,10 @@ export function planWorklist(list: WorklistEntry[], inventory: Inventory | null)
   for (const id of order) {
     const e = byId.get(id)!;
     for (const c of liveByEntry.get(id)!) {
-      assignments.push({ uid: c.toUid, heroUid: e.heroUid, entryId: id, slot: c.slot });
+      // A take-off line unequips (`equipItem` onto "0").
+      assignments.push(isTakeOff(c)
+        ? { uid: c.fromUid, heroUid: UNEQUIPPED_HERO, entryId: id, slot: c.slot }
+        : { uid: c.toUid, heroUid: e.heroUid, entryId: id, slot: c.slot });
     }
   }
 
@@ -243,7 +253,7 @@ export function changeState(
   },
 ): ChangeState {
   const applied = isChangeApplied(change, ctx.equippedOnHero, ctx.gemSlots ?? new Map(), ctx.lines);
-  const stale = !ctx.invUids.has(change.toUid);
+  const stale = !isTakeOff(change) && !ctx.invUids.has(change.toUid);
   const conflict = change.kind !== "gem" && !applied && !stale && ctx.contended.has(change.toUid);
   return { applied, stale, conflict };
 }

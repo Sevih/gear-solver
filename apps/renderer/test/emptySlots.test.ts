@@ -1,0 +1,212 @@
+/**
+ * Empty slots (`options.emptySlots`, sevih 16/12): a slot the hero leaves
+ * empty in every build — the engine's pool, the set rule, the build's
+ * `emptySlots` and `upg`; then Equip / the Worklist taking off the piece the
+ * hero wears there; the filter actions.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { GameData, GearPiece, Inventory, StatScaling } from "@gear-solver/core";
+import { emptyPieceOf, finalizeBuilds, precomputeContext, solveChunk, type SolveContext } from "../src/lib/solver/engine.js";
+import type { FinalStatsBaseline, ScalingMap } from "../src/lib/composeBuild.js";
+import type { SetPlan, SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
+import { takeOffsOf } from "../src/lib/buildDiff.js";
+import { worklistChangesFor } from "../src/lib/worklist/changes.js";
+import { changeState, planWorklist } from "../src/lib/worklist/plan.js";
+import { isChangeApplied, remainingChangeCount, worklistClaims, type WorklistEntry } from "../src/lib/storage/worklist.js";
+import { INITIAL_FILTERS, solverFiltersReducer } from "../src/lib/solver/builderFilters.js";
+
+const derived = (f: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../../../data/derived/${f}`, import.meta.url), "utf8"));
+
+const GAME = {
+  options: derived("options.json"), equipment: derived("equipment.json"), sets: derived("sets.json"),
+  equipmentPassives: derived("equipment-passives.json"), multiTierPassives: derived("multi-tier-passives.json"),
+  gems: derived("gems.json"), singularityOptions: derived("singularity-options.json"),
+  eePassives: derived("ee-passives.json"), characters: derived("characters.json"), enhance: derived("enhance.json"),
+  buffs: derived("buffs.json"), expCharacter: derived("exp-character.json"), charLevelMax: derived("char-level-max.json"),
+  codexCurve: derived("codex-curve.json"), archiveBonus: derived("archive-bonus.json"),
+  trustCharacter: derived("trust-character.json"), trustBuffs: derived("trust-buffs.json"), subTicks: derived("sub-ticks.json"),
+} as unknown as GameData;
+
+/** A piece of the real contract — only the fields the engine reads. */
+function piece(slot: string, uid: string, over: Partial<GearPiece> = {}): GearPiece {
+  return {
+    uid, itemId: 1, slot, setId: null, armorSetId: null, rarity: "epic", star: 6, name: uid, classLimit: null,
+    breakthrough: 0, reforgeCount: 0, enhanceLevel: 15, singularityLevel: 0, ascended: false, locked: false,
+    equippedBy: null, main: [], subs: [],
+    ...over,
+  } as unknown as GearPiece;
+}
+
+const BASE_FILTERS: SolveFilters = {
+  options: { onlyMaxed: false, reforgeMode: "disable", equippedScope: "all", keepCurrent: false, allowBrokenSets: true },
+  excludedHeroes: [], statFilters: {}, ratingFilters: {}, priority: {}, topPct: 100, mainPicks: {},
+  setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
+};
+
+function precompute(gear: GearPiece[], emptySlots: string[]) {
+  const hero = {
+    uid: "H", charId: 2000001, name: "H", stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
+    skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
+  };
+  const req: SolveRequest = {
+    type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME,
+    inventory: { characters: [hero], gear, presets: [] } as unknown as Inventory,
+    userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: hero.skills,
+    topK: 10, chunkIndex: 0, chunkCount: 1,
+    filters: { ...BASE_FILTERS, options: { ...BASE_FILTERS.options, emptySlots } },
+  };
+  return precomputeContext(req);
+}
+
+describe("precomputeContext — empty slots", () => {
+  const gear = [
+    piece("helmet", "h1", { equippedBy: "H" }), piece("helmet", "h2"),
+    piece("ooparts", "t1"), piece("weapon", "w1"),
+    piece("exclusive", "ee", { equippedBy: "H" }),
+  ];
+
+  it("an empty slot's pool is the empty piece alone; the others are untouched", () => {
+    const ctx = precompute(gear, ["helmet", "ooparts"]);
+    expect(ctx.pools.helmet.map((g) => g.uid)).toEqual([""]);
+    expect(ctx.pools.ooparts.map((g) => g.uid)).toEqual([""]);
+    expect(ctx.pools.weapon.map((g) => g.uid)).toEqual(["w1"]);
+    // No gem slot on an empty Talisman: its allocation variant exists.
+    expect(ctx.gemDeltaByTalismanSlots.has(0)).toBe(true);
+  });
+
+  it("an empty EE slot drops the hero's EE", () => {
+    expect(precompute(gear, []).ee?.uid).toBe("ee");
+    expect(precompute(gear, ["exclusive"]).ee).toBeNull();
+  });
+});
+
+const STUB_GAME = { options: {}, equipment: {}, sets: {}, equipmentPassives: {}, multiTierPassives: {},
+  gems: {}, singularityOptions: {}, eePassives: {}, characters: {},
+  enhance: { enhanceFactor: 0, tierFactor: 0, maxEnhanceLevel: 15, singularity: { activation: 0, steps: [] }, expCurves: {} },
+  buffs: {}, expCharacter: [], charLevelMax: {}, codexCurve: [], archiveBonus: [],
+  trustCharacter: [], trustBuffs: [] } as unknown as GameData;
+
+const sc = (baseValue: number): StatScaling => ({
+  baseValue, evoValue: 0, awakValue: 0, awakPct: 0, transcendPct: 0, codexPct: 0, buffPct: 0, buffValue: 0,
+});
+const SCALING: ScalingMap = { atk: sc(1200), def: sc(600), hp: sc(6000), eff: sc(100), res: sc(100) };
+const BASELINE: FinalStatsBaseline = { spd: 100, chc: 5, chd: 50, pen: 0, dmgInc: 0, dmgRed: 0 };
+const SKILLS = { first: 3, second: 2, ultimate: 4, chainPassive: 1 };
+const STAR_META = { showUIStar: 5, starPlus: 1, fused: false };
+
+const FILTERS: SolveFilters = {
+  options: { onlyMaxed: false, reforgeMode: "disable", equippedScope: "all", keepCurrent: false, allowBrokenSets: true },
+  excludedHeroes: [], statFilters: {}, ratingFilters: {}, priority: {}, topPct: 100,
+  mainPicks: {}, setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
+};
+
+function makeCtx(pools: SolveContext["pools"], filters: Partial<SolveFilters>, gear: GearPiece[] = []): SolveContext {
+  const setPlans: SetPlan[] = filters.setPlans ?? [];
+  const req: SolveRequest = {
+    type: "solve", solveId: 1, mode: "score", heroUid: "hero",
+    inventory: { gear, characters: [], presets: [] } as unknown as Inventory,
+    game: STUB_GAME, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: SKILLS,
+    filters: { ...FILTERS, ...filters, setPlans }, topK: 1000, chunkIndex: 0, chunkCount: 1,
+  };
+  return {
+    req, pools, baseline: BASELINE, scaling: SCALING, ee: null, chaos: [],
+    poolSizes: {}, scoredGems: [],
+    gemDeltaByTalismanSlots: new Map([[0, null], [4, null], [5, null]]),
+    gemAllocByTalismanSlots: new Map([[0, { talisman: [], ee: [] }], [4, { talisman: [], ee: [] }], [5, { talisman: [], ee: [] }]]),
+    skills: SKILLS, starMeta: STAR_META, dmgStat: "atk", noCrit: false, skillFactor: 1, turnFactor: 1,
+    setPlans, excludedSets: new Set(), allowBrokenSets: filters.options?.allowBrokenSets ?? true,
+    excludedWeaponEffects: new Set(), excludedAccessoryEffects: new Set(), reforgeTickWeights: null,
+  };
+}
+
+describe("solveChunk / finalizeBuilds — empty slots", () => {
+  const pools = (): SolveContext["pools"] => ({
+    weapon: [piece("weapon", "w1")],
+    helmet: [emptyPieceOf("helmet")],
+    armor: [piece("armor", "a_A", { armorSetId: "A" })],
+    gloves: [piece("gloves", "g_A", { armorSetId: "A" })],
+    boots: [piece("boots", "b_A", { armorSetId: "A" })],
+    accessory: [piece("accessory", "ac1")],
+    ooparts: [emptyPieceOf("ooparts")],
+  });
+  const noBroken = { ...FILTERS.options, allowBrokenSets: false, emptySlots: ["helmet", "ooparts"] };
+
+  it("an empty slot is \"\" in pieceUids, and \"no broken sets\" counts the filled armor slots only", async () => {
+    const res = await solveChunk(makeCtx(pools(), { options: noBroken }), 0, 1, 1000);
+    expect(res.builds.map((b) => b.pieceUids)).toEqual([["w1", "", "a_A", "g_A", "b_A", "ac1", ""]]);
+  });
+
+  it("a set plan counts on the remaining pieces (3 of 4 armor slots, a 4-piece set is out of reach)", async () => {
+    const two = await solveChunk(makeCtx(pools(), { options: noBroken, setPlans: [[{ setId: "A", count: 2 }]] }), 0, 1, 1000);
+    expect(two.builds).toHaveLength(1);
+    const four = await solveChunk(makeCtx(pools(), { options: noBroken, setPlans: [[{ setId: "A", count: 4 }]] }), 0, 1, 1000);
+    expect(four.builds).toHaveLength(0);
+  });
+
+  it("the build carries its empty slots, and the worn piece taken off counts as a change", async () => {
+    const worn = [piece("helmet", "hW", { equippedBy: "hero" }), piece("weapon", "w1", { equippedBy: "hero" })];
+    const ctx = makeCtx(pools(), { options: noBroken }, worn);
+    const res = await solveChunk(ctx, 0, 1, 1000);
+    const [b] = finalizeBuilds(ctx, res.builds, "score");
+    expect(b!.emptySlots).toEqual(["helmet", "ooparts"]);
+    // a_A, g_A, b_A, ac1 put on + hW taken off; w1 is worn already, "" is no piece.
+    expect(b!.upg).toBe(5);
+  });
+});
+
+describe("Equip / Worklist — taking off the piece of an empty slot", () => {
+  const hW = piece("helmet", "hW", { equippedBy: "H" });
+  const tW = piece("ooparts", "tW", { equippedBy: "H" });
+  const other = piece("helmet", "hO", { equippedBy: "X" });
+  const byUid = new Map([hW, tW, other].map((g) => [g.uid, g]));
+
+  it("takeOffsOf: what the hero wears in the build's empty slots", () => {
+    expect(takeOffsOf(["helmet"], "H", byUid).map((g) => g.uid)).toEqual(["hW"]);
+    expect(takeOffsOf(["helmet", "ooparts", "boots"], "H", byUid).map((g) => g.uid).sort()).toEqual(["hW", "tW"]);
+    expect(takeOffsOf(undefined, "H", byUid)).toEqual([]);
+  });
+
+  const lines = worklistChangesFor([], undefined, null, [hW]);
+  const takeOff = lines[0]!;
+  const entry: WorklistEntry = { id: "e", heroUid: "H", heroName: "H", charId: 0, mode: "score", cp: null, upg: 1, changes: lines, createdAt: 0 };
+  const inv = (owner: string | null) => ({ gear: [{ ...hW, equippedBy: owner }] }) as unknown as Inventory;
+
+  it("worklistChangesFor: one take-off line (toUid \"\", fromUid the worn piece)", () => {
+    expect(lines).toHaveLength(1);
+    expect(takeOff).toMatchObject({ slot: "helmet", toUid: "", fromUid: "hW", toName: "Leave empty" });
+  });
+
+  it("applied once the piece is off the hero, never stale, claims nothing", () => {
+    expect(isChangeApplied(takeOff, new Set(["hW"]), new Map())).toBe(false);
+    expect(isChangeApplied(takeOff, new Set(), new Map())).toBe(true);
+    const st = changeState(takeOff, { equippedOnHero: new Set(["hW"]), invUids: new Set(["hW"]), contended: new Map() });
+    expect(st).toEqual({ applied: false, stale: false, conflict: false });
+    expect(worklistClaims([entry], inv("H"))).toEqual({});
+    expect(remainingChangeCount([entry], inv("H"))).toBe(1);
+    expect(remainingChangeCount([entry], inv(null))).toBe(0);
+  });
+
+  it("the plan unequips it (hero \"0\"), and frees it for another entry", () => {
+    const plan = planWorklist([entry], inv("H"));
+    expect(plan.assignments).toEqual([{ uid: "hW", heroUid: "0", entryId: "e", slot: "helmet" }]);
+    expect(planWorklist([entry], inv(null)).assignments).toEqual([]);
+    const wants: WorklistEntry = { ...entry, id: "f", heroUid: "Y", changes: [{ slot: "helmet", toUid: "hW", toName: "hW", fromUid: null, fromName: null, done: false }] };
+    const both = planWorklist([wants, entry], inv("H"));
+    expect(both.order).toEqual(["e", "f"]);
+    expect(both.contended.size).toBe(0);
+  });
+});
+
+describe("filter actions — empty slots", () => {
+  it("toggle adds and removes a slot; the key is dropped when none is left", () => {
+    let f = solverFiltersReducer(INITIAL_FILTERS, { type: "toggleEmptySlot", slot: "helmet" });
+    f = solverFiltersReducer(f, { type: "toggleEmptySlot", slot: "exclusive" });
+    expect(f.options.emptySlots).toEqual(["helmet", "exclusive"]);
+    f = solverFiltersReducer(f, { type: "toggleEmptySlot", slot: "helmet" });
+    expect(f.options.emptySlots).toEqual(["exclusive"]);
+    f = solverFiltersReducer(f, { type: "clearEmptySlots" });
+    expect("emptySlots" in f.options).toBe(false);
+  });
+});

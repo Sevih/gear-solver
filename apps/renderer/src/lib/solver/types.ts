@@ -76,6 +76,12 @@ export interface SolveFilters {
      *  piece already has a stage-4 line). Skipped under `onlyMaxed`, like the reforge projection. Absent →
      *  false (payloads from before the field). */
     rerollPotential?: boolean;
+    /** Slots the hero must leave empty (sevih, 16/12): engine slot names
+     *  (weapon … accessory, ooparts, exclusive, chaosReactor, chaosModule).
+     *  Every build keeps them empty (`""` in `pieceUids`), the sets count on
+     *  the other pieces. For heroes meant to die early in a fight, their gear
+     *  better spent on the survivors. Absent → none. */
+    emptySlots?: string[];
   };
   /** Hero UIDs whose currently-equipped gear is locked out of the pool. */
   excludedHeroes: string[];
@@ -304,6 +310,11 @@ export interface SolveBuild {
    *  build, `equivalents.ts`) that the solve left out in its favor, only for
    *  the pieces that have some. Filled in by `finalizeBuilds`. */
   alternatives?: Record<string, string[]>;
+  /** Slots the build leaves empty (`options.emptySlots` of its solve): `""`
+   *  in `pieceUids` for a gear slot, no EE / Chaos piece. Equip and the
+   *  Worklist take off what the hero wears there (`takeOffsOf`). Filled in by
+   *  `finalizeBuilds`, absent when none. */
+  emptySlots?: string[];
 }
 
 /** Per-slot pool stats for the footer. Sent once at the start of each solve

@@ -27,7 +27,7 @@ import { toUiPiece } from "../design/adapter.js";
 import { cx } from "../design/cx.js";
 import { SLOT_BY, toDesignSlot } from "../design/tokens.js";
 import { EQUIP_FAILURE, equipAssignments, equipPieces } from "../equip.js";
-import { changeKey, gemSlotsByUid, type EquippedByHero, type GemSlotsByUid, type WorklistChange, type WorklistEntry, type WorklistGem } from "../lib/storage/worklist.js";
+import { changeKey, gemSlotsByUid, isTakeOff, type EquippedByHero, type GemSlotsByUid, type WorklistChange, type WorklistEntry, type WorklistGem } from "../lib/storage/worklist.js";
 import { worklistTarget } from "../lib/worklist/changes.js";
 import { changeState, planWorklist } from "../lib/worklist/plan.js";
 
@@ -102,7 +102,7 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
   // from the current snapshot).
   const nameOf = useMemo(() => {
     const m = new Map<string, string>();
-    for (const e of worklist) for (const c of e.changes) if (c.kind !== "gem") m.set(c.toUid, worklistTarget(c, pieceByUid.get(c.toUid) ?? null, game).name);
+    for (const e of worklist) for (const c of e.changes) if (c.kind !== "gem" && c.toUid) m.set(c.toUid, worklistTarget(c, pieceByUid.get(c.toUid) ?? null, game).name);
     return m;
   }, [worklist, pieceByUid, game]);
 
@@ -281,11 +281,13 @@ function WorklistCard({
     if (!game) return;
     // Only equip targets that still exist; equipping a piece already on the hero
     // is a harmless no-op, so we don't filter those out.
-    const uids = rows.filter((r) => r.c.kind !== "gem" && !r.stale).map((r) => r.c.toUid);
-    if (uids.length === 0) return;
+    const uids = rows.filter((r) => r.c.kind !== "gem" && !isTakeOff(r.c) && !r.stale).map((r) => r.c.toUid);
+    // Slots the build leaves empty: the hero's piece comes off.
+    const takeOff = rows.flatMap((r) => (isTakeOff(r.c) && !r.applied ? [r.c.fromUid] : []));
+    if (uids.length + takeOff.length === 0) return;
     setApplying(true);
     setApplyError(null);
-    const outcome = await equipPieces(game, uids, entry.heroUid);
+    const outcome = await equipPieces(game, uids, entry.heroUid, takeOff);
     if (outcome === "ok") onAfterApply();
     if (!mounted.current) return;
     setApplying(false);
@@ -462,9 +464,11 @@ function WorklistCard({
                     <span className="text-white/50">in Gear</span>
                   )
                 ) : null}
-                {c.fromName && (
+                {c.fromName && (isTakeOff(c) ? (
+                  <span className="text-white/55">· take off <span className="line-through">{c.fromName}</span></span>
+                ) : (
                   <span className="text-white/35">· replaces <span className="line-through">{c.fromName}</span></span>
-                )}
+                ))}
               </div>
             </div>
           </label>

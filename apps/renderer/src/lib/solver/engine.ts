@@ -362,6 +362,24 @@ export interface SolveContext extends PrecomputedSolveContext {
 
 /** Build a SolveContext for one solve run. Throws if the hero isn't found
  *  or compose ingredients are missing. */
+/** The piece of a slot left empty (`options.emptySlots`): no uid (`""` in
+ *  `pieceUids`), no slot (so no gem slot, no set, nothing in a diff), no stat. */
+export function emptyPieceOf(_slot: string): GearPiece {
+  return {
+    uid: "", itemId: 0, slot: null, setId: null, armorSetId: null, rarity: null, star: 0, name: null, classLimit: null,
+    breakthrough: 0, reforgeCount: 0, enhanceLevel: 0, singularityLevel: 0, ascended: false, locked: false,
+    equippedBy: null, main: [], subs: [],
+  };
+}
+
+/** How many of the hero's empty slots (`options.emptySlots`) they fill today —
+ *  each one a change of the build (the piece comes off). */
+export function emptiedWornCount(req: Pick<SolveRequest, "inventory" | "heroUid" | "filters">): number {
+  const empty = req.filters.options.emptySlots;
+  if (!empty?.length) return 0;
+  return req.inventory.gear.filter((g) => g.equippedBy === req.heroUid && g.slot != null && empty.includes(g.slot)).length;
+}
+
 export function prepareContext(req: SolveRequest): SolveContext {
   return { req, ...precomputeContext(req) };
 }
@@ -400,7 +418,10 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     ...(req.userCodexLevel != null ? { codexLevel: req.userCodexLevel } : {}),
   });
 
-  const ee = inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
+  // Slots the hero leaves empty (`options.emptySlots`): no EE, no Chaos piece
+  // there, and a gear slot's pool is the empty piece alone (below).
+  const emptySlots = new Set(filters.options.emptySlots ?? []);
+  const ee = emptySlots.has("exclusive") ? null : inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
   const wornChaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
   const heroClass = meta.cls ?? null;
   const excludedSet = new Set(filters.excludedHeroes);
@@ -605,6 +626,14 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     if (preferred.length > 0) pools.ooparts = preferred;
   }
 
+  // Empty slots: the slot's pool is the empty piece alone (`EMPTY_PIECE`, uid
+  // "", no stat), locked like a keep-current pin so no later step touches it.
+  for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ooparts"] as const) {
+    if (!emptySlots.has(slot)) continue;
+    pools[slot] = [emptyPieceOf(slot)];
+    lockedSlots.add(slot);
+  }
+
   // Set-based pool prune. When the set requirements fully constrain the armor
   // (e.g. `2pc A + 2pc B` or `4pc A` → no free armor slot), every out-of-set
   // armor piece is dead weight — drop it before the cartesian blows up. When a
@@ -667,7 +696,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // build like the EE. Candidates: the exclusions and the owner scope of
   // `allow`, the module's class; no "Maxed only" floor (a Chaos piece has no
   // enhancement). Keep-current keeps the worn ones.
-  const chaosCandidates = inv.gear.filter((g) => isChaosSlot(g.slot)
+  const chaosCandidates = inv.gear.filter((g) => isChaosSlot(g.slot) && !emptySlots.has(g.slot!)
     && !excludedPieces.has(g.uid) && !presetBlocked.has(g.uid) && ownerAllowed(g)
     && !(heroClass && g.classLimit && g.classLimit !== heroClass));
   const withoutReactor = inv.gear.filter((g) => g.equippedBy === heroUid && g.slot !== "chaosReactor");
@@ -682,9 +711,9 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
       return req.mode !== "cp" && prioritized ? computeScore(fs, filters.priority) : chaosCpEval(fs, chaosTalisman);
     },
   });
-  const chaos = filters.options.keepCurrent
+  const chaos = (filters.options.keepCurrent
     ? [...wornChaos, ...picked.filter((p) => !wornChaos.some((w) => w.slot === p.slot))]
-    : picked;
+    : picked).filter((p) => !emptySlots.has(p.slot!));
 
   // Reforge simulation — if the user toggled "Use reforged stats", clone
   // each piece with its remaining reforge attempts greedily allocated to
@@ -726,6 +755,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
       );
     }
     for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const) {
+      if (emptySlots.has(slot)) continue;
       pools[slot] = pools[slot].map((p) => projectPieceForReforge(p, game, reforgeMode, filters.priority, reforgeWeights ?? undefined, reroll));
     }
   }
@@ -739,7 +769,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // families are left alone. Runs in every mode, "Only maxed" included: the
   // passive is a real roll, not a projection.
   for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const) {
-    const required = requiredFamiliesOf(filters.passivePicks, passiveGroupOf(slot));
+    const required = emptySlots.has(slot) ? null : requiredFamiliesOf(filters.passivePicks, passiveGroupOf(slot));
     if (required) pools[slot] = pools[slot].map((p) => withRequestedPassiveCounted(p, required));
   }
 
@@ -1064,6 +1094,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const talismanGemRule = rules.gemSlots.ooparts;
   const talismanVariants = [talismanGemRule.base];
   for (const u of talismanGemRule.unlocks) talismanVariants.push(talismanVariants[talismanVariants.length - 1]! + u.slots);
+  // An empty Talisman slot has no gem slot: the EE's gems only.
+  if (emptySlots.has("ooparts")) talismanVariants.unshift(0);
   for (const ts of talismanVariants) {
     const { alloc, delta } = cpRef
       ? allocateGemsByCp(scoredGems, ts, eeSlotCount, (d) =>
@@ -2171,18 +2203,21 @@ export async function solveChunk(
       if (g.equippedBy === req.heroUid) equippedUids.add(g.uid);
     }
   }
+  const emptiedWorn = emptiedWornCount(req);
 
   // Required-set feasibility at each armor depth — used for mid-tree prune.
   // At depth D (D armor slots iterated), remaining = 4 - D. The subtree is
   // pruned only when NO plan is still reachable (OR semantics). At remaining 0
   // (boots leaf) this is exactly the build-valid test (a plan needing 0 more
   // pieces is fully satisfied). See setPlans.ts `setsFeasible`.
+  // Armor slots a piece fills — fewer when some are left empty.
+  const filledArmorSlots = 4 - ["helmet", "armor", "gloves", "boots"].filter((sl) => req.filters.options.emptySlots?.includes(sl)).length;
   const checkSetsFeasible = (remainingSlots: number): boolean => {
     if (!setsFeasible(setPlans, setCount, remainingSlots)) return false;
     // "No broken sets" is a leaf-only constraint: a singleton at mid-depth may
     // still pair up in a later armor slot, so we only reject the complete
     // 4-armor loadout (remainingSlots === 0) where the tally is final.
-    if (!allowBrokenSets && remainingSlots === 0 && !allSetsComplete(setCount)) {
+    if (!allowBrokenSets && remainingSlots === 0 && !allSetsComplete(setCount, filledArmorSlots)) {
       brokenSetsRejected++;
       return false;
     }
@@ -2436,9 +2471,10 @@ export async function solveChunk(
                 // here so valid builds aren't evicted by soon-to-be-dropped
                 // higher-ranked ones.
                 if (upgFilter) {
-                  let upg = 0;
+                  let upg = emptiedWorn;
                   for (let i = 0; i < piecesLen; i++) {
-                    if (!equippedUids.has(pieces[i]!.uid)) upg++;
+                    const uid = pieces[i]!.uid;
+                    if (uid && !equippedUids.has(uid)) upg++;
                   }
                   if (!inMinMax(upg, upgFilter)) continue;
                 }
@@ -2527,6 +2563,8 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     mode === "cp" && !compileFilterSpecs(req.filters.ratingFilters).some((sp) => sp.key !== "score");
   // Hero's currently-equipped piece UIDs — denominator for the upgrade-count
   // metric. Fresh-roster heroes will see all 8 slots count as "new".
+  const emptySlots = [...(req.filters.options.emptySlots ?? [])];
+  const emptiedWorn = emptiedWornCount(req);
   const equippedUids = new Set<string>();
   for (const g of req.inventory.gear) {
     if (g.equippedBy === req.heroUid) equippedUids.add(g.uid);
@@ -2557,14 +2595,16 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
       });
     }
     if (cp != null && cpFilter && !inMinMax(cp, cpFilter)) continue;
-    let upg = 0;
+    // An empty slot the hero fills today is a change too (the piece comes off).
+    let upg = emptiedWorn;
     for (let i = 0; i < b.pieceUids.length; i++) {
-      if (!equippedUids.has(b.pieceUids[i]!)) upg++;
+      const uid = b.pieceUids[i]!;
+      if (uid && !equippedUids.has(uid)) upg++;
     }
     if (upgFilter && !inMinMax(upg, upgFilter)) continue;
     const ratings = ratingsDeferred ? computeCheapRatings(b.finalStats, dmgStat, dmgSec, noCrit, skillFactor, turnFactor) : b.ratings;
     const alts = alternativesOfBuild(b.pieceUids, ctx.alternatives ?? {});
-    out.push({ ...b, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}) });
+    out.push({ ...b, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}) });
   }
   return out;
 }

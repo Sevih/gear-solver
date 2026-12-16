@@ -52,11 +52,13 @@ export function worklistGem(id: number, game: GameData | null): WorklistGem {
   return { id, name: def ? `Lv ${def.level} ${label}` : label, stat };
 }
 
-/** Lines to queue for a build (pieces first, in slot order, then gems). */
+/** Lines to queue for a build (pieces first, in slot order, then the pieces
+ *  to take off for the slots it leaves empty — `takeOffsOf` —, then gems). */
 export function worklistChangesFor(
   diff: readonly SlotDiff[],
   gemAllocation: SolveBuild["gemAllocation"] | undefined,
   game: GameData | null,
+  takeOffs: readonly GearPiece[] = [],
 ): WorklistChange[] {
   const changes: WorklistChange[] = [];
   for (const { slot, proposed: p, worn: current, changed } of diff) {
@@ -68,6 +70,17 @@ export function worklistChangesFor(
       toMain: pieceMain(p),
       fromUid: current?.uid ?? null,
       fromName: current ? pieceName(current, game) : null,
+      done: false,
+    });
+  }
+  for (const p of takeOffs) {
+    changes.push({
+      slot: p.slot ?? "",
+      toUid: "",
+      toName: "Leave empty",
+      toMain: null,
+      fromUid: p.uid,
+      fromName: pieceName(p, game),
       done: false,
     });
   }

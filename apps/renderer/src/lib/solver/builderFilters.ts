@@ -44,6 +44,9 @@ export interface SolverOptions {
    *  6★ Legendary up to stage 4, or 3 when the piece already has a stage-4
    *  line (`lib/solver/reroll.ts`). Off by default. */
   rerollPotential: boolean;
+  /** Slots the hero leaves empty in every build (engine slot names,
+   *  `SolveFilters.options.emptySlots`). Absent = none. */
+  emptySlots?: string[];
 }
 
 export type MinMax = { min?: number; max?: number };
@@ -219,7 +222,10 @@ export function filterDefaults(reforgeMode: ReforgeMode, rerollPotential: boolea
 }
 
 export type SolverAction =
-  | { type: "setOption"; key: Exclude<keyof SolverOptions, "reforgeMode" | "equippedScope">; value: boolean }
+  | { type: "setOption"; key: Exclude<keyof SolverOptions, "reforgeMode" | "equippedScope" | "emptySlots">; value: boolean }
+  /** Leave a slot empty in every build (or fill it again). */
+  | { type: "toggleEmptySlot"; slot: string }
+  | { type: "clearEmptySlots" }
   | { type: "setReforgeMode"; value: ReforgeMode }
   | { type: "setEquippedScope"; value: EquippedScope }
   | { type: "setMinQuality"; value: QualityTier | null }
@@ -285,6 +291,16 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       return { ...state, options: { ...state.options, reforgeMode: action.value } };
     case "setEquippedScope":
       return { ...state, options: { ...state.options, equippedScope: action.value } };
+    case "toggleEmptySlot": {
+      const cur = state.options.emptySlots ?? [];
+      const next = cur.includes(action.slot) ? cur.filter((s) => s !== action.slot) : [...cur, action.slot];
+      const { emptySlots: _drop, ...rest } = state.options;
+      return { ...state, options: next.length > 0 ? { ...rest, emptySlots: next } : rest };
+    }
+    case "clearEmptySlots": {
+      const { emptySlots: _drop, ...rest } = state.options;
+      return { ...state, options: rest };
+    }
     case "setMinQuality":
       return { ...state, minQuality: action.value };
     case "toggleHeroExcluded": {

@@ -53,11 +53,11 @@ describe("Optimizer toolbar — rows", () => {
     expect(row1.indexOf(">✕<")).toBeLessThan(row1.indexOf(">Stat filters<"));
   });
 
-  it("row 2: Options first, then Reforge, Maxed only, Transistone potential, reset filters", () => {
+  it("row 2: Options first, then Reforge, Maxed only, Transistone potential, Empty slots, reset filters", () => {
     const [, row2] = rows();
-    expect(popovers(row2)).toEqual(["Options"]);
+    expect(popovers(row2)).toEqual(["Options", "Empty slots"]);
     for (const m of row2.matchAll(/<button[^>]*aria-expanded="[^"]*"[^>]*>/g)) expect(m[0]).toContain("h-6 ");
-    const order = [">Options<", ">Reforge<", "Maxed only", "Transistone potential", ">reset filters<"].map((t) => row2.indexOf(t));
+    const order = [">Options<", ">Reforge<", "Maxed only", "Transistone potential", ">Empty slots<", ">reset filters<"].map((t) => row2.indexOf(t));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(buttons(row2).at(-1)).toBe("reset filters");

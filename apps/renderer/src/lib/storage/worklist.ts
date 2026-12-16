@@ -21,7 +21,9 @@
 import type { SolveMode } from "../solver/types.js";
 import type { Inventory } from "@gear-solver/core";
 
-/** One changed slot in a queued build — the unit the user ticks off. */
+/** One changed slot in a queued build — the unit the user ticks off. A slot
+ *  the build leaves empty (`options.emptySlots`) is a "take off" line:
+ *  `toUid` "" and `fromUid` the piece to take off the hero (`isTakeOff`). */
 export interface WorklistPieceChange {
   /** Absent on piece lines (and on every line stored before gem lines). */
   kind?: undefined;
@@ -81,6 +83,11 @@ export interface WorklistGemChange {
 }
 
 export type WorklistChange = WorklistPieceChange | WorklistGemChange;
+
+/** A "take off" line: the build leaves the slot empty, `fromUid` comes off. */
+export function isTakeOff(c: WorklistChange): c is WorklistPieceChange & { fromUid: string } {
+  return c.kind !== "gem" && c.toUid === "" && !!c.fromUid;
+}
 
 /** Stable key of a line within its entry — a slot holds one piece line and up
  *  to five gem lines. */
@@ -207,6 +214,8 @@ export function isChangeApplied(
   gems: GemSlotsByUid,
   lines: readonly WorklistChange[] = [c],
 ): boolean {
+  // A take-off line is applied once the piece is off the hero (or gone).
+  if (isTakeOff(c)) return !(onHero?.has(c.fromUid) ?? false);
   if (!(onHero?.has(c.toUid) ?? false)) return false;
   if (c.kind !== "gem") return true;
   const held = (gems.get(c.toUid) ?? []).filter((id) => id === c.toGem.id).length;
@@ -316,7 +325,7 @@ export function worklistClaims(
   for (const e of list) {
     const onHero = equipped.get(e.heroUid);
     for (const c of e.changes) {
-      if (c.kind === "gem" || onHero?.has(c.toUid) || (present && !present.has(c.toUid))) continue;
+      if (c.kind === "gem" || !c.toUid || onHero?.has(c.toUid) || (present && !present.has(c.toUid))) continue;
       if (!(c.toUid in claims)) claims[c.toUid] = e.heroUid;
     }
   }
@@ -338,7 +347,7 @@ export function remainingChangeCount(
   let n = 0;
   for (const e of list) {
     const onHero = equipped.get(e.heroUid);
-    for (const c of e.changes) if (present.has(c.toUid) && !isChangeApplied(c, onHero, gems, e.changes)) n++;
+    for (const c of e.changes) if ((isTakeOff(c) || present.has(c.toUid)) && !isChangeApplied(c, onHero, gems, e.changes)) n++;
   }
   return n;
 }

@@ -24,6 +24,7 @@ import { SetsPanel } from "./SetsPanel.js";
 import { EffectPanel } from "./EffectPanel.js";
 import { PassivesPanel } from "./PassivesPanel.js";
 import { ChaosPanel } from "./ChaosPanel.js";
+import { EmptySlotsPanel } from "./EmptySlotsPanel.js";
 import { useClickOutside } from "./useClickOutside.js";
 import { REFORGE_MODES } from "../../lib/solver/reforge.js";
 import { PriorityBanner, type PriorityBannerState } from "./PriorityBanner.js";
@@ -248,6 +249,9 @@ export function BuilderToolbar({
           onClick={() => dispatch({ type: "setOption", key: "rerollPotential", value: !(filters.options.rerollPotential ?? false) })}
           title={`Project the best eligible substat line up to tier 4 — a 6★ Legendary without a tier-4 line can reroll one line to tier 4 by Transistone (a 5 % draw per pass; reforge ticks are kept); one that already has a tier-4 line can still raise one line to tier 3. The line: the hero's highest-priority substat, else the largest roll. Works with or without a reforge mode; ignored under Maxed only (no extrapolation). Default for a hero's first solve: ${defaultRerollPotential ? "on" : "off"} — Settings › Solver.`}
         />
+        <PopoverButton label="Empty slots" count={filters.options.emptySlots?.length ?? 0} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
+          <EmptySlotsPanel emptySlots={filters.options.emptySlots} dispatch={dispatch} />
+        </PopoverButton>
         <button
           type="button"
           onClick={() => dispatch({ type: "resetAll", to: filterDefaults(defaultReforgeMode, defaultRerollPotential) })}

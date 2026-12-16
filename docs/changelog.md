@@ -8,6 +8,24 @@
 
 ## Items de backlog clôturés (index)
 
+### 🕳️ Optimizer : emplacements laissés vides (2026-12-16)
+- ✅ **Pourquoi.** Demande de sevih (16/12, via coord) : un héros qui doit tomber tôt dans un combat n'a pas
+  besoin de tout son équipement, mieux porté par les autres. Règles validées par sevih (16/12 11:20) : un bouton
+  après Transistone potential, les 10 emplacements, un choix par héros (et par membre d'équipe), les sets comptent
+  sur les pièces restantes, Equip build et la Worklist retirent la pièce portée.
+- ✅ **Moteur.** `options.emptySlots` (noms d'emplacement du moteur). `precomputeContext` : la pool d'un emplacement
+  vide est la seule pièce vide (`emptyPieceOf`, uid `""`, verrouillée comme un keep-current), pas de projection
+  ni de passif +15 dessus ; EE et Chaos retirés ; variante de gemmes 0 pour un talisman vide.
+  `allSetsComplete(setCount, filledSlots)` pour « no broken sets ». `pieceUids` garde ses positions (`""`).
+  `finalizeBuilds` pose `SolveBuild.emptySlots` ; `upg` compte la pièce retirée (`emptiedWornCount`).
+- ✅ **Application.** `takeOffsOf` (buildDiff.ts) : ce que le héros porte aux emplacements vides du build.
+  `equipPieces(…, takeOffUids)` les déséquipe. Worklist : ligne « take off » (`toUid` `""`, `fromUid` la pièce,
+  `isTakeOff`), appliquée quand la pièce n'est plus sur le héros, jamais périmée, ne réserve rien ; le plan la
+  déséquipe (héros `"0"`) et elle libère la pièce pour une autre entrée. Teams : `TeamBuild.emptySlots`.
+- ✅ **Interface.** Bouton « Empty slots » (`EmptySlotsPanel.tsx`), carte « Helmet left empty ».
+- ✅ **Tests.** `emptySlots.test.ts` (pool, EE, sets, `pieceUids`, `upg`, take-off, plan, actions) ;
+  `builderToolbar.test.ts` (ordre de la rangée 2).
+
 ### 🧩 Optimizer : pièces équivalentes comptées une fois (2026-12-16)
 - ✅ **Pourquoi.** Demande de sevih (16/12, via coord) : un build forcé avec un talisman Rogue ATK sortait une
   fois par talisman Rogue ATK possédé, aux stats identiques (seules les gemmes changent).

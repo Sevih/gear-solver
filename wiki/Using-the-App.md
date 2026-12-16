@@ -140,6 +140,13 @@ until you change them (**Clear** puts every weight back to 0).
   cards. Works with or without a reforge mode; ignored under **Maxed only**. The default for a
   hero's first solve is set in **Settings › Solver**, off out of the box; the choice you make for
   a hero stays with their filters.
+- **Empty slots** — tick the slots this hero leaves empty in every build (Weapon, Accessory, the
+  four armor pieces, EE, Talisman, Reactor, Module): for a hero meant to fall early in a fight,
+  whose gear does more on the others. The sets count on the remaining pieces (three armor
+  pieces can still make a 2-piece set, not a 4-piece one), and the result card says « Helmet
+  left empty ». **Equip build** and **+ Worklist** take off what the hero wears there (a
+  « take off » line in the Worklist). Kept per hero with their filters, and per member in a
+  team.
 
 ### The filter popovers
 

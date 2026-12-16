@@ -50,6 +50,9 @@ export interface TeamBuild {
    *  staleness), left out of "+ Worklist" (`teamWorklist.ts` reads
    *  `pieceUids`). */
   chaosUids?: string[];
+  /** Slots the result leaves empty (`SolveBuild.emptySlots`): "+ Worklist"
+   *  takes off what the member wears there. */
+  emptySlots?: string[];
   /** Gems the result was scored with — the gem lines of "+ Worklist", as the
    *  Optimizer's own "+ Worklist" queues them. */
   gemAllocation?: SolveBuild["gemAllocation"];
@@ -158,7 +161,7 @@ export function clearBuild(team: Team, heroUid: string): Team {
 /** An Optimizer result as a member's retained build — "Use for team" and
  *  "Build team" both retain through it. */
 export function teamBuildOf(b: SolveBuild, mode: SolveMode, at: number): TeamBuild {
-  return { pieceUids: [...b.pieceUids], ...(b.chaosUids?.length ? { chaosUids: [...b.chaosUids] } : {}), gemAllocation: b.gemAllocation, mode, cp: b.cp ?? null, at };
+  return { pieceUids: [...b.pieceUids], ...(b.chaosUids?.length ? { chaosUids: [...b.chaosUids] } : {}), ...(b.emptySlots?.length ? { emptySlots: [...b.emptySlots] } : {}), gemAllocation: b.gemAllocation, mode, cp: b.cp ?? null, at };
 }
 
 /** A build's real pieces, its Chaos reactor / module included — an empty

@@ -42,7 +42,7 @@ import { teamBuildOf, type TeamBuild } from "../../lib/teams/teams.js";
 import { hasPriority, priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
 import { recoPriorityOf, samePriority, solveDecision } from "../../lib/reco/recoPriority.js";
 import { deltaCpLabel } from "../../lib/deltaCp.js";
-import { diffBuildVsLoadout } from "../../lib/buildDiff.js";
+import { diffBuildVsLoadout, takeOffsOf } from "../../lib/buildDiff.js";
 import {
   addSavedBuild, loadSavedBuilds, persistSavedBuilds, removeSavedBuild,
   type SavedBuild, type SavedBuildsMap,
@@ -413,21 +413,26 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // captured snapshot (`equipPieces`), then let App re-import. We surface how
   // many pieces actually move: skip those already on this hero, and count the
   // ones that would be taken off another hero ("stolen") so the button can warn.
+  // A slot the build leaves empty takes the hero's piece off (`takeOffsOf`).
+  const takeOffs = useMemo(
+    () => (selectedBuild && selectedUid ? takeOffsOf(selectedBuild.emptySlots, selectedUid, pieceByUid) : []),
+    [selectedBuild, selectedUid, pieceByUid],
+  );
   const equipPlan = useMemo(() => {
-    let moving = 0, steal = 0;
+    let moving = takeOffs.length, steal = 0;
     for (const d of buildDiff) {
       if (!d.changed) continue; // already on this hero
       moving++;
       if (d.proposed.equippedBy) steal++; // currently on someone else
     }
-    return { uids: buildDiff.map((d) => d.proposed.uid), moving, steal };
-  }, [buildDiff]);
+    return { uids: buildDiff.map((d) => d.proposed.uid), takeOff: takeOffs.map((p) => p.uid), moving, steal };
+  }, [buildDiff, takeOffs]);
 
   // Returns why it failed (unreadable snapshot, 409 while the game is open, …)
   // so the button can say it; on success App re-imports the rewritten snapshot.
   async function equipSelectedBuild(): Promise<EquipOutcome> {
-    if (!game || !selectedUid || equipPlan.uids.length === 0) return "failed";
-    const outcome = await equipPieces(game, equipPlan.uids, selectedUid);
+    if (!game || !selectedUid || equipPlan.uids.length + equipPlan.takeOff.length === 0) return "failed";
+    const outcome = await equipPieces(game, equipPlan.uids, selectedUid, equipPlan.takeOff);
     if (outcome === "ok") onAfterEquip?.();
     return outcome;
   }
@@ -860,8 +865,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // to socket on its Talisman / EE onto the cross-hero worklist — `buildDiff`,
   // the same "changed" rule as Equip and `upg`. No-op when nothing changes.
   const worklistChanges = useMemo(
-    () => (selectedBuild ? worklistChangesFor(buildDiff, selectedBuild.gemAllocation, game) : []),
-    [selectedBuild, buildDiff, game],
+    () => (selectedBuild ? worklistChangesFor(buildDiff, selectedBuild.gemAllocation, game, takeOffs) : []),
+    [selectedBuild, buildDiff, game, takeOffs],
   );
   const worklistReplaces = selectedUid != null && (worklistHeroUids?.has(selectedUid) ?? false);
   const addToWorklist = () => {

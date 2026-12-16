@@ -130,13 +130,15 @@ export function armorSetWhitelist(
  *  pieces must carry a set (total counted === ARMOR_SLOTS → no null-set filler).
  *  Valid shapes are therefore a single 4pc or two 2pc. Only meaningful at the
  *  boots leaf, where `setCount` holds the complete tally. */
-export function allSetsComplete(setCount: Map<string, number>): boolean {
+export function allSetsComplete(setCount: Map<string, number>, filledSlots: number = ARMOR_SLOTS): boolean {
   let total = 0;
   for (const n of setCount.values()) {
     if (n < 2) return false;
     total += n;
   }
-  return total === ARMOR_SLOTS;
+  // `filledSlots`: the armor slots holding a piece (fewer when some are left
+  // empty, `options.emptySlots`).
+  return total === filledSlots;
 }
 
 /** A plan is feasible at the current depth when the pieces still missing for

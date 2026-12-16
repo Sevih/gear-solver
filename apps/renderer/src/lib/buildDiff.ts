@@ -24,6 +24,22 @@ export interface SlotDiff {
   changed: boolean;
 }
 
+/** The pieces a build takes off the hero: what they wear today in a slot the
+ *  build leaves empty (`SolveBuild.emptySlots`, `options.emptySlots`) —
+ *  Equip unequips them, "+ Worklist" queues a "take off" line for each. */
+export function takeOffsOf(
+  emptySlots: readonly string[] | undefined,
+  heroUid: string,
+  pieceByUid: ReadonlyMap<string, GearPiece>,
+): GearPiece[] {
+  if (!emptySlots?.length) return [];
+  const out: GearPiece[] = [];
+  for (const g of pieceByUid.values()) {
+    if (g.equippedBy === heroUid && g.slot && emptySlots.includes(g.slot)) out.push(g);
+  }
+  return out;
+}
+
 /** One entry per build piece found in `pieceByUid` (a uid missing from the
  *  current inventory — e.g. a saved build after the piece was sold — or a
  *  piece without a slot is skipped), in the build's `pieceUids` order. */

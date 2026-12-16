@@ -10,7 +10,7 @@
  */
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
-import { diffBuildVsLoadout } from "../buildDiff.js";
+import { diffBuildVsLoadout, takeOffsOf } from "../buildDiff.js";
 import { worklistChangesFor } from "../worklist/changes.js";
 import { displayNameOf } from "../heroes/heroName.js";
 import { upsertWorklistEntry, type WorklistEntry } from "../storage/worklist.js";
@@ -43,7 +43,8 @@ export function teamWorklistFor(
     if (!hero) { out.notInRoster.push(m.heroUid); continue; }
     const build = m.build!;
     const diff = diffBuildVsLoadout(build.pieceUids, m.heroUid, pieceByUid);
-    const changes = worklistChangesFor(diff, build.gemAllocation, game);
+    const takeOffs = takeOffsOf(build.emptySlots, m.heroUid, pieceByUid);
+    const changes = worklistChangesFor(diff, build.gemAllocation, game, takeOffs);
     if (changes.length === 0) { out.unchanged.push(m.heroUid); continue; }
     const meta = game?.characters[String(hero.charId)] ?? null;
     out.entries.push({
@@ -54,7 +55,7 @@ export function teamWorklistFor(
       charId: effectiveCharacter(hero, game?.characters).charId,
       mode: build.mode,
       cp: build.cp,
-      upg: diff.filter((d) => d.changed).length,
+      upg: diff.filter((d) => d.changed).length + takeOffs.length,
       changes,
       createdAt: now,
     });
