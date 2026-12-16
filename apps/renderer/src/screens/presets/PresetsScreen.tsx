@@ -147,6 +147,9 @@ interface PresetsScreenProps {
   onOptimizePreset?: (heroUid: string, patch: RecoFilterPatch, note: string, presetNum: number) => void;
 }
 
+/** How a hero line is scored — the hover text of the loss threshold. */
+const LOSS_SCORE_TITLE = "Scores use the priority each hero has in the Optimizer (else their latest saved build's) with the EE gems proposed for them, in real rolls on both sides: a saved build is recomposed from its pieces as captured, with the gems it allocated. A line turns orange past this loss.";
+
 /** Hover help of « Re-optimize presets ». */
 const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero, unlocked, as Optimize preset → does (the outfit's effects and sets, the hero's stat filters and +15 passives), by hero rank then preset rank; a preset never takes the pieces of a preset solved before it nor of a locked one. Each preset keeps the best result on its rule (Pick on the card). A preview comes first; Apply queues the outfits in the Worklist.";
 
@@ -270,9 +273,10 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-3 px-6 pt-4 text-[11.5px]">
         <span className="font-mono uppercase tracking-wider text-zinc-400">Presets</span>
-        <span className="text-zinc-400">
-          A preset is one reference hero's loadout, worn as-is by its associated heroes (each keeps their own EE).
-          Scores use the priority each hero has in the Optimizer (else their latest saved build's) with the EE gems proposed for them, in real rolls on both sides: a saved build is recomposed from its pieces as captured, with the gems it allocated; a line turns orange past a{" "}
+        {/* The loss threshold only — what a preset is, the game says (P2, 16/12).
+         *  How a line is scored stays in the hover text. */}
+        <span className="text-zinc-400" title={LOSS_SCORE_TITLE}>
+          Orange past{" "}
           <span className="inline-flex align-middle" title={`${SETTINGS.presetLossWarn.help} ${settingRange("presetLossWarn")}`}>
             <Stepper
               value={lossWarnPct}

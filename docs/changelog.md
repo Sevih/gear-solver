@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### ✂️ Presets : plus de phrase sur ce qu'est un preset (P2, 2026-12-16)
+- ✅ sevih : « pas besoin d'avoir une phrase qui explique ce qu'est un preset (c'est pas le rôle de l'app) ». L'en-tête
+  ne garde que le seuil : « Orange past [−/+] % loss » ; la façon dont une ligne est notée passe en infobulle.
+
 ### 🐛 Re-optimize presets ne faisait rien (F1, 2026-12-16)
 - ✅ **Cause.** La passe ne prenait que les héros de référence enregistrés (`gs.presetHeroes`) ; la carte, elle,
   montre le porteur unique actuel (« current wearer ») tant qu'aucun n'est choisi. Sans référence enregistrée
