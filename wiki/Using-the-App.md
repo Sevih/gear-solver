@@ -464,7 +464,9 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
   passives). A preset at **100 % CHC** today (real rolls) keeps it: it is solved with CHC ≥ 100 %
   on top of those filters (not for a hero who can't crit), the preview says **CHC kept at 100%**, and
-  with no outfit at 100 % the preset stays as it is, with the reason. Presets go by hero rank, then preset rank. Each preset gets the best result on its
+  with no outfit at 100 % the preset stays as it is, with the reason — unless a preset before it
+  took one of its pieces: then it gets the best outfit left and the preview says **CHC no longer at
+  100%**. Presets go by hero rank, then preset rank. Each preset gets the best result on its
   rule: **Pick** on the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or
   Score; by default the reference hero's class's —
   Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score). The new outfit is kept when it

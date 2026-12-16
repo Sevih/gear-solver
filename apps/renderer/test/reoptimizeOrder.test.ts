@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import { rankAfterDrop, rankAfterStep, reoptimizeOrderRows } from "../src/lib/presets/reoptimizeOrder.js";
-import { ReoptimizeOrderPanel } from "../src/screens/presets/ReoptimizeOrderPanel.js";
+import { dropMarker, ReoptimizeOrderPanel } from "../src/screens/presets/ReoptimizeOrderPanel.js";
 
 const row = (num: number, wearerUids: string[] = [], localId?: string): PresetRow =>
   ({ preset: { num, name: `P${num}` }, presentPieces: [], pieces: [], chaosPieces: [], wearerUids, missingCount: 0, sharedCount: 0, empty: true, ...(localId ? { localId } : {}) }) as unknown as PresetRow;
@@ -70,5 +70,23 @@ describe("ReoptimizeOrderPanel", () => {
     expect(html).toContain("Hero b");
     expect(html).toContain("no reference — not re-optimized");
     expect(html).not.toContain("P4");
+  });
+});
+
+describe("dropMarker (R-158)", () => {
+  const rows = rowsOf(RANK); // 2, 1, 3 ranked; 5, 6 unranked
+  it("on a ranked target: above it moving up, below it moving down", () => {
+    expect(dropMarker(rows, "3", "2", "2")).toBe("above");
+    expect(dropMarker(rows, "2", "1", "1")).toBe("below");
+    expect(dropMarker(rows, "2", "1", "3")).toBeNull();
+  });
+  it("over an unranked row: under the last ranked one, where the drop puts it", () => {
+    expect(rows.map((r) => dropMarker(rows, "2", "6", r.key))).toEqual([null, null, "below", null, null]);
+    // The last ranked dragged itself: under the one before it.
+    expect(rows.map((r) => dropMarker(rows, "3", "5", r.key))).toEqual([null, "below", null, null, null]);
+  });
+  it("nothing dragged, or over itself: no marker", () => {
+    expect(dropMarker(rows, null, "1", "1")).toBeNull();
+    expect(dropMarker(rows, "1", "1", "1")).toBeNull();
   });
 });

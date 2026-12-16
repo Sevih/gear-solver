@@ -12,6 +12,21 @@ import { reorderRank, type PriorityRank } from "../../lib/storage/rankPriority.j
 export const REOPTIMIZE_ORDER_HINT =
   "The order Re-optimize presets solves your presets in, after the hero ranks (a better-ranked hero's presets go first); Optimize preset → never takes a piece from a preset above. Drag the ⠿ handle (↑ / ↓ on it work too); ✕ unranks. Locked presets are left out; unranked ones come last.";
 
+/** Where the drop marker shows on row `key` while `drag` is over `over`: on
+ *  the target, above or below as the drop lands; over an unranked row, under
+ *  the last ranked one — the drop ranks it last (R-158). */
+export function dropMarker(rows: readonly OrderRow[], drag: string | null, over: string | null, key: string): "above" | "below" | null {
+  if (drag == null || over == null || drag === over) return null;
+  const at = rows.find((r) => r.key === over);
+  if (!at) return null;
+  if (at.rank == null) {
+    const lastRanked = [...rows].reverse().find((r) => r.rank != null && r.key !== drag);
+    if (lastRanked) return key === lastRanked.key ? "below" : null;
+    return key === over ? "above" : null;
+  }
+  return key === over ? (dropsBelow(rows, drag, over) ? "below" : "above") : null;
+}
+
 export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
   rows: readonly OrderRow[];
   rank: PriorityRank;
@@ -21,6 +36,7 @@ export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const apply = (next: PriorityRank | null) => { if (next) onRankChange(next); };
+  const markerOf = (key: string) => dropMarker(rows, drag, over, key);
   const end = () => { setDrag(null); setOver(null); };
 
   return (
@@ -32,9 +48,7 @@ export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
       ) : (
         <div role="list" className="flex max-w-xl flex-col gap-1">
           {rows.map((r) => {
-            const target = drag != null && drag !== r.key && over === r.key
-              ? (dropsBelow(rows, drag, r.key) ? "below" : "above")
-              : null;
+            const target = markerOf(r.key);
             const label = `${r.num}. ${r.name || "(unnamed)"}`;
             const onKey = (e: KeyboardEvent) => {
               if (e.key === "ArrowUp") { e.preventDefault(); apply(rankAfterStep(rank, rows, r.key, -1)); }

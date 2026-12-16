@@ -126,13 +126,53 @@ describe("runPresetsReoptimize", () => {
       targets: targets.slice(0, 2),
       excluded: new Set(),
       presetPieces: new Map(),
-      filtersOf: async (t) => ({ filters: filterDefaults("classic", false), chcKept: t.heroUid === "a" || undefined }),
+      filtersOf: async (t) => (t.heroUid === "a"
+        ? { filters: filterDefaults("classic", false), floored: chcFloorFilters(filterDefaults("classic", false), 100, false)! }
+        : { filters: filterDefaults("classic", false) }),
       solve: async (req) => (req.heroUid === "a" ? { build: null, reason: "No result" } : { build: build(["w3"]), reason: null }),
       shouldStop: () => false,
     });
     expect(out[0]!.reason).toBe("No outfit keeps CHC at 100%, as the current one does (No result)");
     expect(out[0]!.chcKept).toBe(true);
     expect(out[1]!.chcKept).toBeUndefined();
+  });
+
+  it("R-157: a 100 % CHC preset that lost a piece and finds nothing at 100 % is solved again without the floor and adopted", async () => {
+    const calls: MemberSolveRequest[] = [];
+    const base = filterDefaults("classic", false);
+    const out = await runPresetsReoptimize({
+      targets: [{ presetNum: 1, presetName: "P1", heroUid: "b", rule: "dmg" }, { presetNum: 2, presetName: "P2", heroUid: "a", rule: "dmg" }],
+      excluded: new Set(),
+      presetPieces: new Map([[1, []], [2, [piece("w1", "weapon")]]]),
+      filtersOf: async (t) => (t.heroUid === "a" ? { filters: base, floored: chcFloorFilters(base, 100, false)! } : { filters: base }),
+      // P1 takes P2's weapon; without it, nothing reaches 100 % for P2.
+      solve: async (req) => {
+        calls.push(req);
+        if (req.heroUid === "b") return { build: build(["w1"]), reason: null };
+        return req.filters.statFilters.critRate?.min === 100 ? { build: null, reason: "No result" } : { build: build(["w2"]), reason: null };
+      },
+      // P1 adopted; P2's new outfit is worse on its rule, adopted for the lost weapon.
+      judge: (o) => o.heroUid === "b",
+      shouldStop: () => false,
+    });
+    expect(calls.map((c) => [c.heroUid, c.filters.statFilters.critRate?.min ?? null])).toEqual([["b", null], ["a", 100], ["a", null]]);
+    expect(out[1]).toMatchObject({ adopted: true, chcDropped: true, lost: [{ uid: "w1", by: "P1" }], reason: null });
+    expect(out[1]!.chcKept).toBeUndefined();
+  });
+
+  it("R-157: a preset that lost nothing stays as it is when nothing reaches 100 %: no second solve", async () => {
+    const calls: MemberSolveRequest[] = [];
+    const base = filterDefaults("classic", false);
+    const out = await runPresetsReoptimize({
+      targets: [{ presetNum: 2, presetName: "P2", heroUid: "a", rule: "dmg" }],
+      excluded: new Set(),
+      presetPieces: new Map([[2, [piece("w1", "weapon")]]]),
+      filtersOf: async () => ({ filters: base, floored: chcFloorFilters(base, 100, false)! }),
+      solve: async (req) => { calls.push(req); return { build: null, reason: "No result" }; },
+      shouldStop: () => false,
+    });
+    expect(calls).toHaveLength(1);
+    expect(out[0]).toMatchObject({ adopted: false, chcKept: true });
   });
 
   it("R-142: a hero that can't crit, the outfit and reco weighing crit alone, is solved by CP", async () => {
@@ -307,6 +347,18 @@ describe("preview and Apply", () => {
     expect(r.sameHero).toEqual([2]);
     expect(r.unchanged).toEqual([3]);
     expect(reoptimizeWorklist(lines, new Set([2]), inventory, game, () => "x", 0).entries.map((e) => e.heroUid)).toEqual(["a"]);
+  });
+
+  it("R-157: the preview says the CHC dropped on an outfit adopted for a lost piece, never « stays as it is »", () => {
+    const hook = {
+      pass: null, runId: 1, blocked: null, onStart: () => {}, onCancel: () => {}, onClose: () => {}, onApply: () => {},
+      outcomes: [outcome(1, "b", ["w1"]), { ...outcome(2, "a", ["w2"], false), chcDropped: true }] as ReoptimizeOutcome[],
+    };
+    const html = renderToStaticMarkup(createElement(ReoptimizePanel, {
+      hook, rows: [row(1, "P1", []), row(2, "P2", [piece("w1", "weapon", "a")])], ctx, inventory, game, heroName: (uid: string) => uid,
+    }));
+    expect(html).toContain("CHC no longer at 100%: no outfit keeps it without the lost piece · Lost its Weapon to P1: its new outfit is kept");
+    expect(html).not.toContain("stays as it is");
   });
 
   it("the panel: progress and Cancel during the pass, then the preview with Apply", () => {

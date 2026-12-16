@@ -113,8 +113,14 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
               const isChecked = p.checked;
               const better = l.before != null && l.after != null ? l.after - l.before : null;
               const chcShort = chcFallsShort(l);
-              const chcNote = !l.build || !l.chcKept ? null
-                : chcShort ? `CHC ${fmt(l.chcAfter)}% in real rolls, below the ${CHC_FLOOR}% it has: the preset stays as it is`
+              // « Stays as it is » only when it does: an outfit adopted for a
+              // lost piece says the CHC is gone instead (R-157).
+              const chcNote = !l.build ? null
+                : l.chcDropped ? `CHC no longer at ${CHC_FLOOR}%: no outfit keeps it without the lost piece`
+                : !l.chcKept ? null
+                : chcShort ? (p.applied
+                  ? `CHC no longer at ${CHC_FLOOR}% (${fmt(l.chcAfter)}% in real rolls)`
+                  : `CHC ${fmt(l.chcAfter)}% in real rolls, below the ${CHC_FLOOR}% it has: the preset stays as it is`)
                 : `CHC kept at ${CHC_FLOOR}%`;
               const note = !l.build
                 ? [l.reason ?? "No build", p.lostNote].filter(Boolean).join(" · ")

@@ -8,7 +8,9 @@
  * - CHC kept (sevih, 16/12 15:44): a preset whose current outfit reaches
  *   100 % CHC in real rolls is solved with CHC ≥ 100 % on top of those
  *   filters (`chcFloorFilters`; not for a hero who can't crit), and its new
- *   outfit is kept only if it still has 100 % in real rolls.
+ *   outfit is kept only if it still has 100 % in real rolls. A preset that
+ *   lost a piece can't stay as it is: with no outfit at 100 %, it is solved
+ *   again without the floor (`chcDropped`, R-157).
  *
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
  * - Pieces: never the never-use pieces, those of a locked preset, those an
@@ -166,6 +168,9 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
   priority: Priority;
   /** Solved with CHC ≥ 100 %: its current outfit has it (`chcFloorFilters`). */
   chcKept?: boolean;
+  /** Its current outfit had 100 % CHC, but it lost a piece and no outfit
+   *  kept 100 %: solved again without the floor (R-157). */
+  chcDropped?: boolean;
   /** `judge`'s verdict on the new outfit alone (worth it on its rule). */
   judged: boolean;
   /** The pass kept the new outfit for this preset (judged, or forced by a
@@ -194,7 +199,7 @@ export interface ReoptimizePass {
   presetPieces: ReadonlyMap<number, readonly GearPiece[]>;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged), null when they can't be made (with the reason). */
-  filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters; chcKept?: boolean } | { reason: string }>;
+  filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters; floored?: SolverFilters } | { reason: string }>;
   solve: MemberSolver;
   shouldStop: () => boolean;
   onStart?: (t: ReoptimizeTarget, index: number) => void;
@@ -221,14 +226,23 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       outcome = { ...t, build: null, reason: made.reason, priority: {}, judged: false, adopted: false, lost };
     } else {
       const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
-      const { build, reason } = await pass.solve({
-        heroUid: t.heroUid, filters: made.filters, mode: hasScorePriority(made.filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
+      const solveWith = (filters: SolverFilters) => pass.solve({
+        heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
         exclusion, gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
       });
-      const chcKept = made.chcKept ?? false;
+      let { build, reason } = await solveWith(made.floored ?? made.filters);
+      let chcKept = made.floored != null;
+      let chcDropped = false;
+      // Lost a piece and nothing keeps 100 %: it can't stay as it is either,
+      // so the best outfit left, without the floor (R-157, as R-144).
+      if (!build && chcKept && lost.length > 0) {
+        ({ build, reason } = await solveWith(made.filters));
+        chcKept = false;
+        chcDropped = true;
+      }
       const solved = {
         ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority },
-        ...(chcKept ? { chcKept } : {}),
+        ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
       };
       const judged = build != null && (pass.judge ? pass.judge(solved) : true);
       // A preset that lost a piece has no current outfit left to keep; a
@@ -279,6 +293,8 @@ export interface ReoptimizeLine {
    *  (null without one, or without the floor). */
   chcKept: boolean;
   chcAfter: number | null;
+  /** Its 100 % CHC dropped: it lost a piece and no outfit kept it (R-157). */
+  chcDropped: boolean;
 }
 
 const SLOT_LABEL: Record<string, string> = {
@@ -313,7 +329,7 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "
     currentUids: current.map((g) => g.uid),
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
     newUids: o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive") : [],
-    chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null,
+    chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null, chcDropped: o.chcDropped ?? false,
   };
 }
 

@@ -16,6 +16,11 @@
   pour un héros qui ne critique pas). L'aperçu dit « CHC kept at 100% » ; sans build à 100 %, le preset reste tel
   quel avec la raison (`chcFloorReason`) ; une nouvelle tenue sous 100 % en jets réels (le solveur peut lire des
   jets projetés) n'est pas cochée (`chcFallsShort`). Tests : `reoptimize.test.ts` (+4).
+- ✅ **Revue.** R-157 : un preset à 100 % qui a perdu une pièce ne peut pas rester tel quel (R-144) ; sans tenue à
+  100 %, la passe le résout à nouveau sans le plancher (`chcDropped`), et l'aperçu dit « CHC no longer at 100% »,
+  jamais « stays as it is » pour une tenue adoptée. R-158 : lâché sur un preset sans rang, le repère s'affiche
+  sous le dernier preset classé, là où la dépose le range (`dropMarker`). Tests : `reoptimize.test.ts` (+3),
+  `reoptimizeOrder.test.ts` (+3).
 
 ### 🗂️ Presets : un seul ordre affiché, le rang dans « Re-optimize order » (P1 + P3, 2026-12-16)
 - ✅ sevih : « avoir rank et ingame c'est stupide. On devrait juste avoir l'ordre ingame et le rank pour

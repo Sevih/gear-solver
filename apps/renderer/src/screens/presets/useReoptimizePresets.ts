@@ -128,7 +128,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             // CHC at 100 % in real rolls today: kept (sevih, 16/12 15:44).
             const currentChc = evaluatePresetFor(t.heroUid, rowOf.get(t.presetNum)?.presentPieces ?? [], evalCtx)?.finalStats.critRate ?? null;
             const floored = chcFloorFilters(filters, currentChc, heroCannotCrit(game, inventory.characters, t.heroUid));
-            return floored ? { filters: floored, chcKept: true } : { filters };
+            return floored ? { filters, floored } : { filters };
           },
           solve: solver.solve,
           shouldStop: () => stopRef.current,
