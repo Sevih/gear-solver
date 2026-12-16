@@ -36,10 +36,14 @@ import { isChangeApplied, isTakeOff, type GemSlotsByUid, type WorklistChange, ty
 /** The hero uid that means "nobody": `equipItem` onto it unequips. */
 export const UNEQUIPPED_HERO = "0";
 
-/** One piece→hero move to feed the atomic apply (`heroUid` "0" = take off). */
+/** One piece→hero move to feed the atomic apply (`heroUid` "0" = take off,
+ *  `from` the hero it comes off). */
 export interface WorklistAssignment {
   uid: string;
   heroUid: string;
+  /** Take-off only: the hero wearing the piece — the apply skips it once the
+   *  piece is elsewhere. */
+  from?: string;
   entryId: string;
   slot: string;
 }
@@ -205,15 +209,20 @@ export function planWorklist(list: WorklistEntry[], inventory: Inventory | null)
   const position = new Map<string, number>();
   if (hasDeps) order.forEach((id, i) => position.set(id, i + 1));
 
-  // Flatten to assignments in apply order.
+  // Flatten to assignments in apply order — the take-offs first (a slot a
+  // build leaves empty): one run after another entry took the piece would
+  // take it back from that hero (R-133).
   const assignments: WorklistAssignment[] = [];
   for (const id of order) {
     const e = byId.get(id)!;
     for (const c of liveByEntry.get(id)!) {
-      // A take-off line unequips (`equipItem` onto "0").
-      assignments.push(isTakeOff(c)
-        ? { uid: c.fromUid, heroUid: UNEQUIPPED_HERO, entryId: id, slot: c.slot }
-        : { uid: c.toUid, heroUid: e.heroUid, entryId: id, slot: c.slot });
+      if (isTakeOff(c)) assignments.push({ uid: c.fromUid, heroUid: UNEQUIPPED_HERO, from: e.heroUid, entryId: id, slot: c.slot });
+    }
+  }
+  for (const id of order) {
+    const e = byId.get(id)!;
+    for (const c of liveByEntry.get(id)!) {
+      if (!isTakeOff(c)) assignments.push({ uid: c.toUid, heroUid: e.heroUid, entryId: id, slot: c.slot });
     }
   }
 

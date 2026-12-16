@@ -65,6 +65,9 @@ async function writeUserItem(raw: RawUserItem): Promise<EquipOutcome> {
   }
 }
 
+/** The CharUID of "nobody": a move onto it takes the piece off. */
+const UNEQUIPPED_CHAR = "0";
+
 /** Equip several pieces onto `charUid` in ONE snapshot rewrite (and take
  *  `takeOffUids` off, for the slots a build leaves empty) — fetch once,
  *  fold `equipItem` over each uid, write once (atomic; no per-piece round-trip).
@@ -77,32 +80,41 @@ export async function equipPieces(game: GameData, itemUids: string[], charUid: s
   const raw = await fetchRawUserItem();
   if (!raw) return "no-snapshot";
   let next = raw;
-  for (const uid of itemUids) if (uid) next = equipItem(next, game, uid, charUid);
   // Slots the build leaves empty (`takeOffsOf`): what the hero wears there
-  // goes back to the bag.
+  // goes back to the bag — first, so a take-off never undoes an equip.
   for (const uid of takeOffUids) if (uid) next = unequipItem(next, uid);
+  for (const uid of itemUids) if (uid) next = equipItem(next, game, uid, charUid);
   return writeUserItem(next);
 }
 
 /** Apply a heterogeneous batch of `{ uid → heroUid }` moves in ONE snapshot
  *  rewrite (fetch once, fold `equipItem` over each, write once). Unlike
  *  `equipPieces` (all onto one hero), each move can target a different hero —
- *  the Worklist's "Apply all" across queued builds. `equipItem`'s steal
- *  semantics make the FINAL state order-independent for a consistent batch —
- *  no single copy claimed by two heroes AND no hero given two pieces for one
- *  slot (otherwise the last move wins; `planWorklist` drops the older of two
- *  same-hero, same-slot changes so its batch is consistent) — so the caller is
- *  free to pass a dependency-ordered list for tidiness without depending on it
- *  for correctness.
+ *  the Worklist's "Apply all" across queued builds. A take-off (`heroUid` "0",
+ *  a slot a build leaves empty) runs FIRST, and only while the piece is still
+ *  on the hero it comes off (`from`): run after an equip, it could take a
+ *  piece back from the hero who just got it (A leaves P's slot empty, B takes
+ *  P — R-133). The equips that follow are order-independent for a consistent
+ *  batch (`equipItem`'s steal semantics) — no single copy claimed by two
+ *  heroes AND no hero given two pieces for one slot (otherwise the last move
+ *  wins; `planWorklist` drops the older of two same-hero, same-slot changes so
+ *  its batch is consistent) — so the caller is free to pass a
+ *  dependency-ordered list for tidiness without depending on it for
+ *  correctness.
  *  Returns "ok" once persisted (the caller should re-import the inventory),
  *  else why not — same outcomes as `equipPieces`. */
 export async function equipAssignments(
   game: GameData,
-  moves: ReadonlyArray<{ uid: string; heroUid: string }>,
+  moves: ReadonlyArray<{ uid: string; heroUid: string; from?: string }>,
 ): Promise<EquipOutcome> {
   const raw = await fetchRawUserItem();
   if (!raw) return "no-snapshot";
   let next = raw;
-  for (const m of moves) if (m.uid) next = equipItem(next, game, m.uid, m.heroUid);
+  for (const m of moves) {
+    if (!m.uid || m.heroUid !== UNEQUIPPED_CHAR) continue;
+    const holder = next.ItemList.find((it) => it.ItemUID === m.uid)?.CharUID;
+    if (m.from === undefined || holder === m.from) next = unequipItem(next, m.uid);
+  }
+  for (const m of moves) if (m.uid && m.heroUid !== UNEQUIPPED_CHAR) next = equipItem(next, game, m.uid, m.heroUid);
   return writeUserItem(next);
 }

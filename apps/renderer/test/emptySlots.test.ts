@@ -5,7 +5,9 @@
  * hero wears there; the filter actions.
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { RawUserItem } from "@gear-solver/core";
+import { equipAssignments, equipPieces } from "../src/equip.js";
 import type { GameData, GearPiece, Inventory, StatScaling } from "@gear-solver/core";
 import { emptyPieceOf, finalizeBuilds, precomputeContext, solveChunk, type SolveContext } from "../src/lib/solver/engine.js";
 import type { FinalStatsBaseline, ScalingMap } from "../src/lib/composeBuild.js";
@@ -190,12 +192,68 @@ describe("Equip / Worklist — taking off the piece of an empty slot", () => {
 
   it("the plan unequips it (hero \"0\"), and frees it for another entry", () => {
     const plan = planWorklist([entry], inv("H"));
-    expect(plan.assignments).toEqual([{ uid: "hW", heroUid: "0", entryId: "e", slot: "helmet" }]);
+    expect(plan.assignments).toEqual([{ uid: "hW", heroUid: "0", from: "H", entryId: "e", slot: "helmet" }]);
     expect(planWorklist([entry], inv(null)).assignments).toEqual([]);
     const wants: WorklistEntry = { ...entry, id: "f", heroUid: "Y", changes: [{ slot: "helmet", toUid: "hW", toName: "hW", fromUid: null, fromName: null, done: false }] };
     const both = planWorklist([wants, entry], inv("H"));
     expect(both.order).toEqual(["e", "f"]);
     expect(both.contended.size).toBe(0);
+  });
+});
+
+describe("R-133 — a take-off never undoes another entry's equip", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const game = { equipment: { 30: { slot: "weapon" }, 40: { slot: "helmet" } } } as unknown as GameData;
+  /** Snapshot: A wears weapon P, B wears helmet Q. */
+  const raw = {
+    ItemList: [
+      { ItemUID: "P", ItemID: 30, CharUID: "A" },
+      { ItemUID: "Q", ItemID: 40, CharUID: "B" },
+    ],
+  } as unknown as RawUserItem;
+  function stubSnapshot(): () => RawUserItem {
+    let written: RawUserItem | null = null;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { body?: string }) => {
+      if (url === "/captured/user_item.json") return new Response(JSON.stringify(raw));
+      written = JSON.parse(init!.body!) as RawUserItem;
+      return new Response("{}");
+    }));
+    return () => written!;
+  }
+  const owner = (r: RawUserItem, u: string) => r.ItemList.find((it) => it.ItemUID === u)?.CharUID;
+  // A: weapon left empty (take P off), helmet Q from B. B: weapon P.
+  const a: WorklistEntry = { id: "a", heroUid: "A", heroName: "A", charId: 0, mode: "score", cp: null, upg: 2, createdAt: 0, changes: [
+    { slot: "weapon", toUid: "", toName: "Leave empty", fromUid: "P", fromName: "P", done: false },
+    { slot: "helmet", toUid: "Q", toName: "Q", fromUid: null, fromName: null, done: false },
+  ] };
+  const b: WorklistEntry = { id: "b", heroUid: "B", heroName: "B", charId: 0, mode: "score", cp: null, upg: 1, createdAt: 0, changes: [
+    { slot: "weapon", toUid: "P", toName: "P", fromUid: null, fromName: null, done: false },
+  ] };
+  const inventory = { gear: [{ uid: "P", equippedBy: "A" }, { uid: "Q", equippedBy: "B" }] } as unknown as Inventory;
+
+  it("the plan lists the take-offs first, with the hero they come off", () => {
+    const plan = planWorklist([b, a], inventory);
+    expect(plan.assignments[0]).toMatchObject({ uid: "P", heroUid: "0", from: "A" });
+  });
+
+  it("Apply all: B ends with P, A with Q, whatever the entry order", async () => {
+    for (const list of [[b, a], [a, b]]) {
+      const written = stubSnapshot();
+      expect(await equipAssignments(game, planWorklist(list, inventory).assignments)).toBe("ok");
+      expect([owner(written(), "P"), owner(written(), "Q")]).toEqual(["B", "A"]);
+    }
+  });
+
+  it("a take-off listed after the equip still leaves the piece on its new hero", async () => {
+    const written = stubSnapshot();
+    await equipAssignments(game, [{ uid: "P", heroUid: "B" }, { uid: "P", heroUid: "0", from: "A" }]);
+    expect(owner(written(), "P")).toBe("B");
+  });
+
+  it("equipPieces takes off before it equips", async () => {
+    const written = stubSnapshot();
+    await equipPieces(game, ["Q"], "A", ["P"]);
+    expect([owner(written(), "P"), owner(written(), "Q")]).toEqual(["0", "A"]);
   });
 });
 
