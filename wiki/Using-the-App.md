@@ -467,27 +467,30 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
   passives), on today's stats: the pieces' current rolls, no reforge projection, and the best
-  outfit on the rule read as the preview reads it. A preset at **100 % CHC** today (real rolls) keeps it: it is solved with CHC ≥ 100 %
-  on top of those filters (not for a hero who can't crit), the preview says **CHC kept at 100%**, and
-  with no outfit at 100 % the preset stays as it is, with the reason — unless a preset before it
-  took one of its pieces: then it gets the best outfit left and the preview says **CHC no longer at
-  100%**. Presets go by hero rank, then preset rank. Each preset gets the best result on its
-  rule: **Pick** on the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or
-  Score; by default the reference hero's class's —
-  Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score). The new outfit is kept when it
-  changes something and does no worse on the rule, weighed in real rolls as the preview shows it;
-  otherwise the preset stays as it is — unless a preset solved before it took one of its pieces:
-  then the old outfit no longer exists and the new one is kept, even if worse (*Lost its Weapon to
-  ‹preset›*). A second preset of the same hero takes no piece (the Worklist holds one entry per
-  hero). A preset never takes a piece that a preset solved before it
-  keeps (its new outfit, or its current one), a locked preset holds, or a Worklist entry holds for
-  another hero. A preview lists each preset with its value before → after on the rule and the
-  pieces changed, the kept ones checked; **Apply** queues the checked ones in the Worklist (one
-  entry per hero: a second preset of the same hero is left out, and so is an outfit that takes a
-  piece of a preset you unchecked that comes before it). Unchecking a preset updates the ones
-  after it: a preset that only lost a piece to it is unchecked again and stays as it is. Nothing is written to the game: once the hero wears the new
-  outfit, save the preset again in-game, or the next pass starts from the old one. **Cancel**
-  stops after the preset being solved. Not while a team is being built or the Optimizer solves;
+  outfit on the rule read in real rolls. A preset at **100 % CHC** today (real rolls) keeps it: it is
+  solved with CHC ≥ 100 % on top of those filters (not for a hero who can't crit), and with no outfit at
+  100 % it has no new outfit, with the reason — unless a preset applied before it took one of its pieces:
+  then it gets the best outfit left, and the window says the CHC was dropped. Presets go by hero rank,
+  then preset rank (**Re-optimize order**). Each preset gets the best result on its rule: **Pick** on
+  the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or Score; by default the
+  reference hero's class's — Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score).
+
+  **One preset at a time.** A window opens on the first preset: its name, the reference hero (portrait
+  at the top right), its rule; its outfit today and the new one side by side, in the game's layout
+  (3 · 3 · 2 · 2), the pieces that change highlighted (amber leaving, cyan coming); the stats below,
+  before → after, the rule's value first. **Apply** queues the new outfit in the Worklist at once and
+  keeps its pieces for the presets after it; **Skip** leaves the preset as it is and keeps its pieces.
+  Then the next preset is solved. The recommended button is highlighted: Apply when the new outfit
+  changes something and does no worse on the rule (and keeps 100 % CHC when the preset had it), Skip
+  otherwise. A preset whose piece was taken by a preset you applied before it says so (*Lost its
+  Weapon to ‹preset›*, the piece marked in red): Skip then leaves it without that piece. A second preset
+  of a hero you already applied can only be skipped (the Worklist holds one entry per hero). A preset
+  never takes a piece that a preset before it keeps (the new outfit you applied, or the one you
+  skipped), a locked preset holds, or a Worklist entry holds for another hero. **Stop** ends the pass
+  (after the preset being solved); what you applied stays in the Worklist. A summary then lists every
+  preset: applied, already worn, skipped, no outfit, or not reached. Nothing is written to the game:
+  once the hero wears the new outfit, save the preset again in-game, or the next pass starts from the
+  old one. Not while a team is being built or the Optimizer solves;
   with no preset to solve, the button is greyed and says why beside it.
 
 ---

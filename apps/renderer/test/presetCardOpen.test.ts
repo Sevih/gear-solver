@@ -165,7 +165,7 @@ describe("PresetsScreen, Expand all", () => {
       inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
       presetRank: {}, onPresetRankChange: () => {}, presetLocked: [], onPresetLockedChange: () => {},
       presetRules: { 1: "ehps" }, onPresetRulesChange: () => {},
-      reoptimize: { pass: null, outcomes: null, runId: 0, blocked: null, onStart: () => {}, onCancel: () => {}, onClose: () => {}, onApply: () => {} },
+      reoptimize: { pass: null, runId: 0, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {} },
     }));
     expect(html).toContain(">Re-optimize presets</button>");
     expect(html.match(/aria-label="How Re-optimize presets picks this preset&#x27;s outfit"/g)).toHaveLength(1);

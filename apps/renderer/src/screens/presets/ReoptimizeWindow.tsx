@@ -1,0 +1,341 @@
+/**
+ * The « Re-optimize presets » window (sevih, 16/12 16:01), step by step: the
+ * preset at hand — its reference hero's portrait, its rule, its outfit today
+ * and the new one in the game's narrow layout (3 · 3 · 2 · 2, `GearGrid`
+ * narrow, the pieces that change highlighted as in Compare), the stats below
+ * (before → after, the rule's value first) — then Apply (its outfit goes to
+ * the Worklist at once) or Skip (it stays as it is). Stop ends the pass; the
+ * summary lists every preset. Nothing is written to the game.
+ */
+import { useMemo, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import type { GameData, GearPiece } from "@gear-solver/core";
+import { CyanButton } from "../../design/Shell.js";
+import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
+import { GearGrid } from "../../design/GearGrid.js";
+import { toUiPiece } from "../../design/adapter.js";
+import { SLOT_BY, toEngineSlot } from "../../design/tokens.js";
+import { cx } from "../../design/cx.js";
+import {
+  evaluateOutfitFor, evaluatePresetFor, outfitPiecesFor, presetPiecesFor, type PresetEval, type PresetEvalContext,
+} from "../../lib/presets/evaluate.js";
+import type { PresetRow } from "../../lib/presets/presetRows.js";
+import {
+  CHC_FLOOR, canApply, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
+  type ReoptimizeLine, type ReoptimizeOutcome, type ReoptimizeRecord,
+} from "../../lib/presets/reoptimize.js";
+import { pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
+import { SOLVER_STATS } from "../builder/statColumns.js";
+import type { ReoptimizeState } from "./useReoptimizePresets.js";
+
+/** What App hands the Presets tab for the pass (`useReoptimizePresets`). */
+export interface ReoptimizeHook {
+  pass: ReoptimizeState | null;
+  /** The pass's number: the window is keyed on it. */
+  runId: number;
+  /** Why the button is greyed out (another pass, a solve, loading), else null. */
+  blocked: string | null;
+  onStart: () => void;
+  onApply: () => void;
+  onSkip: () => void;
+  onStop: () => void;
+  onClose: () => void;
+}
+
+/** A hero as the window shows them. */
+export interface ReoptimizeHero {
+  name: string;
+  displayCharId: number;
+  cls: string | null;
+  element: string | null;
+}
+
+function fmt(v: number | null, unit = ""): string {
+  if (v == null) return "—";
+  if (unit === "%") return `${Math.round(v * 10) / 10}%`;
+  return Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : String(Math.round(v * 10) / 10);
+}
+
+function delta(before: number | null, after: number | null, unit = ""): { text: string; tone: string } {
+  if (before == null || after == null) return { text: "", tone: "text-zinc-400" };
+  const d = after - before;
+  if (Math.abs(d) < 0.05) return { text: "=", tone: "text-zinc-400" };
+  const pct = unit !== "%" && before > 0 ? ` (${d > 0 ? "+" : ""}${Math.round((d / before) * 1000) / 10}%)` : "";
+  return { text: `${d > 0 ? "+" : "−"}${fmt(Math.abs(d), unit)}${pct}`, tone: d > 0 ? "text-emerald-300" : "text-rose-300" };
+}
+
+export function ReoptimizeWindow({ hook, rows, ctx, game, hero }: {
+  hook: ReoptimizeHook;
+  rows: readonly PresetRow[];
+  ctx: PresetEvalContext;
+  game: GameData | null;
+  hero: (uid: string) => ReoptimizeHero | null;
+}) {
+  const { pass } = hook;
+  if (!pass) return null;
+  const total = pass.targets.length;
+  const at = pass.phase === "done" ? total : pass.index;
+  const target = pass.targets[pass.index];
+  const body = (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Re-optimize presets"
+        data-reoptimize-window={pass.phase}
+        className="flex max-h-[92vh] w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-xl border border-white/10 bg-bg-elev-2 p-5 text-[12px] shadow-2xl"
+      >
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-zinc-400">Re-optimize presets</span>
+          <span className={cx("rounded-md border px-2 py-0.5 font-mono text-[11px]", pass.phase === "done" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")}>
+            {pass.phase === "done" ? `Done · ${pass.records.length} of ${total}` : `Preset ${pass.index + 1} of ${total}`}
+          </span>
+          <div className="h-1 flex-1 overflow-hidden rounded bg-white/7" aria-hidden="true">
+            <div className="h-full bg-cyan-400" style={{ width: `${Math.round((at / Math.max(1, total)) * 100)}%` }} />
+          </div>
+          {pass.phase !== "done" && (
+            <button type="button" onClick={hook.onStop} disabled={pass.stopping} className="inline-flex h-8 items-center rounded-md border border-white/14 px-3 text-[12px] text-zinc-200 hover:text-white disabled:opacity-40">
+              {pass.stopping ? "Stopping…" : "Stop"}
+            </button>
+          )}
+        </div>
+        {pass.phase === "solving" && target && (
+          <p className="py-10 text-center text-[13px] text-zinc-300" aria-live="polite">
+            {pass.stopping ? "Stopping after this preset…" : <>Solving <strong className="text-white">{target.presetName || "Unnamed preset"}</strong> for {hero(target.heroUid)?.name ?? "Unknown hero"}…</>}
+          </p>
+        )}
+        {pass.phase === "deciding" && pass.current && (
+          <PresetStep hook={hook} o={pass.current} row={rows.find((r) => r.preset.num === pass.current!.presetNum)} ctx={ctx} game={game} hero={hero} records={pass.records} />
+        )}
+        {pass.phase === "done" && <Summary pass={pass} rows={rows} ctx={ctx} hero={hero} onClose={hook.onClose} />}
+      </section>
+    </div>
+  );
+  return typeof document === "undefined" ? body : createPortal(body, document.body);
+}
+
+/** One preset, solved, waiting for Apply or Skip. */
+function PresetStep({ hook, o, row, ctx, game, hero, records }: {
+  hook: ReoptimizeHook;
+  o: ReoptimizeOutcome;
+  row: PresetRow | undefined;
+  ctx: PresetEvalContext;
+  game: GameData | null;
+  hero: (uid: string) => ReoptimizeHero | null;
+  records: readonly ReoptimizeRecord[];
+}) {
+  const h = hero(o.heroUid);
+  const heroName = h?.name ?? "Unknown hero";
+  const view = useMemo(() => {
+    const line = reoptimizeLine(o, row, ctx);
+    const scored = scoredContext(ctx, o.heroUid, o.priority);
+    const presentPieces = row?.presentPieces ?? [];
+    const beforeEval = evaluatePresetFor(o.heroUid, presentPieces, scored);
+    const afterEval = o.build ? evaluateOutfitFor(o.heroUid, o.build.pieceUids, scored, o.build.gemAllocation) : null;
+    const before = presetPiecesFor(o.heroUid, presentPieces, ctx);
+    const after = o.build ? outfitPiecesFor(o.heroUid, o.build.pieceUids, ctx) : null;
+    return { line, beforeEval, afterEval, before, after };
+  }, [o, row, ctx]);
+  const { line } = view;
+  const lost = lostNote(o.lost, line.currentLabels);
+  const lostSlots = o.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
+  const appliable = canApply(o) && line.changed > 0;
+  const recommendApply = appliable && (o.lost.length > 0 || checkedByDefault(line));
+  const appliedFor = o.sameHero ? records.find((r) => r.decision === "apply" && r.heroUid === o.heroUid) : undefined;
+  const notes = stepNotes(o, line);
+
+  const skipLabel = !o.build || o.sameHero ? "Skip" : o.lost.length > 0 ? `Skip — keep it without its ${lostSlots}` : "Skip — keep it as it is";
+  const skip = (
+    <button key="skip" type="button" onClick={hook.onSkip} className={cx(
+      "inline-flex h-10 items-center rounded-lg px-4 text-[12.5px] font-medium",
+      recommendApply ? "border border-white/14 bg-white/4 text-zinc-200 hover:text-white" : "bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300",
+    )}>{skipLabel}</button>
+  );
+  const apply = (
+    <button key="apply" type="button" onClick={hook.onApply} disabled={!appliable} className={cx(
+      "inline-flex h-10 items-center rounded-lg px-4 text-[12.5px]",
+      recommendApply ? "bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300" : "border border-white/14 bg-white/4 font-medium text-zinc-200 hover:text-white",
+      "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-zinc-500",
+    )}>{o.sameHero ? `Apply — ${heroName} already queued` : "Apply — to the Worklist"}</button>
+  );
+
+  return (
+    <div className="flex flex-col gap-4" data-reoptimize-preset={o.presetNum}>
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span className="font-mono text-[12px] text-zinc-400">#{o.presetNum}</span>
+          <h2 className="font-display text-[19px] font-bold text-white">{o.presetName || "Unnamed preset"}</h2>
+          <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
+          <span className="rounded-md border border-white/12 px-2 py-0.5 text-[11px] text-zinc-300">Rule: {pickRuleLabel(o.rule)}</span>
+        </div>
+        {h && (
+          <div className="shrink-0" data-reoptimize-portrait="">
+            <CharacterPortrait charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={56} />
+          </div>
+        )}
+      </div>
+      {lost && (
+        <Banner tone="rose"><strong className="text-rose-50">{lost}.</strong> Skip leaves this preset without its {lostSlots}.</Banner>
+      )}
+      {o.sameHero && (
+        <Banner tone="amber"><strong className="text-amber-50">{heroName} is already in the Worklist</strong>{appliedFor ? ` for ${appliedFor.presetName || "an earlier preset"}` : ""}, applied above: one entry per hero, so this preset can only be skipped. Save the first one in-game, then run Re-optimize again.</Banner>
+      )}
+      {!o.build && <Banner tone="amber"><strong className="text-amber-50">No new outfit</strong>{o.reason ? ` — ${o.reason}` : ""}.</Banner>}
+      <div className="flex flex-wrap justify-center gap-4">
+        <Outfit title="Before · today" tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
+        {view.after && <Outfit title="After · new outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set()} game={game} />}
+      </div>
+      <StatTable rule={o.rule} before={view.beforeEval} after={view.afterEval} />
+      {notes.length > 0 && <p className="text-[12px] leading-relaxed text-zinc-400">{notes.join(" · ")}</p>}
+      <div className="flex items-center justify-end gap-2 border-t border-white/7 pt-3">
+        {skip}
+        {apply}
+      </div>
+    </div>
+  );
+}
+
+/** The notes under the stats: what changes, the CHC kept or not. */
+function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
+  const out: string[] = [];
+  if (o.build) out.push(line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
+  if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% without its lost piece: solved without the floor`);
+  else if (chcFallsShort(line)) out.push(`Falls to ${fmt(line.chcAfter, "%")} CHC in real rolls: below ${CHC_FLOOR}%`);
+  else if (line.chcKept && o.build) out.push(`CHC kept at ${CHC_FLOOR}%`);
+  if (canApply(o) && line.changed > 0) out.push("Apply queues this outfit in the Worklist; its pieces are held for the presets after it");
+  return out;
+}
+
+function Banner({ tone, children }: { tone: "rose" | "amber"; children: ReactNode }) {
+  return (
+    <div role="status" className={cx(
+      "rounded-lg border px-3.5 py-2.5 text-[12.5px]",
+      tone === "rose" ? "border-rose-400/35 bg-rose-500/10 text-rose-200" : "border-amber-400/35 bg-amber-500/10 text-amber-200",
+    )}>{children}</div>
+  );
+}
+
+/** One side's ten slots, the game's narrow layout: the slots whose piece
+ *  differs from the other side highlighted (amber leaving, cyan coming, rose
+ *  taken by an earlier preset), the others dimmed. */
+function Outfit({ title, tone, pieces, other, lostUids, game }: {
+  title: string;
+  tone: "before" | "after";
+  pieces: readonly GearPiece[];
+  other: readonly GearPiece[] | null;
+  lostUids: ReadonlySet<string>;
+  game: GameData | null;
+}) {
+  const bySlot = new Map(pieces.map((g) => [g.slot, g] as const));
+  const otherBySlot = new Map((other ?? pieces).map((g) => [g.slot, g] as const));
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-white/6 bg-black/20 p-3" data-reoptimize-side={tone}>
+      <span className={cx("font-mono text-[10.5px] uppercase tracking-widest", tone === "after" ? "text-cyan-300" : "text-zinc-400")}>{title}</span>
+      <GearGrid layout="narrow" gap="gap-1.5" label={title} cell={(slot) => {
+        const piece = bySlot.get(toEngineSlot(slot)) ?? null;
+        const differs = (piece?.uid ?? null) !== (otherBySlot.get(toEngineSlot(slot))?.uid ?? null);
+        const lost = piece != null && lostUids.has(piece.uid);
+        const label = SLOT_BY[slot]?.label ?? slot;
+        return (
+          <div
+            key={slot}
+            data-slot={slot}
+            data-differs={differs ? "true" : undefined}
+            data-lost={lost ? "true" : undefined}
+            title={`${label}: ${piece?.name ?? "empty"}${lost ? " — taken by an earlier preset" : differs ? (tone === "after" ? " — new" : " — leaves") : ""}`}
+            className={cx("rounded-md", lost ? "ring-2 ring-rose-400" : differs ? (tone === "after" ? "ring-2 ring-cyan-400" : "ring-2 ring-amber-400/80") : "opacity-55")}
+          >
+            <SlotMini slot={slot} piece={piece && game ? toUiPiece(piece, game).iconPiece : null} size={46} />
+          </div>
+        );
+      }} />
+    </div>
+  );
+}
+
+/** Before → after: the rule's value first, then the stats either side has. */
+function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval | null; after: PresetEval | null }) {
+  const stat = (e: PresetEval | null, key: string) => (e ? ((e.finalStats as unknown as Record<string, number>)[key] ?? null) : null);
+  const rows = [
+    { key: "rule", label: `${pickRuleLabel(rule)} (rule)`, unit: "", b: ruleValue(before, rule), a: ruleValue(after, rule), main: true },
+    ...SOLVER_STATS.map((s) => ({ key: s.key, label: s.label, unit: s.unit, b: stat(before, s.key), a: stat(after, s.key), main: false }))
+      .filter((r) => (r.b ?? 0) !== 0 || (r.a ?? 0) !== 0),
+  ];
+  return (
+    <table className="w-full text-[12.5px]" data-reoptimize-stats="">
+      <thead>
+        <tr className="text-left font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+          <th className="px-2 py-1 font-normal">Stat</th>
+          <th className="px-2 py-1 text-right font-normal">Before</th>
+          <th className="px-2 py-1 text-right font-normal">{after ? "After" : ""}</th>
+          <th className="px-2 py-1 text-right font-normal">{after ? "Change" : ""}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => {
+          const d = delta(r.b, r.a, r.unit);
+          return (
+            <tr key={r.key} data-stat={r.key} className={r.main ? "bg-cyan-500/8 font-semibold text-white" : "text-zinc-200"}>
+              <td className="rounded-l px-2 py-1">{r.label}</td>
+              <td className="px-2 py-1 text-right font-mono tabular-nums text-zinc-400">{fmt(r.b, r.unit)}</td>
+              <td className="px-2 py-1 text-right font-mono tabular-nums">{after ? fmt(r.a, r.unit) : ""}</td>
+              <td className={cx("rounded-r px-2 py-1 text-right font-mono tabular-nums", d.tone)}>{after ? d.text : ""}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** The end of the pass (or Stop): one line per preset. */
+function Summary({ pass, rows, ctx, hero, onClose }: {
+  pass: ReoptimizeState;
+  rows: readonly PresetRow[];
+  ctx: PresetEvalContext;
+  hero: (uid: string) => ReoptimizeHero | null;
+  onClose: () => void;
+}) {
+  const lines = useMemo(() => {
+    const rowOf = new Map(rows.map((r) => [r.preset.num, r]));
+    const queued = new Set(pass.queued);
+    return pass.targets.map((t) => {
+      const rec = pass.records.find((r) => r.presetNum === t.presetNum);
+      const name = hero(t.heroUid)?.name ?? "Unknown hero";
+      if (!rec) return { t, name, status: "Not reached", tone: "text-zinc-500", detail: "" };
+      const line = reoptimizeLine(rec, rowOf.get(t.presetNum), ctx);
+      if (rec.decision === "apply") {
+        return queued.has(t.presetNum)
+          ? { t, name, status: "Applied", tone: "text-emerald-300", detail: `${pickRuleLabel(t.rule)} ${fmt(line.before)} → ${fmt(line.after)}` }
+          : { t, name, status: "Already worn", tone: "text-emerald-300", detail: "No change to queue" };
+      }
+      if (!rec.build) return { t, name, status: "No outfit", tone: "text-amber-300", detail: rec.reason ?? "" };
+      if (rec.sameHero) return { t, name, status: "Skipped", tone: "text-zinc-400", detail: `${name} already queued` };
+      const lostSlots = rec.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
+      return { t, name, status: "Skipped", tone: "text-zinc-400", detail: lostSlots ? `Kept without its ${lostSlots}` : "Kept as it is" };
+    });
+  }, [pass, rows, ctx, hero]);
+  const applied = lines.filter((l) => l.status === "Applied").length;
+  const stopped = pass.records.length < pass.targets.length;
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-display text-[19px] font-bold text-white">
+        {`${applied} preset${applied === 1 ? "" : "s"} applied`}{stopped ? ` · stopped after ${pass.records.length} of ${pass.targets.length}` : ""}
+      </h2>
+      <ul className="flex flex-col gap-1.5" data-reoptimize-summary="">
+        {lines.map((l) => (
+          <li key={l.t.presetNum} className="grid grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)] items-center gap-3 rounded-lg border border-white/6 bg-black/20 px-3 py-2">
+            <span className={cx("font-mono text-[10.5px] font-semibold uppercase tracking-wide", l.tone)}>{l.status}</span>
+            <span className="truncate font-semibold text-white">{l.t.presetName || "Unnamed preset"}</span>
+            <span className="truncate text-zinc-300">{l.name}</span>
+            <span className="truncate font-mono text-[11px] text-zinc-400">{l.detail}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[12px] leading-relaxed text-zinc-400">The applied outfits are in the Worklist, one entry per hero. Nothing is written to the game: once a hero wears the new outfit, save the preset again in-game, or the next pass starts from the old one.</p>
+      <div className="flex justify-end border-t border-white/7 pt-3">
+        <CyanButton size="sm" onClick={onClose}>Close</CyanButton>
+      </div>
+    </div>
+  );
+}

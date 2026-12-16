@@ -66,7 +66,7 @@ import {
 } from "../../lib/presets/presetRows.js";
 import { CLASSES } from "../../lib/gear/overviewStats.js";
 import {
-  bestKnownFor, eeOf, evaluatePresetFor, heroBases, presetLoss, presetOvercap, type PresetEvalContext,
+  bestKnownFor, eeOf, evaluatePresetFor, heroBases, presetLoss, presetOvercap, withGearIndex, type PresetEvalContext,
 } from "../../lib/presets/evaluate.js";
 import { overcapText } from "../../lib/overcap.js";
 import { bestEeGemsFor } from "../../lib/presets/eeGems.js";
@@ -102,7 +102,7 @@ import { SETTINGS, settingRange } from "../../lib/settings.js";
 import { classMismatchReason, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
-import { ReoptimizePanel, type ReoptimizeHook } from "./ReoptimizePanel.js";
+import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
 
 interface PresetsScreenProps {
   inventory: Inventory | null;
@@ -221,7 +221,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const ctx = useMemo<PresetEvalContext | null>(() => {
     if (!inventory) return null;
     const bases = heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds }));
-    return { inventory, game, heroes: bases, savedBuilds, worklistClaims };
+    // Indexed: the cards and the Re-optimize window read many outfits (R-160).
+    return withGearIndex({ inventory, game, heroes: bases, savedBuilds, worklistClaims });
   }, [inventory, game, userGeasLevels, userCodexLevel, heroFilters, savedBuilds, worklistClaims]);
   const cards = useMemo(() => rows.map((row) => {
     const stored = presetHeroesFor(presetHeroes, row.preset.num, roster);
@@ -355,14 +356,13 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
           />
         )}
         {reoptimize && (
-          <ReoptimizePanel
+          <ReoptimizeWindow
             key={reoptimize.runId}
             hook={reoptimize}
             rows={rows}
             ctx={ctx}
-            inventory={inventory}
             game={game}
-            heroName={(uid) => heroes.get(uid)?.name ?? "Unknown hero"}
+            hero={(uid) => heroes.get(uid) ?? null}
           />
         )}
         {rows.length === 0

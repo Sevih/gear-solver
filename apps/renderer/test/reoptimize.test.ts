@@ -2,8 +2,9 @@
  * « Re-optimize presets » (`lib/presets/reoptimize.ts`, demand 6): the queue
  * (in-game presets with a reference hero, unlocked; by hero rank then preset
  * rank), the pieces each solve leaves out (locked presets, Worklist claims of
- * heroes outside the pass, what an earlier preset keeps), the preview line,
- * its default checkbox, the Worklist entries (one per hero) and the panel.
+ * heroes outside the pass, what an earlier preset keeps), the pass step by
+ * step (Apply / Skip / Stop on each preset), the line, the recommended
+ * button, the Worklist entry and the window.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -16,10 +17,11 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, pickInRealRolls, realRollsFilters, reoptimizeHeroOf, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
-  storedPresetRule, withPresetRule, type ReoptimizeOutcome, type ReoptimizeTarget,
+  canApply, chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, lostNote, pickInRealRolls, realRollsFilters, reoptimizeHeroOf, claimedByOthers, lockedPresetPieces, reoptimizeEmptyReason, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize,
+  storedPresetRule, withPresetRule, type ReoptimizeDecision, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
-import { ReoptimizePanel } from "../src/screens/presets/ReoptimizePanel.js";
+import { ReoptimizeWindow, type ReoptimizeHook } from "../src/screens/presets/ReoptimizeWindow.js";
+import type { ReoptimizeState } from "../src/screens/presets/useReoptimizePresets.js";
 
 const piece = (uid: string, slot: string, owner?: string) => ({ uid, slot, itemId: 1, name: null, main: [], subs: [], equippedBy: owner }) as unknown as GearPiece;
 const row = (num: number, name: string, pieces: GearPiece[], localId?: string): PresetRow =>
@@ -28,6 +30,9 @@ const build = (uids: string[], cp = 1000): SolveBuild => ({
   pieceUids: [...uids, ...Array(8 - uids.length).fill("")], gemAllocation: { talisman: [], ee: [] },
   finalStats: {} as SolveBuild["finalStats"], ratings: {} as SolveBuild["ratings"], score: cp, cp, upg: 0,
 });
+/** The player's answer: Apply where `f` says so, Skip else. */
+const applyIf = (f: (o: ReoptimizeOutcome) => boolean) => (o: ReoptimizeOutcome): ReoptimizeDecision => (f(o) ? "apply" : "skip");
+const applyAll = () => "apply" as const;
 
 describe("reoptimizeQueue", () => {
   const rows = [row(1, "PvP", []), row(2, "Raid", []), row(3, "Arena", []), row(4, "Locked", []), row(5, "Nobody", []), row(6, "Gone", []), row(7, "Mine", [], "l1")];
@@ -76,13 +81,13 @@ describe("reoptimizeQueue", () => {
   });
 });
 
-describe("runPresetsReoptimize", () => {
+describe("runPresetsReoptimize, step by step", () => {
   const targets: ReoptimizeTarget[] = [
     { presetNum: 2, presetName: "Raid", heroUid: "a", rule: "dmg" },
     { presetNum: 1, presetName: "PvP", heroUid: "b", rule: "ehp" },
     { presetNum: 3, presetName: "Arena", heroUid: "c", rule: "score" },
   ];
-  it("each solve leaves out the pass's exclusions and what the presets before keep: their new outfit, else their current one", async () => {
+  it("each solve leaves out the pass's exclusions and what the presets before keep: their new outfit when applied, else their current one", async () => {
     const calls: MemberSolveRequest[] = [];
     const out = await runPresetsReoptimize({
       targets,
@@ -92,6 +97,7 @@ describe("runPresetsReoptimize", () => {
       filtersOf: async (t): Promise<{ filters: SolverFilters } | { reason: string }> =>
         (t.heroUid === "b" ? { reason: "No reco" } : { filters: { ...filterDefaults("classic", false), priority: t.heroUid === "a" ? { atk: 1 } : {} } }),
       solve: async (req) => { calls.push(req); return req.heroUid === "a" ? { build: build(["w9", "h9"]), reason: null } : { build: null, reason: "Weapon: 0 pieces after filters" }; },
+      decide: applyAll,
       shouldStop: () => false,
     });
     expect(calls.map((c) => [c.heroUid, [...c.exclusion].sort(), c.mode, c.rule])).toEqual([
@@ -102,22 +108,34 @@ describe("runPresetsReoptimize", () => {
     ]);
     expect(out.map((o) => [o.presetNum, o.build ? "build" : o.reason])).toEqual([[2, "build"], [1, "No reco"], [3, "Weapon: 0 pieces after filters"]]);
     expect(out[0]!.priority).toEqual({ atk: 1 });
-    expect(out.map((o) => o.adopted)).toEqual([true, false, false]);
+    // « apply » on a preset without a new outfit counts as « skip ».
+    expect(out.map((o) => o.decision)).toEqual(["apply", "skip", "skip"]);
   });
 
-  it("R-141: a new outfit the pass doesn't adopt leaves the preset as it is, its current pieces held for the presets after", async () => {
+  it("each preset waits for its answer before the next is solved", async () => {
+    const order: string[] = [];
+    await runPresetsReoptimize({
+      targets: targets.slice(0, 2), excluded: new Set(), presetPieces: new Map(),
+      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      solve: async (req) => { order.push(`solve ${req.heroUid}`); return { build: build(["w1"]), reason: null }; },
+      decide: async (o, index): Promise<ReoptimizeDecision> => { order.push(`decide ${o.heroUid} #${index}`); await Promise.resolve(); return "skip"; },
+      shouldStop: () => false,
+    });
+    expect(order).toEqual(["solve a", "decide a #0", "solve b", "decide b #1"]);
+  });
+
+  it("R-141: Skip leaves the preset as it is, its current pieces held for the presets after", async () => {
     const calls: MemberSolveRequest[] = [];
     const out = await runPresetsReoptimize({
       targets: targets.slice(0, 2),
       excluded: new Set(),
       presetPieces: new Map([[2, [piece("w1", "weapon")]], [1, []]]),
       filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
-      // Preset 2 (hero a, rank 1) wears w1 and gets w2, worse on its rule.
       solve: async (req) => { calls.push(req); return { build: build([req.heroUid === "a" ? "w2" : "w3"]), reason: null }; },
-      judge: (o) => o.heroUid !== "a",
+      decide: applyIf((o) => o.heroUid !== "a"),
       shouldStop: () => false,
     });
-    expect(out.map((o) => o.adopted)).toEqual([false, true]);
+    expect(out.map((o) => o.decision)).toEqual(["skip", "apply"]);
     expect([...calls[1]!.exclusion]).toEqual(["w1"]);
   });
 
@@ -130,6 +148,7 @@ describe("runPresetsReoptimize", () => {
         ? { filters: filterDefaults("classic", false), floored: chcFloorFilters(filterDefaults("classic", false), 100, false)! }
         : { filters: filterDefaults("classic", false) }),
       solve: async (req) => (req.heroUid === "a" ? { build: null, reason: "No result" } : { build: build(["w3"]), reason: null }),
+      decide: applyAll,
       shouldStop: () => false,
     });
     expect(out[0]!.reason).toBe("No outfit keeps CHC at 100%, as the current one does (No result)");
@@ -137,8 +156,9 @@ describe("runPresetsReoptimize", () => {
     expect(out[1]!.chcKept).toBeUndefined();
   });
 
-  it("R-157: a 100 % CHC preset that lost a piece and finds nothing at 100 % is solved again without the floor and adopted", async () => {
+  it("R-157: a 100 % CHC preset that lost a piece and finds nothing at 100 % is solved again without the floor; the player decides", async () => {
     const calls: MemberSolveRequest[] = [];
+    const seen: ReoptimizeOutcome[] = [];
     const base = filterDefaults("classic", false);
     const out = await runPresetsReoptimize({
       targets: [{ presetNum: 1, presetName: "P1", heroUid: "b", rule: "dmg" }, { presetNum: 2, presetName: "P2", heroUid: "a", rule: "dmg" }],
@@ -151,16 +171,16 @@ describe("runPresetsReoptimize", () => {
         if (req.heroUid === "b") return { build: build(["w1"]), reason: null };
         return req.filters.statFilters.critRate?.min === 100 ? { build: null, reason: "No result" } : { build: build(["w2"]), reason: null };
       },
-      // P1 adopted; P2's new outfit is worse on its rule, adopted for the lost weapon.
-      judge: (o) => o.heroUid === "b",
+      decide: (o) => { seen.push(o); return "apply"; },
       shouldStop: () => false,
     });
     expect(calls.map((c) => [c.heroUid, c.filters.statFilters.critRate?.min ?? null])).toEqual([["b", null], ["a", 100], ["a", null]]);
-    expect(out[1]).toMatchObject({ adopted: true, chcDropped: true, lost: [{ uid: "w1", by: "P1" }], reason: null });
+    expect(seen[1]).toMatchObject({ chcDropped: true, lost: [{ uid: "w1", by: "P1" }], reason: null, sameHero: false });
+    expect(out[1]!.decision).toBe("apply");
     expect(out[1]!.chcKept).toBeUndefined();
   });
 
-  it("R-157: a preset that lost nothing stays as it is when nothing reaches 100 %: no second solve", async () => {
+  it("R-157: a preset that lost nothing keeps its floor when nothing reaches 100 %: no second solve", async () => {
     const calls: MemberSolveRequest[] = [];
     const base = filterDefaults("classic", false);
     const out = await runPresetsReoptimize({
@@ -169,10 +189,11 @@ describe("runPresetsReoptimize", () => {
       presetPieces: new Map([[2, [piece("w1", "weapon")]]]),
       filtersOf: async () => ({ filters: base, floored: chcFloorFilters(base, 100, false)! }),
       solve: async (req) => { calls.push(req); return { build: null, reason: "No result" }; },
+      decide: applyAll,
       shouldStop: () => false,
     });
     expect(calls).toHaveLength(1);
-    expect(out[0]).toMatchObject({ adopted: false, chcKept: true });
+    expect(out[0]).toMatchObject({ decision: "skip", chcKept: true });
   });
 
   it("R-142: a hero that can't crit, the outfit and reco weighing crit alone, is solved by CP", async () => {
@@ -182,46 +203,35 @@ describe("runPresetsReoptimize", () => {
       filtersOf: async () => ({ filters: { ...filterDefaults("classic", false), priority: { critRate: 3, critDmg: 2 } } }),
       solve: async (req) => { calls.push(req); return { build: null, reason: "none" }; },
       cannotCrit: (uid) => uid === "a",
+      decide: applyAll,
       shouldStop: () => false,
     });
     expect(calls.map((c) => [c.heroUid, c.mode])).toEqual([["a", "cp"], ["b", "score"]]);
   });
 
-  it("R-144: a preset that lost a piece to one adopted before it takes its new outfit, even worse; Apply keeps the order", async () => {
+  it("R-144: a preset that lost a piece to one applied before it says so, and is never adopted for the player", async () => {
     const rankTargets: ReoptimizeTarget[] = [
       { presetNum: 1, presetName: "Rank1", heroUid: "a", rule: "dmg" },
       { presetNum: 2, presetName: "Rank2", heroUid: "b", rule: "dmg" },
     ];
-    const ctx = { inventory: { gear: [piece("w1", "weapon"), piece("w2", "weapon"), piece("w3", "weapon")], characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
     const presetPieces = new Map([[1, [piece("w1", "weapon")]], [2, [piece("w2", "weapon")]]]);
-    const run = (judge: (o: { heroUid: string }) => boolean) => runPresetsReoptimize({
+    const run = (decide: (o: ReoptimizeOutcome) => ReoptimizeDecision) => runPresetsReoptimize({
       targets: rankTargets, excluded: new Set(), presetPieces,
       filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
-      // Rank1 (w1, 50) takes w2 (100), Rank2's; Rank2, without w2, finds only w3 (80).
+      // Rank1 (w1) takes w2, Rank2's; Rank2, without w2, finds only w3.
       solve: async (req) => ({ build: build([req.exclusion.has("w2") ? "w3" : "w2"]), reason: null }),
-      judge, shouldStop: () => false,
+      decide, shouldStop: () => false,
     });
-    const out = await run((o) => o.heroUid === "a");
-    expect(out.map((o) => [o.presetName, o.adopted, o.lost])).toEqual([["Rank1", true, []], ["Rank2", true, [{ uid: "w2", by: "Rank1" }]]]);
-    const rows = [row(1, "Rank1", [piece("w1", "weapon")]), row(2, "Rank2", [piece("w2", "weapon")])];
-    const lines = out.map((o, i) => reoptimizeLine(o, rows[i], ctx));
-    const plan = previewPlan(lines, {});
-    expect([...plan.applied]).toEqual([1, 2]);
-    expect(plan.byNum.get(2)).toMatchObject({ checked: true, lostNote: "Lost its Weapon to Rank1" });
-    // Rank2 unchecked by hand: it holds w2 from the lines after it only, Rank1 still takes it.
-    const unticked = previewPlan(lines, { 2: false });
-    expect([...unticked.applied]).toEqual([1]);
-    expect(unticked.byNum.get(2)!.lostNote).toBe("Lost its Weapon to Rank1");
-    // R-145: the taker unchecked by hand: Rank2 loses nothing, judged worse, stays as it is.
-    const noTaker = previewPlan(lines, { 1: false });
-    expect([...noTaker.applied]).toEqual([]);
-    expect(noTaker.byNum.get(2)).toMatchObject({ checked: false, lostNote: null });
-    // R-141 still: Rank1 not adopted keeps w1, which Rank2 then never gets.
-    const kept = await run(() => false);
-    expect(kept.map((o) => [o.adopted, o.lost])).toEqual([[false, []], [false, []]]);
+    const skipLost = await run(applyIf((o) => o.lost.length === 0));
+    expect(skipLost.map((o) => [o.presetName, o.decision, o.lost])).toEqual([["Rank1", "apply", []], ["Rank2", "skip", [{ uid: "w2", by: "Rank1" }]]]);
+    expect(lostNote(skipLost[1]!.lost, { w2: "Weapon" })).toBe("Lost its Weapon to Rank1");
+    // Rank1 skipped keeps w1 and leaves w2 alone: Rank2 loses nothing.
+    const kept = await run(applyIf((o) => o.heroUid === "b"));
+    expect(kept.map((o) => [o.decision, o.lost])).toEqual([["skip", []], ["apply", []]]);
+    expect(kept[1]!.build!.pieceUids[0]).toBe("w2");
   });
 
-  it("R-145: a second preset of a hero already adopted takes nothing in the pass, nor at Apply", async () => {
+  it("R-145: a second preset of a hero already applied can only be skipped, and takes nothing", async () => {
     const xy: ReoptimizeTarget[] = [
       { presetNum: 1, presetName: "X1", heroUid: "x", rule: "dmg" },
       { presetNum: 2, presetName: "X2", heroUid: "x", rule: "dmg" },
@@ -231,23 +241,14 @@ describe("runPresetsReoptimize", () => {
     const out = await runPresetsReoptimize({
       targets: xy, excluded: new Set(), presetPieces: pieces,
       filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
-      // X1 → w1b, X2 → w5 (Y's weapon, 100); Y without w5 would find w6 (60).
+      // X1 → w1b, X2 → w5 (Y's weapon); Y without w5 would find w6.
       solve: async (req) => ({ build: build([req.heroUid === "y" ? (req.exclusion.has("w5") ? "w6" : "w5") : req.exclusion.has("w1b") ? "w5" : "w1b"]), reason: null }),
-      judge: (o) => o.heroUid === "x",
+      decide: applyAll,
       shouldStop: () => false,
     });
-    expect(out.map((o) => [o.presetName, o.judged, o.adopted, o.lost.length])).toEqual([["X1", true, true, 0], ["X2", true, false, 0], ["Y", false, false, 0]]);
+    expect(out.map((o) => [o.presetName, o.sameHero, o.decision, o.lost.length])).toEqual([["X1", false, "apply", 0], ["X2", true, "skip", 0], ["Y", false, "apply", 0]]);
+    expect(canApply(out[1]!)).toBe(false);
     expect(out[2]!.build!.pieceUids[0]).toBe("w5");
-    const ctx = { inventory: { gear: ["w1", "w1b", "w2", "w5", "w6"].map((u) => piece(u, "weapon")), characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
-    const lines = out.map((o, i) => reoptimizeLine(o, row(o.presetNum, o.presetName, pieces.get(i + 1)!), ctx));
-    const plan = previewPlan(lines, {});
-    expect([...plan.applied]).toEqual([1]);
-    expect(plan.byNum.get(2)).toMatchObject({ checked: false, sameHero: false });
-    expect(plan.byNum.get(3)).toMatchObject({ checked: false, lostNote: null });
-    // X2 checked by hand: left out as the same hero, and Y keeps w5.
-    const forced = previewPlan(lines, { 2: true });
-    expect(forced.byNum.get(2)).toMatchObject({ checked: true, applied: false, sameHero: true });
-    expect(forced.byNum.get(3)!.lostNote).toBeNull();
   });
 
   it("R-146: a piece another preset of the same hero takes isn't lost", async () => {
@@ -261,23 +262,32 @@ describe("runPresetsReoptimize", () => {
       targets: twin, excluded: new Set(), presetPieces: pieces,
       filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
       solve: async (req) => ({ build: build([req.heroUid === "x" && !req.exclusion.has("w1") ? "w1" : "w9", "h2"]), reason: null }),
-      judge: () => true, shouldStop: () => false,
+      decide: applyAll, shouldStop: () => false,
     });
     expect(out[1]!.lost).toEqual([]);
-    const ctx = { inventory: { gear: [piece("w1", "weapon"), piece("w9", "weapon"), piece("h2", "helmet")], characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
-    const lines = out.map((o) => reoptimizeLine(o, row(o.presetNum, o.presetName, [...pieces.get(o.presetNum)!]), ctx));
-    expect(previewPlan(lines, {}).byNum.get(2)!.lostNote).toBeNull();
   });
 
-  it("Cancel stops before the next preset", async () => {
-    let n = 0;
-    const out = await runPresetsReoptimize({
+  it("Stop: while a preset waits, it ends the pass at once; during a solve, before the next answer", async () => {
+    const atAnswer = await runPresetsReoptimize({
       targets, excluded: new Set(), presetPieces: new Map(),
       filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
       solve: async () => ({ build: build(["w1"]), reason: null }),
-      shouldStop: () => n++ >= 1,
+      decide: (_o, index) => (index === 1 ? "stop" : "apply"),
+      shouldStop: () => false,
     });
-    expect(out.map((o) => o.presetNum)).toEqual([2]);
+    expect(atAnswer.map((o) => [o.presetNum, o.decision])).toEqual([[2, "apply"]]);
+    let n = 0;
+    const asked: number[] = [];
+    const inSolve = await runPresetsReoptimize({
+      targets, excluded: new Set(), presetPieces: new Map(),
+      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      solve: async () => ({ build: build(["w1"]), reason: null }),
+      decide: (o) => { asked.push(o.presetNum); return "skip"; },
+      // Asked before each preset, then after its solve: stopped during the second solve.
+      shouldStop: () => n++ >= 3,
+    });
+    expect(inSolve.map((o) => o.presetNum)).toEqual([2]);
+    expect(asked).toEqual([2]);
   });
 
   it("locked presets' pieces and the Worklist claims of heroes outside the pass", () => {
@@ -287,7 +297,7 @@ describe("runPresetsReoptimize", () => {
   });
 });
 
-describe("preview and Apply", () => {
+describe("the line, the recommendation and the Worklist entry", () => {
   const inventory = {
     gear: [piece("w1", "weapon", "a"), piece("w2", "weapon"), piece("h2", "helmet", "b"), piece("w3", "weapon")],
     characters: [{ uid: "a", charId: 1, fusionCharId: 0 }, { uid: "b", charId: 2, fusionCharId: 0 }],
@@ -295,88 +305,101 @@ describe("preview and Apply", () => {
   } as unknown as Inventory;
   const game = { characters: {}, equipment: {}, gems: {} } as unknown as GameData;
   const ctx = { inventory, game, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
-  const outcome = (presetNum: number, heroUid: string, uids: string[] | null, judged = uids != null): ReoptimizeOutcome => ({
+  const outcome = (presetNum: number, heroUid: string, uids: string[] | null): ReoptimizeOutcome => ({
     presetNum, presetName: `P${presetNum}`, heroUid, rule: "dmg", priority: {},
-    build: uids ? build(uids) : null, reason: uids ? null : "No result", judged, adopted: judged, lost: [],
+    build: uids ? build(uids) : null, reason: uids ? null : "No result", lost: [], sameHero: false,
   });
 
-  it("pieces changed: the new outfit's pieces the preset doesn't hold; checked when it changes something and does no worse", () => {
+  it("pieces changed: the new outfit's pieces the preset doesn't hold; Apply recommended when it changes something and does no worse", () => {
     const line = reoptimizeLine(outcome(1, "a", ["w2", "h2"]), row(1, "P1", [piece("w1", "weapon"), piece("h2", "helmet", "b")]), ctx);
     expect(line.changed).toBe(1);
+    expect(line.currentUids).toEqual(["w1", "h2"]);
+    expect(line.newUids).toEqual(["w2", "h2"]);
     expect(checkedByDefault(line)).toBe(true);
     expect(checkedByDefault({ ...line, before: 10, after: 9 })).toBe(false);
     expect(checkedByDefault({ ...line, changed: 0 })).toBe(false);
     expect(checkedByDefault(reoptimizeLine(outcome(2, "a", null), undefined, ctx))).toBe(false);
   });
 
-  it("CHC kept: a new outfit below 100 % in real rolls stays unchecked; at 100 % it goes", () => {
+  it("CHC kept: a new outfit below 100 % in real rolls isn't recommended; at 100 % it is; R-159: one solved without the floor never", () => {
     const line = reoptimizeLine(outcome(1, "a", ["w2", "h2"]), row(1, "P1", [piece("w1", "weapon"), piece("h2", "helmet", "b")]), ctx);
     expect(line.chcKept).toBe(false);
     expect(chcFallsShort({ chcKept: true, chcAfter: 97.5 })).toBe(true);
     expect(checkedByDefault({ ...line, chcKept: true, chcAfter: 97.5 })).toBe(false);
     expect(checkedByDefault({ ...line, chcKept: true, chcAfter: 100 })).toBe(true);
+    expect(checkedByDefault({ ...line, chcDropped: true })).toBe(false);
   });
 
-  it("R-141: Apply leaves out a checked line taking a piece of a preset that stays as it is, until nothing changes", () => {
-    const rowOf = (num: number, uids: string[]) => row(num, `P${num}`, uids.map((u) => piece(u, u.startsWith("w") ? "weapon" : "helmet")));
-    const lines = [
-      reoptimizeLine(outcome(1, "a", ["w2"], false), rowOf(1, ["w1"]), ctx),
-      reoptimizeLine(outcome(2, "b", ["w1"]), rowOf(2, ["w3"]), ctx),
-      reoptimizeLine(outcome(3, "c", ["w3"]), rowOf(3, []), ctx),
-      reoptimizeLine(outcome(4, "d", ["h2"]), rowOf(4, ["h1"]), ctx),
-    ];
-    expect(lines[0]!.currentUids).toEqual(["w1"]);
-    expect(lines[1]!.newUids).toEqual(["w1"]);
-    // P1 unchecked keeps w1: P2 after it is left out, so P2 keeps w3, which P3 then can't take.
-    const plan = previewPlan(lines, {});
-    expect([...plan.applied]).toEqual([4]);
-    expect([1, 2, 3].map((n) => plan.byNum.get(n)!.conflict)).toEqual([null, "P1", "P2"]);
-    // P1 checked by hand: nothing collides.
-    expect([...previewPlan(lines, { 1: true }).applied]).toEqual([1, 2, 3, 4]);
+  it("the Worklist entry of an applied preset; none for an outfit already worn", () => {
+    const entry = reoptimizeEntry(outcome(1, "a", ["w2"]), inventory, game, () => "e1", 7);
+    expect(entry && [entry.id, entry.heroUid, entry.mode, entry.createdAt]).toEqual(["e1", "a", "preset", 7]);
+    expect(reoptimizeEntry(outcome(3, "b", ["h2"]), inventory, game, () => "x", 0)).toBeNull();
+    expect(reoptimizeEntry(outcome(4, "b", null), inventory, game, () => "x", 0)).toBeNull();
+  });
+});
+
+describe("the window (sevih 16/12 16:01: gear 3 · 3 · 2 · 2, stats below, portrait at the top right)", () => {
+  const inventory = {
+    gear: [piece("w1", "weapon", "a"), piece("w2", "weapon"), piece("h1", "helmet", "a")],
+    characters: [{ uid: "a", charId: 1, fusionCharId: 0 }, { uid: "b", charId: 2, fusionCharId: 0 }],
+    presets: [],
+  } as unknown as Inventory;
+  const ctx = { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
+  const rows = [row(1, "Mage 1", [piece("w1", "weapon", "a"), piece("h1", "helmet", "a")]), row(2, "Mage 2", [piece("w1", "weapon", "a")])];
+  const targets: ReoptimizeTarget[] = [{ presetNum: 1, presetName: "Mage 1", heroUid: "a", rule: "dmg" }, { presetNum: 2, presetName: "Mage 2", heroUid: "a", rule: "dmg" }];
+  const outcome = (presetNum: number, uids: string[] | null, extra: Partial<ReoptimizeOutcome> = {}): ReoptimizeOutcome => ({
+    ...targets[presetNum - 1]!, priority: {}, build: uids ? build(uids) : null, reason: uids ? null : "No result", lost: [], sameHero: false, ...extra,
+  });
+  const hero = (uid: string) => ({ name: uid === "a" ? "Demiurge Luna" : "Regina", displayCharId: 1, cls: "CCT_MAGE", element: null });
+  const render = (pass: ReoptimizeState | null) => {
+    const hook: ReoptimizeHook = { pass, runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {} };
+    return renderToStaticMarkup(createElement(ReoptimizeWindow, { hook, rows, ctx, game: null, hero }));
+  };
+  const state = (extra: Partial<ReoptimizeState>): ReoptimizeState => ({ targets, index: 0, phase: "deciding", current: null, records: [], queued: [], stopping: false, ...extra });
+
+  it("a preset: before and after in the narrow layout, the changed slot marked, the stats below, Skip and Apply", () => {
+    const html = render(state({ current: outcome(1, ["w2", "h1"]) }));
+    expect(html).toContain("Preset 1 of 2");
+    expect(html).toContain("Mage 1");
+    expect(html).toContain("Demiurge Luna");
+    expect(html).toContain("data-reoptimize-portrait");
+    expect(html.match(/data-gear-grid="narrow"/g)).toHaveLength(2);
+    expect(html.match(/data-slot="weapon" data-differs="true"/g)).toHaveLength(2);
+    expect(html).not.toContain('data-slot="helmet" data-differs');
+    expect(html.indexOf("data-gear-grid")).toBeLessThan(html.indexOf("data-reoptimize-stats"));
+    expect(html).toContain("Damage (rule)");
+    expect(html).toContain("Skip — keep it as it is");
+    expect(html).toContain("Apply — to the Worklist");
+    expect(html).toContain(">Stop<");
   });
 
-  it("one Worklist entry per hero, in pass order; a second preset of the same hero and an outfit already worn left out", () => {
-    const lines = [
-      reoptimizeLine(outcome(1, "a", ["w2"]), row(1, "P1", []), ctx),
-      reoptimizeLine(outcome(2, "a", ["w3"]), row(2, "P2", []), ctx),
-      reoptimizeLine(outcome(3, "b", ["h2"]), row(3, "P3", []), ctx),
-    ];
-    let n = 0;
-    const r = reoptimizeWorklist(lines, new Set([1, 2, 3]), inventory, game, () => `e${++n}`, 7);
-    expect(r.entries.map((e) => [e.id, e.heroUid, e.mode, e.createdAt])).toEqual([["e1", "a", "preset", 7]]);
-    expect(r.sameHero).toEqual([2]);
-    expect(r.unchanged).toEqual([3]);
-    expect(reoptimizeWorklist(lines, new Set([2]), inventory, game, () => "x", 0).entries.map((e) => e.heroUid)).toEqual(["a"]);
+  it("a preset that lost a piece: said, the piece marked, Skip keeps it without it, Apply recommended", () => {
+    const html = render(state({ current: outcome(1, ["w2", "h1"], { lost: [{ uid: "w1", by: "Striker NoCr" }] }) }));
+    expect(html).toContain("Lost its Weapon to Striker NoCr.");
+    expect(html).toContain('data-lost="true"');
+    expect(html).toContain("Skip — keep it without its Weapon");
+    // Apply carries the accent (recommended): it comes with bg-cyan-400.
+    expect(html).toMatch(/bg-cyan-400[^"]*"[^>]*>Apply — to the Worklist/);
   });
 
-  it("R-157: the preview says the CHC dropped on an outfit adopted for a lost piece, never « stays as it is »", () => {
-    const hook = {
-      pass: null, runId: 1, blocked: null, onStart: () => {}, onCancel: () => {}, onClose: () => {}, onApply: () => {},
-      outcomes: [outcome(1, "b", ["w1"]), { ...outcome(2, "a", ["w2"], false), chcDropped: true }] as ReoptimizeOutcome[],
-    };
-    const html = renderToStaticMarkup(createElement(ReoptimizePanel, {
-      hook, rows: [row(1, "P1", []), row(2, "P2", [piece("w1", "weapon", "a")])], ctx, inventory, game, heroName: (uid: string) => uid,
-    }));
-    expect(html).toContain("CHC no longer at 100%: no outfit keeps it without the lost piece · Lost its Weapon to P1: its new outfit is kept");
-    expect(html).not.toContain("stays as it is");
+  it("a second preset of a hero already applied: only Skip", () => {
+    const applied: ReoptimizeRecord = { ...outcome(1, ["w2", "h1"]), decision: "apply" };
+    const html = render(state({ index: 1, current: outcome(2, ["w2"], { sameHero: true }), records: [applied], queued: [1] }));
+    expect(html).toContain("Demiurge Luna is already in the Worklist");
+    expect(html).toContain(" for Mage 1, applied above");
+    expect(html).toMatch(/disabled=""[^>]*>Apply — Demiurge Luna already queued/);
   });
 
-  it("the panel: progress and Cancel during the pass, then the preview with Apply", () => {
-    const hook = { pass: null, outcomes: [outcome(1, "a", ["w2"]), outcome(2, "b", null)] as ReoptimizeOutcome[] | null, runId: 1, blocked: null, onStart: () => {}, onCancel: () => {}, onClose: () => {}, onApply: () => {} };
-    const render = (h: typeof hook | (Omit<typeof hook, "pass"> & { pass: { index: number; total: number; presetName: string; stopping: boolean } })) =>
-      renderToStaticMarkup(createElement(ReoptimizePanel, { hook: h, rows: [row(1, "P1", []), row(2, "P2", [])], ctx, inventory, game, heroName: (uid: string) => uid.toUpperCase() }));
-    const html = render(hook);
-    expect(html).toContain("Apply (1)");
+  it("solving, then the summary: one line per preset, those not reached too", () => {
+    expect(render(state({ phase: "solving" }))).toContain("Solving <strong class=\"text-white\">Mage 1</strong> for Demiurge Luna");
+    const applied: ReoptimizeRecord = { ...outcome(1, ["w2", "h1"]), decision: "apply" };
+    const done = render(state({ phase: "done", records: [applied], queued: [1] }));
+    expect(done).toContain("1 preset applied · stopped after 1 of 2");
+    expect(done).toContain(">Applied<");
+    expect(done).toContain(">Not reached<");
     // R-143: the preset itself is saved again in-game.
-    expect(html).toContain("save the preset again in-game");
-    expect(html).toContain("Damage");
-    expect(html).toContain("No result");
-    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
-    const running = render({ ...hook, pass: { index: 1, total: 3, presetName: "P2", stopping: false } });
-    expect(running).toContain("Solving 2 of 3 — P2");
-    expect(running).toContain(">Cancel<");
-    expect(running).not.toContain("Apply (");
-    expect(render({ ...hook, outcomes: null })).toBe("");
+    expect(done).toContain("save the preset again in-game");
+    expect(render(null)).toBe("");
   });
 });
 
@@ -421,29 +444,15 @@ describe("the preset's class (sevih 16/12: Striker 1 and Demiurge Luna)", () => 
       targets, excluded: new Set(), presetPieces: new Map([[1, striker.presentPieces]]),
       filtersOf: async () => { solved++; return { filters: filterDefaults("classic", false) }; },
       solve: async () => { solved++; return { build: null, reason: null }; },
+      decide: applyAll,
       shouldStop: () => false,
     });
     expect(solved).toBe(0);
-    expect(out[0]).toMatchObject({ build: null, adopted: false, reason: "Demiurge Luna (Mage) can't wear this preset's Striker weapon and accessory" });
+    expect(out[0]).toMatchObject({ build: null, decision: "skip", reason: "Demiurge Luna (Mage) can't wear this preset's Striker weapon and accessory" });
   });
 });
 
-describe("R-159: an outfit solved without the CHC floor goes only for its lost piece", () => {
-  const ctx = { inventory: { gear: [piece("w1", "weapon"), piece("w2", "weapon"), piece("w3", "weapon")], characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
-  const outcome = (presetNum: number, heroUid: string, uids: string[], extra: Partial<ReoptimizeOutcome> = {}): ReoptimizeOutcome => ({
-    presetNum, presetName: `P${presetNum}`, heroUid, rule: "dmg", priority: {}, build: build(uids), reason: null, judged: true, adopted: true, lost: [], ...extra,
-  });
-  const rows = [row(1, "P1", []), row(2, "P2", [piece("w1", "weapon")])];
-
-  it("never checked by default; checked while its piece is lost, unchecked once the preset that took it is", () => {
-    const lines = [reoptimizeLine(outcome(1, "b", ["w1"]), rows[0], ctx), reoptimizeLine(outcome(2, "a", ["w2"], { chcDropped: true }), rows[1], ctx)];
-    expect(checkedByDefault(lines[1]!)).toBe(false);
-    // As the pass judges it: not judged, adopted for the lost piece only.
-    const judged = lines.map((l) => ({ ...l, judged: checkedByDefault(l) }));
-    expect(previewPlan(judged, {}).byNum.get(2)).toMatchObject({ checked: true, applied: true });
-    expect(previewPlan(judged, { 1: false }).byNum.get(2)).toMatchObject({ checked: false, applied: false, lostNote: null });
-  });
-
+describe("R-157: Stop during the floored solve", () => {
   it("a Cancel during the floored solve stops before the second one", async () => {
     let stop = false;
     const calls: MemberSolveRequest[] = [];
@@ -452,6 +461,7 @@ describe("R-159: an outfit solved without the CHC floor goes only for its lost p
       targets: [{ presetNum: 1, presetName: "P1", heroUid: "b", rule: "dmg" }, { presetNum: 2, presetName: "P2", heroUid: "a", rule: "dmg" }],
       excluded: new Set(), presetPieces: new Map([[1, []], [2, [piece("w1", "weapon")]]]),
       filtersOf: async (t) => (t.heroUid === "a" ? { filters: base, floored: chcFloorFilters(base, 100, false)! } : { filters: base }),
+      decide: applyAll,
       solve: async (req) => {
         calls.push(req);
         if (req.heroUid === "b") return { build: build(["w1"]), reason: null };
@@ -482,6 +492,7 @@ describe("today's stats (sevih 16/12: Skadi 701 k → 575 k)", () => {
       filtersOf: async () => ({ filters: { ...filterDefaults("classic", false), priority: { hp: 2 } } }),
       pick: (t, priority) => { seen.push([t.presetNum, priority]); return () => chosen; },
       solve: async (req) => { picks.push(req.pick); return { build: req.pick!([build(["w1"]), chosen]), reason: null }; },
+      decide: applyAll,
       shouldStop: () => false,
     });
     expect(seen).toEqual([[2, { hp: 2 }]]);

@@ -21,10 +21,15 @@
 - **Reference and associated heroes of the preset's class**: the Reference and Associated pickers offer only the
   heroes who can wear the preset's class weapon and accessory; one of another class is flagged, and Re-optimize
   presets says why it skips it.
-- **Re-optimize presets counts today's stats**: it solves and picks on your pieces' current rolls, as its preview
+- **Re-optimize presets, one preset at a time**: a window shows each preset in turn, with its reference hero, its
+  outfit today and the new one in the game's layout (the pieces that change highlighted) and the stats before →
+  after, the rule's value first. **Apply** sends the new outfit to the Worklist at once, **Skip** keeps the preset
+  as it is; then the next preset is solved. A preset that lost a piece to one you applied says so. **Stop** ends
+  the pass; a summary lists every preset.
+- **Re-optimize presets counts today's stats**: it solves and picks on your pieces' current rolls, as its window
   compares them.
 - **Re-optimize presets keeps 100 % CHC**: a preset at 100 % crit chance is only given an outfit that keeps it
-  (the preview says so); the hero's minimum Speed was already kept.
+  (the window says so); the hero's minimum Speed was already kept.
 - **One order on screen, the game's**: the Class and Rank sorts and the rank box on each card are gone.
   The order presets are processed in is set in **Re-optimize order** (header): drag the presets, or use the
   arrow keys on the handle.

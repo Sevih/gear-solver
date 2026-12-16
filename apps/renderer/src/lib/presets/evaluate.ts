@@ -117,7 +117,7 @@ function rate(hero: HeroBase, finalStats: FinalStats): PresetEval {
  *  of the comparison carries the same Chaos pieces.
  *  `gems` swaps the socketed gems of the slots it lists (`gemAllocationOverride`). */
 function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick): FinalStats {
-  const pieces = ctx.gearIndex ? indexedPieces(hero.uid, uids, ctx.gearIndex) : scannedPieces(hero.uid, uids, ctx.inventory.gear);
+  const pieces = piecesOf(hero.uid, uids, ctx);
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
   return computeFinalStats(hero.baseline, hero.scaling, pieces, ctx.game, override);
 }
@@ -189,10 +189,43 @@ export function evaluatePresetFor(
 ): PresetEval | null {
   const hero = ctx.heroes.get(heroUid);
   if (!hero) return null;
+  const uids = presetUids(heroUid, presetPieces, ctx);
+  const ee = eeOf(heroUid, ctx);
+  return rate(hero, composeFor(hero, uids, ctx, ee && eeGems ? { ee: eeGems } : undefined));
+}
+
+/** The pieces `evaluatePresetFor` composes: the preset's (its EE aside), the
+ *  hero's own EE, the Chaos pieces the hero wears. */
+export function presetPiecesFor(heroUid: string, presetPieces: readonly GearPiece[], ctx: PresetEvalContext): GearPiece[] {
+  return piecesOf(heroUid, presetUids(heroUid, presetPieces, ctx), ctx);
+}
+
+/** The pieces `evaluateOutfitFor` composes. */
+export function outfitPiecesFor(heroUid: string, pieceUids: readonly string[], ctx: PresetEvalContext): GearPiece[] {
+  return piecesOf(heroUid, outfitUids(heroUid, pieceUids, ctx), ctx);
+}
+
+function piecesOf(heroUid: string, uids: ReadonlySet<string>, ctx: PresetEvalContext): GearPiece[] {
+  return ctx.gearIndex ? indexedPieces(heroUid, uids, ctx.gearIndex) : scannedPieces(heroUid, uids, ctx.inventory.gear);
+}
+
+function presetUids(heroUid: string, presetPieces: readonly GearPiece[], ctx: PresetEvalContext): Set<string> {
   const uids = new Set(presetPieces.filter((p) => p.slot !== "exclusive").map((p) => p.uid));
   const ee = eeOf(heroUid, ctx);
   if (ee) uids.add(ee.uid);
-  return rate(hero, composeFor(hero, uids, ctx, ee && eeGems ? { ee: eeGems } : undefined));
+  return uids;
+}
+
+function outfitUids(heroUid: string, pieceUids: readonly string[], ctx: PresetEvalContext): Set<string> {
+  const uids = new Set(pieceUids.filter((u) => u));
+  const owned = ctx.gearIndex
+    ? [...uids].map((u) => ctx.gearIndex!.byUid.get(u)).filter((g): g is GearPiece => g != null)
+    : ctx.inventory.gear.filter((g) => uids.has(g.uid));
+  if (!owned.some((g) => g.slot === "exclusive")) {
+    const ee = eeOf(heroUid, ctx);
+    if (ee) uids.add(ee.uid);
+  }
+  return uids;
 }
 
 /** The hero wearing the outfit `pieceUids` (a solve's build: its EE when it
@@ -207,14 +240,7 @@ export function evaluateOutfitFor(
 ): PresetEval | null {
   const hero = ctx.heroes.get(heroUid);
   if (!hero) return null;
-  const uids = new Set(pieceUids.filter((u) => u));
-  const owned = ctx.gearIndex
-    ? [...uids].map((u) => ctx.gearIndex!.byUid.get(u)).filter((g): g is GearPiece => g != null)
-    : ctx.inventory.gear.filter((g) => uids.has(g.uid));
-  if (!owned.some((g) => g.slot === "exclusive")) {
-    const ee = eeOf(heroUid, ctx);
-    if (ee) uids.add(ee.uid);
-  }
+  const uids = outfitUids(heroUid, pieceUids, ctx);
   const allocated = [...(gems?.talisman ?? []), ...(gems?.ee ?? [])].some((id) => id);
   return rate(hero, composeFor(hero, uids, ctx, allocated ? gems : undefined));
 }

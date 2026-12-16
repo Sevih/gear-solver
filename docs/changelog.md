@@ -8,6 +8,21 @@
 
 ## Items de backlog clôturés (index)
 
+### 🪜 Re-optimize presets pas à pas (2026-12-16)
+- ✅ sevih (16:01) : « oui ça me va, il peut coder. Pour la présentation on fait la version des équipements en 4
+  lignes (3 3 2 2) et les stats en dessous » ; maquette relue (16:06) : « rajouter le portrait du personnage de
+  référence en haut à droite », « les 2 lignes 2 d'équipement centrer ». La passe ne résout plus tout d'un bloc
+  avec un aperçu à cocher : `runPresetsReoptimize` attend la réponse du joueur sur chaque preset (`decide` :
+  apply, skip, stop). Apply met la tenue dans la Worklist aussitôt (`reoptimizeEntry`) et retient ses pièces ;
+  Skip garde le preset et retient ce qu'il en reste ; puis le preset suivant est résolu. Plus d'adoption
+  automatique d'un preset qui a perdu une pièce (R-144) : la fenêtre le dit (« Lost its Weapon to … », pièce en
+  rouge) et recommande Apply. Un second preset d'un héros déjà appliqué n'a que Skip (R-145). Retirés :
+  `judge`, `previewPlan`, `reoptimizeWorklist`, l'aperçu à cases. Fenêtre `ReoptimizeWindow` : portrait de la
+  référence en haut à droite, avant / après en `GearGrid` narrow (3 · 3 · 2 · 2, rangées de 2 centrées), pièces
+  changées marquées, stats dessous (valeur de la règle d'abord), bouton recommandé en accent, résumé final
+  (Applied, Already worn, Skipped, No outfit, Not reached). Plancher de CHC, ordre, règles, verrous et jets réels
+  inchangés. Tests : `reoptimize.test.ts` (pas à pas, Stop, fenêtre).
+
 ### 📏 Re-optimize presets en jets réels ; Associated de la classe du preset (2026-12-16)
 - ✅ sevih (15:59) : Skadi passait de 701 k à 575 k de dégâts. Le solveur projetait chaque pièce à sa cible de
   reforge (mode « classic ») et la règle choisissait sur ces valeurs, quand l'aperçu juge en jets réels. « Oui, on
