@@ -1139,7 +1139,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                   onClose={closeCompare}
                 />
               )}
-              <BottomGearBand build={selectedBuild} diff={buildDiff} chaosDiff={chaosDiff} game={game} reforge={resultsReforge} sheet={composition?.sheet ?? null} charsByUid={charsByUid} pieceByUid={pieceByUid} presetsOf={presetsOf} excludedPieceUids={excludedPieceUids} onToggleExclude={onToggleExclude} compact={compactCards} />
+              <BottomGearBand build={selectedBuild} diff={buildDiff} chaosDiff={chaosDiff} game={game} reforge={resultsReforge} sheet={composition?.sheet ?? null} charsByUid={charsByUid} pieceByUid={pieceByUid} worklistClaims={teamActive ? undefined : worklistClaims} presetsOf={presetsOf} excludedPieceUids={excludedPieceUids} onToggleExclude={onToggleExclude} compact={compactCards} />
             </div>
           </div>
         </div>

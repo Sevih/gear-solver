@@ -8,18 +8,26 @@ import { effectiveCharacter, type Character, type GameData, type GearPiece } fro
 import { RichTooltip } from "../../design/RichTooltip.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 
-/** One line per alternative: who holds it ("Free" when nobody does). */
+/** One line per alternative: who holds it — worn, else reserved by a
+ *  Worklist entry (`worklistClaims`, as the solve that picked the shown piece
+ *  read them: R-136), else "Free". */
 export function alternativeLines(
   uids: readonly string[],
   pieceByUid: ReadonlyMap<string, GearPiece>,
   charsByUid: ReadonlyMap<string, Character>,
   game: Pick<GameData, "characters"> | null,
+  worklistClaims?: Readonly<Record<string, string>>,
 ): string[] {
+  const nameOf = (uid: string) => {
+    const c = charsByUid.get(uid);
+    return c ? displayNameOf(c, effectiveCharacter(c, game?.characters).def) : null;
+  };
   return uids.map((uid) => {
     const owner = pieceByUid.get(uid)?.equippedBy ?? null;
-    if (!owner) return "Free";
-    const c = charsByUid.get(owner);
-    return c ? `Worn by ${displayNameOf(c, effectiveCharacter(c, game?.characters).def)}` : "Worn by a hero not in the roster";
+    if (owner) return `Worn by ${nameOf(owner) ?? "a hero not in the roster"}`;
+    const claim = worklistClaims?.[uid];
+    if (claim) return `Reserved by ${nameOf(claim) ?? "a hero not in the roster"} (Worklist)`;
+    return "Free";
   });
 }
 

@@ -35,8 +35,11 @@ export const COMPACT_GEAR_GRID: readonly (SlotId | readonly [SlotId, SlotId])[] 
  * Bottom gear band — one card per main slot for the selected result
  * ───────────────────────────────────────────────────────────────────────── */
 export function BottomGearBand({
-  build, diff, chaosDiff = [], game, reforge, sheet = null, charsByUid, pieceByUid, presetsOf, excludedPieceUids, onToggleExclude, compact = false,
+  build, diff, chaosDiff = [], game, reforge, sheet = null, charsByUid, pieceByUid, worklistClaims, presetsOf, excludedPieceUids, onToggleExclude, compact = false,
 }: {
+  /** Pieces reserved by a Worklist entry, as the solve read them (none in a
+   *  team) — "Reserved by …" on an equivalent piece. */
+  worklistClaims?: Readonly<Record<string, string>>;
   build: SolveBuild | null;
   /** The build's per-slot diff vs the hero's loadout (`diffBuildVsLoadout`) —
    *  the piece each card shows. */
@@ -136,7 +139,7 @@ export function BottomGearBand({
     const fromPresets = piece ? presetsOf?.(piece.uid) : undefined;
     const why = entry?.why ? <PieceDeltaTooltip delta={entry.why} /> : undefined;
     const altUids = piece ? build?.alternatives?.[piece.uid] : undefined;
-    const alternatives = altUids && pieceByUid ? alternativeLines(altUids, pieceByUid, charsByUid, game) : undefined;
+    const alternatives = altUids && pieceByUid ? alternativeLines(altUids, pieceByUid, charsByUid, game, worklistClaims) : undefined;
     return { piece: pieceForCard, equippedChar, fromPresets, excluded, addedTicks: entry?.addedTicks, transistoneTicks: entry?.transistoneTicks, why, alternatives };
   };
   const pairCell = (slot: SlotId): ResultPairCell => {
