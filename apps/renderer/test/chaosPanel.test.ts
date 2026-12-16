@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ChaosModuleOption, GearPiece } from "@gear-solver/core";
-import { chaosOwnedRanks, chaosPanelRows, orderAfterDrop, orderAfterStep } from "../src/lib/chaos/chaosPanel.js";
+import { chaosOwnedRanks, chaosPanelRows, dropsBelow, orderAfterDrop, orderAfterStep } from "../src/lib/chaos/chaosPanel.js";
 import { ChaosPanel } from "../src/screens/builder/ChaosPanel.js";
 
 const opt = (classLimit: string, effect: string, desc: string): ChaosModuleOption => ({
@@ -82,6 +82,26 @@ describe("chaosPanelRows", () => {
     expect(orderAfterStep(lines, "atkPct", -1)).toEqual(["atkPct", "critDmg", "hpPct"]);
     expect(orderAfterStep(lines, "critDmg", -1)).toBeNull();
     expect(orderAfterStep(lines, "dmgUp@elem", 1)).toBeNull();
+  });
+});
+
+describe("R-149: the numbers are the places the solve weighs", () => {
+  it("a reco's tied lines share a number", () => {
+    const { lines } = chaosPanelRows(game, "CCT_ATTACKER", { reactor: [["critDmg", "atkPct"], ["dmgUp@elem"]], module: [] }, owned);
+    expect(lines.slice(0, 3).map((r) => [r.key, r.pos])).toEqual([["critDmg", 1], ["atkPct", 1], ["dmgUp@elem", 2]]);
+  });
+
+  it("lines not owned ahead take no place", () => {
+    const { lines } = chaosPanelRows(game, "CCT_ATTACKER", { reactor: [["hpPct"], ["eff"], ["critDmg"], ["atkPct"]], module: [] }, owned);
+    expect(lines.slice(0, 2).map((r) => [r.key, r.pos])).toEqual([["critDmg", 1], ["atkPct", 2]]);
+    expect(lines.filter((r) => r.orphan).map((r) => [r.key, r.pos])).toEqual([["hpPct", null], ["eff", null]]);
+  });
+
+  it("R-150: a row moved down lands below its target (the marker goes there), up or unticked in its place", () => {
+    const { lines } = chaosPanelRows(game, "CCT_ATTACKER", { reactor: [["critDmg"], ["atkPct"]], module: [] }, owned);
+    expect(dropsBelow(lines, "critDmg", "atkPct")).toBe(true);
+    expect(dropsBelow(lines, "atkPct", "critDmg")).toBe(false);
+    expect(dropsBelow(lines, "dmgUp@elem", "atkPct")).toBe(false);
   });
 });
 

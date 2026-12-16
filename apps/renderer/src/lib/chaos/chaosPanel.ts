@@ -13,7 +13,7 @@ import type { GameData, GearPiece } from "@gear-solver/core";
 import { STAT } from "../../design/tokens.js";
 import { CHAOS_CLASS_LABEL, chaosRank, type ChaosRank } from "./chaosView.js";
 import {
-  ELEM_SUFFIX, REACTOR_TOKENS, moduleEffectsOfClass, tokenOfLine, wantedReactorLines, type ChaosPrefs,
+  ELEM_SUFFIX, REACTOR_TOKENS, moduleEffectsOfClass, tokenOfLine, type ChaosPrefs,
 } from "./chaosPrefs.js";
 
 /** `atkPct` → "ATK%", `dmgUp@elem` → "DMG+ vs element". */
@@ -54,7 +54,8 @@ export interface ChaosRow {
   /** The class it belongs to, when the list mixes classes (no hero). */
   note: string | null;
   wanted: boolean;
-  /** Its place among the wanted ones owned (1 = best), null otherwise. */
+  /** Its place among the wanted ones owned (1 = best; rows tied in a reco's
+   *  tier share it), null otherwise — the place the solve weighs it by. */
   pos: number | null;
   owned: boolean;
   /** Best rank owned, null when not owned or unknown. */
@@ -65,32 +66,34 @@ export interface ChaosRow {
 
 function rowsOf(
   offered: ReadonlyArray<{ key: string; text: string; note: string | null }>,
-  wanted: readonly string[],
+  /** What is wanted, best first; keys in one tier tie (a reco's tiers). */
+  tiers: readonly (readonly string[])[],
   owned: ReadonlyMap<string, number | null>,
   extraText: (key: string) => string,
 ): ChaosRow[] {
   const offeredKeys = new Set(offered.map((o) => o.key));
   const isOwned = (k: string) => offeredKeys.has(k) && owned.has(k);
+  const wanted = [...new Set(tiers.flat())];
+  // The places as the solve counts them (R-149): over the lines owned only,
+  // one number per tier.
+  const place = new Map<string, number>();
+  tiers.map((t) => t.filter(isOwned)).filter((t) => t.length > 0)
+    .forEach((t, i) => { for (const k of t) if (!place.has(k)) place.set(k, i + 1); });
   const byKey = new Map(offered.map((o) => [o.key, o]));
-  const row = (key: string, pos: number | null): ChaosRow => {
+  const row = (key: string): ChaosRow => {
     const o = byKey.get(key);
     const on = wanted.includes(key);
     const has = isOwned(key);
     return {
       key, text: o?.text ?? extraText(key), note: o ? o.note : "not this hero's class",
-      wanted: on, pos, owned: has, rank: has ? chaosRank(owned.get(key) ?? undefined) : null, orphan: on && !has,
+      wanted: on, pos: place.get(key) ?? null, owned: has, rank: has ? chaosRank(owned.get(key) ?? undefined) : null, orphan: on && !has,
     };
   };
-  const first = wanted.filter(isOwned);
+  const first = wanted.filter((k) => place.has(k));
   const rest = offered.map((o) => o.key).filter((k) => isOwned(k) && !wanted.includes(k));
   const notOwned = offered.map((o) => o.key).filter((k) => !isOwned(k));
   const extra = wanted.filter((k) => !offeredKeys.has(k));
-  return [
-    ...first.map((k, i) => row(k, i + 1)),
-    ...rest.map((k) => row(k, null)),
-    ...notOwned.map((k) => row(k, null)),
-    ...extra.map((k) => row(k, null)),
-  ];
+  return [...first, ...rest, ...notOwned, ...extra].map(row);
 }
 
 /** The two lists for `heroClass` (`CCT_*`; null = every class's module effects). */
@@ -102,28 +105,38 @@ export function chaosPanelRows(
 ): { lines: ChaosRow[]; modules: ChaosRow[] } {
   const lines = rowsOf(
     REACTOR_TOKENS.map((t) => ({ key: t, text: reactorTokenLabel(t), note: null })),
-    wantedReactorLines(prefs), owned.reactor, reactorTokenLabel,
+    prefs?.reactor ?? [], owned.reactor, reactorTokenLabel,
   );
   const all = moduleEffectsOfClass(game, null);
   const modules = rowsOf(
     moduleEffectsOfClass(game, heroClass).map((o) => ({
       key: o.effect, text: o.desc ?? o.effect, note: heroClass ? null : (CHAOS_CLASS_LABEL[o.classLimit] ?? o.classLimit),
     })),
-    prefs?.module ?? [], owned.module,
+    (prefs?.module ?? []).map((e) => [e]), owned.module,
     (effect) => all.find((o) => o.effect === effect)?.desc ?? effect,
   );
   return { lines, modules };
 }
 
+/** Whether a drop of `key` on `target` lands below it (a wanted row moved
+ *  down) rather than in its place — where the drop marker goes. */
+export function dropsBelow(rows: readonly ChaosRow[], key: string, target: string): boolean {
+  const ranked = rows.filter((r) => r.pos != null).map((r) => r.key);
+  const from = ranked.indexOf(key);
+  return from >= 0 && from < ranked.indexOf(target);
+}
+
 /** The wanted order after `key` is dropped on the row `target` (a wanted,
- *  owned row): taken there — ticked if it wasn't. The wanted rows not owned
- *  keep their place after. Null when `target` isn't a place to drop on. */
+ *  owned row): taken there — ticked if it wasn't; below it when it comes
+ *  from above (`dropsBelow`). The wanted rows not owned keep their place
+ *  after. Null when `target` isn't a place to drop on. */
 export function orderAfterDrop(rows: readonly ChaosRow[], key: string, target: string): string[] | null {
   const dragged = rows.find((r) => r.key === key);
   const at = rows.find((r) => r.key === target);
   if (!dragged || !at || key === target || !dragged.owned || at.pos == null) return null;
+  const below = dropsBelow(rows, key, target);
   const ranked = rows.filter((r) => r.pos != null).map((r) => r.key).filter((k) => k !== key);
-  ranked.splice(ranked.indexOf(target) + (dragged.pos != null && dragged.pos < at.pos ? 1 : 0), 0, key);
+  ranked.splice(ranked.indexOf(target) + (below ? 1 : 0), 0, key);
   return [...ranked, ...rows.filter((r) => r.wanted && r.pos == null).map((r) => r.key)];
 }
 

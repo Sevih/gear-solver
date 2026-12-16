@@ -25,6 +25,12 @@
   « Load reco » dans l'en-tête : la partie Chaos seule de la reco (`getPreset("chaos")`, `setChaos`).
 - ✅ **Tests.** `chaosPanel.test.ts` (8) ; `builderFilters.test.ts` et `chaosPanelEffects.test.ts` passés aux
   nouvelles actions.
+- ✅ **Revue.** R-149 : les numéros affichés sont les places du calcul. Les lignes d'un même palier de reco ont le
+  même numéro (même poids) ; une ligne que personne ne porte ne prend pas de place, à l'écran comme dans
+  `reactorTierScores` (paliers comptés sur les lignes portées par un candidat ; avant, deux lignes non possédées
+  en tête faisaient tomber les suivantes au poids 1). L'aide dit la même chose. R-150 : en descendant une ligne,
+  le repère de dépôt se dessine sous la ligne visée, là où elle arrive (`dropsBelow`). Tests : `chaosPanel.test.ts`
+  (11), `chaosPick.test.ts` (+1).
 
 ### 🗡️ Optimizer, panneau Unique gear (2026-12-16)
 - ✅ **Pourquoi.** Demande 8 de sevih : un seul panneau pour l'arme, l'accessoire et le talisman, avec la stat

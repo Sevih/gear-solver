@@ -6,8 +6,8 @@
  * Reactor:
  *   - with the reco's line tiers (`ChaosPrefs.reactor`): the reactor whose
  *     lines best fill the tiers — Σ tier weight (3, 2, then 1, as the substat
- *     tiers) × the line's value over the best value of that line among the
- *     candidates; ELEM lines count here (the reco asks for them), though they
+ *     tiers, counted over the lines some candidate carries) × the line's value
+ *     over the best value of that line among the candidates; ELEM lines count here (the reco asks for them), though they
  *     apply in battle only;
  *   - without: the reactor that gives the best objective (the solve's
  *     priority score, or the CP) on the hero's equipped build.
@@ -52,8 +52,11 @@ export function reactorTierScores(reactors: readonly GearPiece[], tiers: readonl
       best.set(t, Math.max(best.get(t) ?? 0, m.value));
     }
   }
+  // A line no candidate carries takes no place (R-149): the tiers are counted
+  // over the lines there are, as the Chaos panel numbers them.
+  const held = tiers.map((t) => t.filter((x) => (best.get(x) ?? 0) > 0)).filter((t) => t.length > 0);
   const weightOf = new Map<string, number>();
-  tiers.forEach((tier, i) => {
+  held.forEach((tier, i) => {
     for (const t of tier) if (!weightOf.has(t)) weightOf.set(t, tierWeight(i));
   });
   const out = new Map<string, number>();

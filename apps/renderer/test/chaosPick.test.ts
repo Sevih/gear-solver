@@ -60,6 +60,16 @@ describe("pickChaos — reactor", () => {
     expect(s.get("crit")).toBeCloseTo(3 * (6 / 14) + 2 * 1);
   });
 
+  it("R-149: a reco's tied lines weigh the same; a line no reactor carries takes no place", () => {
+    const tied = reactorTierScores([atk, crit], [["critDmg", "atkPct"]]);
+    expect(tied.get("atk")).toBeCloseTo(3 * 1);
+    expect(tied.get("crit")).toBeCloseTo(3 * 1 + 3 * (6 / 14));
+    // hpPct and effRes first, carried by none: critDmg weighs 3, atkPct 2.
+    const skipped = reactorTierScores([atk, crit], [["hpPct"], ["effRes"], ["critDmg"], ["atkPct"]]);
+    expect(skipped.get("crit")).toBeCloseTo(3 * 1 + 2 * (6 / 14));
+    expect(skipped.get("atk")).toBeCloseTo(2 * 1);
+  });
+
   it("a tie keeps the worn reactor", () => {
     const worn = reactor("z-worn", [line("atkPct", 14)], "H");
     const free = reactor("a-free", [line("atkPct", 14)]);

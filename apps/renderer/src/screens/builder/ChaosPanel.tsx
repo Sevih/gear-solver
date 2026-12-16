@@ -2,9 +2,10 @@
  * Builder Chaos panel — the reactor lines and module effects the solve asks
  * for, as two ordered lists (mock-up validated by sevih, 16/12 14:03; it
  * replaced the T1–T3 tier buttons). Tick what you want; drag the ⠿ handle
- * (or press ↑ / ↓ on it) to order by preference, first = best: the order is
- * the weight the solve gives a reactor line (3, 2, then 1) and the order in
- * which it looks for a module effect. The letter is the best rank owned;
+ * (or press ↑ / ↓ on it) to order by preference, first = best. The number
+ * shown is the place the solve weighs a reactor line by (3, 2, then 1; a
+ * reco's tied lines share one; a line not owned takes none — R-149) and the
+ * order in which it looks for a module effect. The letter is the best rank owned;
  * what no owned piece carries sits at the end, greyed, and doesn't move.
  * « Load reco » fills it from the reco's Chaos part alone; Clear empties it.
  */
@@ -14,7 +15,7 @@ import { GameText } from "../../design/GameText.js";
 import { cx } from "../../design/cx.js";
 import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
 import {
-  chaosPanelRows, orderAfterDrop, orderAfterStep, type ChaosOwned, type ChaosRow,
+  chaosPanelRows, dropsBelow, orderAfterDrop, orderAfterStep, type ChaosOwned, type ChaosRow,
 } from "../../lib/chaos/chaosPanel.js";
 import type { ChaosPrefs } from "../../lib/chaos/chaosPrefs.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
@@ -53,7 +54,9 @@ export function ChaosPanel({
       key={r.key}
       kind={kind}
       row={r}
-      dropTarget={drag != null && drag.kind === kind && over === r.key && drag.key !== r.key && r.pos != null}
+      dropTarget={drag != null && drag.kind === kind && over === r.key && drag.key !== r.key && r.pos != null
+        ? (dropsBelow(rows, drag.key, r.key) ? "below" : "above")
+        : null}
       onToggle={() => dispatch(kind === "line" ? { type: "toggleChaosReactorLine", token: r.key } : { type: "toggleChaosModule", effect: r.key })}
       onDragStart={() => setDrag({ kind, key: r.key })}
       onDragOver={() => { if (drag?.kind === kind && over !== r.key) setOver(r.key); }}
@@ -71,7 +74,7 @@ export function ChaosPanel({
   return (
     <Panel
       title={cls ? `Chaos · ${cls}` : "Chaos"}
-      hint="Tick the reactor lines and module effects you want, and drag the ⠿ handle to order them by preference (first = best; ↑ / ↓ on the handle work too). The solver picks the owned reactor whose lines best fill your order (the first line weighs 3, the second 2, the others 1), and the module of the hero's class carrying the first effect you own, at its best level. The letter is the best rank you own. What you don't own sits at the end, greyed. Nothing ticked: the reactor that scores best for the solve, the module of best level."
+      hint="Tick the reactor lines and module effects you want, and drag the ⠿ handle to order them by preference (first = best; ↑ / ↓ on the handle work too). The number is the place the solver weighs a line by: the owned reactor whose lines best fill your places wins (place 1 weighs 3, place 2 weighs 2, the others 1; lines a reco put on the same level share a number and weigh the same; a line you don't own takes no place). For the module, the hero's class's module carrying the first effect you own, at its best level. The letter is the best rank you own. What you don't own sits at the end, greyed. Nothing ticked: the reactor that scores best for the solve, the module of best level."
       hintWidth={340}
       action={(
         <span className="flex items-center gap-1">
@@ -109,7 +112,8 @@ export function ChaosPanel({
 function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, onDragOver, onDrop, onDragEnd, onStep }: {
   kind: ListKind;
   row: ChaosRow;
-  dropTarget: boolean;
+  /** Where the dragged row would land, null when this row isn't a target. */
+  dropTarget: "above" | "below" | null;
   canDrop: boolean;
   onToggle: () => void;
   onDragStart: () => void;
@@ -146,7 +150,8 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
       className={cx(
         "flex items-center gap-1.5 rounded-md border px-1.5",
         kind === "line" ? "h-7" : "min-h-11 py-1",
-        dropTarget ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_-2px_0_#22d3ee]"
+        dropTarget === "above" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_-2px_0_#22d3ee]"
+          : dropTarget === "below" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_2px_0_#22d3ee]"
           : row.orphan ? "border-amber-400/55 bg-amber-500/10"
           : !row.owned ? "border-dashed border-white/10 bg-transparent"
           : row.wanted ? "border-cyan-400/55 bg-cyan-500/10"

@@ -203,9 +203,11 @@ is how many rules it holds. Esc or a click outside closes it.
   in the title), as two lists: **Reactor lines** (ATK%, C.DMG, DMG+ vs element…) and **Module
   effects** (the effects of the class, in the game's words). Tick what you want and drag the ⠿
   handle to order it by preference, first = best (↑ / ↓ on the handle work too; dropping an
-  unticked line among the ticked ones ticks it there). The solver wears the owned reactor whose
-  lines best fill your order (the first line counts most), and the module carrying the first
-  effect you own, at its best level. The letter on the right is the best rank you own (SSS to E);
+  unticked line among the ticked ones ticks it there). The number beside a ticked line is its
+  place, as the solver weighs it: the owned reactor whose lines best fill the places wins (place 1
+  weighs 3, place 2 weighs 2, the others 1); lines a reco set on the same level share a number and
+  weigh the same, and a line you don't own takes no place. For the module, the solver takes the
+  module carrying the first effect you own, at its best level. The letter on the right is the best rank you own (SSS to E);
   what you don't own sits at the end, greyed, and can't be moved. Something you ticked that you
   don't own (from a reco, or another class's effect) shows amber: untick it to drop it. **Load
   reco** in the panel fills it from the hero's reco (its Chaos part only; the Library's Load reco
