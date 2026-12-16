@@ -56,6 +56,7 @@ const EVERY_KEY: Record<string, unknown> = {
   "gs.teams.modes": [{ id: "m1", name: "Arena", bosses: [{ id: "b1", name: "Floor 50" }], createdAt: 0 }],
   "gs.builds.notes": { h1: "speed tune" },
   "gs.builder.cols": { score: false },
+  "gs.builder.side": { column: true, dmg: true },
   "gs.gear.scrap.default": ["i1"],
   "gs.builder.resultRows": 8,
   "gs.solver.workerCount": 1,
@@ -238,6 +239,7 @@ describe("transfer — merge rules", () => {
     ["gs.builds.notes", { h1: "mine", h2: "kept" }, { h1: "theirs", h3: "new", h4: 7 }, { h1: "theirs", h2: "kept", h3: "new" }],
     ["gs.solver.heroFilters", { h1: { topPct: 1 }, h2: { topPct: 2 } }, { h1: { topPct: 9 }, h3: { topPct: 3 }, h4: "x" }, { h1: { topPct: 9 }, h2: { topPct: 2 }, h3: { topPct: 3 } }],
     ["gs.builder.cols", { score: false, atk: true }, { score: true, cp: false, hp: "no" }, { score: true, atk: true, cp: false }],
+    ["gs.builder.side", { stats: true, dmg: true }, { column: true, saved: true, library: "no" }, { stats: true, dmg: true, column: true, saved: true }],
   ])("map by id (%s): the imported entry replaces the stored one of the same key, the others stay", (key, before, incoming, after) => {
     store.set(key, JSON.stringify(before));
     const res = applyBackup(v2({ [key]: incoming }));

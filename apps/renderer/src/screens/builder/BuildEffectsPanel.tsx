@@ -70,7 +70,7 @@ export function BuildEffectsPanel({ build, pieceByUid, game }: {
 
   if (!effects) return null;
   return (
-    <Panel title="Effects" width="w-full">
+    <Panel foldId="effects" title="Effects" width="w-full">
       <div className="space-y-1">
         {effects.weapon && <EffectRow icon={effects.weapon.icon} name={effects.weapon.name} content={<GameText text={effects.weapon.text} />} />}
         {effects.accessory && <EffectRow icon={effects.accessory.icon} name={effects.accessory.name} content={<GameText text={effects.accessory.text} />} />}

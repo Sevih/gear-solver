@@ -607,7 +607,12 @@ filtre de passif +15 aussi, « (N dropped: +15 passive filter) » ; un
 dit et propose de le rallumer ou de monter le Top %).
 
 ### Colonne de droite (`StatsPanel.tsx`, `BuildEffectsPanel.tsx`, `SubValuePanel.tsx`, `DmgPer1PctPanel.tsx`, `RightSidebar.tsx`)
-Toute la hauteur, à côté du tableau et des cartes, dans cet ordre :
+Toute la hauteur, à côté du tableau et des cartes, dans cet ordre. Chaque panneau se replie sur son titre (un
+chevron devant, `foldId` de `Panel`, lu dans `SidePanelsContext` ; « Fold all » / « Unfold all » au-dessus), et
+« Hide › » masque la colonne derrière une bande « Panels » de 28 px, les résultats prenant sa largeur (sevih,
+16/12 14:45). Les deux sont gardés d'un lancement à l'autre dans une seule table, `gs.builder.side`
+(`screens/builder/sidePanels.ts` : l'id d'un panneau → replié, `column` → colonne masquée ; sauvegardée avec la
+disposition de l'Optimizer). Un `Panel` hors de la colonne (popovers de la barre d'outils) ne se replie pas.
 - **Current → Projected** (`screens/builder/StatsPanel.tsx`) — `FinalStats` et CP du loadout actuel du héros
   (col gauche) vs ceux du build sélectionné (col droite, em-dash tant qu'aucune ligne n'est cliquée). Lecture
   pure, jamais éditable. La colonne projetée porte un **Δ numérique signé** par axe (`proj − current`, arrondi)
@@ -1325,7 +1330,7 @@ apps/renderer/src/
     │   ├── StatFiltersPanel.tsx · RatingFiltersPanel.tsx · OptionsPanel.tsx   ← les popovers de filtres
     │   ├── ResultsTable.tsx        ← table virtualisée, tri, heatmap, menu des colonnes, hauteur, menu de seuil, d'épingle et Use for team
     │   ├── ComparePanel.tsx        ← panneau Compare : build épinglé vs sélectionné ou loadout (lib/solver/compareBuilds.ts)
-    │   ├── StatsPanel.tsx · BuildEffectsPanel.tsx · SubValuePanel.tsx · DmgPer1PctPanel.tsx · RightSidebar.tsx   ← colonne de droite
+    │   ├── StatsPanel.tsx · BuildEffectsPanel.tsx · SubValuePanel.tsx · DmgPer1PctPanel.tsx · RightSidebar.tsx   ← colonne de droite (repli : sidePanels.ts)
     │   ├── EquipBuildButton.tsx    ← Apply to snapshot (confirmation, raison grisée)
     │   ├── BottomGearBand.tsx · FilterFooter.tsx   ← cartes du build sélectionné, pied fixe
     │   ├── PieceDeltaTooltip.tsx   ← « pourquoi cette pièce ? » au survol d'une carte (lib/solver/pieceDelta.ts)

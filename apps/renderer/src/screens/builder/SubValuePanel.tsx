@@ -38,6 +38,7 @@ export function SubValuePanel({ baseFlat, subTicks, width = "w-full" }: {
   if (rows.length === 0) return null;
   return (
     <Panel
+      foldId="subTick"
       title="Sub tick value"
       hintWidth={340}
       hint={

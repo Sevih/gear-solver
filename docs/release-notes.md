@@ -13,6 +13,8 @@
 ## [Unreleased]
 
 ### Layout
+- **Optimizer side panels**: each panel of the right column folds onto its title, and **Hide ›** hides the whole
+  column so the result cards get its width (two rows of five on a wide window). Kept from one launch to the next.
 - **Gear laid out as in the game**: a hero's ten slots follow the game's equipment screen — Weapon, EE, Reactor,
   Helmet, Armor, then Accessory, Talisman, Module, Gloves, Boots — on Heroes, Presets, Teams, the
   Optimizer's result cards (five per row at most; the compact cards no longer pair EE with Talisman and Reactor with

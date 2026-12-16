@@ -67,6 +67,7 @@ export function DmgPer1PctPanel({ comp, width = "w-full" }: {
   const bestStr = gains[0]!.gainPct > 0 ? gains[0]!.gainPct.toFixed(2) : null;
   return (
     <Panel
+      foldId="dmg"
       title={`Damage / +1% · ${noCrit ? "no crit" : "100% crit"}`}
       hintWidth={360}
       hint={

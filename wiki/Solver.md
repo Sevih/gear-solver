@@ -584,7 +584,11 @@ loadout (the orchestrator's `"brokenSets"` cause) → the table says so and offe
 Top %).
 
 ### Right column (`StatsPanel.tsx`, `BuildEffectsPanel.tsx`, `SubValuePanel.tsx`, `DmgPer1PctPanel.tsx`, `RightSidebar.tsx`)
-Full height, next to the table and the cards, in this order:
+Full height, next to the table and the cards, in this order. Each panel folds onto its title (a chevron before
+it, `Panel`'s `foldId`, read from `SidePanelsContext`; "Fold all" / "Unfold all" above them), and "Hide ›" hides
+the column behind a 28 px "Panels" strip, the results taking its width (sevih, 16/12 14:45). Both kept across
+launches in one map, `gs.builder.side` (`screens/builder/sidePanels.ts`: a panel's id → folded, `column` → the
+column hidden; backed up with the Optimizer layout). A `Panel` outside the column (toolbar popovers) doesn't fold.
 - **Current → Projected** (`screens/builder/StatsPanel.tsx`) — `FinalStats` and CP of the hero's current loadout
   (left column) vs the selected build's (right column, em-dash until a row is clicked). Read-only. The projected
   column carries a **signed numeric Δ** per axis (`proj − current`, rounded) on top of the green/red tint — the
@@ -1236,7 +1240,7 @@ apps/renderer/src/
     │   ├── StatFiltersPanel.tsx · RatingFiltersPanel.tsx · OptionsPanel.tsx   ← the ten popovers
     │   ├── ResultsTable.tsx        ← virtualized table, sort, heatmap, columns menu, height, threshold, pin and Use for team menu
     │   ├── ComparePanel.tsx        ← Compare panel: pinned build vs selected or loadout (lib/solver/compareBuilds.ts)
-    │   ├── StatsPanel.tsx · BuildEffectsPanel.tsx · SubValuePanel.tsx · DmgPer1PctPanel.tsx · RightSidebar.tsx   ← right column
+    │   ├── StatsPanel.tsx · BuildEffectsPanel.tsx · SubValuePanel.tsx · DmgPer1PctPanel.tsx · RightSidebar.tsx   ← right column (folds: sidePanels.ts)
     │   ├── EquipBuildButton.tsx    ← Apply to snapshot (confirmation, greyed-out reason)
     │   ├── BottomGearBand.tsx · FilterFooter.tsx   ← the selected build's cards, pinned footer
     │   ├── PieceDeltaTooltip.tsx   ← "why this piece?" on a card's hover (lib/solver/pieceDelta.ts)

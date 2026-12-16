@@ -23,7 +23,7 @@ export function StatsPanel({
   width?: string;
 }) {
   return (
-    <Panel title="Current → Projected" hint="Current stats on the left, projected stats from the selected build on the right." width={width}>
+    <Panel foldId="stats" title="Current → Projected" hint="Current stats on the left, projected stats from the selected build on the right." width={width}>
       <div className="grid grid-cols-[auto_1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-x-1.5 gap-y-0.5 font-mono text-[10.5px] tabular-nums">
         {/* CP has no stat icon — labelled like StatIcon's text fallback. Takes
             the left half of its own row so the stat pairs below keep their grid. */}

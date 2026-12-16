@@ -72,6 +72,8 @@ import { BuildEffectsPanel } from "./BuildEffectsPanel.js";
 import { SubValuePanel } from "./SubValuePanel.js";
 import { DmgPer1PctPanel } from "./DmgPer1PctPanel.js";
 import { RightSidebar } from "./RightSidebar.js";
+import { SIDE_COLUMN, SIDE_PANELS_KEY, SidePanelsContext, allFolded, foldAll, toggleFold, type SideFolds } from "./sidePanels.js";
+import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { RecoBuildPicker } from "./RecoBuildPicker.js";
 import type { PriorityBannerState } from "./PriorityBanner.js";
 import { FilterFooter } from "./FilterFooter.js";
@@ -402,6 +404,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // is that solve's array, a new solve brings a new one).
   const [pin, setPin] = useState<{ build: SolveBuild; results: SolveBuild[] } | null>(null);
   const [compareVsLoadout, setCompareVsLoadout] = useState(false);
+  // The right column: folded panels and the column hidden, kept across
+  // launches (sevih, 16/12 14:45: « replier chaque panneau et masquer la
+  // colonne »).
+  const [sideFolds, setSideFolds] = usePersistedState<SideFolds>(SIDE_PANELS_KEY, {});
+  const sidePanels = useMemo(() => ({ folds: sideFolds, toggle: (id: string) => setSideFolds((f) => toggleFold(f, id)) }), [sideFolds, setSideFolds]);
+  const sideHidden = sideFolds[SIDE_COLUMN] === true;
   const pinnedBuild = pin && pin.results === solveResults ? pin.build : null;
   const togglePin = useCallback((i: number) => {
     const b = displayedResults[i];
@@ -1154,8 +1162,39 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         {/* Right column — spans the FULL height (next to both the results table
          *  AND the gear band) so Current→Projected · Sub tick · Damage · Library
          *  fit without scrolling on a normal window. overflow-y-auto stays as a
-         *  safety for very long saved-build lists / short screens. */}
-        <div className="flex w-72 shrink-0 flex-col gap-1.5 overflow-y-auto">
+         *  safety for very long saved-build lists / short screens. Each panel
+         *  folds onto its title, and the column hides to a thin strip, giving
+         *  its width to the results (`sidePanels.ts`). */}
+        {sideHidden ? (
+          <div className="flex w-7 shrink-0 flex-col items-center">
+            <button
+              type="button"
+              onClick={() => setSideFolds((f) => toggleFold(f, SIDE_COLUMN))}
+              aria-label="Show the side panels"
+              title="Show the side panels (stats, effects, sub tick, damage, library, saved builds, filter sets)"
+              className="flex h-full w-7 flex-col items-center gap-2 rounded-lg border border-white/8 bg-bg-elev-2 py-2 text-[10px] uppercase tracking-[0.16em] text-white/60 hover:bg-white/6 hover:text-white"
+            >
+              <span aria-hidden="true">‹</span>
+              <span className="[writing-mode:vertical-rl]">Panels</span>
+            </button>
+          </div>
+        ) : (
+        <SidePanelsContext.Provider value={sidePanels}>
+        <div className="flex w-72 shrink-0 flex-col gap-1.5 overflow-y-auto" data-side-column="">
+          <div className="flex shrink-0 items-center justify-end gap-2 px-0.5 text-[10px]">
+            <button
+              type="button"
+              onClick={() => setSideFolds((f) => foldAll(f, !allFolded(f)))}
+              className="text-white/55 hover:text-white hover:underline"
+            >{allFolded(sideFolds) ? "Unfold all" : "Fold all"}</button>
+            <button
+              type="button"
+              onClick={() => setSideFolds((f) => toggleFold(f, SIDE_COLUMN))}
+              aria-label="Hide the side panels"
+              title="Hide the side panels — their width goes to the results"
+              className="rounded border border-white/10 px-1.5 text-white/60 hover:bg-white/6 hover:text-white"
+            >Hide ›</button>
+          </div>
           <StatsPanel
             stats={composition?.current ?? null}
             projected={selectedBuild?.finalStats ?? null}
@@ -1182,6 +1221,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
             onRemovePreset={removePresetById}
           />
         </div>
+        </SidePanelsContext.Provider>
+        )}
       </div>
       {recoPicker && (
         <RecoBuildPicker

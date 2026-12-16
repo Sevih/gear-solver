@@ -8,6 +8,15 @@
 
 ## Items de backlog clôturés (index)
 
+### 🗂️ Optimizer : panneaux de droite repliables, colonne masquable (2026-12-16)
+- ✅ **Pourquoi.** Demande de sevih (16/12 14:44-14:45) : « masquer/collapse les panneaux à droite » pour avoir
+  plus de place et les cartes du résultat en 2 × 5 ; « les deux, replier chaque panneau et masquer la colonne ».
+- ✅ **Fait.** `screens/builder/sidePanels.ts` (liste des sept panneaux, `toggleFold`, `foldAll`, contexte) ;
+  `Panel` prend un `foldId` : dans la colonne, un chevron replie le panneau sur son titre ; « Fold all » /
+  « Unfold all » et « Hide › » en tête de colonne ; colonne masquée = une bande « Panels » de 28 px qui la rouvre.
+  Gardé dans `gs.builder.side` (localStorage, sauvegardé comme « Optimizer layout »).
+- ✅ **Tests.** `sidePanels.test.ts` (6) ; `transfer.test.ts` : la nouvelle clé dans la fixture et la fusion par id.
+
 ### 🧩 Les dix emplacements disposés comme en jeu (2026-12-16)
 - ✅ **Pourquoi.** Demande de sevih (16/12 14:30, capture du jeu) : « première ligne arme, ee, reactor, tête, torse ;
   seconde ligne acc, tali, module, gant, botte », dans Empty slots, Heroes, Presets et Teams.

@@ -62,7 +62,7 @@ export function RightSidebar({
 }) {
   return (
     <aside className="flex w-full shrink-0 flex-col gap-2">
-      <Panel title="Library" hint="Load reco pulls the outerpedia build reco for this hero (mains / sets / effects / substat priority). Save build also saves its filter set under the same name. Per-hero, persisted in localStorage." width="w-full">
+      <Panel foldId="library" title="Library" hint="Load reco pulls the outerpedia build reco for this hero (mains / sets / effects / substat priority). Save build also saves its filter set under the same name. Per-hero, persisted in localStorage." width="w-full">
         <div className="grid grid-cols-1 gap-1">
           <ActionButton tone="primary" disabled={!canGetPreset || recoBusy} onClick={onGetPreset}>
             {recoBusy ? "Loading reco…" : "Load reco"}
@@ -85,7 +85,7 @@ export function RightSidebar({
         )}
       </Panel>
 
-      <Panel title="Saved builds" hint="Click a build to load it into the table + bottom band. The trash icon removes it permanently." width="w-full">
+      <Panel foldId="saved" title="Saved builds" hint="Click a build to load it into the table + bottom band. The trash icon removes it permanently." width="w-full">
         {savedBuilds.length === 0 ? (
           <div className="text-[10.5px] italic text-white/65">No saved builds for this hero.</div>
         ) : (
@@ -103,7 +103,7 @@ export function RightSidebar({
         )}
       </Panel>
 
-      <Panel title="Filter sets" hint="Load a saved filter set into the panels. Useful to switch between e.g. 'CHC build' and 'tank build' without re-clicking every chip." width="w-full">
+      <Panel foldId="filterSets" title="Filter sets" hint="Load a saved filter set into the panels. Useful to switch between e.g. 'CHC build' and 'tank build' without re-clicking every chip." width="w-full">
         {presets.length === 0 ? (
           <div className="text-[10.5px] italic text-white/65">No filter sets for this hero.</div>
         ) : (

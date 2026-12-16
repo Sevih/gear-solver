@@ -182,6 +182,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   { key: TEAM_MODES_KEY, store: "local", backup: true, prune: false, label: "Team modes", owner: "lib/storage/teamModes.ts", merge: { shape: "list", id: "id", keep: "stored", accept: isReadableTeamMode }, summary: "count" },
   { key: "gs.builds.notes", store: "local", backup: true, prune: false, label: "Hero notes", owner: "screens/BuildsScreen.tsx", merge: { shape: "map", accept: (note) => typeof note === "string" && note !== "" }, summary: "label" },
   { key: "gs.builder.cols", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/ResultsTable.tsx", merge: { shape: "map", accept: (shown) => typeof shown === "boolean" }, summary: "label" },
+  { key: "gs.builder.side", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/sidePanels.ts", merge: { shape: "map", accept: (folded) => folded === true }, summary: "label" },
   ...settingKeys(),
   // ── The app's own state: localStorage, never backed up ─────────────────
   // The tab the app reopens on — where this install left off, Heroes on a

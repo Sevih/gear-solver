@@ -272,6 +272,11 @@ reforge mode and Transistone potential of **Settings › Solver**).
 
 ### The right column
 
+Each panel folds onto its title with the ▾ before its name (**Fold all** at the top folds them all),
+and **Hide ›** hides the whole column behind a thin « Panels » strip on the right edge: its width
+goes to the result cards, which then fit the game's two rows of five on a wide window. Both
+choices are kept from one launch to the next.
+
 - **Current → Projected** — the hero's stats and CP with their loadout today, next to the
   selected build's, with the signed change per stat.
 - **Effects** — the selected build's weapon / accessory passives and set bonuses.
