@@ -548,10 +548,10 @@ interface BuildCardProps {
   rank: number | null;
   /** Move this hero to 1-based position (null clears). Positional, contiguous. */
   onSetRank: (uid: string, pos: number | null) => void;
-  /** Show the drag handle + accept drops (only when sorting by rank). */
   /** The rank column (field, and the handle when `dragEnabled`): only while
    *  editing ranks (H1). */
   showRank: boolean;
+  /** Show the drag handle + accept drops (editing ranks in the rank sort). */
   dragEnabled: boolean;
   /** Drag lifecycle for reordering — start grabs this card, drop reorders. */
   onDragStartRank: (uid: string) => void;

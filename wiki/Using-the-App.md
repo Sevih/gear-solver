@@ -374,8 +374,9 @@ Pinned at the bottom: per slot, how many pieces survive the filters out of how m
 ## Presets — your in-game equipment presets
 
 One card per equipment preset saved in-game, in the **same order as the game's preset editor**
-(favorites first): its number, name and ★ (favorite), its class icon, its 7 pieces laid out like
-the game's equipment screen — Weapon, EE, Helmet, Armor / Accessory, Talisman, Gloves, Boots — and
+(favorites first): its number, name and ★ (favorite), its class icon, its pieces laid out like
+the game's equipment screen — Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman, Module,
+Gloves, Boots — and
 the heroes **currently wearing** it (**Worn by**: a loadout identical to the preset, EE aside). The
 EE is never part of a preset — each hero keeps their own: its cell shows the reference hero's EE,
 dimmed. On a wide window an open card shows the pieces on the left and the heroes on the right.
@@ -456,12 +457,13 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   →**; **Rename** in place, **Delete** asks for one more click (**Delete?**). They keep no piece
   away from a solve, and the class filter applies to them too.
 - **Re-optimize presets** (header) — solves again every in-game preset that has a reference hero
-  (the one its card shows: the hero you picked, else its only current wearer) and isn't locked;
-  with none, the button is greyed and says so beside it, as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
+  (the one its card shows: the hero you picked, else its only current wearer) and isn't locked,
+  as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
   effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
   passives). Presets go by hero rank, then preset rank. Each preset gets the best result on its
-  rule: **Pick** on the card (Damage, DPS, EHP, EHP × SPD or Score; by default the class's —
+  rule: **Pick** on the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or
+  Score; by default the reference hero's class's —
   Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score). The new outfit is kept when it
   changes something and does no worse on the rule, weighed in real rolls as the preview shows it;
   otherwise the preset stays as it is — unless a preset solved before it took one of its pieces:
@@ -475,7 +477,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   piece of a preset you unchecked that comes before it). Unchecking a preset updates the ones
   after it: a preset that only lost a piece to it is unchecked again and stays as it is. Nothing is written to the game: once the hero wears the new
   outfit, save the preset again in-game, or the next pass starts from the old one. **Cancel**
-  stops after the preset being solved. Not while a team is being built or the Optimizer solves.
+  stops after the preset being solved. Not while a team is being built or the Optimizer solves;
+  with no preset to solve, the button is greyed and says why beside it.
 
 ---
 

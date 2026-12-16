@@ -620,10 +620,12 @@ function PresetCard({
         >
           <span aria-hidden>{locked ? "🔒" : "🔓"}</span>{locked ? "Locked" : "Lock"}
         </button>
-        {onSetRule && stored.referenceUid && (
+        {/* As soon as the card has a reference — picked, or the unique current
+         *  wearer the pass now takes (R-155). */}
+        {onSetRule && referenceUid && (
           <RulePicker
             rule={rule}
-            fallback={defaultRuleOfClass(heroes.get(stored.referenceUid)?.cls)}
+            fallback={defaultRuleOfClass(heroes.get(referenceUid)?.cls)}
             onChange={onSetRule}
             label="How Re-optimize presets picks this preset's outfit"
             title="How Re-optimize presets picks this preset's outfit among the results: the best Damage, DPS, EHP or EHP × SPD, or the first by Score. By default, the one of the reference hero's class."

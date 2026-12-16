@@ -48,6 +48,10 @@
 - ✅ **Fait.** `reoptimizeHeroOf` : la passe prend la référence de la carte (enregistrée, sinon le porteur unique) ;
   `reoptimizeEmptyReason` : sans preset à traiter, le bouton est grisé et dit pourquoi à côté de lui.
   Tests : `reoptimize.test.ts` (+2).
+- ✅ **Revue.** R-155 : le sélecteur **Pick** de la carte s'affiche dès qu'elle a une référence (enregistrée ou
+  porteur unique), avec la classe de ce héros par défaut ; avant, seulement avec une référence enregistrée, alors
+  que la passe résolvait aussi ces presets. R-156 : Using-the-App (ordre des pièces avec Reactor et Module, phrase
+  du bouton grisé), release notes (« sauf douze »), commentaire de `BuildCardProps`.
 
 ### 🗂️ Optimizer : panneaux de droite repliables, colonne masquable (2026-12-16)
 - ✅ **Pourquoi.** Demande de sevih (16/12 14:44-14:45) : « masquer/collapse les panneaux à droite » pour avoir

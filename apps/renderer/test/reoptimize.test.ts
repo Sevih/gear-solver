@@ -5,6 +5,7 @@
  * heroes outside the pass, what an earlier preset keeps), the preview line,
  * its default checkbox, the Worklist entries (one per hero) and the panel.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -52,6 +53,12 @@ describe("reoptimizeQueue", () => {
       locked: [], heroPriority: {}, presetRank: {}, roster: new Set(["a", "b"]), rules: {}, defaultRule: () => "score",
     });
     expect(q.map((t) => [t.presetNum, t.heroUid])).toEqual([[1, "a"], [3, "a"]]);
+  });
+
+  it("R-155: the card's Pick shows as soon as the card has a reference, picked or its unique wearer", () => {
+    const src = readFileSync(new URL("../src/screens/presets/PresetsScreen.tsx", import.meta.url), "utf8");
+    expect(src).toContain("const referenceUid = stored.referenceUid ?? suggested;");
+    expect(src).toMatch(/\{onSetRule && referenceUid && \(\s*<RulePicker\s+rule=\{rule\}\s+fallback=\{defaultRuleOfClass\(heroes\.get\(referenceUid\)\?\.cls\)\}/);
   });
 
   it("F1: nothing to solve says why, before any click", () => {
