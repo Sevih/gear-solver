@@ -83,7 +83,7 @@ import { worklistGem } from "../../lib/worklist/changes.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { onBackupImported } from "../../lib/storage/transfer.js";
 import {
-  addPresetAssociated, loadPresetHeroes, persistPresetHeroes, presetHeroesFor, removePresetAssociated, setPresetReference,
+  addPresetAssociated, presetHeroesFor, removePresetAssociated, setPresetReference,
   type PresetHeroesMap,
 } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
@@ -132,6 +132,10 @@ interface PresetsScreenProps {
    *  setter (functional updates supported). */
   presetRank: PresetRank;
   onPresetRankChange: Dispatch<SetStateAction<PresetRank>>;
+  /** Each preset's reference and associated heroes (App-owned,
+   *  `gs.presetHeroes`: the hero ranks come from them) and App's setter. */
+  presetHeroes: PresetHeroesMap;
+  onPresetHeroesChange: Dispatch<SetStateAction<PresetHeroesMap>>;
   /** Each preset's rule for « Re-optimize presets » (App-owned,
    *  `gs.presets.rules`) and App's setter. */
   presetRules?: PresetRules;
@@ -168,19 +172,15 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, presetRank, onPresetRankChange, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
   const [savedBuilds] = useState(loadSavedBuilds);
-  const [presetHeroes, setPresetHeroes] = useState<PresetHeroesMap>(loadPresetHeroes);
-  useEffect(() => { persistPresetHeroes(presetHeroes); }, [presetHeroes]);
-  // A backup imported while the tab is open (Settings modal) — reload, or the
-  // next edit would write the pre-import groups back.
-  // Local presets: each edit writes storage, then the list is read back.
+  // Local presets: each edit writes storage, then the list is read back; a
+  // backup imported while the tab is open (Settings modal) reloads them.
   const [locals, setLocals] = useState<LocalPreset[]>(loadLocalPresets);
   useEffect(() => onBackupImported(() => {
-    setPresetHeroes(loadPresetHeroes());
     setLocals(loadLocalPresets());
   }), []);
   // View state, kept for the session (a tab switch remounts the screen).

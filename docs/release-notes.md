@@ -17,6 +17,12 @@
   mode) and just its stat and amount; the prism's name and level on hover.
 - **Bigger gem and prism icons**, about a third larger.
 
+### Heroes
+- **Hero ranks come from the presets**: a hero who is the reference of a ranked preset takes its place (their best
+  one if several); every other hero is unranked. Reorder them in **Presets › Re-optimize order**. The Heroes tab
+  shows each card's rank but no longer edits it (no Edit ranks, no drag), and new heroes no longer get a rank by CP.
+  The Optimizer's **≤ Lower** reads these ranks: a ranked hero may take the pieces of every unranked one.
+
 ### Presets
 - **No more preset lock**: the Lock button is gone from the preset cards. A preset's rank alone decides which
   pieces **Optimize preset →** and Re-optimize presets may take; an old backup still imports.

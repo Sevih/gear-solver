@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, NoGearStats, UserGeasLevels } from "@gear-solver/core";
-import { moveRankBefore, reorderRank, type HeroPriority } from "../lib/storage/heroPriority.js";
+import type { HeroPriority } from "../lib/storage/heroPriority.js";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
 import { aggregateGearBuckets, computeFinalStats, round1, type FinalStats, type ScalingMap, type SheetStatKey } from "../lib/composeBuild.js";
 import { calcBattlePower } from "../lib/solver/cp.js";
@@ -17,8 +17,6 @@ import { TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
 import { GearGrid } from "../design/GearGrid.js";
 import { toUiPiece } from "../design/adapter.js";
 import { presetSignature } from "../lib/presets/presetRows.js";
-import { RankDragHandle, RankInput } from "../design/RankInput.js";
-import { scrollOnDragOver } from "../lib/ui/dragAutoScroll.js";
 import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
 import { heroListOrder } from "../lib/heroes/heroListOrder.js";
 import { FirstCapture } from "./FirstCapture.js";
@@ -237,9 +235,6 @@ export interface RosterFilters {
   /** Sort the roster by priority rank (ranked high→low first, unranked last)
    *  — the default since 16/12 (sevih: H1); false = CP desc. */
   byRank?: boolean;
-  /** Show each card's rank field and ⠿ handle (drag in the rank sort) — off
-   *  by default: outside the rank edit the column only took room (H1). */
-  editRanks?: boolean;
 }
 
 // Keep the roster filters for the session — the two Set<>-typed fields need
@@ -341,7 +336,7 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
             role="radio"
             aria-checked={!!f.byRank}
             onClick={() => { if (!f.byRank) setF({ ...f, byRank: true }); }}
-            title="Sort by rank (rank 1 first, unranked last, CP as tiebreaker) — the default; Edit ranks to set them"
+            title="Sort by rank (rank 1 first, unranked last, CP as tiebreaker) — the default. The ranks come from the presets: set them in Presets › Re-optimize order"
             className={cx(
               "inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] transition-colors",
               f.byRank ? "bg-cyan-500/15 text-cyan-300" : "text-zinc-400 hover:text-zinc-200",
@@ -351,18 +346,6 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
             <span>Rank</span>
           </button>
         </div>
-        <button
-          type="button"
-          aria-pressed={!!f.editRanks}
-          onClick={() => setF({ ...f, editRanks: !f.editRanks })}
-          title={f.editRanks
-            ? "Done editing ranks — hide the rank field on the cards"
-            : "Edit ranks: a rank field on each card, and in the rank sort a ⠿ handle to drag a hero to its place"}
-          className={cx(
-            "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
-            f.editRanks ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-white/7 bg-black/30 text-zinc-400 hover:text-zinc-200",
-          )}
-        >{f.editRanks ? "Done" : "Edit ranks"}</button>
       </div>
       {debug && (
         <button
@@ -396,7 +379,7 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
       {(f.query || f.elements.size || f.classes.size || (debug && f.locks !== "all")) ? (
         <button
           type="button"
-          onClick={() => setF({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: f.byRank, editRanks: f.editRanks })}
+          onClick={() => setF({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: f.byRank })}
           className="ml-1 text-[11px] text-cyan-300 hover:text-cyan-200"
         >Reset</button>
       ) : null}
@@ -545,24 +528,15 @@ interface BuildCardProps {
   onChangeNote: (uid: string, value: string) => void;
   /** Jump to the Builder tab with this card's hero preselected. */
   onOptimize: (heroUid: string) => void;
-  /** This hero's priority rank (null = unranked = lowest). */
+  /** This hero's rank (null = unranked = lowest), taken from the presets —
+   *  shown, never edited here (sevih, 16/12). */
   rank: number | null;
-  /** Move this hero to 1-based position (null clears). Positional, contiguous. */
-  onSetRank: (uid: string, pos: number | null) => void;
-  /** The rank column (field, and the handle when `dragEnabled`): only while
-   *  editing ranks (H1). */
-  showRank: boolean;
-  /** Show the drag handle + accept drops (editing ranks in the rank sort). */
-  dragEnabled: boolean;
-  /** Drag lifecycle for reordering — start grabs this card, drop reorders. */
-  onDragStartRank: (uid: string) => void;
-  onDropRank: (targetUid: string) => void;
 }
 
 const NOTE_MAX = 200;
 
 /** Hover help of the rank field on a build card. */
-const HERO_RANK_TITLE = "Rank — 1 = highest (smaller number = more important). Type a position or drag the ⠿ handle to reorder; empty = unranked = lowest. Drives the Optimizer's '≤ Lower' equipped-items scope.";
+const HERO_RANK_TITLE = "Rank — taken from the presets: the place of this hero's best-ranked preset among those they are the reference of (1 = highest). Set it in Presets › Re-optimize order. Drives the Optimizer's '≤ Lower' equipped-items scope.";
 
 /** Free-form per-hero note. Capped at NOTE_MAX chars — the textarea hard-stops
  *  via maxLength but we also show a small counter that goes amber past 90%.
@@ -619,7 +593,7 @@ function AdviceList({ items }: { items: AdviceItem[] }) {
  *  lock toggles, so unaffected cards skip the render entirely). All handlers
  *  use the functional updater form of `setLocks` so they never depend on
  *  the current `locks` map and stay referentially stable. */
-const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, rank, onSetRank, showRank, dragEnabled, onDragStartRank, onDropRank }: BuildCardProps) {
+const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, rank }: BuildCardProps) {
   const { char, equipped, stats, baseline, scaling, rawPieces, level, bp, meta, displayCharId, displayName, presetName } = entry;
   // Auto-detected observations — recomputed only when the entry identity
   // changes (composedRoster ref stays stable across filter/lock toggles).
@@ -637,8 +611,6 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
     ? lockedKeys.filter((k) => round1(stats[k] - (locked![k] ?? 0)) !== 0).length
     : 0;
   const uid = char.uid;
-  // Drop-target highlight while a rank drag hovers this row.
-  const [dragOver, setDragOver] = useState(false);
 
   /** Build the enriched `LockEntry` from a `Partial<FinalStats>` snapshot. */
   const wrapEntry = useCallback((s: Partial<FinalStats>): LockEntry => ({
@@ -694,33 +666,12 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
 
   return (
     <div
-      className={cx(
-        "relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border bg-bg-elev-2 px-3 py-2.5 backdrop-blur-sm",
-        dragOver ? "border-cyan-400/60 ring-1 ring-cyan-400/40" : "border-white/7",
-      )}
+      className="relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5 backdrop-blur-sm"
       // Each row is much shorter than the old card — keep CSS-native
       // virtualization but match the smaller intrinsic height so the browser
       // can skip layout/paint for offscreen rows without over-reserving space.
       style={{ contentVisibility: "auto", containIntrinsicSize: "0 96px" }}
-      // Drop target for rank drag-to-reorder (only meaningful when enabled).
-      onDragOver={dragEnabled ? (e) => { e.preventDefault(); setDragOver(true); } : undefined}
-      onDragLeave={dragEnabled ? () => setDragOver(false) : undefined}
-      onDrop={dragEnabled ? (e) => { e.preventDefault(); setDragOver(false); onDropRank(uid); } : undefined}
     >
-      {/* Insertion marker — a drop drops the dragged hero BEFORE this row, so
-       *  the cue sits at the top edge. */}
-      {dragEnabled && dragOver && (
-        <div className="pointer-events-none absolute -top-1 left-2 right-2 z-10 h-0.5 rounded-full bg-cyan-400 shadow-[0_0_8px_2px_rgba(34,211,238,0.6)]" />
-      )}
-      {/* Rank column — left of the portrait: drag handle (reorder) + the
-       *  editable position field. Higher priority = smaller number; rank 1 = top. */}
-      {showRank && (
-        <div className="flex shrink-0 flex-col items-center gap-1">
-          {dragEnabled && <RankDragHandle uid={uid} onDragStartRank={onDragStartRank} />}
-          <RankInput uid={uid} rank={rank} onSetRank={onSetRank} title={HERO_RANK_TITLE} />
-        </div>
-      )}
-
       <div className="flex shrink-0 flex-col items-center gap-1">
         <CharacterPortrait
           charId={displayCharId}
@@ -732,6 +683,15 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
           basicStar={meta?.star ?? null}
           size={72}
         />
+        {rank != null && (
+          <div
+            className="rounded-md border border-white/10 bg-white/4 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-zinc-300"
+            title={HERO_RANK_TITLE}
+          >
+            <span className="text-[8.5px] uppercase tracking-wider text-zinc-500">Rank</span>{" "}
+            {rank}
+          </div>
+        )}
         {bp != null && (
           <div
             className="rounded-md border border-cyan-400/30 bg-cyan-500/6 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-cyan-200"
@@ -860,11 +820,9 @@ interface BuildsScreenProps {
   /** Resolved codex level 0..11 from the captured `/archive/info` reward
    *  count. Null falls back to the composer's default (currently max). */
   userCodexLevel: number | null;
-  /** Account-global hero priority ranks (charUid → unique int; absent =
-   *  unranked = lowest). Edited here, read by the Builder. */
+  /** Hero ranks (charUid → unique int; absent = unranked = lowest), taken
+   *  by App from the preset ranks: shown and sorted on, never edited here. */
   heroPriority: HeroPriority;
-  /** App's setter for the priority map (functional updates supported). */
-  onHeroPriorityChange: Dispatch<SetStateAction<HeroPriority>>;
   /** When true, surface the stat-lock / drift / copy-dump UI used for
    *  stat-formula regression work. Default off — Settings › Advanced. */
   debug: boolean;
@@ -880,21 +838,7 @@ interface BuildsScreenProps {
   onOpenSetup: () => void;
 }
 
-export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, onHeroPriorityChange, debug, onOptimize, worklistClaims, steam, onOpenSetup }: BuildsScreenProps) {
-  // Set a hero's priority position (null clears) — positional model, contiguous
-  // 1..N. Functional updates so the callbacks stay stable for the memoized cards.
-  const setRank = useCallback((uid: string, pos: number | null) => {
-    onHeroPriorityChange((prev) => reorderRank(prev, uid, pos));
-  }, [onHeroPriorityChange]);
-  // Drag-to-reorder: the grabbed hero is held in a ref between dragstart and the
-  // drop on a target row, where it's inserted before the target (renumber 1..N).
-  const dragUid = useRef<string | null>(null);
-  const onDragStartRank = useCallback((uid: string) => { dragUid.current = uid; }, []);
-  const onDropRank = useCallback((targetUid: string) => {
-    const dragged = dragUid.current;
-    dragUid.current = null;
-    if (dragged) onHeroPriorityChange((prev) => moveRankBefore(prev, dragged, targetUid));
-  }, [onHeroPriorityChange]);
+export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, debug, onOptimize, worklistClaims, steam, onOpenSetup }: BuildsScreenProps) {
   // Roster filter state — name search + element/class multi-toggles. Empty
   // sets mean "no filter on this axis". Session-scoped (sessionStorage): stable
   // while tab-hopping but reset to "no filter" on the next app launch, so the
@@ -1087,7 +1031,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
           space left by the FilterBar and stays correct when the status bar
           (dynamic) appears/disappears. */}
       {/* Dragging a hero near the top or bottom edge scrolls the list. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3" onDragOver={scrollOnDragOver} data-drag-scroll="">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
         {roster.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
             {inventory.characters.length === 0 ? (
@@ -1112,11 +1056,6 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
               onChangeNote={setNote}
               onOptimize={onOptimize}
               rank={heroPriority[entry.char.uid] ?? null}
-              onSetRank={setRank}
-              showRank={!!filters.editRanks}
-              dragEnabled={!!filters.byRank && !!filters.editRanks}
-              onDragStartRank={onDragStartRank}
-              onDropRank={onDropRank}
             />
           ))
         )}

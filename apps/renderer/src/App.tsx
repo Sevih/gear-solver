@@ -16,7 +16,9 @@ import type { SettingsPane } from "./lib/settings.js";
 import { updateBadge } from "./lib/update.js";
 import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
-import { HERO_PRIORITY_KEY, type HeroPriority } from "./lib/storage/heroPriority.js";
+import type { HeroPriority } from "./lib/storage/heroPriority.js";
+import { loadPresetHeroes, persistPresetHeroes, type PresetHeroesMap } from "./lib/storage/presetHeroes.js";
+import { heroRanksOf } from "./lib/presets/heroRankFromPresets.js";
 import { PRESET_RULES_KEY, PRESET_RANK_KEY, type PresetRank } from "./lib/storage/presetPriority.js";
 import { presetHolds } from "./lib/presets/presetHolds.js";
 import { useSetting } from "./hooks/useSetting.js";
@@ -123,14 +125,24 @@ export function App() {
   const [inv, setInv] = useState<Inventory | null>(null);
   const [userGeas, setUserGeas] = useState<UserGeasLevels | null>(null);
   const [userCodex, setUserCodex] = useState<number | null>(null);
-  // Account-global hero priority ranks — edited in Builds, read by the Builder
-  // for the "Equipped items → ≤ lower priority" scope. Owned here so an edit in
-  // Builds is live in the (kept-mounted) Builder.
-  const [heroPriority, setHeroPriority] = usePersistedState<HeroPriority>(HERO_PRIORITY_KEY, {});
   // In-game presets' ranks — edited in Presets, read by the Builder
   // ("Optimize preset →" keeps out the pieces of the better-ranked presets).
   const [presetRank, setPresetRank] = usePersistedState<PresetRank>(PRESET_RANK_KEY, {});
   const [presetRules, setPresetRules] = usePersistedState<PresetRules>(PRESET_RULES_KEY, {});
+  // Each in-game preset's reference and associated heroes (`gs.presetHeroes`),
+  // edited on the Presets cards — owned here because the hero ranks come from
+  // them.
+  const [presetHeroes, setPresetHeroes] = useState<PresetHeroesMap>(loadPresetHeroes);
+  useEffect(() => { persistPresetHeroes(presetHeroes); }, [presetHeroes]);
+  // Hero ranks, taken from the preset ranks alone (sevih, 16/12): each
+  // preset's reference hero at their best preset's place, the others
+  // unranked. Read by the Builder's "≤ Lower" scope, the Re-optimize order,
+  // Teams and the Heroes sort; never set by hand (`gs.priority.rank` stays
+  // stored, unread).
+  const heroPriority: HeroPriority = useMemo(
+    () => heroRanksOf(inv, game, presetRank, presetHeroes),
+    [inv, game, presetRank, presetHeroes],
+  );
   // Builder filters kept per hero — written by the Builder at every change of
   // the open hero's filters, read live by Presets for the hero's priority.
   // Reloaded when a data patch pruned them on disk (`reconcileDataHash`).
@@ -270,10 +282,10 @@ export function App() {
   // so solving the NEXT hero respects what earlier builds already reserved
   // (equipped scope + rank rules apply to claims like to real equipment).
   const solverWorklistClaims = useMemo(() => worklistClaims(worklist, inv, equipped), [worklist, inv, equipped]);
-  // Default ranks for the heroes and presets never offered one, on each
-  // imported inventory — the Builder reads them without Builds/Presets opened.
-  useRankDefaults({ inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, heroPriority, onHeroPriorityChange: setHeroPriority, presetRank, onPresetRankChange: setPresetRank });
-  // The presets' pieces with their ranks and locks, for the solver.
+  // Default ranks for the presets never offered one (the in-game order), on
+  // each imported inventory — the Builder reads them without Presets opened.
+  useRankDefaults({ inventory: inv, presetRank, onPresetRankChange: setPresetRank });
+  // The presets' pieces with their ranks, for the solver.
   const solverPresetHolds = useMemo(() => (inv ? presetHolds(inv, presetRank) : undefined), [inv, presetRank]);
   // Pending (not-yet-applied) gear changes across all queued builds — the
   // Worklist tab badge.
@@ -340,6 +352,7 @@ export function App() {
     setWorklist(loadWorklist());
     setExcludedPieces(loadExcludedPieces());
     setTeams(loadTeams());
+    setPresetHeroes(loadPresetHeroes());
   }), []);
 
   // Startup import + Steam snapshot following share one state machine (the
@@ -664,8 +677,8 @@ export function App() {
               </ScreenErrorBoundary>
             </div>
           )}
-          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
-          {tab === "Heroes" && <ScreenErrorBoundary><BuildsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} onHeroPriorityChange={setHeroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} /></ScreenErrorBoundary>}
+          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
+          {tab === "Heroes" && <ScreenErrorBoundary><BuildsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a
               solve can finish in the background. The `h-full` wrapper keeps the

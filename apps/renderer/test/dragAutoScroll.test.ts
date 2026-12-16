@@ -1,6 +1,7 @@
 /**
  * Scrolling a list while dragging over its edges (`lib/ui/dragAutoScroll.ts`,
- * sevih 16/12 16:35): the Heroes list and the Presets tab.
+ * sevih 16/12 16:35): the Presets tab (the Heroes list has no drag since
+ * the hero ranks come from the presets, 16/12 17:22).
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -32,9 +33,9 @@ describe("dragScrollDelta", () => {
     scrollOnDragOver({ currentTarget: el, clientY: 2 } as unknown as DragEvent<HTMLElement>);
     expect(el.scrollTop).toBeLessThan(mid);
   });
-  it("wired on the Heroes list and the Presets tab", () => {
-    for (const f of ["../src/screens/BuildsScreen.tsx", "../src/screens/presets/PresetsScreen.tsx"]) {
-      expect(readFileSync(new URL(f, import.meta.url), "utf8")).toContain("overflow-y-auto px-6 pb-6 pt-3\" onDragOver={scrollOnDragOver}");
-    }
+  it("wired on the Presets tab, no longer on the Heroes list", () => {
+    const src = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+    expect(src("../src/screens/presets/PresetsScreen.tsx")).toContain("overflow-y-auto px-6 pb-6 pt-3\" onDragOver={scrollOnDragOver}");
+    expect(src("../src/screens/BuildsScreen.tsx")).not.toContain("scrollOnDragOver");
   });
 });

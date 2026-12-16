@@ -8,6 +8,19 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏅 Rang des héros tiré des presets (2026-12-16)
+- ✅ sevih (16:40) : « le rank des héros soit uniquement dû au rank des presets » ; 17:22 : « Référence seule »,
+  et les héros sans preset non classés avec la règle « ≤ Lower » actuelle (« Oui, ça me va »). Le rang d'un héros
+  est la place, parmi ces héros, de son meilleur preset classé dont il est la référence (celle que montre la carte :
+  le héros choisi, sinon son seul porteur actuel de sa classe, `reoptimizeHeroOf`) ; les autres sont non classés
+  (`lib/presets/heroRankFromPresets.ts`, `heroRanksOf`). App le calcule et le passe partout où `heroPriority` était
+  lu (Optimizer « ≤ Lower », file de Re-optimize, Teams, tri de Heroes, ordre des sélecteurs de héros) ; les
+  références des presets (`gs.presetHeroes`) montent de PresetsScreen dans App. `gs.priority.rank` reste stocké et
+  dans la sauvegarde, plus lu. Heroes : plus d'Edit ranks, de champ ni de glisser (`RankInput.tsx` supprimé, ni le
+  défilement au glisser de la liste ; celui de Presets reste), le rang s'affiche en lecture seule sous le portrait.
+  Plus de rang par défaut au CP (`heroRankDefaults`, `heroRankOrder` retirés ; les presets gardent l'ordre du jeu).
+  Tests : `heroRankFromPresets.test.ts`, `heroesRank.test.ts`, `rankDefaults.test.ts`, `dragAutoScroll.test.ts`.
+
 ### 🔓 Presets : plus de verrou (2026-12-16)
 - ✅ sevih (17:23) : « le preset verouiller ne sert a rien enleve ça ». Le bouton Lock des cartes, l'état
   `presetLocked` d'App et ses lecteurs partent : `presetHolds` (plus de champ `locked`, sans preset ciblé rien n'est

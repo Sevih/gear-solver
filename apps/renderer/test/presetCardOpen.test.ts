@@ -13,6 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GearPiece, Inventory, Preset } from "@gear-solver/core";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, type CardOpenCommand } from "../src/lib/presets/cardOpen.js";
+import { loadPresetHeroes } from "../src/lib/storage/presetHeroes.js";
 
 // The screen's starting command, swapped per test (null = the real one).
 const seed = vi.hoisted(() => ({ command: null as CardOpenCommand | null }));
@@ -105,7 +106,7 @@ describe("PresetsScreen, Expand all", () => {
   };
   const render = () => renderToStaticMarkup(createElement(PresetsScreen, {
     inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-    presetRank: {}, onPresetRankChange: () => {},
+    presetRank: {}, onPresetRankChange: () => {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
   }));
   const expanded = (html: string) => html.split('aria-expanded="true"').length - 1;
 
@@ -163,7 +164,7 @@ describe("PresetsScreen, Expand all", () => {
     localStorage.setItem("gs.presetHeroes", JSON.stringify({ 1: { referenceUid: "A", associatedUids: [] } }));
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
       inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-      presetRank: {}, onPresetRankChange: () => {},
+      presetRank: {}, onPresetRankChange: () => {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
       presetRules: { 1: "ehps" }, onPresetRulesChange: () => {},
       reoptimize: { pass: null, runId: 0, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {} },
     }));

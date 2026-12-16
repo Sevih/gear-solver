@@ -142,7 +142,7 @@ describe("Heroes without a capture", () => {
     stubStorage({});
     const html = renderToStaticMarkup(createElement(BuildsScreen, {
       inventory: null, game: null, userGeasLevels: null, userCodexLevel: null,
-      heroPriority: {}, onHeroPriorityChange: noop, debug: false, onOptimize: noop,
+      heroPriority: {}, debug: false, onOptimize: noop,
       worklistClaims: {}, steam: null, onOpenSetup: noop,
     }));
     expect(html).toContain("No account captured yet");

@@ -53,11 +53,13 @@ One card per **equipped** hero, showing their **composed final stats** — compu
 way the game does (validated to match the in-game character sheet) — their **CP**, and the
 in-game preset they wear when their loadout matches one (EE aside).
 
-- **Rank** — the roster is in rank order by default (1 = most important). Click **Edit ranks**
-  for a box at the left of each card: type a position, or drag the ⠿ handle (with **Sort:
-  Rank**); empty = unranked = lowest; **Done** hides the boxes again. Every new hero gets a rank by CP as
-  soon as a capture is imported. The rank is what the Optimizer's **Equipped items ≤ Lower**
-  reads: a hero only takes pieces from heroes ranked below them.
+- **Rank** — the roster is in rank order by default (1 = most important); a ranked hero's card shows
+  **Rank n** under the portrait. Ranks aren't set here: they come from the presets. A hero who is the
+  **reference** of a ranked preset takes that preset's place (their best one if several), counted
+  among those heroes; every other hero is unranked = lowest. Set them in **Presets › Re-optimize
+  order**. The rank is what the Optimizer's **Equipped items ≤ Lower** reads: a hero only takes pieces
+  from heroes ranked below them, so a ranked hero may take the pieces of every unranked one, and two
+  unranked heroes take nothing from each other.
 - **Advice** — each card auto-flags notable things: missing gear, a lone set piece (no bonus),
   3/4 of a set (one piece away from the 4-pc — and when a free piece of that set for the missing
   slot sits in your inventory, not reserved in the Worklist for another hero, it says so),
@@ -69,7 +71,7 @@ in-game preset they wear when their loadout matches one (EE aside).
 - **Roster filters** — **Search hero…** (the same search as every hero picker: the name shown,
   nickname, base name or id; "fusion" finds the Core Fusion heroes), element and class chips,
   **Sort** by **Rank** (the default: rank 1 first, unranked last, then CP) or by **CP**, and
-  **Reset** (clears the search and the chips, keeps the sort and Edit ranks). They stay when you switch tabs and
+  **Reset** (clears the search and the chips, keeps the sort). They stay when you switch tabs and
   reset on the next launch. (A lock-state pill
   also appears if you enable the stat-lock tooling in **Settings › Advanced**.)
 - **Notes** — jot a per-hero note (kept across relaunches).
@@ -223,7 +225,8 @@ is how many rules it holds. Esc or a click outside closes it.
   DmgH), on **Score** and on **Swaps** — hover a name for what it measures.
 - **Options** — **Equipped items**, which gear worn by *other* heroes the solver may take:
   **None** (only the hero's own gear + free gear), **≤ Lower** (default — also gear on heroes
-  ranked strictly lower on Heroes; with no ranks set this falls back to own + free gear) or
+  ranked strictly lower, the ranks coming from the presets; with no ranks set this falls back to own +
+  free gear) or
   **All** (any equipped gear). Pieces **reserved by a Worklist entry** count as worn by the
   queued hero, so solving your next hero respects what earlier queued builds already took
   (under **All**, reservations are ignored like equipment is). Opened from a team member
@@ -467,7 +470,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   solved with CHC ≥ 100 % on top of those filters (not for a hero who can't crit), and with no outfit at
   100 % it has no new outfit, with the reason — unless a preset applied before it took one of its pieces:
   then it gets the best outfit left, and the window says the CHC was dropped. Presets go by hero rank,
-  then preset rank (**Re-optimize order**). Each preset gets the best result on its rule: **Pick** on
+  then preset rank (**Re-optimize order**; a hero's rank is their best preset's place, so each hero's
+  presets come together). Each preset gets the best result on its rule: **Pick** on
   the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or Score; by default the
   reference hero's class's — Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score).
 
@@ -777,7 +781,7 @@ passed).
   the same value). **Reset display settings to defaults** puts these three back.
 - **Backup** — **Export backup / Import backup**: one JSON file with everything you set up in the
   app — saved builds, filter sets (Optimizer and Gear), local presets, the heroes of your in-game
-  presets, hero and preset ranks, never-use pieces, the worklist, your teams, hero notes, the
+  presets, preset ranks (and the hero ranks set by hand before they came from the presets), never-use pieces, the worklist, your teams, hero notes, the
   last filters per hero, the Optimizer layout, the Scrap default and your Solver, Display and
   developer settings (and the Presets loss threshold). The list is shown under the Export button.
   Never the captured gear: that comes from the game (re-capture it on the other PC). Import merges:
