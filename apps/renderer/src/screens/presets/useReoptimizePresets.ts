@@ -19,7 +19,7 @@ import { presetRows } from "../../lib/presets/presetRows.js";
 import {
   checkedByDefault, chcFloorFilters, heroLookups, lockedPresetPieces, pickInRealRolls, realRollsFilters, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, type PresetRules, type ReoptimizeOutcome,
 } from "../../lib/presets/reoptimize.js";
-import { evaluatePresetFor, heroBases, type PresetEvalContext } from "../../lib/presets/evaluate.js";
+import { evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
@@ -96,10 +96,11 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     const savedBuilds = loadSavedBuilds();
     // The preview's footing (real rolls, the hero's evaluation): the pass
     // adopts a new outfit on the very comparison the preview shows.
-    const evalCtx: PresetEvalContext = {
+    // Gear indexed once for the pass: each preset reads up to Result count builds (R-160).
+    const evalCtx: PresetEvalContext = withGearIndex({
       inventory, game, savedBuilds, worklistClaims,
       heroes: heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds })),
-    };
+    });
     const defaults = filterDefaults(defaultReforgeMode, defaultRerollPotential);
     const talismanFamily = talismanFamilyKeys(game.equipment);
     const run = async () => {

@@ -15,6 +15,10 @@
   et la règle choisit chaque build réévalué en jets réels comme l'aperçu (`pickInRealRolls`, `pick` d'une requête
   de `createTeamSolver` à la place de `pickByRule`). Reste : la règle ne voit que les builds gardés au Score ou au
   CP (Result count).
+- ✅ **Revue.** R-160 : `pickInRealRolls` relisait l'inventaire à chaque build (0,24 s par preset à 1 000 résultats,
+  1,1 s à 5 000 sur 2 500 pièces). Les pièces sont indexées une fois par passe (`withGearIndex` : par uid avec leur
+  position, l'EE et les pièces Chaos portées de chaque héros ; mêmes pièces, même ordre que le parcours). Tests :
+  `presets.test.ts` (index = parcours ; cas Skadi : la meilleure tenue en réel l'emporte sur la meilleure du solveur).
 - ✅ sevih : « Associated : oui (sinon ça n'a aucun sens) » — le sélecteur Associated ne propose que les héros de la
   classe du preset ; un associé enregistré d'une autre classe est signalé. Tests : `reoptimize.test.ts` (+5).
 

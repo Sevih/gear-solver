@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Character, GameData, GearPiece, Inventory, Preset, RolledStat, StatScaling } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
 import { filterPresets, presetClasses, presetGearClass, unwearablePieces, presetRows, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
-import { bestKnownFor, evaluatePresetFor, presetLoss, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
+import { bestKnownFor, evaluateOutfitFor, evaluatePresetFor, presetLoss, withGearIndex, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
+import { pickInRealRolls } from "../src/lib/presets/reoptimize.js";
+import type { SolveBuild } from "../src/lib/solver/types.js";
 import { effectivePriority } from "../src/lib/heroPriority/weights.js";
 import { computeFinalStats, type FinalStatsBaseline, type ScalingMap } from "../src/lib/composeBuild.js";
 import { computeScore } from "../src/lib/solver/ratings.js";
@@ -246,6 +248,35 @@ describe("evaluatePresetFor", () => {
 
   it("a hero without a composed base is not evaluated", () => {
     expect(evaluatePresetFor("B", preset1(), ctxWith([]))).toBeNull();
+  });
+
+  it("R-160: the gear index reads the very same stats as the inventory scan", () => {
+    const ctx = ctxWith([base("A"), base("B")]);
+    const indexed = withGearIndex(ctx);
+    expect(withGearIndex(indexed)).toBe(indexed);
+    for (const heroUid of ["A", "B"]) {
+      expect(evaluatePresetFor(heroUid, preset1(), indexed)).toEqual(evaluatePresetFor(heroUid, preset1(), ctx));
+      for (const uids of [["w2", "ac1", "h1"], ["w1", "eeX", "t2"], ["w2", "", "999"]]) {
+        expect(evaluateOutfitFor(heroUid, uids, indexed)).toEqual(evaluateOutfitFor(heroUid, uids, ctx));
+      }
+    }
+  });
+});
+
+describe("pickInRealRolls (Skadi, 16/12)", () => {
+  const solved = (uids: string[], dmg: number): SolveBuild => ({
+    pieceUids: [...uids, ...Array(8 - uids.length).fill("")], gemAllocation: { talisman: [], ee: [] },
+    finalStats: {} as SolveBuild["finalStats"], ratings: { dmg } as SolveBuild["ratings"], score: 0, cp: 0, upg: 0,
+  });
+  it("Damage: the best outfit in real rolls, not the solver's best (its projected ratings)", () => {
+    const ctx = ctxWith([base("A")]);
+    // The solver ranks w1 (+300 ATK) first on its own ratings; in real rolls w2 (+500) deals more.
+    const projectedBest = solved(["w1", "ac1", "h1", "a1", "g1", "b1", "t1"], 999_999);
+    const realBest = solved(["w2", "ac1", "h1", "a1", "g1", "b1", "t1"], 1);
+    const real = (b: SolveBuild) => evaluateOutfitFor("A", b.pieceUids, ctx)!.ratings.dmg;
+    expect(real(realBest)).toBeGreaterThan(real(projectedBest));
+    expect(pickInRealRolls([projectedBest, realBest], "A", "dmg", {}, ctx)).toBe(realBest);
+    expect(pickInRealRolls([realBest, projectedBest], "A", "dmg", {}, ctx)).toBe(realBest);
   });
 });
 

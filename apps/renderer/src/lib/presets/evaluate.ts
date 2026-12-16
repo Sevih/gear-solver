@@ -53,6 +53,40 @@ export interface PresetEvalContext {
    *  value): a Talisman / EE reserved by an unapplied worklist entry counts as
    *  worn by that hero in the EE gem pool (`bestEeGemsFor`). */
   worklistClaims?: Readonly<Record<string, string>>;
+  /** The inventory's gear by uid (`withGearIndex`): an outfit is then read
+   *  without scanning the inventory — Re-optimize presets reads up to
+   *  Result count builds per preset (R-160). Absent: scanned. */
+  gearIndex?: GearIndex;
+}
+
+/** The inventory's gear indexed once: by uid with its inventory position
+ *  (the composer is order-sensitive), each hero's own EE and worn Chaos
+ *  pieces. */
+export interface GearIndex {
+  byUid: ReadonlyMap<string, GearPiece>;
+  pos: ReadonlyMap<string, number>;
+  eeOf: ReadonlyMap<string, GearPiece>;
+  chaosOf: ReadonlyMap<string, readonly GearPiece[]>;
+}
+
+export function gearIndexOf(inventory: Pick<Inventory, "gear">): GearIndex {
+  const byUid = new Map<string, GearPiece>();
+  const pos = new Map<string, number>();
+  const eeOf = new Map<string, GearPiece>();
+  const chaosOf = new Map<string, GearPiece[]>();
+  inventory.gear.forEach((g, i) => {
+    byUid.set(g.uid, g);
+    pos.set(g.uid, i);
+    if (!g.equippedBy) return;
+    if (g.slot === "exclusive" && !eeOf.has(g.equippedBy)) eeOf.set(g.equippedBy, g);
+    if (isChaosSlot(g.slot)) chaosOf.set(g.equippedBy, [...(chaosOf.get(g.equippedBy) ?? []), g]);
+  });
+  return { byUid, pos, eeOf, chaosOf };
+}
+
+/** `ctx` with its gear indexed (`gearIndexOf`), once for many reads. */
+export function withGearIndex(ctx: PresetEvalContext): PresetEvalContext {
+  return ctx.gearIndex ? ctx : { ...ctx, gearIndex: gearIndexOf(ctx.inventory) };
 }
 
 export interface PresetEval {
@@ -83,15 +117,30 @@ function rate(hero: HeroBase, finalStats: FinalStats): PresetEval {
  *  of the comparison carries the same Chaos pieces.
  *  `gems` swaps the socketed gems of the slots it lists (`gemAllocationOverride`). */
 function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick): FinalStats {
-  const filled = new Set(ctx.inventory.gear.filter((g) => uids.has(g.uid) && isChaosSlot(g.slot)).map((g) => g.slot));
-  const pieces = ctx.inventory.gear.filter((g) => uids.has(g.uid)
-    || (isChaosSlot(g.slot) && g.equippedBy === hero.uid && !filled.has(g.slot)));
+  const pieces = ctx.gearIndex ? indexedPieces(hero.uid, uids, ctx.gearIndex) : scannedPieces(hero.uid, uids, ctx.inventory.gear);
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
   return computeFinalStats(hero.baseline, hero.scaling, pieces, ctx.game, override);
 }
 
+/** The outfit's pieces, plus the Chaos pieces the hero wears in a Chaos slot
+ *  the outfit leaves empty, in inventory order. */
+function scannedPieces(heroUid: string, uids: ReadonlySet<string>, gear: readonly GearPiece[]): GearPiece[] {
+  const filled = new Set(gear.filter((g) => uids.has(g.uid) && isChaosSlot(g.slot)).map((g) => g.slot));
+  return gear.filter((g) => uids.has(g.uid) || (isChaosSlot(g.slot) && g.equippedBy === heroUid && !filled.has(g.slot)));
+}
+
+/** `scannedPieces` read from the index: same pieces, same order. */
+function indexedPieces(heroUid: string, uids: ReadonlySet<string>, index: GearIndex): GearPiece[] {
+  const out: GearPiece[] = [];
+  for (const u of uids) { const g = index.byUid.get(u); if (g) out.push(g); }
+  const filled = new Set(out.filter((g) => isChaosSlot(g.slot)).map((g) => g.slot));
+  for (const g of index.chaosOf.get(heroUid) ?? []) if (!filled.has(g.slot) && !uids.has(g.uid)) out.push(g);
+  return out.sort((a, b) => index.pos.get(a.uid)! - index.pos.get(b.uid)!);
+}
+
 /** The hero's own EE — the one they wear today. */
 export function eeOf(heroUid: string, ctx: PresetEvalContext): GearPiece | null {
+  if (ctx.gearIndex) return ctx.gearIndex.eeOf.get(heroUid) ?? null;
   return ctx.inventory.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
 }
 
@@ -159,7 +208,9 @@ export function evaluateOutfitFor(
   const hero = ctx.heroes.get(heroUid);
   if (!hero) return null;
   const uids = new Set(pieceUids.filter((u) => u));
-  const owned = ctx.inventory.gear.filter((g) => uids.has(g.uid));
+  const owned = ctx.gearIndex
+    ? [...uids].map((u) => ctx.gearIndex!.byUid.get(u)).filter((g): g is GearPiece => g != null)
+    : ctx.inventory.gear.filter((g) => uids.has(g.uid));
   if (!owned.some((g) => g.slot === "exclusive")) {
     const ee = eeOf(heroUid, ctx);
     if (ee) uids.add(ee.uid);

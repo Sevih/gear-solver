@@ -51,7 +51,7 @@ import { isPickRule, type PickRule } from "../solver/pickRule.js";
 import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
-import { evaluateOutfitFor, evaluatePresetFor, type PresetEval, type PresetEvalContext } from "./evaluate.js";
+import { evaluateOutfitFor, evaluatePresetFor, withGearIndex, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { unwearablePieces, type PresetRow } from "./presetRows.js";
 import { CLASSES } from "../gear/overviewStats.js";
 
@@ -195,7 +195,8 @@ export function pickInRealRolls(
   builds: readonly SolveBuild[], heroUid: string, rule: PickRule, priority: Priority, ctx: PresetEvalContext,
 ): SolveBuild | null {
   if (builds.length === 0) return null;
-  const scored = scoredContext(ctx, heroUid, priority);
+  // Indexed once for the whole list (R-160), unless the pass already did.
+  const scored = scoredContext(withGearIndex(ctx), heroUid, priority);
   let best = builds[0]!;
   let bestValue = Number.NEGATIVE_INFINITY;
   for (const b of builds) {
