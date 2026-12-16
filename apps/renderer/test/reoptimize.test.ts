@@ -15,7 +15,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  applyPlan, checkedByDefault, claimedByOthers, lockedPresetPieces, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
+  checkedByDefault, previewPlan, claimedByOthers, lockedPresetPieces, reoptimizeLine, reoptimizeQueue, reoptimizeWorklist, runPresetsReoptimize,
   storedPresetRule, withPresetRule, type ReoptimizeOutcome, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
 import { ReoptimizePanel } from "../src/screens/presets/ReoptimizePanel.js";
@@ -128,13 +128,49 @@ describe("runPresetsReoptimize", () => {
     expect(out.map((o) => [o.presetName, o.adopted, o.lost])).toEqual([["Rank1", true, []], ["Rank2", true, [{ uid: "w2", by: "Rank1" }]]]);
     const rows = [row(1, "Rank1", [piece("w1", "weapon")]), row(2, "Rank2", [piece("w2", "weapon")])];
     const lines = out.map((o, i) => reoptimizeLine(o, rows[i], ctx));
-    expect(lines[1]!.lostNote).toBe("Lost its Weapon to Rank1");
-    expect([...applyPlan(lines, new Set([1, 2])).applied]).toEqual([1, 2]);
+    const plan = previewPlan(lines, {});
+    expect([...plan.applied]).toEqual([1, 2]);
+    expect(plan.byNum.get(2)).toMatchObject({ checked: true, lostNote: "Lost its Weapon to Rank1" });
     // Rank2 unchecked by hand: it holds w2 from the lines after it only, Rank1 still takes it.
-    expect([...applyPlan(lines, new Set([1])).applied]).toEqual([1]);
+    const unticked = previewPlan(lines, { 2: false });
+    expect([...unticked.applied]).toEqual([1]);
+    expect(unticked.byNum.get(2)!.lostNote).toBe("Lost its Weapon to Rank1");
+    // R-145: the taker unchecked by hand: Rank2 loses nothing, judged worse, stays as it is.
+    const noTaker = previewPlan(lines, { 1: false });
+    expect([...noTaker.applied]).toEqual([]);
+    expect(noTaker.byNum.get(2)).toMatchObject({ checked: false, lostNote: null });
     // R-141 still: Rank1 not adopted keeps w1, which Rank2 then never gets.
     const kept = await run(() => false);
     expect(kept.map((o) => [o.adopted, o.lost])).toEqual([[false, []], [false, []]]);
+  });
+
+  it("R-145: a second preset of a hero already adopted takes nothing in the pass, nor at Apply", async () => {
+    const xy: ReoptimizeTarget[] = [
+      { presetNum: 1, presetName: "X1", heroUid: "x", rule: "dmg" },
+      { presetNum: 2, presetName: "X2", heroUid: "x", rule: "dmg" },
+      { presetNum: 3, presetName: "Y", heroUid: "y", rule: "dmg" },
+    ];
+    const pieces = new Map([[1, [piece("w1", "weapon")]], [2, [piece("w2", "weapon")]], [3, [piece("w5", "weapon")]]]);
+    const out = await runPresetsReoptimize({
+      targets: xy, excluded: new Set(), presetPieces: pieces,
+      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      // X1 → w1b, X2 → w5 (Y's weapon, 100); Y without w5 would find w6 (60).
+      solve: async (req) => ({ build: build([req.heroUid === "y" ? (req.exclusion.has("w5") ? "w6" : "w5") : req.exclusion.has("w1b") ? "w5" : "w1b"]), reason: null }),
+      judge: (o) => o.heroUid === "x",
+      shouldStop: () => false,
+    });
+    expect(out.map((o) => [o.presetName, o.judged, o.adopted, o.lost.length])).toEqual([["X1", true, true, 0], ["X2", true, false, 0], ["Y", false, false, 0]]);
+    expect(out[2]!.build!.pieceUids[0]).toBe("w5");
+    const ctx = { inventory: { gear: ["w1", "w1b", "w2", "w5", "w6"].map((u) => piece(u, "weapon")), characters: [], presets: [] } as unknown as Inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
+    const lines = out.map((o, i) => reoptimizeLine(o, row(o.presetNum, o.presetName, pieces.get(i + 1)!), ctx));
+    const plan = previewPlan(lines, {});
+    expect([...plan.applied]).toEqual([1]);
+    expect(plan.byNum.get(2)).toMatchObject({ checked: false, sameHero: false });
+    expect(plan.byNum.get(3)).toMatchObject({ checked: false, lostNote: null });
+    // X2 checked by hand: left out as the same hero, and Y keeps w5.
+    const forced = previewPlan(lines, { 2: true });
+    expect(forced.byNum.get(2)).toMatchObject({ checked: true, applied: false, sameHero: true });
+    expect(forced.byNum.get(3)!.lostNote).toBeNull();
   });
 
   it("Cancel stops before the next preset", async () => {
@@ -163,9 +199,9 @@ describe("preview and Apply", () => {
   } as unknown as Inventory;
   const game = { characters: {}, equipment: {}, gems: {} } as unknown as GameData;
   const ctx = { inventory, game, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
-  const outcome = (presetNum: number, heroUid: string, uids: string[] | null, adopted = uids != null): ReoptimizeOutcome => ({
+  const outcome = (presetNum: number, heroUid: string, uids: string[] | null, judged = uids != null): ReoptimizeOutcome => ({
     presetNum, presetName: `P${presetNum}`, heroUid, rule: "dmg", priority: {},
-    build: uids ? build(uids) : null, reason: uids ? null : "No result", adopted, lost: [],
+    build: uids ? build(uids) : null, reason: uids ? null : "No result", judged, adopted: judged, lost: [],
   });
 
   it("pieces changed: the new outfit's pieces the preset doesn't hold; checked when it changes something and does no worse", () => {
@@ -188,11 +224,11 @@ describe("preview and Apply", () => {
     expect(lines[0]!.currentUids).toEqual(["w1"]);
     expect(lines[1]!.newUids).toEqual(["w1"]);
     // P1 unchecked keeps w1: P2 after it is left out, so P2 keeps w3, which P3 then can't take.
-    const plan = applyPlan(lines, new Set([2, 3, 4]));
+    const plan = previewPlan(lines, {});
     expect([...plan.applied]).toEqual([4]);
-    expect([...plan.conflicts]).toEqual([[2, "P1"], [3, "P2"]]);
+    expect([1, 2, 3].map((n) => plan.byNum.get(n)!.conflict)).toEqual([null, "P1", "P2"]);
     // P1 checked by hand: nothing collides.
-    expect([...applyPlan(lines, new Set([1, 2, 3, 4])).applied]).toEqual([1, 2, 3, 4]);
+    expect([...previewPlan(lines, { 1: true }).applied]).toEqual([1, 2, 3, 4]);
   });
 
   it("one Worklist entry per hero, in pass order; a second preset of the same hero and an outfit already worn left out", () => {

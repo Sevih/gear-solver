@@ -454,12 +454,14 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   changes something and does no worse on the rule, weighed in real rolls as the preview shows it;
   otherwise the preset stays as it is — unless a preset solved before it took one of its pieces:
   then the old outfit no longer exists and the new one is kept, even if worse (*Lost its Weapon to
-  ‹preset›*). A preset never takes a piece that a preset solved before it
+  ‹preset›*). A second preset of the same hero takes no piece (the Worklist holds one entry per
+  hero). A preset never takes a piece that a preset solved before it
   keeps (its new outfit, or its current one), a locked preset holds, or a Worklist entry holds for
   another hero. A preview lists each preset with its value before → after on the rule and the
   pieces changed, the kept ones checked; **Apply** queues the checked ones in the Worklist (one
   entry per hero: a second preset of the same hero is left out, and so is an outfit that takes a
-  piece of a preset you unchecked that comes before it). Nothing is written to the game: once the hero wears the new
+  piece of a preset you unchecked that comes before it). Unchecking a preset updates the ones
+  after it: a preset that only lost a piece to it is unchecked again and stays as it is. Nothing is written to the game: once the hero wears the new
   outfit, save the preset again in-game, or the next pass starts from the old one. **Cancel**
   stops after the preset being solved. Not while a team is being built or the Optimizer solves.
 

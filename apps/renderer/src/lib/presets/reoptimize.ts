@@ -21,12 +21,13 @@
  *   (R-141). The order of the heroes decides (sevih): a preset whose current
  *   outfit lost a piece to a preset adopted before it can't stay as it is —
  *   its new outfit is adopted even when worse, the old one no longer exists
- *   (R-144).
+ *   (R-144). A second preset of a hero already adopted can't enter the
+ *   Worklist (one entry per hero): it isn't adopted, takes nothing (R-145).
  *
  * The pass only computes: the screen shows a preview (before → after on the
- * rule, pieces changed, checked = adopted) and « Apply » queues the checked
- * outfits in the Worklist, one entry per hero, minus a line that takes a piece
- * of a preset left as it is that comes BEFORE it in the pass (`applyPlan`). Nothing is written to the game: the
+ * rule, pieces changed) and « Apply » queues the checked outfits in the
+ * Worklist; `previewPlan` replays the pass's rules on the ticks, the player's
+ * clicks included, to say which go and what each preset loses. Nothing is written to the game: the
  * preset itself is saved again in-game by the player.
  */
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
@@ -120,9 +121,11 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
   build: SolveBuild | null;
   reason: string | null;
   priority: Priority;
-  /** The pass kept the new outfit for this preset (`judge`, or forced by a
-   *  lost piece); false = the preset stays as it is, its current pieces held
-   *  for the presets after. */
+  /** `judge`'s verdict on the new outfit alone (worth it on its rule). */
+  judged: boolean;
+  /** The pass kept the new outfit for this preset (judged, or forced by a
+   *  lost piece; never a second preset of an adopted hero); false = the
+   *  preset stays as it is, its current pieces held for the presets after. */
   adopted: boolean;
   /** Pieces of its current outfit a preset adopted before it took (uid, that
    *  preset's name): it can't stay as it is (R-144). */
@@ -140,7 +143,7 @@ export interface ReoptimizePass {
    *  then counts as none and the preset is solved by CP (R-142). */
   cannotCrit?: (heroUid: string) => boolean;
   /** Whether the pass keeps the new outfit (absent: whenever there is one). */
-  judge?: (o: Omit<ReoptimizeOutcome, "adopted" | "lost">) => boolean;
+  judge?: (o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "judged">) => boolean;
   /** The current pieces of each preset (`presentPieces`), by num: what an
    *  earlier preset keeps when it gets no new outfit. */
   presetPieces: ReadonlyMap<number, readonly GearPiece[]>;
@@ -158,6 +161,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
   const kept = new Set<string>();
   /** Pieces of the outfits adopted so far → the preset's name. */
   const takenBy = new Map<string, string>();
+  const adoptedHeroes = new Set<string>();
   const out: ReoptimizeOutcome[] = [];
   for (let i = 0; i < pass.targets.length; i++) {
     if (pass.shouldStop()) break;
@@ -168,7 +172,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     const made = await pass.filtersOf(t);
     let outcome: ReoptimizeOutcome;
     if ("reason" in made) {
-      outcome = { ...t, build: null, reason: made.reason, priority: {}, adopted: false, lost };
+      outcome = { ...t, build: null, reason: made.reason, priority: {}, judged: false, adopted: false, lost };
     } else {
       const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
       const { build, reason } = await pass.solve({
@@ -176,12 +180,16 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         exclusion, gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
       });
       const solved = { ...t, build, reason, priority: { ...made.filters.priority } };
-      // A preset that lost a piece has no current outfit left to keep.
-      outcome = { ...solved, adopted: build != null && (lost.length > 0 || (pass.judge ? pass.judge(solved) : true)), lost };
+      const judged = build != null && (pass.judge ? pass.judge(solved) : true);
+      // A preset that lost a piece has no current outfit left to keep; a
+      // second preset of an adopted hero can't enter the Worklist.
+      const adopted = build != null && !adoptedHeroes.has(t.heroUid) && (judged || lost.length > 0);
+      outcome = { ...solved, judged, adopted, lost };
     }
     // What this preset keeps from now on: its new outfit when adopted, else
     // what is left of its current one.
     if (outcome.adopted && outcome.build) {
+      adoptedHeroes.add(t.heroUid);
       for (const u of outcome.build.pieceUids.filter((x) => x)) {
         kept.add(u);
         takenBy.set(u, t.presetName || "Unnamed preset");
@@ -209,15 +217,14 @@ export interface ReoptimizeLine {
   changed: number;
   build: SolveBuild | null;
   reason: string | null;
-  /** The pass kept the new outfit (the preview's default tick). */
-  adopted: boolean;
+  /** `judge`'s verdict (`checkedByDefault`) on the new outfit alone. */
+  judged: boolean;
   /** The preset's current pieces (EE aside): held when it stays as it is. */
   currentUids: string[];
+  /** Their slots' labels (« Weapon »), for « Lost its Weapon to … ». */
+  currentLabels: Record<string, string>;
   /** The new outfit's pieces (EE aside), empty without a build. */
   newUids: string[];
-  /** « Lost its Weapon to ‹preset› », when a preset adopted before it took a
-   *  piece of its current outfit (R-144); null otherwise. */
-  lostNote: string | null;
 }
 
 const SLOT_LABEL: Record<string, string> = {
@@ -232,12 +239,13 @@ function ruleValue(e: PresetEval | null, rule: PickRule): number | null {
 
 /** The preview line of outcome `o` (`row`: its preset as captured). Both sides
  *  in real rolls, the hero's own EE when the outfit has none. */
-export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost"> & { adopted?: boolean; lost?: ReoptimizeOutcome["lost"] }, row: PresetRow | undefined, ctx: PresetEvalContext): ReoptimizeLine {
+export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost" | "judged"> & { judged?: boolean }, row: PresetRow | undefined, ctx: PresetEvalContext): ReoptimizeLine {
   const hero = ctx.heroes.get(o.heroUid);
   const scored: PresetEvalContext = hero && hasPriority(o.priority)
     ? { ...ctx, heroes: new Map(ctx.heroes).set(o.heroUid, { ...hero, priority: o.priority }) }
     : ctx;
   const pieces = row?.presentPieces ?? [];
+  const current = pieces.filter((g) => g.slot !== "exclusive");
   const before = ruleValue(evaluatePresetFor(o.heroUid, pieces, scored), o.rule);
   const after = o.build ? ruleValue(evaluateOutfitFor(o.heroUid, o.build.pieceUids, scored, o.build.gemAllocation), o.rule) : null;
   const held = new Set(pieces.map((g) => g.uid));
@@ -245,51 +253,68 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "adopted" | "lost"> & 
   const changed = o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive" && !held.has(u)).length : 0;
   return {
     presetNum: o.presetNum, presetName: o.presetName, heroUid: o.heroUid, rule: o.rule,
-    before, after, changed, build: o.build, reason: o.reason, adopted: o.adopted ?? false,
-    currentUids: pieces.filter((g) => g.slot !== "exclusive").map((g) => g.uid),
+    before, after, changed, build: o.build, reason: o.reason, judged: o.judged ?? false,
+    currentUids: current.map((g) => g.uid),
+    currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
     newUids: o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive") : [],
-    lostNote: o.lost && o.lost.length > 0
-      ? `Lost its ${o.lost.map((l) => SLOT_LABEL[slotOf.get(l.uid) ?? ""] ?? "piece").join(", ")} to ${[...new Set(o.lost.map((l) => l.by))].join(", ")}`
-      : null,
   };
 }
 
 /** Worth adopting: a new outfit that changes something and doesn't do worse
- *  on the rule — the pass's `judge`, hence the preview's default tick. */
+ *  on the rule — the pass's `judge`, and the preview's default tick. */
 export function checkedByDefault(line: ReoptimizeLine): boolean {
   if (!line.build || line.changed === 0) return false;
   return line.before == null || line.after == null || line.after >= line.before;
 }
 
-/** What « Apply » queues among the checked lines: in pass order, a checked
- *  line whose new outfit takes a piece held by a preset BEFORE it that stays
- *  as it is (unchecked, without a build, or itself left out), or one a checked
- *  line before it takes, is left out — named with the preset it collides
- *  with. Repeated until nothing changes (a line left out holds its current
- *  pieces from the lines after it). */
-export function applyPlan(lines: readonly ReoptimizeLine[], checked: ReadonlySet<number>): { applied: Set<number>; conflicts: Map<number, string> } {
-  const conflicts = new Map<number, string>();
-  const nameOf = (l: ReoptimizeLine) => l.presetName || "Unnamed preset";
-  const isCandidate = (l: ReoptimizeLine) => l.build != null && checked.has(l.presetNum);
-  for (;;) {
-    const applied = new Set(lines.filter((l) => isCandidate(l) && !conflicts.has(l.presetNum)).map((l) => l.presetNum));
-    // In pass order: a preset left as it is holds its pieces from the lines
-    // after it only — one before it, of a better-ranked hero, takes them
-    // (R-144); an applied line holds its new pieces from the lines after it.
-    const held = new Map<string, string>();
-    let hit: { num: number; with: string } | null = null;
-    for (const l of lines) {
-      if (!applied.has(l.presetNum)) {
-        for (const u of l.currentUids) if (!held.has(u)) held.set(u, nameOf(l));
-        continue;
-      }
-      const other = l.newUids.map((u) => held.get(u)).find((n) => n != null);
-      if (other != null) { hit = { num: l.presetNum, with: other }; break; }
-      for (const u of l.newUids) held.set(u, nameOf(l));
+/** One preview line as the ticks leave it. */
+export interface PlanLine {
+  /** The tick shown: the player's click, else the default. */
+  checked: boolean;
+  /** Its outfit goes to the Worklist. */
+  applied: boolean;
+  /** Checked but left out: it takes a piece a preset before it keeps. */
+  conflict: string | null;
+  /** Checked but left out: its hero already has a line applied above. */
+  sameHero: boolean;
+  /** « Lost its Weapon to ‹preset› »: a line applied before it takes a piece
+   *  of its current outfit. */
+  lostNote: string | null;
+}
+
+/** The pass's rules replayed on the ticks, in pass order (R-145): a line's
+ *  default tick is `judged`, or a lost piece — to a line before it that is
+ *  really applied — when its hero has no line applied yet; the player's
+ *  clicks (`overrides`) win. A checked line is applied unless its hero is
+ *  already (one Worklist entry per hero) or it takes a piece kept by a line
+ *  before it (an applied line's new outfit, or the current outfit of one left
+ *  as it is — never a piece of a line after it, R-144). */
+export function previewPlan(lines: readonly ReoptimizeLine[], overrides: Readonly<Record<number, boolean>>): { byNum: Map<number, PlanLine>; applied: Set<number> } {
+  const held = new Map<string, string>();
+  const takenBy = new Map<string, string>();
+  const heroes = new Set<string>();
+  const byNum = new Map<number, PlanLine>();
+  const applied = new Set<number>();
+  for (const l of lines) {
+    const name = l.presetName || "Unnamed preset";
+    const lost = l.currentUids.filter((u) => takenBy.has(u));
+    const lostNote = lost.length > 0
+      ? `Lost its ${lost.map((u) => l.currentLabels[u] ?? "piece").join(", ")} to ${[...new Set(lost.map((u) => takenBy.get(u)!))].join(", ")}`
+      : null;
+    const fresh = !heroes.has(l.heroUid);
+    const checked = l.build != null && (overrides[l.presetNum] ?? (fresh && (l.judged || lost.length > 0)));
+    const conflict = checked && fresh ? (l.newUids.map((u) => held.get(u)).find((n) => n != null) ?? null) : null;
+    const isApplied = checked && fresh && conflict == null;
+    byNum.set(l.presetNum, { checked, applied: isApplied, conflict, sameHero: checked && !fresh, lostNote });
+    if (isApplied) {
+      applied.add(l.presetNum);
+      heroes.add(l.heroUid);
+      for (const u of l.newUids) { held.set(u, name); takenBy.set(u, name); }
+    } else {
+      for (const u of l.currentUids) if (!held.has(u)) held.set(u, name);
     }
-    if (!hit) return { applied, conflicts };
-    conflicts.set(hit.num, hit.with);
   }
+  return { byNum, applied };
 }
 
 export interface ReoptimizeWorklist {

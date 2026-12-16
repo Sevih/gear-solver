@@ -28,7 +28,10 @@
   l'Apply une ligne cochée qui prend une pièce d'un preset laissé tel quel (point fixe). R-143 : l'aperçu dit de
   réenregistrer le preset en jeu. R-144 : l'ordre des héros décide (sevih) ; un preset laissé tel quel ne bloque
   que les lignes après lui, et un preset qui a perdu une pièce au profit d'un preset adopté avant lui adopte sa
-  nouvelle tenue même moins bonne (« Lost its Weapon to ‹preset› »).
+  nouvelle tenue même moins bonne (« Lost its Weapon to ‹preset› »). R-145 : le verdict de `judge` est gardé à
+  part (`judged`) ; un 2e preset d'un héros déjà adopté ne prend rien pendant la passe ; `previewPlan` (remplace
+  `applyPlan`) rejoue les règles dans l'ordre de la passe sur les coches, clics compris : une perte ne coche
+  d'office que si le preneur part vraiment dans la Worklist.
   Hook `useReoptimizePresets` dans App (survit au changement d'onglet), `ReoptimizePanel`, bouton dans l'en-tête de
   Presets. Une passe à la fois : Build team et Re-optimize se bloquent l'un l'autre, et rien pendant une résolution
   de l'Optimizer. Clé `gs.presets.rules` (sauvegardée, fusion en map).

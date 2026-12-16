@@ -14,7 +14,7 @@ import { cx } from "../../design/cx.js";
 import type { PresetEvalContext } from "../../lib/presets/evaluate.js";
 import type { PresetRow } from "../../lib/presets/presetRows.js";
 import {
-  applyPlan, reoptimizeLine, reoptimizeWorklist, type ReoptimizeLine, type ReoptimizeOutcome,
+  previewPlan, reoptimizeLine, reoptimizeWorklist, type ReoptimizeLine, type ReoptimizeOutcome,
 } from "../../lib/presets/reoptimize.js";
 import { pickRuleLabel } from "../../lib/solver/pickRule.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -53,26 +53,20 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
     const rowOf = new Map(rows.map((r) => [r.preset.num, r]));
     return (outcomes ?? []).map((o) => reoptimizeLine(o, rowOf.get(o.presetNum), ctx));
   }, [outcomes, rows, ctx]);
-  // Unchecked by hand / checked by hand, over the default (adopted by the pass).
+  // Unchecked by hand / checked by hand, over the default (`previewPlan`).
   const [overrides, setOverrides] = useState<Record<number, boolean>>({});
   const [applied, setApplied] = useState<string | null>(null);
-  const checked = useMemo(
-    () => new Set(lines.filter((l) => l.build && (overrides[l.presetNum] ?? l.adopted)).map((l) => l.presetNum)),
-    [lines, overrides],
-  );
-  // A checked line taking a piece of a preset that stays as it is: left out.
-  const plan = useMemo(() => applyPlan(lines, checked), [lines, checked]);
+  // The ticks, what goes to the Worklist and what each preset loses, in pass order.
+  const plan = useMemo(() => previewPlan(lines, overrides), [lines, overrides]);
   if (!pass && !outcomes) return null;
-  // A hero already queued by an earlier checked line: the Worklist keeps one
-  // entry per hero, this one is left out.
-  const firstOfHero = new Map<string, number>();
-  for (const l of lines) if (plan.applied.has(l.presetNum) && !firstOfHero.has(l.heroUid)) firstOfHero.set(l.heroUid, l.presetNum);
+  const conflicts = [...plan.byNum.values()].filter((p) => p.conflict != null).length;
+  const sameHero = [...plan.byNum.values()].filter((p) => p.sameHero).length;
   const apply = () => {
     const r = reoptimizeWorklist(lines, plan.applied, inventory, game, () => crypto.randomUUID(), Date.now());
     if (r.entries.length > 0) hook.onApply("Re-optimized presets", r.entries);
     const left = [
-      plan.conflicts.size > 0 ? `${plan.conflicts.size} left out (a piece of a preset kept as it is)` : null,
-      r.sameHero.length > 0 ? `${r.sameHero.length} left out (same hero as a preset above)` : null,
+      conflicts > 0 ? `${conflicts} left out (a piece of a preset kept as it is)` : null,
+      sameHero > 0 ? `${sameHero} left out (same hero as a preset above)` : null,
       r.unchanged.length > 0 ? `${r.unchanged.length} already worn` : null,
     ].filter(Boolean).join(" · ");
     setApplied(`${r.entries.length} outfit${r.entries.length === 1 ? "" : "s"} queued in the Worklist${left ? ` — ${left}` : ""}`);
@@ -115,16 +109,16 @@ export function ReoptimizePanel({ hook, rows, ctx, inventory, game, heroName }: 
           </thead>
           <tbody>
             {lines.map((l) => {
-              const isChecked = checked.has(l.presetNum);
+              const p = plan.byNum.get(l.presetNum)!;
+              const isChecked = p.checked;
               const better = l.before != null && l.after != null ? l.after - l.before : null;
-              const conflict = plan.conflicts.get(l.presetNum);
               const note = !l.build
-                ? [l.reason ?? "No build", l.lostNote].filter(Boolean).join(" · ")
-                : conflict != null ? `Takes a piece of ${conflict}, kept as it is: left out of the Worklist`
-                : l.lostNote != null ? `${l.lostNote}: its new outfit is kept`
+                ? [l.reason ?? "No build", p.lostNote].filter(Boolean).join(" · ")
+                : p.sameHero ? "Same hero as a preset above: left out of the Worklist"
+                : p.conflict != null ? `Takes a piece of ${p.conflict}, kept as it is: left out of the Worklist`
+                : p.lostNote != null ? `${p.lostNote}: ${p.applied ? "its new outfit is kept" : "it stays without it"}`
                 : l.changed === 0 ? "Same outfit"
-                : isChecked && firstOfHero.get(l.heroUid) !== l.presetNum ? "Same hero as a preset above: left out of the Worklist"
-                : !isChecked && !l.adopted ? "Not better on its rule: the preset stays as it is"
+                : !isChecked && !l.judged ? "Not better on its rule: the preset stays as it is"
                 : null;
               return (
                 <tr key={l.presetNum} className="border-t border-white/6">
