@@ -155,6 +155,12 @@ describe("Compare panel", () => {
     expect(html.match(/data-slot="weapon" data-differs="true"/g)).toHaveLength(2);
     expect(html.match(/data-differs="true"/g)).toHaveLength(2);
     expect(html.match(/opacity-40/g)).toHaveLength(18);
+    // Each side in the game's narrow layout (sevih 16/12 14:41).
+    const side = html.slice(html.indexOf('data-compare-side="a"'), html.indexOf('data-compare-side="b"'));
+    expect([...side.matchAll(/data-slot="([a-z]+)"/g)].map((m) => m[1])).toEqual(
+      ["weapon", "helmet", "armor", "accessory", "gloves", "boots", "exclusive", "reactor", "talisman", "module"],
+    );
+    expect(side).toContain('data-gear-grid="narrow"');
     expect(html).toContain("1 piece differ, 2 swaps vs loadout");
     expect(html).toContain(">+200<"); // ATK Δ
     expect(html).toContain(">+1000<"); // CP Δ

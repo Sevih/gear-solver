@@ -137,6 +137,17 @@ export const HERO_GRID: readonly SlotId[] = [
 /** Columns of `HERO_GRID`. */
 export const HERO_GRID_COLUMNS = 5;
 
+/** The game's narrow equipment layout (sevih, 16/12 14:41), row by row:
+ *  Weapon, Helmet, Armor / Accessory, Gloves, Boots / EE, Reactor /
+ *  Talisman, Module, the last two rows centered under the first two. For a
+ *  narrow place (Compare). */
+export const HERO_GRID_NARROW: readonly SlotId[] = [
+  "weapon", "helmet", "armor",
+  "accessory", "gloves", "boots",
+  "exclusive", "reactor",
+  "talisman", "module",
+];
+
 /** True for the Chaos reactor / module design slots. */
 export function isChaosDesignSlot(s: string | null | undefined): s is "reactor" | "module" {
   return s === "reactor" || s === "module";

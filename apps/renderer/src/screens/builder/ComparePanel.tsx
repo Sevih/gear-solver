@@ -1,14 +1,15 @@
 /**
  * Builder "Compare" panel — the result pinned in the table (left) next to the
  * selected one, or the hero's current loadout (right): every solver stat, the
- * table's ratings, the score and the CP with the Δ, then the ten slots as three
- * rows of tiles each (the Chaos reactor and module in the third), the slots whose piece differs highlighted and the
+ * table's ratings, the score and the CP with the Δ, then the ten slots in the
+ * game's narrow layout (`GearGrid` narrow: 3 + 3, then 2 + 2 centered), the slots whose piece differs highlighted and the
  * identical ones dimmed. Logic in `compareBuilds`.
  */
 import { useMemo, type ReactNode } from "react";
 import type { GameData, GearPiece } from "@gear-solver/core";
 import { SlotMini, StatIcon } from "../../design/EquipmentIcon.js";
-import { CHAOS_GRID, GAME_GEAR_GRID, toEngineSlot, SLOT_BY } from "../../design/tokens.js";
+import { toEngineSlot, SLOT_BY } from "../../design/tokens.js";
+import { GearGrid } from "../../design/GearGrid.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { cx } from "../../design/cx.js";
 import { compareBuilds, type AxisCompare, type CompareSide, type SlotCompare } from "../../lib/solver/compareBuilds.js";
@@ -171,8 +172,7 @@ function TileColumn({ title, swaps, side, bySlot, game, size }: {
         <span className="truncate text-[10.5px] font-semibold text-white/80">{title}</span>
         <span className="text-[9.5px] tabular-nums text-white/45">{swaps} swap{swaps === 1 ? "" : "s"}</span>
       </div>
-      <div className="grid grid-cols-4 gap-1">
-        {[...GAME_GEAR_GRID, ...CHAOS_GRID].map((slot) => {
+      <GearGrid layout="narrow" gap="gap-1" cell={(slot) => {
           const s = bySlot.get(toEngineSlot(slot));
           const piece = s ? s[side] : null;
           const differs = s?.differs ?? false;
@@ -188,8 +188,7 @@ function TileColumn({ title, swaps, side, bySlot, game, size }: {
               <SlotMini slot={slot} piece={piece && game ? toUiPiece(piece, game).iconPiece : null} size={size} />
             </div>
           );
-        })}
-      </div>
+      }} />
     </div>
   );
 }

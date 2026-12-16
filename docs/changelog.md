@@ -17,6 +17,13 @@
   La bande de résultat et Compare de l'Optimizer gardent leur grille 4 × 2 + ligne Chaos (`GAME_GEAR_GRID` +
   `CHAOS_GRID`) : proposition à coord avant de les changer.
 - ✅ **Tests.** `gameGearGrid.test.ts` : l'ordre 5 × 2, `GearGrid`, le popover Empty slots.
+- ✅ **Optimizer (sevih, 16/12 14:38 : « oui, ordre du jeu »).** Les cartes de résultat suivent `HERO_GRID` : dix
+  cartes, cinq colonnes au plus (une rangée de jeu quand la bande le permet), compact compris, sans les paires
+  EE + Talisman et Réacteur + Module (`COMPACT_GEAR_GRID` retiré ; `ResultPairDetail` reste dans `GearCard.tsx`,
+  plus utilisé par la bande). Compare prend la disposition étroite du jeu (sevih, 16/12 14:41 : « arme tête torse / acc gant botte / EE
+  reactor / tali module ») : `GearGrid layout="narrow"` (`HERO_GRID_NARROW`, 3 + 3 puis 2 + 2 centrés, grille de six
+  colonnes, chaque case sur deux). Tests : `compactCard.test.ts` (ordre des dix cartes, cinq colonnes),
+  `gameGearGrid.test.ts` (disposition étroite), `compareBuilds.test.ts` (ordre d'une colonne de Compare).
 - ✅ **Revue.** R-151 : la grille plus large (299 px au lieu de 238) comprimait le bloc de stats de la carte de héros
   jusqu'au chevauchement ; il garde 460 px au moins et passe à la ligne (la carte est en flex-wrap). Carte de preset
   ouverte : la colonne des héros garde 28rem au moins en xl et passe sous les pièces faute de place. R-152 :

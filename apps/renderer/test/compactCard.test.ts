@@ -27,7 +27,7 @@ vi.mock("../src/design/EquipmentIcon.js", async (importOriginal) => ({
 
 const { GearCardPanel, ResultPairDetail } = await import("../src/design/GearCard.js");
 const { compactEffect, compactPassiveTitle, compactSubTitle, compactSubTone, singularityGrade, singularityShortLabel } = await import("../src/design/gearCardText.js");
-const { BottomGearBand, COMPACT_GEAR_GRID } = await import("../src/screens/builder/BottomGearBand.js");
+const { BottomGearBand } = await import("../src/screens/builder/BottomGearBand.js");
 
 const effect = (over: Partial<UiPiece["effects"][number]>): UiPiece["effects"][number] =>
   ({ stat: "atkPct", value: "12%", percent: true, name: null, desc: null, combatOnly: false, ...over });
@@ -359,26 +359,18 @@ describe("BottomGearBand — compact band", () => {
     excludedPieceUids: new Set<string>(), onToggleExclude: () => {}, compact,
   }));
 
-  it("order: weapon, EE + talisman, helmet, armor, accessory, gloves, boots, reactor + module", () => {
-    expect(COMPACT_GEAR_GRID).toEqual(["weapon", ["exclusive", "talisman"], "helmet", "armor", "accessory", "gloves", "boots", ["reactor", "module"]]);
-  });
+  // Each card's empty label or piece name, in the band's order.
+  const order = (html: string) => html.split("<aside").slice(1).map((c) => /No ([a-zE]+) yet|P-([a-zA-Z]+)/.exec(c)!.slice(1).find(Boolean));
 
-  it("compact: eight cells, two of them double (EE above the talisman, reactor above the module)", () => {
+  it("compact: ten cards in the game's reading order, no pairs (sevih 16/12 14:38)", () => {
     const html = renderBand(true);
-    const cells = html.split("<aside").slice(1);
-    expect(cells).toHaveLength(8);
-    expect(cells[7]).toContain("No reactor yet");
-    expect(cells[7]!.indexOf("No reactor yet")).toBeLessThan(cells[7]!.indexOf("No module yet"));
-    const pair = cells[1]!;
-    expect(pair.indexOf(">EE<")).toBeGreaterThan(-1);
-    expect(pair.indexOf(">EE<")).toBeLessThan(pair.indexOf(">P-ooparts<"));
-    expect(cells.filter((c) => c.includes("P-ooparts") || c.includes(">EE<"))).toHaveLength(1);
+    expect(order(html)).toEqual(["weapon", "exclusive", "reactor", "helmet", "armor", "accessory", "ooparts", "module", "gloves", "boots"]);
   });
 
-  it("non-compact: ten cards, the reactor and the module last", () => {
+  it("non-compact: ten cards in the same order", () => {
     const html = renderBand(false);
     expect(html.match(/<aside/g)).toHaveLength(10);
-    expect(html.indexOf("No reactor yet")).toBeGreaterThan(html.indexOf("P-boots"));
+    expect(order(html)).toEqual(["weapon", "exclusive", "reactor", "helmet", "armor", "accessory", "ooparts", "module", "gloves", "boots"]);
   });
 
   it("each card's Never use sits in its header, no footer in the Optimizer", () => {
@@ -413,7 +405,7 @@ describe("BottomGearBand — compact band", () => {
     const html = renderBand(true);
     expect(rootClass(html)).toEqual(expect.arrayContaining(["items-start", "content-start"]));
     const asides = asideClasses(html);
-    expect(asides).toHaveLength(8);
+    expect(asides).toHaveLength(10);
     for (const c of asides) expect(c).not.toContain("h-full");
   });
 
@@ -425,12 +417,12 @@ describe("BottomGearBand — compact band", () => {
     for (const c of asides) expect(c).toContain("h-full");
   });
 
-  it("a fluid grid of at most four columns, no max-content; the band's cards take their column (w-full)", () => {
+  it("a fluid grid of at most five columns (the game's), no max-content; the band's cards take their column (w-full)", () => {
     for (const [compact, min] of [[true, "224px"], [false, "320px"]] as const) {
       const html = renderBand(compact);
       const root = rootClass(html);
       expect(root).toContain("grid");
-      expect(root).toContain(`grid-cols-[repeat(auto-fit,minmax(max(${min},calc((100%_-_24px)/4)),1fr))]`);
+      expect(html).toContain(`grid-template-columns:repeat(auto-fit, minmax(max(${min}, calc((100% - 32px) / 5)), 1fr))`);
       expect(html).not.toContain("max-content");
       expect(html).not.toMatch(/min-\[1(232|616)px\]/);
       for (const c of asideClasses(html)) {

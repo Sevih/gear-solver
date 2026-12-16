@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CHAOS_GRID, GAME_GEAR_GRID, HERO_GRID, HERO_GRID_COLUMNS, SLOTS, toDesignSlot, toEngineSlot } from "../src/design/tokens.js";
+import { CHAOS_GRID, GAME_GEAR_GRID, HERO_GRID, HERO_GRID_COLUMNS, HERO_GRID_NARROW, SLOTS, toDesignSlot, toEngineSlot } from "../src/design/tokens.js";
 import { GearGrid } from "../src/design/GearGrid.js";
 import { EmptySlotsPanel } from "../src/screens/builder/EmptySlotsPanel.js";
 
@@ -27,6 +27,16 @@ describe("GAME_GEAR_GRID", () => {
     const html = renderToStaticMarkup(createElement(GearGrid, { cell: (slot: string) => createElement("i", null, slot) }));
     expect(html).toContain(`grid-template-columns:repeat(${HERO_GRID_COLUMNS}, minmax(0, 1fr))`);
     expect([...html.matchAll(/<i>([a-z]+)<\/i>/g)].map((m) => m[1])).toEqual([...HERO_GRID]);
+  });
+
+  it("GearGrid narrow (Compare): 3 + 3, then EE, Reactor / Talisman, Module centered (sevih 16/12 14:41)", () => {
+    expect(HERO_GRID_NARROW).toEqual(["weapon", "helmet", "armor", "accessory", "gloves", "boots", "exclusive", "reactor", "talisman", "module"]);
+    expect([...HERO_GRID_NARROW].sort()).toEqual([...HERO_GRID].sort());
+    const html = renderToStaticMarkup(createElement(GearGrid, { layout: "narrow", cell: (slot: string) => createElement("i", null, slot) }));
+    expect(html).toContain("grid-cols-6");
+    expect([...html.matchAll(/<i>([a-z]+)<\/i>/g)].map((m) => m[1])).toEqual([...HERO_GRID_NARROW]);
+    // The two-cell rows start at column 2 of 6: centered under the three-cell rows.
+    expect([...html.matchAll(/class="([^"]*col-start-2[^"]*)"><i>([a-z]+)/g)].map((m) => m[2])).toEqual(["exclusive", "talisman"]);
   });
 
   it("Empty slots: the ten checkboxes in the game's layout", () => {

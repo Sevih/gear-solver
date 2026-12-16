@@ -3,9 +3,10 @@
  */
 import { useMemo, type ReactNode } from "react";
 import type { Character, GameData, GearPiece } from "@gear-solver/core";
-import { CHAOS_GRID, GAME_GEAR_GRID, SLOT_BY, toEngineSlot, type SlotId } from "../../design/tokens.js";
+import { HERO_GRID, HERO_GRID_COLUMNS, SLOT_BY, toEngineSlot, type SlotId } from "../../design/tokens.js";
 import { toUiPiece } from "../../design/adapter.js";
-import { GearCardPanel, ResultPairDetail, type ResultPairCell } from "../../design/GearCard.js";
+import { GearCardPanel } from "../../design/GearCard.js";
+import { cx } from "../../design/cx.js";
 import { HoverCard } from "../../design/HoverCard.js";
 import { projectPieceForReforge } from "../../lib/solver/engine.js";
 import { rerollPotential } from "../../lib/solver/reroll.js";
@@ -22,14 +23,6 @@ import { alternativeLines, withAlternatives } from "./AlternativesBadge.js";
 const WHY_DELAY_MS = 400;
 /** The popover's width — room for its five columns. */
 const WHY_MAX_W = 320;
-
-/** Compact band order: `GAME_GEAR_GRID` with the EE and the talisman sharing
- *  one card (EE on top) in the EE's place, and the Chaos reactor and module
- *  sharing the last one — eight cells, 4 + 4. */
-export const COMPACT_GEAR_GRID: readonly (SlotId | readonly [SlotId, SlotId])[] = [
-  "weapon", ["exclusive", "talisman"], "helmet", "armor",
-  "accessory", "gloves", "boots", ["reactor", "module"],
-];
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Bottom gear band — one card per main slot for the selected result
@@ -142,40 +135,30 @@ export function BottomGearBand({
     const alternatives = altUids && pieceByUid ? alternativeLines(altUids, pieceByUid, charsByUid, game, worklistClaims) : undefined;
     return { piece: pieceForCard, equippedChar, fromPresets, excluded, addedTicks: entry?.addedTicks, transistoneTicks: entry?.transistoneTicks, why, alternatives };
   };
-  const pairCell = (slot: SlotId): ResultPairCell => {
-    const { why, alternatives, ...c } = cardOf(slot);
-    const whyW = whyWrap(why);
-    const wrap = alternatives?.length
-      ? (card: ReactNode) => withAlternatives(whyW ? whyW(card) : card, alternatives)
-      : whyW;
-    return { ...c, piece: c.piece && game ? toUiPiece(c.piece, game) : null, onToggleExclude, emptyLabel: emptyLabelOf(slot, build), wrap };
-  };
 
-  // All 8 pieces (EE and Talisman are full citizens of the solver scope: their
-  // mains contribute via the IOT_BUFF channel) in the order of the game's
-  // equipment screen grid, then the Chaos reactor and module (a third row),
-  // the EE and the talisman, the reactor and the module sharing one card each
-  // in compact (`COMPACT_GEAR_GRID`, 4 + 4). A fluid grid: as many columns as
-  // fit at the card's own minimum width (224 px compact, 320 px full), never
-  // more than the game's four (the minimum is at least a quarter of the band
-  // less its three 8 px gaps), and each card takes its column's width
-  // (`fluid`) — narrower, the same order wraps onto more rows. Compact cells
-  // and rows don't stretch (`items-start content-start`): each card keeps
-  // its own content height.
+  // The ten pieces (EE and Talisman are full citizens of the solver scope:
+  // their mains contribute via the IOT_BUFF channel) in the reading order of
+  // the game's equipment screen, 5 × 2 (`HERO_GRID`, sevih 16/12 14:38),
+  // compact included (one card each, no more pairs). A fluid grid: as many
+  // columns as fit at the card's own minimum width (224 px compact, 320 px
+  // full), never more than the game's five (the minimum is at least a fifth
+  // of the band less its gaps), and each card takes its column's width —
+  // narrower, the same order wraps onto more rows. Compact cells and rows
+  // don't stretch (`items-start content-start`): each card keeps its own
+  // content height.
+  const minW = compact ? 224 : 320;
+  const gaps = 8 * (HERO_GRID_COLUMNS - 1);
   return (
-    <div className={compact
-      ? "grid shrink-0 grid-cols-[repeat(auto-fit,minmax(max(224px,calc((100%_-_24px)/4)),1fr))] items-start content-start gap-2"
-      : "grid shrink-0 grid-cols-[repeat(auto-fit,minmax(max(320px,calc((100%_-_24px)/4)),1fr))] gap-2"}>
-      {compact
-        ? COMPACT_GEAR_GRID.map((cell) => typeof cell === "string"
-          ? <GearCard key={cell} slot={cell} game={game} onToggleExclude={onToggleExclude} compact emptyLabel={emptyLabelOf(cell, build)} emptyHint={emptyHintOf(build)} {...cardOf(cell)} />
-          : <ResultPairDetail key={cell.join("+")} top={pairCell(cell[0])} bottom={pairCell(cell[1])} game={game} compact fluid dense />)
-        : [...GAME_GEAR_GRID, ...CHAOS_GRID].map((slot) => <GearCard key={slot} slot={slot} game={game} onToggleExclude={onToggleExclude} emptyLabel={emptyLabelOf(slot, build)} emptyHint={emptyHintOf(build)} {...cardOf(slot)} />)}
+    <div
+      className={cx("grid shrink-0 gap-2", compact && "items-start content-start")}
+      style={{ gridTemplateColumns: `repeat(auto-fit, minmax(max(${minW}px, calc((100% - ${gaps}px) / ${HERO_GRID_COLUMNS})), 1fr))` }}
+    >
+      {HERO_GRID.map((slot) => <GearCard key={slot} slot={slot} game={game} onToggleExclude={onToggleExclude} compact={compact} emptyLabel={emptyLabelOf(slot, build)} emptyHint={emptyHintOf(build)} {...cardOf(slot)} />)}
     </div>
   );
 }
 
-/** The "why this piece?" hover around a card (or a pair-card half): opens
+/** The "why this piece?" hover around a card: opens
  *  after `WHY_DELAY_MS`, closes when the pointer leaves, opens on focus. */
 function whyWrap(why: ReactNode | undefined): ((card: ReactNode) => ReactNode) | undefined {
   if (!why) return undefined;

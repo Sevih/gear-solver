@@ -658,10 +658,10 @@ opens Gear on the piece (`InventoryDrill.pieceUid`). The Worklist states what it
 (`RESERVATION_NOTE`, the `worklistClaims` behavior above).
 
 ### Piece cards (`screens/builder/BottomGearBand.tsx`, `design/GearCard.tsx`)
-8 cards — one per slot, in the game's equipment-screen order (`GAME_GEAR_GRID`, shared with Heroes and Presets):
-a fluid grid (`repeat(auto-fit, minmax(…, 1fr))`) of four columns at most, 4 × 2 Weapon | EE | Helmet | Armor /
-Accessory | Talisman | Gloves | Boots when the band allows it, each column at least 320 px wide (and at least a
-quarter of the band less its three 8 px gutters), each card as wide as its column (`GearCardPanel`'s `fluid`:
+10 cards — one per slot, in the reading order of the game's equipment screen (`HERO_GRID`, shared with Heroes,
+Presets and Teams; Compare takes the game's narrow layout, `HERO_GRID_NARROW`; sevih 16/12): a fluid grid (`repeat(auto-fit, minmax(…, 1fr))`) of five columns at
+most, 5 × 2 Weapon | EE | Reactor | Helmet | Armor / Accessory | Talisman | Module | Gloves | Boots when the band
+allows it, each column at least 320 px wide (and at least a fifth of the band less its four 8 px gutters), each card as wide as its column (`GearCardPanel`'s `fluid`:
 `w-full`); narrower, the same order wraps. Outside the band (Gear › Pieces, tooltips, presets) the card keeps its
 fixed width (`w-80`, `w-56` compact). The name runs on two lines at most (`line-clamp-2`) and the slot and the
 class ("Striker Exclusive") are two `span`s that wrap under each other rather than under the wearer's portrait
@@ -680,10 +680,9 @@ column's "Effects" panel shows them), the EE shows only its image and gems, and 
 (`+n` cyan, `T+n` violet) on a substat column as wide as Gear's. An empty card says "No weapon in this build" (or
 "No weapon yet" before any selection, "Solve, then pick a build in the table."). On top:
 - **Compact mode** (Settings › Display › Compact result cards, `gs.builder.compactCards`, off by default):
-  columns at least 224 px wide, the EE and the talisman in ONE card
-  (`ResultPairDetail`: EE on top, talisman below, a rule between them, each with its own exclude action), so seven
-  cells as 4 + 3 in the `COMPACT_GEAR_GRID` order (Weapon | EE + Talisman | Helmet | Armor / Accessory | Gloves |
-  Boots), each card at its own content height (no stretching to the row's tallest); no piece icon; header =
+  columns at least 224 px wide, the same ten cards in the same order (one card each since 16/12: the pairs
+  EE + Talisman and Reactor + Module, `ResultPairDetail`, are no longer used in the band), each card at its own
+  content height (no stretching to the row's tallest); no piece icon; header =
   `compactName` ("EE", the set name for an armor piece, the piece name otherwise, without "- [Singularity]" but with
   the gradient, on two lines when the column is narrow), with on its right two right-aligned lines: the stars and
   the breakthrough (`6★ | T2`, `6★` alone without breakthrough) then the enhance (`+15`), and under it, aligned
@@ -694,8 +693,7 @@ column's "Effects" panel shows them), the EE shows only its image and gems, and 
   Singularity effects on one line (icon + signed value; the +15 bonus as colored grade + icon + short label +
   value, `S+ DS DMG+ +12%`, through `singularityShortLabel` / `singularityGrade`; or short name); the talisman's
   multi-tier passive not rendered, its text (visible tiers, active first, separated by "·") in the name's
-  `title`; the exclude / include icon (`CardActions`) at the top right, after the portrait (`headerAction`), one per
-half in the pair card, no footer. Gear and the tooltips (the
+  `title`; the exclude / include icon (`CardActions`) at the top right, after the portrait (`headerAction`), no footer. Gear and the tooltips (the
   same `GearCardBody`, never compact) don't change.
 - **Talisman / EE**: the build's recommended gem allocation (stat + value, **swap** badge if it differs from the
   socketed gems).

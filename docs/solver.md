@@ -687,10 +687,11 @@ Gear sur la pièce (`InventoryDrill.pieceUid`). La Worklist dit en tête de list
 (`RESERVATION_NOTE`, le comportement de `worklistClaims` ci-dessus).
 
 ### Cartes de pièces (`screens/builder/BottomGearBand.tsx`, `design/GearCard.tsx`)
-8 cartes — une par slot, dans l'ordre de l'écran d'équipement du jeu
-(`GAME_GEAR_GRID`, partagé avec Heroes et Presets) : grille fluide (`repeat(auto-fit, minmax(…, 1fr))`) de quatre
-colonnes au plus, 4 × 2 Arme | EE | Tête | Torse / Accessoire | Talisman | Gants | Bottes quand la bande le permet,
-chaque colonne d'au moins 320 px (et d'au moins un quart de la bande moins ses trois gouttières de 8 px), chaque
+10 cartes — une par slot, dans l'ordre de lecture de l'écran d'équipement du jeu
+(`HERO_GRID`, partagé avec Heroes, Presets et Teams ; Compare prend la disposition étroite du jeu, `HERO_GRID_NARROW` ; sevih 16/12) : grille fluide
+(`repeat(auto-fit, minmax(…, 1fr))`) de cinq colonnes au plus, 5 × 2 Arme | EE | Réacteur | Tête | Torse /
+Accessoire | Talisman | Module | Gants | Bottes quand la bande le permet, chaque colonne d'au moins 320 px (et
+d'au moins un cinquième de la bande moins ses quatre gouttières de 8 px), chaque
 carte à la largeur de sa colonne (`fluid` de `GearCardPanel` : `w-full`) ; plus étroit, le même ordre passe à la
 ligne. Hors de la bande (Gear › Pieces, infobulles, presets) la carte garde sa largeur fixe (`w-80`, `w-56` en
 compact). Le nom passe sur deux lignes au plus (`line-clamp-2`) et le slot et la classe (« Striker Exclusive »)
@@ -712,10 +713,8 @@ montre), l'EE n'y montre que son image et ses gemmes, et la projection marque se
 violet) sur une colonne de sous-stats aussi large que celle de Gear. Une carte vide dit « No weapon in this
 build » (ou « No weapon yet » avant toute sélection, « Solve, then pick a build in the table. »). En plus :
 - **Mode compact** (Settings › Display › Compact result cards, `gs.builder.compactCards`, éteint par défaut) :
-  colonnes d'au moins 224 px, l'EE et le talisman
-  dans UNE carte (`ResultPairDetail` : EE en haut, talisman en bas, un filet entre les deux, chacun son action
-  exclure), soit sept cellules en 4 + 3 dans l'ordre `COMPACT_GEAR_GRID` (Arme | EE + Talisman | Tête | Torse /
-  Accessoire | Gants | Bottes), chaque carte à la hauteur de son contenu (pas d'étirement à la plus haute de la
+  colonnes d'au moins 224 px, les mêmes dix cartes dans le même ordre (une carte chacune depuis le 16/12 : les
+  paires EE + Talisman et Réacteur + Module, `ResultPairDetail`, ne servent plus dans la bande), chaque carte à la hauteur de son contenu (pas d'étirement à la plus haute de la
   rangée) ; sans icône de pièce ; en-tête = `compactName` (« EE », le nom du set pour une armure, le nom de la pièce sinon, sans
   « - [Singularity] » mais avec le dégradé, sur deux lignes si la colonne est étroite), à sa droite deux lignes
   alignées à droite : les étoiles et le breakthrough (`6★ | T2`, `6★` seul sans breakthrough) puis l'enhance

@@ -14,8 +14,10 @@
 
 ### Layout
 - **Gear laid out as in the game**: a hero's ten slots follow the game's equipment screen — Weapon, EE, Reactor,
-  Helmet, Armor, then Accessory, Talisman, Module, Gloves, Boots — on Heroes, Presets, Teams and in the Empty slots
-  popover.
+  Helmet, Armor, then Accessory, Talisman, Module, Gloves, Boots — on Heroes, Presets, Teams, the
+  Optimizer's result cards (five per row at most; the compact cards no longer pair EE with Talisman and Reactor with
+  Module) and in the Empty slots popover. Compare uses the game's narrow layout: Weapon, Helmet, Armor / Accessory,
+  Gloves, Boots / EE, Reactor / Talisman, Module.
 
 ### Optimizer
 - **Unique gear**: the Mains, Weapons, Accessories and Talismans buttons become one panel, with the Weapon, the
