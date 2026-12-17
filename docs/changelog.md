@@ -8,6 +8,23 @@
 
 ## Items de backlog clôturés (index)
 
+### 🪟 Fenêtre morte : journal et « Reload » (2026-12-17)
+- ✅ Le main n'écoutait pas la mort du renderer : fenêtre vide, aucun message, rien dans le journal.
+  `apps/desktop/src/crash-watch.ts` : `render-process-gone` écrit la raison et le code de sortie (`dwarn`), puis propose
+  « Reload » ou « Close » ; `child-process-gone` (GPU, réseau…) s'écrit seulement, Chromium relance ces processus. Une
+  sortie normale ne dit rien. Essai dans Electron sur un vrai manque de mémoire, réponse simulée : raison « crashed »
+  (pas « oom »), la page rechargée répond. Tests : `crash-watch.test.ts`.
+
+### 🧠 Solveur : mémoire bornée avec plusieurs Min (2026-12-17)
+- ✅ sevih (13:22) : « j'ai lancer un calcul sur 3.2B permutation et l'affichage disparait ». `solveChunk` gardait sans
+  limite une allocation de gemmes par combinaison de manques (`minsMemo`) et les apports de chaque allocation
+  (`deltaAddsCache`, clé = l'objet). Les deux passent dans `lib/solver/servedGemMemo.ts` : vidés à la borne, un budget
+  de 1 000 000 d'entrées partagé entre les workers (`gemMemoLimitOf`), 100 000 au plus par worker. Capture réelle, 5 Min,
+  Top % 100 : un worker dépassait 1,5 Go à 13,5 M de permutations, il plafonne à 120 Mo (borne de 100 000). Electron,
+  15 workers : l'ancien renderer meurt à 4,4 Go en moins d'une minute, le nouveau reste entre 2,3 et 2,8 Go pendant les
+  90 s de l'essai. Builds identiques (1,86 M de permutations, 5 Min) ; coût de 0 à 20 % de temps selon la borne et les
+  filtres. Tests : `servedGemMemo.test.ts`, `solveChunkFastPath.test.ts` (bornes 1, 7, défaut, infinie).
+
 ### 🏅 Rang des héros tiré des presets (2026-12-16)
 - ✅ sevih (16:40) : « le rank des héros soit uniquement dû au rank des presets » ; 17:22 : « Référence seule »,
   et les héros sans preset non classés avec la règle « ≤ Lower » actuelle (« Oui, ça me va »). Le rang d'un héros

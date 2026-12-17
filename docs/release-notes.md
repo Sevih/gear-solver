@@ -12,7 +12,13 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Optimizer
+- **The window no longer goes blank on a huge search**: with a Min on several stats and billions of combinations,
+  the solve used more and more memory until the window died. Its memory is now capped; the results are the same.
+
+### App
+- **Reload after a crash**: if the window stops working, the app says so and offers to reload it, instead of leaving
+  it blank.
 
 ## [2.6.0] — 2026-12-16
 
