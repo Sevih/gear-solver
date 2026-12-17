@@ -105,7 +105,8 @@ async function createWindow(): Promise<void> {
     },
   });
 
-  // Before the load: a window that dies while loading is caught too.
+  // A window that dies once loaded. One that dies while loading rejects
+  // `loadURL` first: the startup catch below reports it and quits the app.
   watchWindow(win, {
     warn: (line) => dwarn("server", line),
     ask: (options) => dialog.showMessageBox(win, options).then((r) => r.response),

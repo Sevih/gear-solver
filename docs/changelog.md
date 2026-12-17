@@ -8,11 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
-### 🪟 Fenêtre morte : journal et « Reload » (2026-12-17)
-- ✅ Le main n'écoutait pas la mort du renderer : fenêtre vide, aucun message, rien dans le journal.
-  `apps/desktop/src/crash-watch.ts` : `render-process-gone` écrit la raison et le code de sortie (`dwarn`), puis propose
-  « Reload » ou « Close » ; `child-process-gone` (GPU, réseau…) s'écrit seulement, Chromium relance ces processus. Une
-  sortie normale ne dit rien. Essai dans Electron sur un vrai manque de mémoire, réponse simulée : raison « crashed »
+### 🪟 Fenêtre morte : console et « Reload » (2026-12-17)
+- ✅ Le main n'écoutait pas la mort du renderer : fenêtre vide, aucun message, aucune trace.
+  `apps/desktop/src/crash-watch.ts` : `render-process-gone` écrit la raison et le code de sortie dans la console (`dwarn`),
+  puis propose « Reload » ou « Close » ; `child-process-gone` (GPU, réseau…) s'écrit seulement, Chromium relance ces
+  processus. L'app installée ne garde pas cette console : seul le dialogue, qui donne la raison, s'y voit. Une fenêtre
+  morte pendant le chargement passe par l'erreur de démarrage, sans « Reload ». Une sortie normale ne dit rien. Essai dans Electron sur un vrai manque de mémoire, réponse simulée : raison « crashed »
   (pas « oom »), la page rechargée répond. Tests : `crash-watch.test.ts`.
 
 ### 🧠 Solveur : mémoire bornée avec plusieurs Min (2026-12-17)
