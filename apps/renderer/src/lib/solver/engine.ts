@@ -47,7 +47,7 @@ import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
 import { gradeAtLeast, passiveGroupOf, passiveOfGearPiece, requiredFamiliesOf, withRequestedPassiveCounted } from "../singularityPassives.js";
 import { presetBlockedUids } from "../presets/presetHolds.js";
-import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem } from "./gems.js";
+import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem } from "./gems.js";
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { isPctRollWithoutNorm } from "../statRegistry.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
@@ -2565,7 +2565,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   const upgFilter = req.filters.ratingFilters.upg;
   const chaosUids = ctx.chaos.map((p) => p.uid);
   const isCrit = (id: number) => isCritGem(id, req.game);
-  const gemStage = (id: number) => req.game.gems?.[String(id)]?.level ?? 1;
+  const removeCost = (id: number) => gemRemoveCost(id, req.game.gems);
   const out: SolveBuild[] = [];
   for (const b of builds) {
     let cp = b.cp;
@@ -2597,7 +2597,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     const alts = alternativesOfBuild(b.pieceUids, ctx.alternatives ?? {});
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
-    const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, gemStage);
+    const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, removeCost);
     out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}) });
   }
   return out;

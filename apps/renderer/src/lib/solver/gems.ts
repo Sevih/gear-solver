@@ -485,35 +485,36 @@ export const isCritGem = (id: number, game: Pick<GameData, "options">): boolean 
   return stat === CRC_GEM_STAT || stat === "critDmg";
 };
 
-/** `ids` (in pick order) split between the Talisman, which takes `min` to
- *  `max` of them, and the EE, so that the most gems already socketed
- *  (`onTalisman`, `onEe`) stay on their piece — the higher stages first, the
- *  dearer to take off. Ties go to the Talisman. */
-function splitGems(
-  ids: readonly number[], min: number, max: number,
-  onTalisman: readonly number[], onEe: readonly number[], stage: (id: number) => number,
-): { talisman: number[]; ee: number[] } {
-  const count = (list: readonly number[], id: number) => list.filter((x) => x === id).length;
-  // What the x-th copy of a gem on the Talisman saves: 1 when it already sits
-  // there, less 1 when the EE holds it. Never grows with x, so taking the best
-  // ones first is optimal.
-  const seen = new Map<number, number>();
-  const units = ids.map((id) => {
-    const x = (seen.get(id) ?? 0) + 1;
-    seen.set(id, x);
-    const gain = (x <= count(onTalisman, id) ? 1 : 0) - (count(ids, id) - x + 1 <= count(onEe, id) ? 1 : 0);
-    return { id, gain: gain * stage(id) };
-  }).sort((a, b) => b.gain - a.gain);
-  const n = Math.min(max, Math.max(min, units.filter((u) => u.gain >= 0).length));
-  const left = units.slice(0, n).map((u) => u.id);
-  const talisman: number[] = [];
-  const ee: number[] = [];
-  for (const id of ids) {
-    const i = left.indexOf(id);
-    if (i >= 0) left.splice(i, 1);
-    (i >= 0 ? talisman : ee).push(id);
+/** The gold taking a gem off costs, by its stage (`gems.json` `level`, 1..6). */
+export const GEM_REMOVE_COST: readonly number[] = [0, 1_000, 2_000, 4_000, 6_000, 8_000, 10_000];
+export const gemRemoveCost = (id: number, gems: GameData["gems"] | undefined): number =>
+  GEM_REMOVE_COST[gems?.[String(id)]?.level ?? 0] ?? 0;
+
+/** The gold a split costs on the two pieces. `room`: what must come off to make
+ *  room — on each piece, the gems wanted there beyond those it holds and its
+ *  empty sockets, one the other piece wants leaving first, then the cheapest.
+ *  `moved`: the gems that change piece without that, which cost their removal
+ *  when no loose copy is at hand; the solver doesn't know the loose gems, so
+ *  it only settles equal `room`s. */
+function splitCost(pieces: ReadonlyArray<{ want: readonly number[]; on: readonly number[] }>, cost: (id: number) => number): { room: number; moved: number } {
+  const states = pieces.map(({ want, on }) => {
+    const extra = on.filter((id) => id !== 0);
+    const free = on.length - extra.length;
+    const need = want.filter((id) => { const i = extra.indexOf(id); if (i >= 0) extra.splice(i, 1); return i < 0; });
+    return { extra, need, out: Math.max(0, need.length - free) };
+  });
+  let room = 0;
+  let moved = 0;
+  for (const s of states) {
+    const wantedElsewhere = states.flatMap((o) => (o === s ? [] : o.need));
+    const leaving = s.extra.map((id) => {
+      const i = wantedElsewhere.indexOf(id);
+      if (i >= 0) wantedElsewhere.splice(i, 1);
+      return { cost: cost(id), moves: i >= 0 };
+    }).sort((a, b) => Number(b.moves) - Number(a.moves) || a.cost - b.cost);
+    leaving.forEach((g, i) => { if (i < s.out) room += g.cost; else if (g.moves) moved += g.cost; });
   }
-  return { talisman, ee };
+  return { room, moved };
 }
 
 /** `ids` on a piece of `length` sockets: the ones it already holds stay in
@@ -534,27 +535,44 @@ function inSockets(ids: readonly number[], sockets: readonly number[], length: n
  * EEs, those already socketed on an EE included):
  *  1. the crit gems (`isCrit`) take the Talisman, what doesn't fit the EE;
  *  2. the others share the sockets left.
- * Within that, the fewest gems change piece (`splitGems`), and the ones that
- * stay keep their socket.
+ * Within that, the split that costs the least gold (`splitCost`, R-207): every
+ * one is tried, copies of a gem counted once — ten gems at most. Equal ones:
+ * the first gems picked on the Talisman. The gems that stay keep their socket.
  */
 export function placeGems(
   alloc: GemAllocation["alloc"],
   socketed: { talisman?: readonly number[]; ee?: readonly number[] },
   isCrit: (id: number) => boolean,
-  stage: (id: number) => number = () => 1,
+  removeCost: (id: number) => number = () => 1,
 ): GemAllocation["alloc"] {
   const wanted = [...alloc.talisman, ...alloc.ee].filter((id) => id !== 0);
-  const slots = { talisman: alloc.talisman.length, ee: alloc.ee.length };
-  const onTalisman = (socketed.talisman ?? []).slice(0, slots.talisman);
-  const onEe = (socketed.ee ?? []).slice(0, slots.ee);
-  const critIds = wanted.filter(isCrit);
-  const otherIds = wanted.filter((id) => !isCrit(id));
-  const critOnTalisman = Math.min(critIds.length, slots.talisman);
-  const crit = splitGems(critIds, critOnTalisman, critOnTalisman, onTalisman, onEe, stage);
-  const other = splitGems(otherIds, otherIds.length - (slots.ee - crit.ee.length), slots.talisman - critOnTalisman, onTalisman, onEe, stage);
+  const onPiece = (length: number, sockets: readonly number[] | undefined) => Array.from({ length }, (_, i) => sockets?.[i] ?? 0);
+  const onTalisman = onPiece(alloc.talisman.length, socketed.talisman);
+  const onEe = onPiece(alloc.ee.length, socketed.ee);
+  const crits = wanted.filter(isCrit).length;
+  const critOnTalisman = Math.min(crits, onTalisman.length);
+  const kinds = [...new Set(wanted)].map((id) => ({ id, n: wanted.filter((x) => x === id).length, crit: isCrit(id) }));
+
+  let best: { talisman: number[]; ee: number[]; room: number; moved: number } | null = null;
+  const tryFrom = (k: number, talisman: readonly number[], ee: readonly number[], critsHere: number): void => {
+    if (talisman.length > onTalisman.length || ee.length > onEe.length || critsHere > critOnTalisman) return;
+    const kind = kinds[k];
+    if (!kind) {
+      if (critsHere !== critOnTalisman) return;
+      const cost = splitCost([{ want: talisman, on: onTalisman }, { want: ee, on: onEe }], removeCost);
+      if (!best || cost.room < best.room || (cost.room === best.room && cost.moved < best.moved)) best = { talisman: [...talisman], ee: [...ee], ...cost };
+      return;
+    }
+    const copies = (n: number) => Array.from({ length: n }, () => kind.id);
+    for (let n = kind.n; n >= 0; n--) tryFrom(k + 1, [...talisman, ...copies(n)], [...ee, ...copies(kind.n - n)], critsHere + (kind.crit ? n : 0));
+  };
+  tryFrom(0, [], [], 0);
+  const split = best as { talisman: number[]; ee: number[] } | null;
+  if (!split) return alloc; // more gems than sockets: not from the solver
+  const critsFirst = (ids: readonly number[]) => [...ids.filter(isCrit), ...ids.filter((id) => !isCrit(id))];
   return {
-    talisman: inSockets([...crit.talisman, ...other.talisman], onTalisman, slots.talisman),
-    ee: inSockets([...crit.ee, ...other.ee], onEe, slots.ee),
+    talisman: inSockets(critsFirst(split.talisman), onTalisman, onTalisman.length),
+    ee: inSockets(critsFirst(split.ee), onEe, onEe.length),
   };
 }
 

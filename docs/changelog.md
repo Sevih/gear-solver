@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 💎 Optimizer : le placement des gemmes au moindre coût, emplacements vides compris (2026-12-17)
+- ✅ R-207 : quand le résultat laissait des emplacements vides, une nouvelle gemme pouvait aller au talisman et en faire
+  retirer une autre alors que l'EE avait de la place (20 000 gold au lieu de 2 000 sur le cas de la revue).
+- `placeGems` essaie tous les partages et garde le moins cher en or, les gemmes crit toujours regroupées sur le talisman.
+- 0 écart avec le meilleur partage sur 6 000 tirages quand une copie des gemmes est en stock. Sans aucune copie libre et
+  avec des vides, il reste 196 écarts sur 3 000 : le solveur ne connaît pas les gemmes libres. Sur la capture du 17/12,
+  chaque sorte de gemme a au moins une copie libre.
+
 ### 🏅 Heroes › Progress : une icône quand le stock suffit (2026-12-17)
 - ✅ sevih (19:10) : « Peut etre poser des icones sur les heros quand ont peut max une categorie. »
 - Sous chaque portrait, une icône par catégorie que le stock peut monter au maximum : niveau, skills ou Core Fusion,

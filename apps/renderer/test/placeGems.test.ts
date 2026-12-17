@@ -1,10 +1,10 @@
 /**
  * `placeGems` — where a result's gems go: the same gems whatever the split,
- * the crit ones on the Talisman first, the fewest gems moved for that.
+ * the crit ones on the Talisman first, for the least gold.
  */
 import { describe, expect, it } from "vitest";
 import type { GameData } from "@gear-solver/core";
-import { isCritGem, placeGems } from "../src/lib/solver/gems.js";
+import { GEM_REMOVE_COST, isCritGem, placeGems } from "../src/lib/solver/gems.js";
 
 // 1-9 plain gems, 11-19 crit ones.
 const crit = (id: number) => id > 10;
@@ -42,18 +42,22 @@ describe("placeGems", () => {
     expect(place([0, 0], [0, 0], [1, 11], [2, 12])).toEqual({ talisman: [0, 0], ee: [0, 0] });
   });
 
-  it("on random cases: the same gems, the crit ones on the Talisman, and no split that moves fewer", () => {
+  it("R-207: with sockets left empty, a new gem goes where there is room", () => {
+    // Stages: 1 → 1, 2 → 2, 3 → 4, 4 → 6, crit 11 → 2, 12 → 5 (the review's case).
+    const cost = (id: number) => GEM_REMOVE_COST[{ 1: 1, 2: 2, 3: 4, 4: 6, 11: 2, 12: 5 }[id] ?? 0]!;
+    const on = { talisman: [1, 4, 4, 0], ee: [4, 2, 1, 1] };
+    const placed = placeGems({ talisman: [11, 12, 1, 2], ee: [3, 0, 0, 0] }, on, crit, cost);
+    // One removal on each piece, both of stage 1: 2,000 gold.
+    expect(placed).toEqual({ talisman: [11, 12, 0, 0], ee: [3, 2, 1, 0] });
+  });
+
+  it("on random cases: the same gems, the crit ones on the Talisman, and nothing moves once there", () => {
     let seed = 7;
     const rnd = (n: number) => { seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648; return Math.floor((seed / 2_147_483_648) * n); };
     const gem = () => [1, 2, 3, 11, 12][rnd(5)]!;
     const some = (n: number) => Array.from({ length: n }, () => (rnd(5) ? gem() : 0));
     const real = (ids: readonly number[]) => ids.filter((id) => id !== 0);
     const sorted = (ids: readonly number[]) => real(ids).sort((x, y) => x - y);
-    /** Gems of `want` the piece already holds. */
-    const kept = (want: readonly number[], on: readonly number[]) => {
-      const left = [...on];
-      return real(want).filter((id) => { const i = left.indexOf(id); if (i >= 0) left.splice(i, 1); return i >= 0; }).length;
-    };
     for (let n = 0; n < 500; n++) {
       const alloc = { talisman: some(3 + rnd(2)), ee: some(3 + rnd(2)) };
       const on = { talisman: some(alloc.talisman.length), ee: some(alloc.ee.length) };
@@ -63,15 +67,6 @@ describe("placeGems", () => {
       expect([placed.talisman.length, placed.ee.length]).toEqual([alloc.talisman.length, alloc.ee.length]);
       expect(sorted([...placed.talisman, ...placed.ee])).toEqual(sorted(wanted));
       expect(placed.talisman.filter(crit)).toHaveLength(critOnTalisman);
-      // Every other split with as many crit gems on the Talisman.
-      let best = 0;
-      for (let mask = 0; mask < 1 << wanted.length; mask++) {
-        const t = wanted.filter((_, i) => mask & (1 << i));
-        const e = wanted.filter((_, i) => !(mask & (1 << i)));
-        if (t.length > alloc.talisman.length || e.length > alloc.ee.length || t.filter(crit).length !== critOnTalisman) continue;
-        best = Math.max(best, kept(t, on.talisman) + kept(e, on.ee));
-      }
-      expect(kept(placed.talisman, on.talisman) + kept(placed.ee, on.ee)).toBe(best);
       // Once there, nothing moves any more.
       expect(placeGems(placed, placed, crit)).toEqual(placed);
     }
