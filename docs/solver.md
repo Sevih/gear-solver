@@ -1098,6 +1098,11 @@ allocation par CP et n'a que ce repli. Mémo en trie de clés entières (`(talis
 `indice de spec × 2^21 + manque arrondi` par borne manquée sur la fiche sans gemmes) : une allocation par valeur distincte, pas par
 combo ; les combos qui passent du premier coup ne paient rien.
 
+**Emplacement** (`placeGems`, une fois par build dans `finalizeBuilds`, après le classement) : les allocateurs choisissent
+*quelles* gemmes, pas *où* ; une gemme vaut autant sur le Talisman que sur l'EE, donc stats, score et CP n'en dépendent
+pas. Une gemme voulue déjà sertie sur l'une des deux pièces garde son emplacement ; les gemmes crit (`critRate`,
+`critDmg`) restantes vont au Talisman, puis à l'EE ; les autres suivent dans le même ordre.
+
 **Pré-agrégation** : la contribution gem est convertie en `{flat: {atk: 5, ...}, pct: {atkPct: 24, ...}}`, rendue par l'allocateur avec la répartition (`GemAllocation`). La compose ajoute juste ces deltas aux buckets après l'agrégation des pièces. Évite `resolveStat` × 10 gems × N combos.
 
 **Fallback `null`** : en **SOLVE Score sans priorité**, la priority est vide (aucun gem n'a

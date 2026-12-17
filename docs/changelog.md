@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 💎 Optimizer : les gemmes crit vont d'abord sur le talisman (2026-12-17)
+- ✅ sevih (18:52) : « pour les gems, essayer de rassembler les crit d'abord sur les talismans puis sur les EE ».
+- `placeGems` (`lib/solver/gems.ts`), appliqué par `finalizeBuilds` une fois les résultats classés : mêmes gemmes, mêmes
+  stats, même score, seul l'emplacement change. Les gemmes crit (taux et dégâts) à poser prennent les places libres du
+  talisman, puis celles de l'EE ; les autres suivent.
+- Une gemme voulue déjà posée sur l'une des deux pièces ne bouge pas, crit sur l'EE comprise : la déplacer coûte de l'or
+  sans rien gagner. Mesuré sur la capture du 17/12 : tout regrouper demanderait 200 000 gold pour 4 héros sur 19.
+
 ### 🎛️ Optimizer : filtres et priorité propres à chaque preset (2026-12-17)
 - ✅ sevih (18:00) : « si je prend perso X sur preset Y : j'optimise je met les filtre+prio / perso X dans team z […] le
   perso X (et donc le preset Y) perd ses reglages ». Un membre de team avait déjà les siens ; c'est le retour sur le

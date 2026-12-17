@@ -479,6 +479,58 @@ export function allocateGemsServingMins(
   return { alloc: { talisman, ee }, delta: used.size > 0 ? { flat, pct } : null };
 }
 
+/** A crit gem (rate or damage), the ones `placeGems` gathers. */
+export const isCritGem = (id: number, game: Pick<GameData, "options">): boolean => {
+  const stat = id ? resolveStat(id, 1, game.options)?.stat : undefined;
+  return stat === CRC_GEM_STAT || stat === "critDmg";
+};
+
+/**
+ * The same gems as `alloc`, split between the Talisman and the EE by where
+ * they sit — a gem gives the same on either, so nothing computed changes
+ * (sevih, 17/12: « essayer de rassembler les crit d'abord sur les talismans
+ * puis sur les EE »):
+ *  1. a wanted gem already on one of the two pieces stays in its socket:
+ *     moving it costs gold for no stat;
+ *  2. the crit gems left to place (`isCrit`) take the Talisman's free sockets,
+ *     then the EE's;
+ *  3. the others follow, Talisman then EE.
+ * A gem both pieces hold but wanted once stays on the Talisman when it is a
+ * crit one, on the EE otherwise.
+ */
+export function placeGems(
+  alloc: GemAllocation["alloc"],
+  socketed: { talisman?: readonly number[]; ee?: readonly number[] },
+  isCrit: (id: number) => boolean,
+): GemAllocation["alloc"] {
+  const wanted = [...alloc.talisman, ...alloc.ee].filter((id) => id !== 0);
+  const left = new Map<number, number>();
+  for (const id of wanted) left.set(id, (left.get(id) ?? 0) + 1);
+  const take = (id: number): boolean => {
+    const n = left.get(id) ?? 0;
+    if (n > 0) left.set(id, n - 1);
+    return n > 0;
+  };
+  const talisman = alloc.talisman.map(() => 0);
+  const ee = alloc.ee.map(() => 0);
+  const keep = (out: number[], sockets: readonly number[] | undefined, crit: boolean): void => {
+    for (let i = 0; i < out.length; i++) {
+      const id = sockets?.[i] ?? 0;
+      if (id && isCrit(id) === crit && take(id)) out[i] = id;
+    }
+  };
+  keep(talisman, socketed.talisman, true);
+  keep(ee, socketed.ee, true);
+  keep(ee, socketed.ee, false);
+  keep(talisman, socketed.talisman, false);
+  const rest = wanted.filter(take);
+  for (const id of [...rest.filter(isCrit), ...rest.filter((g) => !isCrit(g))]) {
+    const out = talisman.includes(0) ? talisman : ee;
+    out[out.indexOf(0)] = id;
+  }
+  return { talisman, ee };
+}
+
 /** Cheap structural equality for two gem bucket deltas (`{flat, pct}` or null).
  *  Lets the hot loop skip a redundant recompose when the cap-reaching
  *  allocation lands on the exact same gem contribution as the precomputed
