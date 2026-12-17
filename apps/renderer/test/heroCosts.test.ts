@@ -2,7 +2,7 @@
 // hero, the chests (picked, opened, drawn) and the shopping list.
 import { describe, expect, it } from "vitest";
 import type { AccountStock, Character, ChestsTable, GameData, HeroGrowthTable, Inventory } from "@gear-solver/core";
-import { farmRows, payHeroes, StockPool } from "../src/lib/heroes/heroCosts.js";
+import { farmRows, payableAxes, payHeroes, StockPool } from "../src/lib/heroes/heroCosts.js";
 import { heroProgressRows } from "../src/lib/heroes/heroProgress.js";
 
 const EXP = Array.from({ length: 121 }, (_, lv) => Math.max(0, lv - 1) * 100);
@@ -122,6 +122,36 @@ describe("the stock, hero by hero", () => {
 
   it("another hero's reserved present stays where it is", () => {
     expect(pay([char("b", 2, { trustExp: 0 })], pool({ mine: 9 })).get("b")!.axes.affinity![0]!.short).toBe(990);
+  });
+});
+
+describe("payableAxes: the axes the stock can max (sevih, 17/12)", () => {
+  const raw = (trust: number) => ({ trustExp: TRUST[100]! - trust, skills: { first: 4, second: 5, ultimate: 5, chainPassive: 5 } });
+  const ids = (chars: Character[], p: StockPool, ee = 10) => {
+    const rows = rowsOf(chars, ee);
+    const costs = payHeroes(rows, game, growth, p);
+    return rows.map((r) => payableAxes(r, costs.get(r.char.uid)).map((a) => a.id));
+  };
+
+  it("the paid ones only, a maxed axis never", () => {
+    expect(ids([char("a", 1, raw(150))], pool({ book: 5 }))).toEqual([["skills"]]);
+    expect(ids([char("a", 1, raw(150))], pool({ book: 5, g1: 1 }))).toEqual([["skills", "affinity"]]);
+    expect(ids([char("a", 1)], pool({ book: 5, g1: 1 }))).toEqual([[]]);
+  });
+
+  it("a present in a selection chest counts", () => {
+    const picked = new StockPool({ items: { pickGift: 1 }, gold: 0 }, { pickGift: { mode: "choice", items: ["g1", "g2"].map((id) => ({ id, min: 1, max: 1 })) } });
+    expect(ids([char("a", 1, { trustExp: TRUST[100]! - 150 })], picked)).toEqual([["affinity"]]);
+  });
+
+  it("the heroes before are served first", () => {
+    expect(ids([char("a", 1, raw(0)), char("b", 2, raw(0))], pool({ book: 5 }))).toEqual([["skills"], []]);
+  });
+
+  it("nothing when a part of the stock isn't known, or no cost at all", () => {
+    expect(ids([char("a", 1, raw(0))], pool({ book: 5 }, null))).toEqual([[]]);
+    expect(ids([char("a", 1, { stars: 6 })], pool())).toEqual([[]]);
+    expect(payableAxes(rowsOf([char("a", 1, raw(0))])[0]!, null)).toEqual([]);
   });
 });
 

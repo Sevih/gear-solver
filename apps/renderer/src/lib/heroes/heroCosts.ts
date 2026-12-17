@@ -215,6 +215,13 @@ export function payHeroes(rows: readonly HeroProgressRow[], game: GameData, grow
   return out;
 }
 
+/** The axes the stock can take to their maximum, every line paid — what is left
+ *  of it once the heroes before are served, as the costs shown. Never an axis
+ *  with a line whose stock isn't known, nor one already maxed. */
+export function payableAxes(row: HeroProgressRow, cost: HeroCost | null | undefined): HeroProgressRow["axes"] {
+  return row.left.filter((a) => cost?.axes[a.id]?.every((l) => l.short === 0));
+}
+
 export interface FarmRow {
   kind: CostKind | "memory";
   /** The item to name and draw; null for gold and the hero pieces. */

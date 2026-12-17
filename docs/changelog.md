@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏅 Heroes › Progress : une icône quand le stock suffit (2026-12-17)
+- ✅ sevih (19:10) : « Peut etre poser des icones sur les heros quand ont peut max une categorie. »
+- Sous chaque portrait, une icône par catégorie que le stock peut monter au maximum : niveau, skills ou Core Fusion,
+  affinité, EE (`payableAxes`, `lib/heroes/heroCosts.ts`). Le détail du héros dit « enough in stock » à côté.
+- Le stock est celui du reste de l'écran, servi dans l'ordre de la liste. Pris seul, sans ce partage, chaque catégorie de
+  chaque héros serait payable sur la capture du 17/12 : les icônes ne diraient rien.
+- Jamais pour la transcendance à payer en pièces de héros, dont le stock n'est pas lu.
+
 ### 🌀 Optimizer : le panneau Chaos montre le meilleur rang disponible (2026-12-17)
 - ✅ sevih (19:02) : « pour le filtre chaos dans l'optimiser. actuellement il affiche le max posseder. ce serait mieux
   qu'il affiche le max disponible ».

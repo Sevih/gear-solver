@@ -2,20 +2,21 @@
  * Heroes › Progress — the followed heroes as a portrait grid, as in game: the
  * preset heroes first in rank order, then the others; the hero picked shows
  * each axis against its maximum and what it still costs, next to the shopping
- * list of them all.
+ * list of them all. An icon under a hero is an axis the stock can max now
+ * (`payableAxes`, sevih 17/12), the heroes before served first.
  */
 import { useMemo, useState } from "react";
 import type { AccountStock, GameData, Inventory } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
 import { CharacterPortrait } from "../../design/EquipmentIcon.js";
 import { cx } from "../../design/cx.js";
-import { farmRows, payHeroes, StockPool, type HeroCost, type PaidLine } from "../../lib/heroes/heroCosts.js";
+import { farmRows, payableAxes, payHeroes, StockPool, type HeroCost, type PaidLine } from "../../lib/heroes/heroCosts.js";
 import { heroMatches } from "../../lib/heroes/heroName.js";
 import { heroProgressRows, presetHeroPlaces, progressOrder, type HeroProgressRow } from "../../lib/heroes/heroProgress.js";
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { isTracked, type TrackedHeroes } from "../../lib/storage/trackedHeroes.js";
-import { FarmPanel, GoodsIcon, goodsOf, num } from "./FarmPanel.js";
+import { axisIcon, FarmPanel, GoodsIcon, goodsOf, num } from "./FarmPanel.js";
 
 type Shown = "all" | "left" | "maxed";
 const SHOWN: { id: Shown; label: string }[] = [
@@ -112,8 +113,8 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
                 : "No hero matches the current filters."}
             </p>
           )}
-          <HeroGrid title="Preset heroes" rows={preset} costs={farm?.costs} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
-          <HeroGrid title="Other heroes" rows={others} costs={farm?.costs} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
+          <HeroGrid game={game} title="Preset heroes" rows={preset} costs={farm?.costs} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
+          <HeroGrid game={game} title="Other heroes" rows={others} costs={farm?.costs} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
         </div>
         {game && followed.length > 0 && (
           <div className="flex w-96 shrink-0 flex-col gap-4 overflow-y-auto xl:w-auto xl:flex-row xl:overflow-visible">
@@ -130,7 +131,8 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
   );
 }
 
-function HeroGrid({ title, rows, costs, selectedUid, onPick }: {
+function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
+  game: GameData | null;
   title: string;
   rows: HeroProgressRow[];
   costs: ReadonlyMap<string, HeroCost> | undefined;
@@ -144,7 +146,9 @@ function HeroGrid({ title, rows, costs, selectedUid, onPick }: {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
         {rows.map((r) => {
           const maxed = r.left.length === 0;
-          const status = costs?.get(r.char.uid)?.status;
+          const cost = costs?.get(r.char.uid);
+          const status = cost?.status;
+          const payable = game ? payableAxes(r, cost) : [];
           return (
             <button
               key={r.char.uid}
@@ -165,6 +169,19 @@ function HeroGrid({ title, rows, costs, selectedUid, onPick }: {
               <span className={cx("text-[10.5px] font-semibold", maxed ? "text-emerald-300" : status === "short" ? "text-rose-300" : "text-amber-300")}>
                 {maxed ? "Max" : status === "ready" ? "Ready" : status === "short" ? "Stock short" : `${r.left.length} to raise`}
               </span>
+              {game && payable.length > 0 && (
+                <span className="flex flex-wrap justify-center gap-0.5">
+                  {payable.map((a) => (
+                    <span
+                      key={a.id} role="img" aria-label={`${a.label}: enough in stock`}
+                      title={`${a.label} ${a.now} → ${a.goal}: your stock is enough, the heroes before this one served first`}
+                      className="rounded border border-emerald-400/50 bg-emerald-500/15 p-px"
+                    >
+                      <GoodsIcon icon={axisIcon(game, a.id)} className="block h-4.5 w-4.5" />
+                    </span>
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}
@@ -179,6 +196,7 @@ function HeroDetail({ game, row, cost, onOptimize }: {
   cost: HeroCost | null;
   onOptimize: (heroUid: string) => void;
 }) {
+  const payable = new Set(payableAxes(row, cost).map((a) => a.id));
   return (
     <section className="w-full shrink-0 rounded-xl xl:max-h-full xl:w-96 xl:self-start xl:overflow-y-auto border border-white/8 bg-white/3 p-4">
       <div className="mb-3 flex items-center gap-3">
@@ -197,7 +215,7 @@ function HeroDetail({ game, row, cost, onOptimize }: {
         {row.axes.map((a) => (
           <li key={a.id}>
             <div className="flex justify-between text-[12px]">
-              <span className="text-white">{a.label}</span>
+              <span className="text-white">{a.label}{payable.has(a.id) && <span className="text-[11px] text-emerald-300"> enough in stock</span>}</span>
               {a.done < 1
                 ? <span className="font-mono text-zinc-300">{a.now} → <span className="font-semibold text-amber-300">{a.goal}</span></span>
                 : <span className="font-mono text-emerald-300">{a.now}</span>}
