@@ -8,6 +8,16 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔗 Presets : « Re-optimize order » suit l'ordre des presets (2026-12-17)
+- ✅ sevih (16:46) : « il faut un bouton pour dire que l'ordre des preset c'est l'ordre aussi pour les prio car la
+  j'viens de me faire avoir ». Les rangs (`gs.presets.rank`) étaient copiés de l'ordre du jeu une seule fois, quand un
+  preset apparaissait ; un déplacement fait ensuite en jeu ne les changeait plus.
+- Interrupteur « Same order as the presets » dans le panneau (`gs.presets.rankFollowsOrder`, sauvegardé, allumé par
+  défaut) : le rang est alors l'ordre du jeu, relu à chaque import (`effectivePresetRank`), et la liste ne se modifie
+  plus. Tout ce qui lit le rang suit : la passe, « Optimize preset → », les rangs des héros.
+- Éteint : les rangs stockés, jamais touchés entre-temps. Si leur ordre n'est pas celui des presets, le bouton passe en
+  ambre (« ≠ preset order ») et le panneau le dit (`orderDiffers`).
+
 ### 📈 Onglet Heroes : sous-onglets et progression des héros (2026-12-17)
 - 🟡 sevih (13:32, 14:04) : suivre la progression des héros avec l'inventaire, sans rien saisir. Objectif : tout au max.
   Deux sous-onglets (`screens/heroes/HeroesScreen.tsx`) : **Progress** et **Stats and gear** (les cartes d'avant,

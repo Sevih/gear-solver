@@ -6,9 +6,10 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { Preset } from "@gear-solver/core";
 import type { PresetRow } from "../src/lib/presets/presetRows.js";
-import { rankAfterDrop, rankAfterStep, reoptimizeOrderRows } from "../src/lib/presets/reoptimizeOrder.js";
-import { dropMarker, ReoptimizeOrderPanel } from "../src/screens/presets/ReoptimizeOrderPanel.js";
+import { effectivePresetRank, orderDiffers, rankAfterDrop, rankAfterStep, reoptimizeOrderRows } from "../src/lib/presets/reoptimizeOrder.js";
+import { DIFFERS_TEXT, dropMarker, ReoptimizeOrderPanel } from "../src/screens/presets/ReoptimizeOrderPanel.js";
 
 const row = (num: number, wearerUids: string[] = [], localId?: string): PresetRow =>
   ({ preset: { num, name: `P${num}` }, presentPieces: [], pieces: [], chaosPieces: [], wearerUids, missingCount: 0, sharedCount: 0, empty: true, ...(localId ? { localId } : {}) }) as unknown as PresetRow;
@@ -58,11 +59,45 @@ describe("rankAfterStep", () => {
   });
 });
 
+describe("effectivePresetRank, orderDiffers (sevih 17/12)", () => {
+  const p = (num: number, sortOrder: number, over: Partial<Preset> = {}): Preset =>
+    ({ num, name: `P${num}`, itemUids: [], favorite: false, presetType: 0, sortOrder, ...over });
+  // sevih's case: ranks copied once, then the tank and the healer swapped in the game.
+  const own = { 1: 1, 16: 2, 18: 3 };
+  const presets = [p(16, 8), p(18, 9), p(1, 10)];
+
+  it("following, the ranks are the game's order as imported, whatever the stored ones say", () => {
+    expect(effectivePresetRank(true, own, presets)).toEqual({ 1: 1, 18: 2, 16: 3 });
+    expect(effectivePresetRank(true, own, [...presets, p(4, 1, { favorite: true })])).toEqual({ 4: 1, 1: 2, 18: 3, 16: 4 });
+    expect(effectivePresetRank(false, own, presets)).toBe(own);
+  });
+
+  it("a Master League preset with a regular one's number doesn't take its place", () => {
+    expect(effectivePresetRank(true, {}, [p(1, 99, { presetType: 1 }), ...presets])).toEqual({ 1: 1, 18: 2, 16: 3 });
+  });
+
+  it("says when the two orders differ, local presets aside", () => {
+    expect(orderDiffers(rowsOf(RANK), ROWS)).toBe(true);
+    expect(orderDiffers(rowsOf({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 }), ROWS)).toBe(false);
+  });
+});
+
 describe("ReoptimizeOrderPanel", () => {
+  const panel = (follows: boolean, differs: boolean) => renderToStaticMarkup(createElement(ReoptimizeOrderPanel, {
+    follows, differs, onFollowsChange: () => {}, rows: rowsOf(RANK), rank: RANK, onRankChange: () => {}, heroName: (uid: string) => `Hero ${uid}`,
+  }));
+
+  it("following the preset order: the list only shows it", () => {
+    const html = panel(true, false);
+    expect(html).toContain('aria-checked="true" aria-label="Same order as the presets"');
+    expect(html.match(/role="listitem" draggable="false"/g)).toHaveLength(6);
+    expect(html).not.toMatch(/aria-label="(Move|Unrank) /);
+    expect(html).not.toContain(DIFFERS_TEXT);
+    expect(panel(false, true)).toContain(DIFFERS_TEXT);
+  });
+
   it("one draggable row per listed preset, a keyboard handle, ✕ on the ranked only", () => {
-    const html = renderToStaticMarkup(createElement(ReoptimizeOrderPanel, {
-      rows: rowsOf(RANK), rank: RANK, onRankChange: () => {}, heroName: (uid: string) => `Hero ${uid}`,
-    }));
+    const html = panel(false, false);
     expect(html.match(/role="listitem" draggable="true"/g)).toHaveLength(6);
     expect(html).toContain('aria-label="Move 1. P1 (place 3): arrow up or down"');
     expect(html).toContain('aria-label="5. P5, unranked: arrow up to rank it"');

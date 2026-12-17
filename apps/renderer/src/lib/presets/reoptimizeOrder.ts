@@ -4,15 +4,36 @@
  * order the presets are processed in — « Re-optimize presets » after the hero
  * ranks, and « Optimize preset → » never taking a piece from a preset above.
  *
+ * By default those ranks are the in-game order itself (`effectivePresetRank`,
+ * sevih 17/12: a copy made once had drifted from it unseen); turned off, they
+ * are the player's own, edited here.
+ *
  * The panel lists the in-game presets, ranked first (rank 1 on top), the
  * unranked after them in the game's order. A drag or an arrow key moves a
  * preset among them. Pure: the moves return a new rank map (`reorderRank`,
  * contiguous 1..N).
  */
+import type { Preset } from "@gear-solver/core";
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, reorderRank, type PriorityRank } from "../storage/rankPriority.js";
+import { presetGameOrder } from "./presetHolds.js";
 import type { PresetRow } from "./presetRows.js";
 import { reoptimizeHeroOf } from "./reoptimize.js";
+
+/** The ranks everything reads: the in-game order while `follows`, else the
+ *  player's own (`custom`). */
+export function effectivePresetRank(follows: boolean, custom: PriorityRank, presets: readonly Preset[]): PriorityRank {
+  if (!follows) return custom;
+  // A number can be in both lists: the regular preset, listed first, keeps its place.
+  return Object.fromEntries([...new Set(presetGameOrder(presets))].map((key, i) => [key, i + 1]));
+}
+
+/** Are the presets processed in another order than the game's? `ordered` from
+ *  `reoptimizeOrderRows`, `rows` in the game's order. */
+export function orderDiffers(ordered: readonly OrderRow[], rows: readonly PresetRow[]): boolean {
+  const game = rows.filter((r) => !r.localId);
+  return ordered.some((r, i) => r.num !== game[i]?.preset.num);
+}
 
 export interface OrderRow {
   /** Rank key: the preset's `num` as a string. */

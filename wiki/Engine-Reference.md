@@ -229,7 +229,8 @@ Pipeline detailed in [Solver](Solver). Summary:
 - **In-game presets** (`lib/presets/presetHolds.ts`, `SolveRequest.presetHolds` + `targetPresetNum`):
   each preset has a **unique rank** (`gs.presets.rank`, key = `num`, 1 = most important, unranked =
   lowest, the same operations as the heroes through `lib/storage/rankPriority.ts`, default rank =
-  the in-game order `comparePresets`); no lock since 16/12 (`gs.presets.locked` stays stored, unread).
+  the in-game order `comparePresets`; while `gs.presets.rankFollowsOrder` is on, the default, the rank is
+  that order itself, `effectivePresetRank`); no lock since 16/12 (`gs.presets.locked` stays stored, unread).
   A piece held by a preset P (`itemUids`, EE and empty slots left out) leaves the pool when a preset
   Q is targeted ("Optimize preset →") and P isn't **strictly** lower priority than Q
   (`isLowerPriority`, P ≠ Q), the hero's own worn pieces included. Without a target preset (a hero

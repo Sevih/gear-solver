@@ -8,6 +8,10 @@
  * - No lock any more (sevih, 16/12 17:23): `gs.presets.locked` is no longer
  *   read; an old backup that carries it still imports (the key stays known).
  *
+ * - Used only while `PRESET_RANK_FOLLOWS_KEY` is off: on (the default), the rank
+ *   IS the in-game order, read at each import (`effectivePresetRank`), and the
+ *   stored ranks wait untouched.
+ *
  * Edited from the Presets tab; read by the solver through `presetHolds`
  * (`lib/presets/presetHolds.ts`). Owned by `App` so an edit is live for the
  * (kept-mounted) Builder.
@@ -15,6 +19,8 @@
 import { loadSeen, persistSeen, type PriorityRank } from "./rankPriority.js";
 
 export const PRESET_RANK_KEY = "gs.presets.rank";
+/** `boolean`, absent = true: the Re-optimize order is the preset order. */
+export const PRESET_RANK_FOLLOWS_KEY = "gs.presets.rankFollowsOrder";
 /** Every preset num (as a string) already offered a default rank. */
 export const PRESET_SEEN_KEY = "gs.presets.seen";
 /** Locked preset nums (`number[]`) — no longer read (the preset lock is

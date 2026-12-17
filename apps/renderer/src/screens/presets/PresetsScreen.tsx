@@ -28,7 +28,7 @@
  * `gs.presets.classFilter` / `.forced` / `.open`), not a relaunch.
  * The preset ranks — the order presets are processed in, not shown on the
  * cards — are edited in the « Re-optimize order » panel (P3: ⠿ drag, arrow
- * keys; `ReoptimizeOrderPanel`). App owns them (`gs.presets.rank`) and the
+ * keys; `ReoptimizeOrderPanel`), unless they follow the order shown (default). App owns them (`gs.presets.rank`) and the
  * solver reads them through `presetHolds`: "Optimize preset →" never takes
  * the pieces of a better-ranked preset (no lock any more: sevih, 16/12 17:23). A
  * preset never offered a rank gets one in the in-game order, set by App on
@@ -75,7 +75,7 @@ import { presetQuality, presetRolls, type PresetRoll } from "../../lib/presets/p
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialCardCommand, type CardChoices, type CardOpenCommand } from "../../lib/presets/cardOpen.js";
 import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
-import { reoptimizeOrderRows } from "../../lib/presets/reoptimizeOrder.js";
+import { orderDiffers, reoptimizeOrderRows } from "../../lib/presets/reoptimizeOrder.js";
 import { ReoptimizeOrderPanel } from "./ReoptimizeOrderPanel.js";
 import { fetchRecoForHero } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys, type RecoFilterPatch } from "../../lib/reco/translateReco.js";
@@ -128,8 +128,11 @@ interface PresetsScreenProps {
   /** App's hero ranks — order of the Reference / Associated pickers
    *  (`heroListOrder`: rank, then capture). */
   heroPriority: HeroPriority;
-  /** Preset priority ranks (preset num → unique rank, App-owned) and App's
-   *  setter (functional updates supported). */
+  /** The Re-optimize order is the preset order (`gs.presets.rankFollowsOrder`). */
+  rankFollowsOrder: boolean;
+  onRankFollowsOrderChange: (next: boolean) => void;
+  /** The preset ranks in use (preset num → unique rank, `effectivePresetRank`)
+   *  and App's setter of the player's own ones. */
   presetRank: PresetRank;
   onPresetRankChange: Dispatch<SetStateAction<PresetRank>>;
   /** Each preset's reference and associated heroes (App-owned,
@@ -172,7 +175,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -230,6 +233,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
     () => reoptimizeOrderRows(rows, presetRank, presetHeroes, roster, classOf),
     [rows, presetRank, presetHeroes, roster, classOf],
   );
+  // Said on the button too: the two orders can drift apart with the panel closed.
+  const orderOff = !rankFollowsOrder && orderDiffers(orderRows, rows);
   // Local presets: same class filter, always in their own order (newest first).
   const localCards = useMemo(() => {
     if (!inventory) return [];
@@ -317,12 +322,13 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
               type="button"
               onClick={() => setOrderOpen((o) => !o)}
               aria-expanded={orderOpen}
-              title="The order presets are processed in — Re-optimize presets, and which preset Optimize preset → may take from"
+              title={`The order presets are processed in — Re-optimize presets, and which preset Optimize preset → may take from.${orderOff ? " It is not your preset order: open to see it, or to follow the preset order." : ""}`}
               className={cx(
                 "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
-                orderOpen ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-zinc-200",
+                orderOff ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                  : orderOpen ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-zinc-200",
               )}
-            >Re-optimize order</button>
+            >Re-optimize order{orderOff ? " ≠ preset order" : ""}</button>
           )}
           {reoptimize && (
             <>
@@ -347,6 +353,9 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3" onDragOver={scrollOnDragOver} data-drag-scroll="">
         {orderOpen && rows.length > 0 && (
           <ReoptimizeOrderPanel
+            follows={rankFollowsOrder}
+            onFollowsChange={onRankFollowsOrderChange}
+            differs={orderOff}
             rows={orderRows}
             rank={presetRank}
             onRankChange={(next) => onPresetRankChange(next)}

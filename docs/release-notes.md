@@ -21,6 +21,12 @@
   for the random ones, only what they always give (like gold) is.
 - **Choose the heroes to follow** in Settings › Heroes: by rarity (1★, 2★, 3★), then hero by hero.
 
+### Presets
+- **Re-optimize order follows your preset order**: the presets are now processed in the order you see them, the game's,
+  and every change you make in the game counts. Before, that order was copied once and could drift without a word. If you
+  had set your own, it is kept: turn off **Same order as the presets** in **Re-optimize order** to use it. The button
+  turns amber while the two orders differ.
+
 ### Optimizer
 - **The window no longer goes blank on a huge search**: with a Min on several stats and billions of combinations,
   the solve used more and more memory until the window died. Its memory is now capped; the results are the same.

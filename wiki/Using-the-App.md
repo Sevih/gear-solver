@@ -461,10 +461,11 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
 - **Optimize →** — on an associated hero's line: opens the Optimizer on that hero, like on the
   Heroes tab.
 - **Rank** — each preset has a **rank**, the order presets are processed in (1 = most
-  important; unranked = lowest; new presets get one in the in-game order as soon as a capture is
-  imported). It isn't shown on the cards: **Re-optimize order** (header) opens the list of the
-  in-game presets by rank, with the hero Re-optimize would solve each for; drag the ⠿ handle (or
-  ↑ / ↓ on it) to reorder, ✕ to unrank.
+  important; unranked = lowest). By default it is the order of the cards, the game's: favorites
+  first, then your own order. **Re-optimize order** (header) lists the in-game presets by rank,
+  with the hero Re-optimize would solve each for. Turn **Same order as the presets** off there to
+  set another order: drag the ⠿ handle (or ↑ / ↓ on it) to reorder, ✕ to unrank. The button then
+  turns amber, **≠ preset order**, while the two orders differ.
   **Optimize preset →** never takes a piece from a preset ranked above or equal to it (unranked
   counts as lowest). A rank holds pieces, not gems: the gems on a higher-ranked preset's Talisman
   can still be proposed, in the Optimizer as in the EE gems

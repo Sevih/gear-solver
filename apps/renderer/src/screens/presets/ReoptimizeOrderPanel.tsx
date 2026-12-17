@@ -2,15 +2,21 @@
  * « Re-optimize order » (P1 + P3, sevih 16/12): the preset ranks in a list of
  * their own, the cards staying in the game's order. Drag the ⠿ handle, or
  * arrow up / down on it, as in the Chaos panel; ✕ unranks. Rows and moves
- * from `lib/presets/reoptimizeOrder.ts`.
+ * from `lib/presets/reoptimizeOrder.ts`. While it follows the preset order
+ * (the default) the list only shows it.
  */
 import { useState, type DragEvent, type KeyboardEvent } from "react";
 import { cx } from "../../design/cx.js";
+import { Switch } from "../../design/settings/SettingsControls.js";
 import { dropsBelow, rankAfterDrop, rankAfterStep, type OrderRow } from "../../lib/presets/reoptimizeOrder.js";
 import { reorderRank, type PriorityRank } from "../../lib/storage/rankPriority.js";
 
 export const REOPTIMIZE_ORDER_HINT =
   "The order Re-optimize presets solves your presets in, after the hero ranks (a better-ranked hero's presets go first); Optimize preset → never takes a piece from a preset above. Drag the ⠿ handle (↑ / ↓ on it work too); ✕ unranks; unranked ones come last.";
+
+export const FOLLOWS_HINT =
+  "Presets are processed in the order of the Presets tab, the game's: favorites first, then your own order. It follows every change you make in the game. A hero's presets go together, at the place of the first one. Turn this off to set another order here.";
+export const DIFFERS_TEXT = "This is not your preset order.";
 
 /** Where the drop marker shows on row `key` while `drag` is over `over`: on
  *  the target, above or below as the drop lands; over an unranked row, under
@@ -27,7 +33,12 @@ export function dropMarker(rows: readonly OrderRow[], drag: string | null, over:
   return key === over ? (dropsBelow(rows, drag, over) ? "below" : "above") : null;
 }
 
-export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
+export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, rank, onRankChange, heroName }: {
+  /** The order is the preset order (on): the list can't be edited. */
+  follows: boolean;
+  onFollowsChange: (next: boolean) => void;
+  /** The player's own order isn't the preset order. */
+  differs: boolean;
   rows: readonly OrderRow[];
   rank: PriorityRank;
   onRankChange: (next: PriorityRank) => void;
@@ -42,7 +53,12 @@ export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
   return (
     <section aria-label="Re-optimize order" className="flex flex-col gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/5 p-3 text-[11.5px]">
       <div className="font-mono uppercase tracking-wider text-zinc-400">Re-optimize order</div>
-      <p className="text-zinc-400">{REOPTIMIZE_ORDER_HINT}</p>
+      <div className="flex items-center gap-2 text-white">
+        <Switch checked={follows} onToggle={() => onFollowsChange(!follows)} label="Same order as the presets" />
+        <span aria-hidden="true">Same order as the presets</span>
+        {differs && <span className="text-amber-300">{DIFFERS_TEXT}</span>}
+      </div>
+      <p className="text-zinc-400">{follows ? FOLLOWS_HINT : REOPTIMIZE_ORDER_HINT}</p>
       {rows.length === 0 ? (
         <span className="italic text-zinc-400">No in-game preset.</span>
       ) : (
@@ -58,7 +74,7 @@ export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
               <div
                 key={r.key}
                 role="listitem"
-                draggable
+                draggable={!follows}
                 data-order-row={r.key}
                 onDragStart={(e: DragEvent) => {
                   e.dataTransfer.effectAllowed = "move";
@@ -73,27 +89,30 @@ export function ReoptimizeOrderPanel({ rows, rank, onRankChange, heroName }: {
                 }}
                 onDragEnd={end}
                 className={cx(
-                  "flex h-7 cursor-grab items-center gap-1.5 rounded-md border px-1.5",
+                  "flex h-7 items-center gap-1.5 rounded-md border px-1.5",
+                  !follows && "cursor-grab",
                   target === "above" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_-2px_0_#22d3ee]"
                     : target === "below" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_2px_0_#22d3ee]"
                     : r.rank == null ? "border-dashed border-white/10 bg-transparent"
                     : "border-white/10 bg-white/3",
                 )}
               >
-                <button
-                  type="button"
-                  onKeyDown={onKey}
-                  aria-label={r.rank != null ? `Move ${label} (place ${r.rank}): arrow up or down` : `${label}, unranked: arrow up to rank it`}
-                  className="w-3 shrink-0 text-[12px] leading-none text-white/45"
-                >
-                  ⠿
-                </button>
+                {!follows && (
+                  <button
+                    type="button"
+                    onKeyDown={onKey}
+                    aria-label={r.rank != null ? `Move ${label} (place ${r.rank}): arrow up or down` : `${label}, unranked: arrow up to rank it`}
+                    className="w-3 shrink-0 text-[12px] leading-none text-white/45"
+                  >
+                    ⠿
+                  </button>
+                )}
                 <span className="w-5 shrink-0 text-right font-mono text-[10px] text-white/50">{r.rank ?? "—"}</span>
                 <span className={cx("min-w-0 flex-1 truncate", r.rank == null ? "text-white/55" : "text-white/90")}>{label}</span>
                 <span className={cx("shrink-0 truncate text-[10.5px]", r.heroUid ? "text-zinc-400" : "italic text-zinc-500")}>
                   {r.heroUid ? heroName(r.heroUid) : "no reference — not re-optimized"}
                 </span>
-                {r.rank != null && (
+                {!follows && r.rank != null && (
                   <button
                     type="button"
                     onClick={() => onRankChange(reorderRank(rank, r.key, null))}

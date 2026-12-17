@@ -68,12 +68,13 @@ export function Stepper({ value, onDec, onInc, dim, wide }: { value: number; onD
   );
 }
 
-export function Switch({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
+export function Switch({ checked, onToggle, label }: { checked: boolean; onToggle: () => void; label?: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       onClick={onToggle}
       className={cx(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors",
