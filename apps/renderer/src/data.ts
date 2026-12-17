@@ -5,10 +5,13 @@
  * pick up a new snapshot.
  */
 import {
+  accountStock,
   parseInventory,
   resolveCodexLevel,
   withPersonalGift,
+  type AccountStock,
   type RawPersonalGift,
+  type RawUserAsset,
   type GameData,
   type Inventory,
   type RawUserItem,
@@ -133,6 +136,9 @@ export interface LoadResult {
    *  count. Null when capture or archive curve is missing (composer falls
    *  back to its own default, currently max). */
   userCodexLevel: number | null;
+  /** Item stacks and gold, null without an inventory. The gold is the one of
+   *  the last lobby: the follower doesn't watch `user_asset.json`. */
+  stock: AccountStock | null;
   source: "auto" | "none";
 }
 
@@ -153,21 +159,23 @@ export function keptGameData(version: DataVersion | null, kept: KeptGameData | n
  *  present. `keptGame` (see `keptGameData`) skips the 19 `/gamedata/*` tables:
  *  only the captured account is read again. */
 export async function autoImport(keptGame?: GameData): Promise<LoadResult> {
-  const [game, userItem, userChar, userGift, userArchive] = await Promise.all([
+  const [game, userItem, userChar, userGift, userArchive, userAsset] = await Promise.all([
     keptGame ?? loadGameData(),
     getJSON<RawUserItem>("/captured/user_item.json"),
     getJSON<RawUserCharacter>("/captured/user_character.json"),
     getJSON<RawUserGift>("/captured/user_gift.json"),
     getJSON<RawUserArchive>("/captured/user_archive.json"),
+    getJSON<RawUserAsset>("/captured/user_asset.json"),
   ]);
   const userGeasLevels = toUserGeasLevels(userGift);
   const userCodexLevel = toUserCodexLevel(userArchive, game);
-  if (!userItem) return { game, inventory: null, userGeasLevels, userCodexLevel, source: "none" };
+  if (!userItem) return { game, inventory: null, userGeasLevels, userCodexLevel, stock: null, source: "none" };
   return {
     game,
     inventory: withPersonalGift(parseInventory(userItem, userChar ?? undefined, game ?? undefined), userGift?.PersonalGiftList),
     userGeasLevels,
     userCodexLevel,
+    stock: accountStock(userItem, userAsset, game ?? undefined),
     source: "auto",
   };
 }

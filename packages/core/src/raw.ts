@@ -83,6 +83,11 @@ export interface RawUserItem {
   ItemConvertOptionInfo?: unknown;
 }
 
+/** /user/asset — the account's currencies. Read: gold only (`stock.ts`). */
+export interface RawUserAsset {
+  AssetList?: Array<{ AssetType: number; Quantity: number }> | null;
+}
+
 /** One entry of /user/character -> CharList. */
 export interface RawCharacter {
   CharUID: string;
