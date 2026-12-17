@@ -342,3 +342,28 @@ describe("solveChunk — partition of the flattened outer loops", () => {
     });
   }
 });
+
+describe("solveChunk — the bounded gem memo changes no build", () => {
+  const minimums: Array<{ name: string; mode: SolveMode; priority: Record<string, number>; statFilters: SolveFilters["statFilters"] }> = [
+    { name: "Score, four minimums", mode: "score", priority: { critDmg: 1, critRate: 2 },
+      statFilters: { atk: { min: 2600 }, critRate: { min: 60 }, spd: { min: 112 }, hp: { min: 6500 } } },
+    { name: "CP with a priority, two minimums", mode: "cp", priority: { critDmg: 1 }, statFilters: { atk: { min: 2600 }, critRate: { min: 60 } } },
+  ];
+  for (const m of minimums) {
+    it(m.name, async () => {
+      // Default gems all crit, so the ATK minimum is only met by reallocating.
+      const critOnly = new Map([4, 5].map((n) => [n, allocateGems(SCORED.filter((g) => g.stat === "critRate"), n, 5)]));
+      const base = makeCtx({ seed: 21, mode: m.mode, priority: m.priority, withEe: true, defaults: critOnly, sizes: { weapon: 4, armor: 3, accessory: 3, ooparts: 4 } });
+      const ctx: SolveContext = { ...base, req: { ...base.req, filters: { ...base.req.filters, statFilters: m.statFilters } } };
+      const free = await solveChunk(ctx, 0, 1, ctx.req.topK, { gemMemoLimit: Infinity });
+      expect(free.builds.length).toBeGreaterThan(0);
+      expect(free.searched).toBeLessThan(free.permutations);
+      // Some builds carry a serving allocation, not a default one.
+      const defaults = new Set(ctx.gemAllocByTalismanSlots.values());
+      expect(free.builds.some((b) => !defaults.has(b.gemAllocation) && b.gemAllocation.talisman.length > 0)).toBe(true);
+      for (const gemMemoLimit of [1, 7, undefined]) {
+        expect(await solveChunk(ctx, 0, 1, ctx.req.topK, { gemMemoLimit })).toEqual(free);
+      }
+    });
+  }
+});

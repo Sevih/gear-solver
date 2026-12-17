@@ -55,6 +55,7 @@ import type { PoolSizes, SetPlan, SolveBuild, SolveMode, SolveRequest } from "./
 import { allSetsComplete, armorSetWhitelist, planSetIds, setsFeasible } from "./setPlans.js";
 import { gearPieceQualityTier, QUALITY_TIERS, type QualityTier } from "../quality.js";
 import { applyRerollPotential } from "./reroll.js";
+import { gemMemoLimitOf, ServedGemMemo } from "./servedGemMemo.js";
 import { mainStatKeysOf } from "./builderFilters.js";
 import { spreadFamilyPicks, talismanFamilies } from "./talismanFamily.js";
 import { hasPriority } from "../heroPriority/weights.js";
@@ -1925,6 +1926,9 @@ export interface SolveChunkOptions {
    *  onTick / shouldContinue / yield. Counting boots nodes too keeps Cancel
    *  responsive in heavily-pruned subtrees where few combos reach the leaf. */
   tickEvery?: number;
+  /** Entries `ServedGemMemo` keeps (default: this chunk's share, `gemMemoLimitOf`). Changes the
+   *  memory and the speed, never the builds. */
+  gemMemoLimit?: number;
 }
 
 /** Enumerate the chunk-partitioned cartesian, scoring + filtering each
@@ -2008,12 +2012,9 @@ export async function solveChunk(
   const prefix = Array.from({ length: 6 }, () => new Float64Array(BUCKET_ARRAY_LENGTH));
   const prefixAcc = prefix[5]!;
   const comboBuckets = new Float64Array(BUCKET_ARRAY_LENGTH);
-  const deltaAddsCache = new Map<GemOverride, BucketAdds>();
-  const deltaAddsOf = (d: GemOverride): BucketAdds => {
-    let a = deltaAddsCache.get(d);
-    if (!a) { a = gemOverrideBucketAdds(d); deltaAddsCache.set(d, a); }
-    return a;
-  };
+  // Allocations serving the stat minimums, and the adds of the gem deltas
+  // (bounded, see `servedGemMemo.ts`).
+  const gemMemo = new ServedGemMemo(options.gemMemoLimit ?? gemMemoLimitOf(chunkCount));
   // The armor pieces of the current loadout — set bonuses depend on them
   // alone (only helmet / armor / gloves / boots carry an `armorSetId`), so they
   // are computed once per boots node, not per accessory.
@@ -2047,7 +2048,7 @@ export async function solveChunk(
     applyBucketAdds(arr, talismanAdds[curTalisman]![variant]);
     if (eeAdds) applyBucketAdds(arr, eeAdds[variant]);
     for (const a of chaosAdds) applyBucketAdds(arr, a);
-    if (delta) applyBucketAdds(arr, deltaAddsOf(delta));
+    if (delta) applyBucketAdds(arr, gemMemo.addsOf(delta));
     applyBucketAdds(arr, curSetAdds);
   };
   /** Fill `comboBuckets` for the current combo with gem `delta`, the team
@@ -2093,12 +2094,11 @@ export async function solveChunk(
   const cpGemAlloc = mode === "cp" && !hasPriority(filters.priority);
   const serveMinsByAlloc = !cpGemAlloc;
   const gemGain = (g: ScoredGem): number => rollGainOnSheet(scaling, STAT_TO_PRIORITY[g.stat] ?? g.stat, g.value, g.percent);
-  // Memo of the serving allocations — a trie of integer keys: the variant and
+  // `gemMemo` holds the serving allocations — a trie of integer keys: the variant and
   // pre-gem CHC (`capAllocCache`'s key), then one level per minimum missed on
   // the gemless sheet (`spec index × 2^21 + shortfall` in the stat's unit,
-  // rounded up). Rounded shortfalls take few distinct values, so the path
-  // costs one allocation per distinct value, not per combo.
-  const minsMemo = new Map<number, MinsMemo>();
+  // rounded up). One minimum takes few distinct shortfalls, so most combos
+  // find their allocation made; several multiply them, hence the bound.
   // `FinalStats` axes of the min bounds, and whether a gem delta feeds one of
   // them (`STAT_TO_PRIORITY`, as `allocateGemsServingMins` maps a gem to a
   // bound) — else the gemless sheet has the same values there as `fs`.
@@ -2133,18 +2133,12 @@ export async function solveChunk(
       const bare = touchesMinAxis(appliedDelta)
         ? composeCombo(NO_GEMS) as unknown as Record<string, number>
         : fsRec;
-      const rootKey = talismanSlots * 1_000_000 + preGemCrc;
-      let root = minsMemo.get(rootKey);
-      if (!root) { root = { next: new Map() }; minsMemo.set(rootKey, root); }
-      let node: MinsMemo = root;
+      let node = gemMemo.root(talismanSlots * 1_000_000 + preGemCrc);
       for (let i = 0; i < statFilterSpecs.length; i++) {
         const sp = statFilterSpecs[i]!;
         const v = bare[sp.key];
         if (typeof v !== "number" || !(v < sp.min)) continue;
-        const k = i * SHORTFALL_KEY_STRIDE + shortfallSteps(sp.key, sp.min - v);
-        let child = node.next.get(k);
-        if (!child) { child = { next: new Map() }; node.next.set(k, child); }
-        node = child;
+        node = gemMemo.child(node, i * SHORTFALL_KEY_STRIDE + shortfallSteps(sp.key, sp.min - v));
       }
       if (!node.alloc) {
         // Largest shortfall in proportion of its bound first.
@@ -2697,17 +2691,11 @@ function warnUnknownFilterKey(key: string, kind: "stat" | "rating"): void {
   console.warn(`[solver] unknown ${kind} filter key "${key}" — filter ignored (UI/engine key mismatch?)`);
 }
 
-/** Trie node of the min-serving allocations (`serveMinFilters` in solveChunk). */
-interface MinsMemo {
-  next: Map<number, MinsMemo>;
-  alloc?: GemAllocation;
-}
-
 /** An empty gem override: composes the Talisman / EE without any gem (their
  *  socketed ones skipped) — the sheet `serveMinFilters` measures shortfalls on. */
 const NO_GEMS: GemOverride = { flat: {}, pct: {} };
 
-/** Key stride of one missed minimum in `MinsMemo`: spec index × stride +
+/** Key stride of one missed minimum in `ServedGemMemo`: spec index × stride +
  *  shortfall steps (clamped below the stride). */
 const SHORTFALL_KEY_STRIDE = 2 ** 21;
 
