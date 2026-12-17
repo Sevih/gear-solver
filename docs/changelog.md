@@ -16,7 +16,8 @@
   défaut) : le rang est alors l'ordre du jeu, relu à chaque import (`effectivePresetRank`), et la liste ne se modifie
   plus. Tout ce qui lit le rang suit : la passe, « Optimize preset → », les rangs des héros.
 - Éteint : les rangs stockés, jamais touchés entre-temps. Si leur ordre n'est pas celui des presets, le bouton passe en
-  ambre (« ≠ preset order ») et le panneau le dit (`orderDiffers`).
+  ambre (« ≠ preset order ») et le panneau le dit (`orderDiffers`). R-198 : un preset Master League au numéro d'un preset
+  normal partage son rang ; chaque numéro ne compte qu'une fois, sinon le bouton restait ambre sans remède.
 
 ### 📈 Onglet Heroes : sous-onglets et progression des héros (2026-12-17)
 - 🟡 sevih (13:32, 14:04) : suivre la progression des héros avec l'inventaire, sans rien saisir. Objectif : tout au max.

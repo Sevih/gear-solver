@@ -29,10 +29,12 @@ export function effectivePresetRank(follows: boolean, custom: PriorityRank, pres
 }
 
 /** Are the presets processed in another order than the game's? `ordered` from
- *  `reoptimizeOrderRows`, `rows` in the game's order. */
+ *  `reoptimizeOrderRows`, `rows` in the game's order. Each number counts once,
+ *  at its first place: a Master League preset shares the rank of the regular
+ *  one with its number, the player can't set them apart (R-198). */
 export function orderDiffers(ordered: readonly OrderRow[], rows: readonly PresetRow[]): boolean {
-  const game = rows.filter((r) => !r.localId);
-  return ordered.some((r, i) => r.num !== game[i]?.preset.num);
+  const game = [...new Set(rows.filter((r) => !r.localId).map((r) => r.preset.num))];
+  return [...new Set(ordered.map((r) => r.num))].some((num, i) => num !== game[i]);
 }
 
 export interface OrderRow {

@@ -80,6 +80,15 @@ describe("effectivePresetRank, orderDiffers (sevih 17/12)", () => {
     expect(orderDiffers(rowsOf(RANK), ROWS)).toBe(true);
     expect(orderDiffers(rowsOf({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 }), ROWS)).toBe(false);
   });
+
+  it("a Master League preset sharing a regular one's number is no difference (R-198)", () => {
+    const rows = [...ROWS.slice(0, 6), row(4)]; // listed last in the game, next to its twin by rank
+    const ordered = (rank: Record<string, number>) => reoptimizeOrderRows(rows, rank, {}, new Set());
+    const game = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 };
+    expect(ordered(game).map((r) => r.num)).toEqual([1, 2, 3, 4, 4, 5, 6]);
+    expect(orderDiffers(ordered(game), rows)).toBe(false);
+    expect(orderDiffers(ordered({ ...game, 4: 5, 5: 4 }), rows)).toBe(true);
+  });
 });
 
 describe("ReoptimizeOrderPanel", () => {
