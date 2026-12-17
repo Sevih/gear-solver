@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],
+    // Temp folders of the tests: one root per run, removed at the end.
+    globalSetup: ["test/global-setup.ts"],
   },
 });
