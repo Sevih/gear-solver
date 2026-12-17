@@ -18,7 +18,7 @@
 import type { ReforgeMode } from "./solver/engine.js";
 
 /** Settings modal panes, rail order. */
-export const SETTINGS_PANES = ["setup", "data", "solver", "display", "backup", "advanced"] as const;
+export const SETTINGS_PANES = ["setup", "data", "solver", "display", "heroes", "backup", "advanced"] as const;
 export type SettingsPane = (typeof SETTINGS_PANES)[number];
 
 /** Hard ceiling so a pathological override or an absurd core count can't spawn

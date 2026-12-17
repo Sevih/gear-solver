@@ -17,6 +17,7 @@ import { updateBadge } from "./lib/update.js";
 import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
 import type { HeroPriority } from "./lib/storage/heroPriority.js";
+import { ALL_TRACKED, TRACKED_HEROES_CODEC, TRACKED_HEROES_KEY, type TrackedHeroes } from "./lib/storage/trackedHeroes.js";
 import { loadPresetHeroes, persistPresetHeroes, type PresetHeroesMap } from "./lib/storage/presetHeroes.js";
 import { heroRanksOf } from "./lib/presets/heroRankFromPresets.js";
 import { PRESET_RULES_KEY, PRESET_RANK_KEY, type PresetRank } from "./lib/storage/presetPriority.js";
@@ -42,12 +43,12 @@ import type { RecoFilterPatch } from "./lib/reco/translateReco.js";
 
 // Per-screen code splits — each screen ships its own chunk so the initial
 // bundle drops to just the shell + the first screen the user opens.
-// BuildsScreen pulls in compose-stats + the gear icon set; GearScreen pulls
+// HeroesScreen pulls in compose-stats + the gear icon set; GearScreen pulls
 // the Overview stats, the design tokens + the GearRow/Card pair; Builder is
 // mostly empty today but isolated for future growth. Suspense boundary below
 // renders a minimal placeholder while the chunk arrives (one-time, then cached).
 const GearScreen = lazy(() => import("./screens/gear/GearScreen.js").then((m) => ({ default: m.GearScreen })));
-const BuildsScreen = lazy(() => import("./screens/BuildsScreen.js").then((m) => ({ default: m.BuildsScreen })));
+const HeroesScreen = lazy(() => import("./screens/heroes/HeroesScreen.js").then((m) => ({ default: m.HeroesScreen })));
 const BuilderScreen = lazy(() => import("./screens/builder/BuilderScreen.js").then((m) => ({ default: m.BuilderScreen })));
 const PresetsScreen = lazy(() => import("./screens/presets/PresetsScreen.js").then((m) => ({ default: m.PresetsScreen })));
 const WorklistScreen = lazy(() => import("./screens/WorklistScreen.js").then((m) => ({ default: m.WorklistScreen })));
@@ -239,6 +240,8 @@ export function App() {
   const [heatmap, setHeatmap] = useSetting("heatmap");
   const [compactCards, setCompactCards] = useSetting("compactCards");
   const [resultRows, setResultRows] = useSetting("resultRows");
+  // Heroes followed in Heroes › Progress — edited in Settings › Heroes.
+  const [trackedHeroes, setTrackedHeroes] = usePersistedState<TrackedHeroes>(TRACKED_HEROES_KEY, ALL_TRACKED, TRACKED_HEROES_CODEC);
   // Presets screen: loss (percent) past which an associated hero's line turns
   // orange — set on that screen.
   const [presetLossWarn, setPresetLossWarn] = useSetting("presetLossWarn");
@@ -603,6 +606,7 @@ export function App() {
           compactCards, setCompactCards,
           resultRows, setResultRows,
         }}
+        heroes={{ inventory: inv, game, tracked: trackedHeroes, setTracked: setTrackedHeroes }}
         update={appUpdate.update}
         onCheckUpdate={appUpdate.check}
         onInstallUpdate={appUpdate.install}
@@ -678,7 +682,7 @@ export function App() {
             </div>
           )}
           {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
-          {tab === "Heroes" && <ScreenErrorBoundary><BuildsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} /></ScreenErrorBoundary>}
+          {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} tracked={trackedHeroes} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a
               solve can finish in the background. The `h-full` wrapper keeps the

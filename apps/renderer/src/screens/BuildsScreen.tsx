@@ -811,7 +811,7 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
   );
 });
 
-interface BuildsScreenProps {
+export interface BuildsScreenProps {
   inventory: Inventory | null;
   game: GameData | null;
   /** Account-wide Geas node levels (NodeID → unlock level) from the captured

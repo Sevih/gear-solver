@@ -1,6 +1,6 @@
 /**
  * Settings modal — left-rail tabbed panel (ported from the Claude Design
- * "Settings Redesign" brief). Six sections reachable from a vertical nav:
+ * "Settings Redesign" brief). Seven sections reachable from a vertical nav:
  *
  *  - Setup          — the Steam capture plugin checklist: game found / plugin
  *                     installed / plugin live. Doubles as the first-launch
@@ -15,6 +15,8 @@
  *                     hero's first solve.
  *  - Display        — results heatmap, compact result cards, result rows:
  *                     applied at once.
+ *  - Heroes         — the heroes followed in Heroes › Progress, by rarity
+ *                     then hero by hero.
  *  - Backup         — Export / Import backup (JSON).
  *  - Advanced       — developer toggles (stat-lock tooling, solver fan-out
  *                     logging) · Reset onboarding · the app journal (install
@@ -38,6 +40,7 @@ import type { UpdateStatus } from "../../lib/update.js";
 import type { SteamStatus } from "../../steam.js";
 import { SolverPane, type SolverSettings } from "./SolverPane.js";
 import { DisplayPane, type DisplaySettings } from "./DisplayPane.js";
+import { HeroesPane, type HeroesSettings } from "./HeroesPane.js";
 import { useMountedRef } from "./useConfirmClick.js";
 import { SteamSetupPane } from "./SteamSetupPane.js";
 import { DataPane } from "./DataPane.js";
@@ -83,6 +86,8 @@ interface Props {
   solver: SolverSettings;
   /** Display settings (Display tab). */
   display: DisplaySettings;
+  /** The heroes followed in Heroes › Progress (Heroes tab). */
+  heroes: HeroesSettings;
   /** App update status (Data & updates tab), its check and its install. */
   update: UpdateStatus;
   onCheckUpdate: () => void;
@@ -105,6 +110,7 @@ const FOOTER_NOTE: Record<SettingsTab, string> = {
   data: "App updates come from GitHub releases; game tables from outerpedia.",
   solver: "Changes are saved and apply on the next solve.",
   display: "Applied at once.",
+  heroes: "Applied at once.",
   backup: "One JSON file holds everything you set up here — builds, filter sets, ranks, worklist, notes, settings — never the captured gear.",
   advanced: "Developer toggles and the app journal (kept for this session only).",
 };
@@ -114,6 +120,7 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; icon: ReactNode }> =
   { id: "data",     label: "Data & updates", icon: <IconDatabase /> },
   { id: "solver",   label: "Solver",         icon: <IconSliders /> },
   { id: "display",  label: "Display",        icon: <IconMonitor /> },
+  { id: "heroes",   label: "Heroes",         icon: <IconUser /> },
   { id: "backup",   label: "Backup",         icon: <IconBackup /> },
   { id: "advanced", label: "Advanced",       icon: <IconCode /> },
 ];
@@ -121,7 +128,7 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; icon: ReactNode }> =
 export function SettingsModal({
   open, onClose, onboardingDone, openOn = null, onReady, onResetOnboarding, onAfterWipe, onSyncData, onStatus, status,
   debugStatLocks, onToggleDebugStatLocks, debugSolver, onToggleDebugSolver,
-  solver, display, update, onCheckUpdate, onInstallUpdate, steam, onRefreshSteam, onSteamInstall, onSteamLaunch, steamBusy, log, onClearLog,
+  solver, display, heroes, update, onCheckUpdate, onInstallUpdate, steam, onRefreshSteam, onSteamInstall, onSteamLaunch, steamBusy, log, onClearLog,
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -196,7 +203,7 @@ export function SettingsModal({
         <header className="flex shrink-0 items-center justify-between border-b border-white/8 bg-zinc-950/80 px-4.5 py-3.5">
           <div className="leading-tight">
             <div className="font-display text-[15px] font-bold tracking-[-0.01em] text-zinc-100">Settings</div>
-            <div className="text-[11px] text-zinc-400">Setup, data &amp; updates, solver, display, backup &amp; advanced</div>
+            <div className="text-[11px] text-zinc-400">Setup, data &amp; updates, solver, display, heroes, backup &amp; advanced</div>
           </div>
           <button
             onClick={onClose}
@@ -242,6 +249,7 @@ export function SettingsModal({
               {tab === "data"   && <DataPane update={update} onCheckUpdate={onCheckUpdate} onInstallUpdate={onInstallUpdate} syncing={syncing} onSync={() => void runDataSync()} onAfterWipe={onAfterWipe} onStatus={onStatus} />}
               {tab === "solver" && <SolverPane solver={solver} showAdvanced={showAdvanced} onToggleAdvanced={() => setShowAdvanced((v) => !v)} />}
               {tab === "display" && <DisplayPane display={display} />}
+              {tab === "heroes" && <HeroesPane heroes={heroes} />}
               {tab === "backup" && <BackupPane importInputRef={importInputRef} onStatus={onStatus} />}
               {tab === "advanced" && <AdvancedPane debugStatLocks={debugStatLocks} onToggleDebugStatLocks={onToggleDebugStatLocks} debugSolver={debugSolver} onToggleDebugSolver={onToggleDebugSolver} onResetOnboarding={() => { onResetOnboarding(); onClose(); }} log={log} onClearLog={onClearLog} />}
             </div>
@@ -315,6 +323,13 @@ function IconCode() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 8l-4 4 4 4" /><path d="M15 8l4 4-4 4" />
+    </svg>
+  );
+}
+function IconUser() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
     </svg>
   );
 }

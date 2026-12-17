@@ -16,6 +16,7 @@ import {
 import { debugEnabled } from "../src/lib/log.js";
 import { resetSolverSettings, SolverPane, type SolverSettings } from "../src/design/settings/SolverPane.js";
 import { DisplayPane, type DisplaySettings } from "../src/design/settings/DisplayPane.js";
+import { ALL_TRACKED } from "../src/lib/storage/trackedHeroes.js";
 import { SettingsModal } from "../src/design/settings/SettingsModal.js";
 
 const NAMES = Object.keys(SETTINGS) as SettingName[];
@@ -248,6 +249,7 @@ describe("SettingsModal — reopens on the last pane, Setup until onboarding is 
     onSyncData: async () => ({}) as never, onStatus: () => {}, status: "",
     debugStatLocks: false, onToggleDebugStatLocks: () => {}, debugSolver: false, onToggleDebugSolver: () => {},
     solver: recordingSolver().solver, display: recordingDisplay().display,
+    heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: () => {} },
     update: { state: "uptodate", version: null, progress: 0, error: null, appVersion: "1.28.0", dataSha: null },
     onCheckUpdate: () => {}, onInstallUpdate: () => {}, steam: null, onRefreshSteam: async () => null,
     onSteamInstall: () => {}, onSteamLaunch: () => {}, steamBusy: false, log: [], onClearLog: () => {},

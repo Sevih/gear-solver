@@ -28,6 +28,7 @@ import { LOCAL_PRESETS_KEY, isReadableLocalPreset } from "./localPresets.js";
 import { EXCLUDED_PIECES_KEY } from "./excludedPieces.js";
 import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
 import { PRESET_LOCKED_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, PRESET_SEEN_KEY } from "./presetPriority.js";
+import { TRACKED_HEROES_KEY, normalizeTrackedHeroes } from "./trackedHeroes.js";
 import { WORKLIST_KEY, isReadableWorklistEntry } from "./worklist.js";
 import { TEAMS_KEY, isReadableTeam } from "./teams.js";
 import { TEAM_MODES_KEY, isReadableTeamMode } from "./teamModes.js";
@@ -183,6 +184,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   { key: "gs.builds.notes", store: "local", backup: true, prune: false, label: "Hero notes", owner: "screens/BuildsScreen.tsx", merge: { shape: "map", accept: (note) => typeof note === "string" && note !== "" }, summary: "label" },
   { key: "gs.builder.cols", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/ResultsTable.tsx", merge: { shape: "map", accept: (shown) => typeof shown === "boolean" }, summary: "label" },
   { key: "gs.builder.side", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/sidePanels.ts", merge: { shape: "map", accept: (folded) => folded === true }, summary: "label" },
+  { key: TRACKED_HEROES_KEY, store: "local", backup: true, prune: false, label: "Followed heroes", owner: "lib/storage/trackedHeroes.ts", merge: { shape: "value", normalize: normalizeTrackedHeroes }, summary: "label" },
   ...settingKeys(),
   // ── The app's own state: localStorage, never backed up ─────────────────
   // The tab the app reopens on — where this install left off, Heroes on a
@@ -209,6 +211,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   session("gs.inv.selected", "Gear piece shown", "screens/inventory/InventoryScreen.tsx"),
   session("gs.inv.selection", "Gear selection", "screens/inventory/InventoryScreen.tsx"),
   session("gs.inv.selectMode", "Gear select mode", "screens/inventory/InventoryScreen.tsx"),
+  session("gs.heroes.view", "Heroes view", "screens/heroes/HeroesScreen.tsx"),
   session("gs.builds.filters", "Heroes filters", "screens/BuildsScreen.tsx"),
   session("gs.teams.view", "Teams view", "screens/teams/TeamsScreen.tsx"),
   session("gs.gear.view", "Gear view", "screens/gear/GearScreen.tsx"),

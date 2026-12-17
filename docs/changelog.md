@@ -8,6 +8,23 @@
 
 ## Items de backlog clôturés (index)
 
+### 📈 Onglet Heroes : sous-onglets et progression des héros (2026-12-17)
+- 🟡 sevih (13:32, 14:04) : suivre la progression des héros avec l'inventaire, sans rien saisir. Objectif : tout au max.
+  Deux sous-onglets (`screens/heroes/HeroesScreen.tsx`) : **Progress** et **Stats and gear** (les cartes d'avant,
+  `BuildsScreen`, inchangées). Progress : niveau, skills ou Core Fusion, affinité, transcendance, EE contre le maximum
+  (`lib/heroes/heroProgress.ts`) ; héros des presets d'abord (référence de la carte, sinon propriétaire de l'EE du
+  preset), puis les autres, les plus proches du max en tête.
+- Settings › Heroes (`gs.heroes.tracked`, dans la sauvegarde) : héros suivis, un interrupteur par rareté d'origine, puis
+  héros par héros ; tous suivis par défaut.
+- `accountStock` (core) : quantités d'objets de `user_item` et gold de `user_asset`, lus à l'import
+  (`LoadResult.stock`), pas encore affichés. Le suivi de capture n'observe pas `user_asset.json`.
+- Reste : coûts, coffres et liste de farm, qui attendent les tables d'outerpedia (`hero-growth.json`, `chests.json`,
+  champ `gift` des héros). Notes joueurs à écrire à ce moment-là.
+
+### 🧹 Tests desktop : dossiers temporaires supprimés (2026-12-17)
+- ✅ Les tests laissaient leurs dossiers `gs-*` dans `/tmp` (9,7 Go sur le portable). `apps/desktop/test/global-setup.ts` :
+  une racine par passage, donnée à tous les tests par `TMPDIR` / `TEMP` / `TMP`, supprimée à la fin.
+
 ### 🪟 Fenêtre morte : console et « Reload » (2026-12-17)
 - ✅ Le main n'écoutait pas la mort du renderer : fenêtre vide, aucun message, aucune trace.
   `apps/desktop/src/crash-watch.ts` : `render-process-gone` écrit la raison et le code de sortie dans la console (`dwarn`),

@@ -56,6 +56,7 @@ const EVERY_KEY: Record<string, unknown> = {
   "gs.teams.modes": [{ id: "m1", name: "Arena", bosses: [{ id: "b1", name: "Floor 50" }], createdAt: 0 }],
   "gs.builds.notes": { h1: "speed tune" },
   "gs.builder.cols": { score: false },
+  "gs.heroes.tracked": { hiddenStars: [1], heroes: { "2000011": true } },
   "gs.builder.side": { column: true, dmg: true },
   "gs.gear.scrap.default": ["i1"],
   "gs.builder.resultRows": 8,

@@ -1,5 +1,5 @@
-// The six Settings panes (U12): Setup, Data & updates, Solver, Display,
-// Backup, Advanced in that order. A pane stored by an older install (Debug,
+// The seven Settings panes (U12): Setup, Data & updates, Solver, Display,
+// Heroes, Backup, Advanced in that order. A pane stored by an older install (Debug,
 // Logs) reopens on Advanced; Solver holds only what applies on the next
 // solve, Display what applies at once, Advanced the developer toggles, the
 // onboarding reset and the journal, Data & updates the update center. Gear ›
@@ -13,6 +13,7 @@ import type { Inventory } from "@gear-solver/core";
 import { SettingsModal } from "../src/design/settings/SettingsModal.js";
 import { resetSolverSettings, type SolverSettings } from "../src/design/settings/SolverPane.js";
 import { resetDisplaySettings, type DisplaySettings } from "../src/design/settings/DisplayPane.js";
+import { ALL_TRACKED } from "../src/lib/storage/trackedHeroes.js";
 import { OverviewView } from "../src/screens/gear/OverviewView.js";
 
 const noop = () => {};
@@ -61,7 +62,7 @@ function modal(pane: SettingsPane): string {
     open: true, onClose: noop, onboardingDone: true, onResetOnboarding: noop,
     onSyncData: async () => ({}) as never, onStatus: noop, status: "",
     debugStatLocks: false, onToggleDebugStatLocks: noop, debugSolver: false, onToggleDebugSolver: noop,
-    solver: solverSettings(rec), display: displaySettings(rec),
+    solver: solverSettings(rec), display: displaySettings(rec), heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: noop },
     update: UP_TO_DATE, onCheckUpdate: noop, onInstallUpdate: noop,
     steam: null, onRefreshSteam: async () => null, onSteamInstall: noop, onSteamLaunch: noop, steamBusy: false,
     log: [], onClearLog: noop,
@@ -82,12 +83,12 @@ describe("gs.settings.pane migration", () => {
   });
 });
 
-describe("SettingsModal — six panes", () => {
-  it("lists the six panes in the rail, in order", () => {
+describe("SettingsModal — seven panes", () => {
+  it("lists the seven panes in the rail, in order", () => {
     const h = modal("setup");
     const rail = h.slice(h.indexOf("<nav"), h.indexOf("</nav>"));
     const labels = [...rail.matchAll(/<span class="flex-1">([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(labels).toEqual(["Setup", "Data &amp; updates", "Solver", "Display", "Backup", "Advanced"]);
+    expect(labels).toEqual(["Setup", "Data &amp; updates", "Solver", "Display", "Heroes", "Backup", "Advanced"]);
   });
 
   it("Solver: worker threads and result count, no display setting nor the loss threshold", () => {
