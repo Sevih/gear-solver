@@ -81,6 +81,9 @@ export interface ReoptimizeTarget {
   /** Set when the preset can't be solved for its reference: the reason, said
    *  on its line (a hero of another class than its weapon / accessory). */
   blocked?: string;
+  /** Solved with the filters kept on this preset (`presetFilters.ts`), its
+   *  effects and sets as they were when last used: said on its line (R-200). */
+  kept?: true;
 }
 
 /** The hero the pass solves preset `row` for — the one its card shows as the

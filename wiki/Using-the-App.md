@@ -491,7 +491,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
   passives) — or, on a preset you already tuned in the Optimizer, with the filters and priority you set
-  there —, on today's stats: the pieces' current rolls, no reforge projection, and the best
+  there (its line says **Your filters**; **Start over** on the card goes back to the outfit and the reco) —, on today's stats: the pieces' current rolls, no reforge projection, and the best
   outfit on the rule read in real rolls. A preset at **100 % CHC** today (real rolls) keeps it: it is
   solved with CHC ≥ 100 % on top of those filters (not for a hero who can't crit), and with no outfit at
   100 % it has no new outfit, with the reason — unless a preset applied before it took one of its pieces:

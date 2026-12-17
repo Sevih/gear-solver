@@ -18,6 +18,8 @@
   tenue et de la reco. L'Optimizer ouvert sur le héros et les teams gardent les leurs.
 - Re-optimize et la note du héros de référence lisent ces réglages quand le preset en a. Les filtres déjà stockés par
   héros ne bougent pas : un preset sans réglages en part, comme avant.
+- R-200 : un simple solve garde aussi les effets et les sets exigés ce jour-là ; la fenêtre Re-optimize marque « Your
+  filters » les presets résolus avec leurs réglages gardés, à l'étape et dans le bilan.
 - Corrigé au passage : aller d'un membre de team au preset du même héros perdait le patch du preset.
 
 ### 🔗 Presets : « Re-optimize order » suit l'ordre des presets (2026-12-17)

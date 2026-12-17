@@ -94,12 +94,17 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     } = inputs.current;
     if (runningRef.current || !inventory || !game) return;
     const rows = presetRows(inventory);
+    const presetOf = new Map(rows.map((r) => [r.preset.num, r.preset]));
+    const keptOf = (t: ReoptimizeTarget) => {
+      const preset = presetOf.get(t.presetNum);
+      return preset && presetFilters[presetFiltersKey(preset, t.heroUid)];
+    };
     const targets = reoptimizeQueue({
       rows, presetHeroes: loadPresetHeroes(), heroPriority, presetRank,
       roster: new Set(inventory.characters.map((c) => c.uid)), rules: presetRules,
       defaultRule: (uid) => defaultRuleOfHero(game, inventory.characters, uid),
       ...heroLookups(inventory, game),
-    });
+    }).map((t) => (keptOf(t) ? { ...t, kept: true as const } : t));
     if (targets.length === 0) {
       notify("No preset to re-optimize — give a preset a reference hero");
       return;
@@ -146,9 +151,8 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             if (!hero) return { reason: "No longer in the roster" };
             const noCrit = heroCannotCrit(game, inventory.characters, t.heroUid);
             const row = rowOf.get(t.presetNum);
-            const kept = row ? presetFilters[presetFiltersKey(row.preset, t.heroUid)] : undefined;
             const base = await presetBaseFilters({
-              kept,
+              kept: keptOf(t),
               noCrit,
               own: () => filtersForHero(heroFilters, t.heroUid, defaults, priorityOf(t.heroUid, { heroFilters, savedBuilds })?.priority),
               patch: async () => {

@@ -370,6 +370,17 @@ describe("the window (sevih 16/12: gear in the game's 5 × 2 grid, stats below, 
   // R-161: the window reads the pass's own presets and evaluation.
   const state = (extra: Partial<ReoptimizeState>): ReoptimizeState => ({ targets, index: 0, phase: "deciding", current: null, records: [], queued: [], stopping: false, rows, ctx, ...extra });
 
+  it("says which presets were solved with their kept filters, at the step and in the summary (R-200)", () => {
+    const tags = (html: string) => (html.match(/data-reoptimize-kept/g) ?? []).length;
+    expect(tags(render(state({ current: outcome(1, ["w2", "h1"], { kept: true }) })))).toBe(1);
+    expect(tags(render(state({ current: outcome(1, ["w2", "h1"]) })))).toBe(0);
+    // Not solved: nothing was solved with them.
+    expect(tags(render(state({ current: outcome(2, null, { kept: true, sameHero: true }) })))).toBe(0);
+    const keptTargets = targets.map((t) => ({ ...t, kept: true as const }));
+    const done = state({ phase: "done", targets: keptTargets, records: [{ ...outcome(1, ["w2", "h1"], { kept: true }), decision: "skip" }] });
+    expect(tags(render(done))).toBe(1);
+  });
+
   it("a preset: before and after in the 5 × 2 grid, the changed slot marked, the stats below, Skip and Apply", () => {
     const html = render(state({ current: outcome(1, ["w2", "h1"]) }));
     expect(html).toContain("Preset 1 of 2");

@@ -171,6 +171,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
           <h2 className="font-display text-[19px] font-bold text-white">{o.presetName || "Unnamed preset"}</h2>
           <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
           <span className="rounded-md border border-white/12 px-2 py-0.5 text-[11px] text-zinc-300">Rule: {pickRuleLabel(o.rule)}</span>
+          {solvedOnKept(o) && <KeptTag />}
         </div>
         {h && (
           <div className="shrink-0" data-reoptimize-portrait="">
@@ -198,6 +199,21 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
         {apply}
       </div>
     </div>
+  );
+}
+
+/** Solved with its kept filters — not when it wasn't solved at all. */
+const solvedOnKept = (o: ReoptimizeOutcome): boolean => o.kept === true && !o.blocked && !o.sameHero;
+
+/** A preset solved with the filters the user last used on it, not with its
+ *  outfit and the reco of today (R-200). */
+function KeptTag() {
+  return (
+    <span
+      data-reoptimize-kept=""
+      title="Solved with the filters and priority you last used on this preset, required effects and sets included. Start over on its card goes back to its outfit and the outerpedia reco."
+      className="shrink-0 rounded-md border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-normal text-violet-200"
+    >Your filters</span>
   );
 }
 
@@ -312,8 +328,9 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
   const lines = useMemo(() => {
     const rowOf = new Map(rows.map((r) => [r.preset.num, r]));
     const queued = new Set(pass.queued);
+    const recordOf = (t: { presetNum: number }) => pass.records.find((r) => r.presetNum === t.presetNum);
     return pass.targets.map((t) => {
-      const rec = pass.records.find((r) => r.presetNum === t.presetNum);
+      const rec = recordOf(t);
       const name = hero(t.heroUid)?.name ?? "Unknown hero";
       if (!rec) return { t, name, status: "Not reached", tone: "text-zinc-500", detail: "" };
       const line = reoptimizeLine(rec, rowOf.get(t.presetNum), ctx);
@@ -330,7 +347,7 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
       if (!rec.build) return { t, name, status: "No outfit", tone: "text-amber-300", detail: rec.reason ?? "" };
       const lostSlots = rec.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
       return { t, name, status: "Skipped", tone: "text-zinc-400", detail: lostSlots ? `Kept without its ${lostSlots}` : "Kept as it is" };
-    });
+    }).map((l) => { const rec = recordOf(l.t); return { ...l, onKept: rec != null && solvedOnKept(rec) }; });
   }, [pass, rows, ctx, hero]);
   const applied = lines.filter((l) => l.status === "Applied").length;
   const stopped = pass.records.length < pass.targets.length;
@@ -343,7 +360,10 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
         {lines.map((l) => (
           <li key={l.t.presetNum} className="grid grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)] items-center gap-3 rounded-lg border border-white/6 bg-black/20 px-3 py-2">
             <span className={cx("font-mono text-[10.5px] font-semibold uppercase tracking-wide", l.tone)}>{l.status}</span>
-            <span className="truncate font-semibold text-white">{l.t.presetName || "Unnamed preset"}</span>
+            <span className="flex min-w-0 items-center gap-2 font-semibold text-white">
+              <span className="truncate">{l.t.presetName || "Unnamed preset"}</span>
+              {l.onKept && <KeptTag />}
+            </span>
             <span className="truncate text-zinc-300">{l.name}</span>
             <span className="truncate font-mono text-[11px] text-zinc-400">{l.detail}</span>
           </li>
