@@ -12,11 +12,22 @@
  *
  * Pure: the screen fetches the reco and feeds the outfit.
  */
-import type { GameData, GearPiece } from "@gear-solver/core";
+import type { GameData, GearPiece, Preset } from "@gear-solver/core";
 import { setTiersOf } from "../solver/setPlans.js";
 import type { SetPlan } from "../solver/types.js";
 import { STAT_TO_PRIORITY } from "../statRegistry.js";
 import { translateRecoBuild, type RecoFilterPatch, type ResolveEffectKeys, type StructuredCharacterReco } from "../reco/translateReco.js";
+
+/** What "Optimize preset →" hands the Builder with the reference hero. */
+export interface BuilderPatch {
+  /** Filters laid over the hero's own (`mergePreset`); null = the ones kept
+   *  for this preset (`presetFilters.ts`), as they are. */
+  patch: RecoFilterPatch | null;
+  /** The status line saying where the filters come from. */
+  note: string;
+  /** The preset optimized: the solver's target, until the user switches heroes. */
+  preset: Pick<Preset, "num" | "presetType">;
+}
 
 /** Priority keys kept at most. */
 export const OPTIMIZE_MAX_PRIORITY = 5;
@@ -205,6 +216,11 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
     build,
     notes,
   };
+}
+
+/** The Builder's status line when the preset opens on its kept filters. */
+export function presetKeptNote(preset: { num: number; name: string }): string {
+  return `Optimizing preset #${preset.num} ${preset.name || "Unnamed preset"} — with the filters and priority you last used on it.`;
 }
 
 /** The Builder's status line after "Optimize preset →". */

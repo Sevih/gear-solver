@@ -31,12 +31,14 @@ import {
   filterDefaults, solverFiltersReducer, type SolverFilters,
 } from "../../lib/solver/builderFilters.js";
 import { knownModuleEffects } from "../../lib/chaos/chaosPrefs.js";
-import { talismanFamilyKeys, translateRecoBuild, type RecoFilterPatch, type StructuredCharacterReco, type StructuredRecoBuild } from "../../lib/reco/translateReco.js";
+import { talismanFamilyKeys, translateRecoBuild, type StructuredCharacterReco, type StructuredRecoBuild } from "../../lib/reco/translateReco.js";
 import { fetchRecoForHero } from "../../lib/reco/fetchReco.js";
 import { equipPieces, type EquipOutcome } from "../../equip.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { worklistChangesFor } from "../../lib/worklist/changes.js";
 import { cloneFilters, filtersForHero, withHeroFilters, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
+import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
+import type { BuilderPatch } from "../../lib/presets/optimize.js";
 import { talismanBuffsNotice, talismanMainsNotice, type TeamContext } from "../../lib/teams/teamContext.js";
 import { teamBuildOf, type TeamBuild } from "../../lib/teams/teams.js";
 import { priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
@@ -97,6 +99,11 @@ interface BuilderScreenProps {
    *  `onHeroFiltersChange` at every change of its filters. */
   heroFilters: HeroFiltersMap;
   onHeroFiltersChange: Dispatch<SetStateAction<HeroFiltersMap>>;
+  /** Filters kept per preset (owned by App, `gs.solver.presetFilters`): while
+   *  the Optimizer is on a preset, its filters are read and written there and
+   *  the hero's own stay as they are. */
+  presetFilters?: PresetFiltersMap;
+  onPresetFiltersChange?: Dispatch<SetStateAction<PresetFiltersMap>>;
   /** Account-global "never use" piece UIDs (owned by App, edited in Inventory)
    *  — dropped from every slot pool before the cartesian. */
   excludedPieceUids?: Set<string>;
@@ -106,7 +113,7 @@ interface BuilderScreenProps {
    *  queued builds already reserved. */
   worklistClaims?: Record<string, string>;
   /** In-game presets' pieces and ranks (owned by App, edited in Presets) —
-   *  "Optimize preset →" (`initialPatch.presetNum`) keeps out the pieces of
+   *  "Optimize preset →" (`initialPatch.preset`) keeps out the pieces of
    *  every preset not strictly lower priority than it. */
   presetHolds?: PresetHolds;
   /** Heroes that already have a Worklist entry (owned by App) — "+ Worklist"
@@ -121,12 +128,9 @@ interface BuilderScreenProps {
   /** Called once on mount after consuming `initialHeroUid`, so the parent can
    *  clear it (a later plain visit to the Builder shouldn't re-preselect). */
   onInitialHeroConsumed?: () => void;
-  /** Filters to overlay on `initialHeroUid`'s remembered ones, with the status
-   *  line saying where they come from — set by the Presets tab's
-   *  "Optimize preset →", read with `initialHeroUid` (and cleared with it).
-   *  `presetNum` is the preset optimized: the solver's target preset until the
-   *  user switches heroes. */
-  initialPatch?: { patch: RecoFilterPatch; note: string; presetNum?: number } | null;
+  /** The preset to open `initialHeroUid` on — set by the Presets tab's
+   *  "Optimize preset →", read with `initialHeroUid` (and cleared with it). */
+  initialPatch?: BuilderPatch | null;
   /** Called after "Apply to snapshot" rewrote the captured snapshot, so the
    *  parent re-imports the inventory (App's `refreshInventory`). */
   onAfterEquip?: () => void;
@@ -201,6 +205,9 @@ function formatCombos(n: number): string {
   return String(n);
 }
 
+/** The `sourceKey` of a preset's filters. */
+const presetSource = (key: string): string => `preset:${key}`;
+
 /** Filters a hero opens on: their kept set, else the defaults (the reforge
  *  mode and Transistone potential of Settings › Solver) with the hero's
  *  `priorityOf` (their latest saved build's priority, if any — the one the
@@ -212,20 +219,23 @@ function startFiltersFor(uid: string | null, map: HeroFiltersMap, savedBuilds: S
 /* ─────────────────────────────────────────────────────────────────────────
  * Top-level layout
  * ───────────────────────────────────────────────────────────────────────── */
-export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), simulateHalfHp = settingDefault("simulateHalfHp"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange }: BuilderScreenProps) {
+export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), simulateHalfHp = settingDefault("simulateHalfHp"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange }: BuilderScreenProps) {
   const [selectedUid, setSelectedUid] = useState<string | null>(initialHeroUid ?? null);
   // Team context applies while the open hero is the member it names; the
-  // filters loaded follow it (`sourceKey`: the member, else the hero).
+  // filters loaded follow it (`sourceKey`: the member, else the preset, else
+  // the hero).
   const teamActive = team && team.heroUid === selectedUid ? team : null;
   // Team context: the other members' Talisman mains the stats count.
   const teamBuffs: readonly TeamBuff[] = teamActive?.talismanBuffs ?? NO_TEAM_BUFFS;
   // « Simulate 50% HP »: the HP fraction the lost-HP sets count at, or null.
   const lostHpFraction: LostHpFraction = simulateHalfHp ? SIMULATED_HP_FRACTION : null;
-  const sourceKey = teamActive ? `team:${teamActive.teamId}:${teamActive.heroUid}` : `hero:${selectedUid ?? ""}`;
   // The preset "Optimize preset →" aims at, tied to the hero it opened — set
   // with the patch below, dropped as soon as the user switches heroes.
-  const [targetPreset, setTargetPreset] = useState<{ uid: string; num: number } | null>(null);
+  const [targetPreset, setTargetPreset] = useState<{ uid: string; num: number; key: string } | null>(null);
   const targetPresetNum = targetPreset && targetPreset.uid === selectedUid ? targetPreset.num : null;
+  // Its filters, apart from the hero's own (`presetFiltersKey`).
+  const presetKey = targetPreset && targetPresetNum != null && !teamActive ? targetPreset.key : null;
+  const sourceKey = teamActive ? `team:${teamActive.teamId}:${teamActive.heroUid}` : presetKey ? presetSource(presetKey) : `hero:${selectedUid ?? ""}`;
   // Results table viewport height, in rows — capped so the bottom gear band
   // stays visible instead of the table greedily eating all vertical space.
   // App persists it (`resultRows`, lib/settings.ts); the slider's value is held
@@ -243,6 +253,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // and the saved builds for the hero-change effect, which mustn't re-fire on
   // their changes.
   const heroFiltersRef = useRef<HeroFiltersMap>(heroFilters);
+  const presetFiltersRef = useRef(presetFilters);
   const savedBuildsRef = useRef(savedBuildsMap);
   // The hero defaults (Settings › Solver), read at a hero change only —
   // changing them leaves the open hero's filters as they are.
@@ -250,7 +261,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const [filters, dispatch] = useReducer(solverFiltersReducer, initialHeroUid ?? null,
     (uid: string | null) => (teamActive ? cloneFilters(teamActive.filters) : startFiltersFor(uid, heroFilters, savedBuildsMap, filterDefaults(defaultReforgeMode, defaultRerollPotential))));
   const filtersRef = useRef(filters);
-  const loadedFiltersRef = useRef(filters);
+  const loadedFiltersRef = useRef<SolverFilters | null>(filters);
   // Whose filters are loaded: the source key, and the team member when they
   // are a member's (their edits are written there, not to `heroFilters`).
   const prevSourceRef = useRef(sourceKey);
@@ -265,6 +276,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     filtersRef.current = filters;
     selectedUidRef.current = selectedUid;
     heroFiltersRef.current = heroFilters;
+    presetFiltersRef.current = presetFilters;
     savedBuildsRef.current = savedBuildsMap;
     const d = defaultsRef.current.options;
     if (d.reforgeMode !== defaultReforgeMode || d.rerollPotential !== defaultRerollPotential) {
@@ -592,21 +604,35 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // then let the parent clear it. Keyed on `initialHeroUid` (not mount-only) so
   // it works on later clicks too — the Builder now stays mounted across tabs,
   // so a fresh Optimize is a prop change rather than a remount.
-  // An `initialPatch` ("Optimize preset →") goes over the hero's remembered
-  // filters (bands and options kept): merged here when that hero's are the
-  // ones loaded, else left in `pendingPatchRef` for the hero-switch effect to
-  // merge once it has loaded them — never onto the outgoing hero's.
-  const pendingPatchRef = useRef<{ uid: string; patch: RecoFilterPatch; note: string } | null>(null);
+  // "Optimize preset →" (`initialPatch`): the filters kept for that preset, or
+  // its patch over the hero's own (bands and options kept) — a patch starts
+  // the preset anew, whatever was kept. Loaded here when the preset is already
+  // the one open, else by the source-change effect, which waits for that
+  // preset's source (`pendingPatchRef`) and so never takes another's.
+  const pendingPatchRef = useRef<(BuilderPatch & { uid: string; key: string }) | null>(null);
+  const loadPresetStart = (uid: string, key: string, patch: BuilderPatch["patch"]) => {
+    const kept = presetFiltersRef.current?.[key];
+    const own = () => startFiltersFor(uid, heroFiltersRef.current, savedBuildsRef.current, defaultsRef.current);
+    const start = patch ? solverFiltersReducer(own(), { type: "mergePreset", patch }) : kept ? cloneFilters(kept) : own();
+    // Written from the first change or solve on; at once when it replaces a kept set.
+    loadedFiltersRef.current = patch && kept ? null : start;
+    dispatch({ type: "loadPreset", filters: start });
+  };
   useEffect(() => {
     if (initialHeroUid) {
-      const pending = initialPatch ? { uid: initialHeroUid, ...initialPatch } : null;
-      setTargetPreset(initialPatch?.presetNum != null ? { uid: initialHeroUid, num: initialPatch.presetNum } : null);
-      if (pending && selectedUidRef.current === initialHeroUid) {
-        dispatch({ type: "mergePreset", patch: pending.patch });
-        setRecoStatus({ tone: "ok", text: pending.note });
+      const pending = initialPatch ? { uid: initialHeroUid, key: presetFiltersKey(initialPatch.preset, initialHeroUid), ...initialPatch } : null;
+      setTargetPreset(pending ? { uid: initialHeroUid, num: pending.preset.num, key: pending.key } : null);
+      pendingPatchRef.current = pending;
+      // Same hero: the hero-change effect below won't say where they come from.
+      if (selectedUidRef.current === initialHeroUid) {
+        setRecoStatus(pending ? { tone: "ok", text: pending.note } : null);
         setRecoPicker(null);
+      }
+      // Already on that preset: its live filters stay, unless started over.
+      if (pending && prevSourceRef.current === presetSource(pending.key)) {
+        if (pending.patch) loadPresetStart(initialHeroUid, pending.key, pending.patch);
         pendingPatchRef.current = null;
-      } else pendingPatchRef.current = pending;
+      }
       setSelectedUid(initialHeroUid);
       onInitialHeroConsumed?.();
     }
@@ -640,7 +666,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
 
   // Every change of the open hero's filters is written to App's per-hero map
   // (persisted there), so Presets reads it live and a relaunch keeps it — or,
-  // in team context, to the team member's filters only.
+  // on a preset or in team context, to that preset's or member's filters only.
   // Declared BEFORE the hero-change effect: on the commit that switches heroes
   // (or enters / leaves a team context) `prevSourceRef` still names the
   // outgoing source, so the outgoing filters are never written under the
@@ -651,8 +677,14 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     if (!selectedUid || prevSourceRef.current !== sourceKey || filters === loadedFiltersRef.current) return;
     const member = loadedTeamRef.current;
     if (member) onTeamFiltersChange?.(member.teamId, member.heroUid, filters);
+    else if (presetKey) onPresetFiltersChange?.((m) => withHeroFilters(m, presetKey, filters));
     else onHeroFiltersChange((m) => withHeroFilters(m, selectedUid, filters));
-  }, [filters, selectedUid, sourceKey, onHeroFiltersChange, onTeamFiltersChange]);
+  }, [filters, selectedUid, sourceKey, presetKey, onHeroFiltersChange, onPresetFiltersChange, onTeamFiltersChange]);
+  // A preset solved as it opened is tuned too: Presets then scores it with the
+  // priority it was solved with.
+  useEffect(() => {
+    if (solving && presetKey && prevSourceRef.current === sourceKey) onPresetFiltersChange?.((m) => withHeroFilters(m, presetKey, filtersRef.current));
+  }, [solving, presetKey, sourceKey, onPresetFiltersChange]);
 
   // Switching heroes: RESULTS are a clean slate (per-hero, stale otherwise), but
   // FILTERS are remembered per hero (kept by App, written at every change) —
@@ -662,7 +694,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // repopulate the table for the wrong hero. No-op while the hero is unchanged
   // — the initial mount and StrictMode's re-run (the reducer already holds the
   // initial hero's set).
-  // Entering or leaving a team context is a source change too: the member's
+  // Entering or leaving a preset or a team context is a source change too: its
   // filters come in (or the hero's own come back) and the results, solved
   // under the other piece rule, are dropped. Switching heroes away from the
   // member leaves the context (`onLeaveTeam`).
@@ -670,15 +702,18 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     if (prevSourceRef.current === sourceKey) return;
     orchestratorRef.current?.cancel();
     const leftMember = loadedTeamRef.current;
-    const start = teamActive
-      ? cloneFilters(teamActive.filters)
-      : startFiltersFor(selectedUid, heroFiltersRef.current, savedBuildsRef.current, defaultsRef.current);
-    loadedFiltersRef.current = start;
+    if (presetKey && selectedUid) {
+      const pending = pendingPatchRef.current;
+      loadPresetStart(selectedUid, presetKey, pending?.key === presetKey ? pending.patch : null);
+      pendingPatchRef.current = null;
+    } else {
+      const start = teamActive
+        ? cloneFilters(teamActive.filters)
+        : startFiltersFor(selectedUid, heroFiltersRef.current, savedBuildsRef.current, defaultsRef.current);
+      loadedFiltersRef.current = start;
+      dispatch({ type: "loadPreset", filters: start });
+    }
     loadedTeamRef.current = teamActive ? { teamId: teamActive.teamId, heroUid: teamActive.heroUid } : null;
-    dispatch({ type: "loadPreset", filters: start });
-    const pending = pendingPatchRef.current;
-    if (pending && pending.uid === selectedUid) dispatch({ type: "mergePreset", patch: pending.patch });
-    pendingPatchRef.current = null;
     prevSourceRef.current = sourceKey;
     if (leftMember && !teamActive && team && team.teamId === leftMember.teamId && team.heroUid === leftMember.heroUid) onLeaveTeam?.();
     setSolving(false);

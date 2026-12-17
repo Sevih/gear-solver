@@ -8,6 +8,18 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎛️ Optimizer : filtres et priorité propres à chaque preset (2026-12-17)
+- ✅ sevih (18:00) : « si je prend perso X sur preset Y : j'optimise je met les filtre+prio / perso X dans team z […] le
+  perso X (et donc le preset Y) perd ses reglages ». Un membre de team avait déjà les siens ; c'est le retour sur le
+  preset qui effaçait tout : « Optimize preset → » reposait à chaque fois la priorité, les effets, les mains et les sets
+  de la reco sur les filtres du héros, que tous ses presets partageaient.
+- Chaque preset garde maintenant ses filtres et sa priorité, par héros de référence (`gs.solver.presetFilters`, dans la
+  sauvegarde), écrits au premier changement ou solve. Rouvrir le preset les rend tels quels ; **Start over** repart de la
+  tenue et de la reco. L'Optimizer ouvert sur le héros et les teams gardent les leurs.
+- Re-optimize et la note du héros de référence lisent ces réglages quand le preset en a. Les filtres déjà stockés par
+  héros ne bougent pas : un preset sans réglages en part, comme avant.
+- Corrigé au passage : aller d'un membre de team au preset du même héros perdait le patch du preset.
+
 ### 🔗 Presets : « Re-optimize order » suit l'ordre des presets (2026-12-17)
 - ✅ sevih (16:46) : « il faut un bouton pour dire que l'ordre des preset c'est l'ordre aussi pour les prio car la
   j'viens de me faire avoir ». Les rangs (`gs.presets.rank`) étaient copiés de l'ordre du jeu une seule fois, quand un

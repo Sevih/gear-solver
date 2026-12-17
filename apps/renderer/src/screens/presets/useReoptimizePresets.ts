@@ -11,19 +11,20 @@ import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { priorityOf } from "../../lib/heroPriority/weights.js";
-import { filterDefaults, solverFiltersReducer } from "../../lib/solver/builderFilters.js";
+import { filterDefaults } from "../../lib/solver/builderFilters.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
 import {
-  chcFloorFilters, heroLookups, pickInRealRolls, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize,
+  chcFloorFilters, heroLookups, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize,
   type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { createDecisionGate } from "../../lib/presets/reoptimizeGate.js";
 import { evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
+import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
 import type { PriorityRank } from "../../lib/storage/rankPriority.js";
@@ -58,6 +59,7 @@ interface ReoptimizeInput {
   excludedPieces: ReadonlySet<string>;
   worklistClaims: Readonly<Record<string, string>> | undefined;
   heroFilters: HeroFiltersMap;
+  presetFilters: PresetFiltersMap;
   heroPriority: PriorityRank;
   presetRank: PriorityRank;
   presetRules: PresetRules;
@@ -87,7 +89,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
 
   const start = useCallback(() => {
     const {
-      inventory, game, userGeasLevels, userCodexLevel, excludedPieces, worklistClaims, heroFilters, heroPriority,
+      inventory, game, userGeasLevels, userCodexLevel, excludedPieces, worklistClaims, heroFilters, presetFilters, heroPriority,
       presetRank, presetRules, defaultReforgeMode, defaultRerollPotential, topN, topK, simulateHalfHp, notify,
     } = inputs.current;
     if (runningRef.current || !inventory || !game) return;
@@ -142,19 +144,28 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           filtersOf: async (t) => {
             const hero = inventory.characters.find((c) => c.uid === t.heroUid);
             if (!hero) return { reason: "No longer in the roster" };
-            const base = filtersForHero(heroFilters, t.heroUid, defaults, priorityOf(t.heroUid, { heroFilters, savedBuilds })?.priority);
-            const r = await fetchReco(hero.charId);
-            const result = presetOptimizePatch({
-              pieces: rowOf.get(t.presetNum)?.presentPieces ?? [],
-              reco: r.status === "ok" ? r.reco : null,
-              game,
-              talismanFamily,
+            const noCrit = heroCannotCrit(game, inventory.characters, t.heroUid);
+            const row = rowOf.get(t.presetNum);
+            const kept = row ? presetFilters[presetFiltersKey(row.preset, t.heroUid)] : undefined;
+            const base = await presetBaseFilters({
+              kept,
+              noCrit,
+              own: () => filtersForHero(heroFilters, t.heroUid, defaults, priorityOf(t.heroUid, { heroFilters, savedBuilds })?.priority),
+              patch: async () => {
+                const r = await fetchReco(hero.charId);
+                return presetOptimizePatch({
+                  pieces: row?.presentPieces ?? [],
+                  reco: r.status === "ok" ? r.reco : null,
+                  game,
+                  talismanFamily,
+                }).patch;
+              },
             });
             // Today's stats (sevih 16/12): real rolls, picked as the window reads them.
-            const filters = realRollsFilters(solverFiltersReducer(base, { type: "mergePreset", patch: result.patch }));
+            const filters = realRollsFilters(base);
             // CHC at 100 % in real rolls today: kept (sevih, 16/12 15:44).
-            const currentChc = evaluatePresetFor(t.heroUid, rowOf.get(t.presetNum)?.presentPieces ?? [], evalCtx)?.finalStats.critRate ?? null;
-            const floored = chcFloorFilters(filters, currentChc, heroCannotCrit(game, inventory.characters, t.heroUid));
+            const currentChc = evaluatePresetFor(t.heroUid, row?.presentPieces ?? [], evalCtx)?.finalStats.critRate ?? null;
+            const floored = chcFloorFilters(filters, currentChc, noCrit);
             return floored ? { filters, floored } : { filters };
           },
           pick: (t, priority) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx),

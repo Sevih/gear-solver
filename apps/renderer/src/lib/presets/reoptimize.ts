@@ -5,6 +5,8 @@
  * required, its sets, the reco's mains, the priority of the outfit and the
  * reco (`presetOptimizePatch`), over the hero's kept Optimizer filters (their
  * stat filters, CHC and SPD included, and their required +15 passives).
+ * - A preset the user tuned in the Optimizer is solved with the filters and
+ *   priority kept for it (`presetFilters.ts`) instead.
  * - CHC kept (sevih, 16/12 15:44): a preset whose current outfit reaches
  *   100 % CHC in real rolls is solved with CHC ≥ 100 % on top of those
  *   filters (`chcFloorFilters`; not for a hero who can't crit), and its new
@@ -44,7 +46,9 @@ import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { worklistChangesFor } from "../worklist/changes.js";
 import type { Priority } from "../heroPriority/weights.js";
 import { hasPriority } from "../heroPriority/weights.js";
-import type { SolverFilters } from "../solver/builderFilters.js";
+import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
+import type { RecoFilterPatch } from "../reco/translateReco.js";
+import { cloneFilters } from "../storage/heroFilters.js";
 import { isPickRule, type PickRule } from "../solver/pickRule.js";
 import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
@@ -168,6 +172,21 @@ export function reoptimizeQueue(input: {
 /** Pieces an unapplied Worklist entry claims for another hero than `heroUid`. */
 export function claimedByOthers(claims: Readonly<Record<string, string>> | undefined, heroUid: string): string[] {
   return Object.entries(claims ?? {}).filter(([, hero]) => hero !== heroUid).map(([uid]) => uid);
+}
+
+/** The filters a preset is solved with, before the real rolls: those the user
+ *  set on it, as they are (sevih, 17/12), else what « Optimize preset → »
+ *  opens on (`patch` over the hero's own). Kept without a priority, they take
+ *  the patch's. `patch` asks for the reco: called only when needed. */
+export async function presetBaseFilters({ kept, noCrit, own, patch }: {
+  kept: SolverFilters | undefined;
+  noCrit: boolean;
+  own: () => SolverFilters;
+  patch: () => Promise<RecoFilterPatch>;
+}): Promise<SolverFilters> {
+  if (kept && hasScorePriority(kept.priority, noCrit)) return cloneFilters(kept);
+  const p = await patch();
+  return kept ? { ...cloneFilters(kept), priority: { ...p.priority } } : solverFiltersReducer(own(), { type: "mergePreset", patch: p });
 }
 
 /** The filters in real rolls (sevih 16/12: « on compte les stats

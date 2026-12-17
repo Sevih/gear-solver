@@ -18,6 +18,7 @@ import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
 import type { HeroPriority } from "./lib/storage/heroPriority.js";
 import { ALL_TRACKED, TRACKED_HEROES_CODEC, TRACKED_HEROES_KEY, type TrackedHeroes } from "./lib/storage/trackedHeroes.js";
+import { loadPresetFilters, persistPresetFilters, type PresetFiltersMap } from "./lib/storage/presetFilters.js";
 import { loadPresetHeroes, persistPresetHeroes, type PresetHeroesMap } from "./lib/storage/presetHeroes.js";
 import { heroRanksOf } from "./lib/presets/heroRankFromPresets.js";
 import { effectivePresetRank } from "./lib/presets/reoptimizeOrder.js";
@@ -40,7 +41,7 @@ import type { PresetRules } from "./lib/presets/reoptimize.js";
 import type { SolverFilters } from "./lib/solver/builderFilters.js";
 import { onBackupImported } from "./lib/storage/transfer.js";
 import { createOnboardingGate } from "./lib/onboarding.js";
-import type { RecoFilterPatch } from "./lib/reco/translateReco.js";
+import type { BuilderPatch } from "./lib/presets/optimize.js";
 
 // Per-screen code splits — each screen ships its own chunk so the initial
 // bundle drops to just the shell + the first screen the user opens.
@@ -155,7 +156,11 @@ export function App() {
   // Reloaded when a data patch pruned them on disk (`reconcileDataHash`).
   const [heroFilters, setHeroFilters] = useState<HeroFiltersMap>(loadHeroFilters);
   useEffect(() => { persistHeroFilters(heroFilters); }, [heroFilters]);
-  useEffect(() => onDataPruned(() => setHeroFilters(loadHeroFilters())), []);
+  // The same for each preset optimized (`gs.solver.presetFilters`): apart from
+  // the hero's own, read by the Presets tab and the Re-optimize pass.
+  const [presetFilters, setPresetFilters] = useState<PresetFiltersMap>(loadPresetFilters);
+  useEffect(() => { persistPresetFilters(presetFilters); }, [presetFilters]);
+  useEffect(() => onDataPruned(() => { setHeroFilters(loadHeroFilters()); setPresetFilters(loadPresetFilters()); }), []);
   const [status, setStatus] = useState("");
   // Floating notices for what changes out of sight (see design/Toast.tsx).
   const { toasts, notify, dismiss: dismissToast } = useToasts();
@@ -257,7 +262,7 @@ export function App() {
   const [builderHero, setBuilderHero] = useState<string | null>(null);
   // Filters the Presets tab's "Optimize preset →" sends along with the hero,
   // cleared with it.
-  const [builderPatch, setBuilderPatch] = useState<{ patch: RecoFilterPatch; note: string; presetNum?: number } | null>(null);
+  const [builderPatch, setBuilderPatch] = useState<BuilderPatch | null>(null);
   // The team member the Optimizer is open on ("Optimize →" on the Teams tab),
   // null outside a team context — resolved against the live teams below, so
   // an earlier member's new build moves the exclusion at once.
@@ -344,7 +349,7 @@ export function App() {
   const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, topN: solverTopN, topK: solverTopK, simulateHalfHp, notify });
   const reoptimize = useReoptimizePresets({
     inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
-    heroFilters, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
+    heroFilters, presetFilters, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
     topN: solverTopN, topK: solverTopK, simulateHalfHp, notify, queue: addTeamToWorklist,
   });
   // One pass at a time (Build team, Re-optimize presets), none while the
@@ -358,6 +363,7 @@ export function App() {
   // `usePersistedState` keys reload themselves).
   useEffect(() => onBackupImported(() => {
     setHeroFilters(loadHeroFilters());
+    setPresetFilters(loadPresetFilters());
     setWorklist(loadWorklist());
     setExcludedPieces(loadExcludedPieces());
     setTeams(loadTeams());
@@ -689,7 +695,7 @@ export function App() {
               </ScreenErrorBoundary>
             </div>
           )}
-          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} rankFollowsOrder={rankFollowsOrder} onRankFollowsOrderChange={setRankFollowsOrder} presetRank={presetRank} onPresetRankChange={setOwnPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
+          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} presetFilters={presetFilters} heroPriority={heroPriority} rankFollowsOrder={rankFollowsOrder} onRankFollowsOrderChange={setRankFollowsOrder} presetRank={presetRank} onPresetRankChange={setOwnPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, preset) => { setBuilderHero(uid); setBuilderPatch({ patch, note, preset }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
           {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} stock={stock} tracked={trackedHeroes} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a
@@ -698,7 +704,7 @@ export function App() {
           {builderMounted && (
             <div className="h-full" style={{ display: tab === "Optimizer" ? undefined : "none" }}>
               <ScreenErrorBoundary resetKey={tab}>
-                <BuilderScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} heroFilters={heroFilters} onHeroFiltersChange={setHeroFilters} excludedPieceUids={excludedPieces} worklistClaims={solverWorklistClaims} presetHolds={solverPresetHolds} worklistHeroUids={worklistHeroUids} onToggleExclude={toggleExclude} initialHeroUid={builderHero} initialPatch={builderPatch} onInitialHeroConsumed={() => { setBuilderHero(null); setBuilderPatch(null); }} onAfterEquip={() => void refreshInventory("Applied to snapshot")} applyBlockedReason={applyBlockedReason(steam)} onAddToWorklist={addToWorklist} workerCount={workerCount} topN={solverTopN} topK={solverTopK} simulateHalfHp={simulateHalfHp} heatmap={heatmap} compactCards={compactCards} resultRows={resultRows} onResultRowsChange={setResultRows} onNotify={notify} defaultReforgeMode={defaultReforgeMode} defaultRerollPotential={defaultRerollPotential} team={builderTeamContext} onTeamFiltersChange={setTeamMemberFilters} onUseForTeam={retainTeamBuild} onBackToTeams={backToTeams} onLeaveTeam={leaveTeam} onSolvingChange={setOptimizerSolving} />
+                <BuilderScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} heroFilters={heroFilters} onHeroFiltersChange={setHeroFilters} presetFilters={presetFilters} onPresetFiltersChange={setPresetFilters} excludedPieceUids={excludedPieces} worklistClaims={solverWorklistClaims} presetHolds={solverPresetHolds} worklistHeroUids={worklistHeroUids} onToggleExclude={toggleExclude} initialHeroUid={builderHero} initialPatch={builderPatch} onInitialHeroConsumed={() => { setBuilderHero(null); setBuilderPatch(null); }} onAfterEquip={() => void refreshInventory("Applied to snapshot")} applyBlockedReason={applyBlockedReason(steam)} onAddToWorklist={addToWorklist} workerCount={workerCount} topN={solverTopN} topK={solverTopK} simulateHalfHp={simulateHalfHp} heatmap={heatmap} compactCards={compactCards} resultRows={resultRows} onResultRowsChange={setResultRows} onNotify={notify} defaultReforgeMode={defaultReforgeMode} defaultRerollPotential={defaultRerollPotential} team={builderTeamContext} onTeamFiltersChange={setTeamMemberFilters} onUseForTeam={retainTeamBuild} onBackToTeams={backToTeams} onLeaveTeam={leaveTeam} onSolvingChange={setOptimizerSolving} />
               </ScreenErrorBoundary>
             </div>
           )}

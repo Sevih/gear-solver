@@ -298,6 +298,11 @@ changement de héros comme au relancement ; distinct des **Filter sets** nommés
 `filterDefaults` (le mode de reforge et la Transistone par défaut de Settings › Solver) avec la priorité de
 `priorityOf` (`lib/heroPriority/weights.ts` : celle de sa build sauvegardée la plus récente, s'il en a une), la
 même que celle avec laquelle Presets le note. Les *résultats* repartent vides à chaque changement de héros.
+Un preset et un membre de team ont leurs propres filtres et priorité : ceux d'un preset (« Optimize preset → ») sont
+dans `gs.solver.presetFilters` (`lib/storage/presetFilters.ts`, clé numéro + héros de référence), écrits au premier
+changement ou au premier solve fait dessus, rouverts tels quels, et lus par la passe Re-optimize et par la note du héros
+de référence dans Presets. Un preset jamais réglé part des filtres du héros avec le patch de `presetOptimizePatch` ;
+**Start over** y revient. Passer d'un contexte à l'autre (`sourceKey`) vide les résultats.
 
 ### Barre d'outils, ligne 1 — héros et Solve (`screens/builder/BuilderToolbar.tsx`)
 

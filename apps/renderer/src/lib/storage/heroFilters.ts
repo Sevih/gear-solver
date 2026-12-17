@@ -8,14 +8,14 @@
  * the implicit last-used set per hero, in localStorage. App owns the map (state
  * + persistence) and hands it to the Builder, which writes it, and to the
  * Presets tab, which reads the hero's priority from it (`heroPriority/
- * weights.ts`). Only `excludedHeroes` (a Set) needs JSON conversion; everything
+ * weights.ts`). A preset and a team member keep their own (`presetFilters.ts`,
+ * `teams.ts`). Only `excludedHeroes` (a Set) needs JSON conversion; everything
  * else in `SolverFilters` is already JSON-safe. A map left in sessionStorage by
  * an older version is ignored, not migrated.
  */
 import { emptyPassivePicks, type SolverFilters } from "../solver/builderFilters.js";
 
 export const HERO_FILTERS_KEY = "gs.solver.heroFilters";
-const KEY = HERO_FILTERS_KEY;
 
 export type HeroFiltersMap = Record<string, SolverFilters>;
 
@@ -31,9 +31,14 @@ export function deserializeFilters(s: SerializedFilters): SolverFilters {
   return { ...s, excludedHeroes: new Set(Array.isArray(s.excludedHeroes) ? s.excludedHeroes : []) };
 }
 
-export function loadHeroFilters(): HeroFiltersMap {
+export const loadHeroFilters = (): HeroFiltersMap => loadFiltersMap(HERO_FILTERS_KEY);
+export const persistHeroFilters = (map: HeroFiltersMap): void => persistFiltersMap(HERO_FILTERS_KEY, map);
+
+/** A map of filters stored under `key` (per hero here, per preset in
+ *  `presetFilters.ts`); unreadable → empty. */
+export function loadFiltersMap(key: string): HeroFiltersMap {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return {};
@@ -47,11 +52,11 @@ export function loadHeroFilters(): HeroFiltersMap {
   }
 }
 
-export function persistHeroFilters(map: HeroFiltersMap): void {
+export function persistFiltersMap(key: string, map: HeroFiltersMap): void {
   try {
     const out: Record<string, SerializedFilters> = {};
     for (const [uid, f] of Object.entries(map)) out[uid] = serializeFilters(f);
-    localStorage.setItem(KEY, JSON.stringify(out));
+    localStorage.setItem(key, JSON.stringify(out));
   } catch {
     // Quota / locked-down context — skip; the next change retries.
   }

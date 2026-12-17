@@ -292,7 +292,12 @@ to Presets), and opening a hero **restores** their kept set (`loadPreset`) inste
 hero switch as on a relaunch; distinct from the named **Filter sets**. A hero with no kept set starts from
 `filterDefaults` (the default reforge mode and Transistone of Settings › Solver) with the priority from
 `priorityOf` (`lib/heroPriority/weights.ts`: their most recent saved build's, if any), the same one Presets
-scores them with. The *results* start empty on each hero switch.
+scores them with. The *results* start empty on each hero switch. A preset and a team member have filters and a
+priority of their own: a preset's ("Optimize preset →") live in `gs.solver.presetFilters`
+(`lib/storage/presetFilters.ts`, keyed by number + reference hero), written at the first change or solve made on it,
+reopened as they are, and read by the Re-optimize pass and by the reference hero's score in Presets. A preset never
+tuned starts from the hero's filters with `presetOptimizePatch`'s patch; **Start over** goes back to that. Moving from
+one context to another (`sourceKey`) empties the results.
 
 ### Toolbar, row 1 — hero and Solve (`screens/builder/BuilderToolbar.tsx`)
 

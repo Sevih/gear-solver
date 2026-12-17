@@ -14,6 +14,8 @@ import type { ReactElement } from "react";
 import type { Character, GameData, Inventory } from "@gear-solver/core";
 import type { SolveBuild } from "../src/lib/solver/types.js";
 import type { SolverFilters } from "../src/lib/solver/builderFilters.js";
+import type { HeroFiltersMap } from "../src/lib/storage/heroFilters.js";
+import { loadPresetFilters, persistPresetFilters, presetFiltersKey } from "../src/lib/storage/presetFilters.js";
 import type { TeamContext } from "../src/lib/teams/teamContext.js";
 
 const runtime = vi.hoisted(() => {
@@ -319,5 +321,118 @@ describe("Optimizer in team context", () => {
     expect(find<ToolbarProps>(render(), BuilderToolbar).filters.topPct).toBe(77);
     props.team = null;
     expect(find<ToolbarProps>(render(), BuilderToolbar).filters.topPct).toBe(40);
+  });
+});
+
+describe("Optimizer on a preset: filters of its own (sevih, 17/12)", () => {
+  const patch = { mainPicks: {}, weaponEffectPicks: {}, accessoryEffectPicks: {}, talismanEffectPicks: {}, setPlans: [], priority: { atk: 3 } };
+  const Y = { num: 4, presetType: 0 };
+  /** The Optimizer with App's part: the three stores, and how it is opened. */
+  function app() {
+    const { props, render } = harness(null);
+    const stores = { heroes: { h1: heroOwn } as HeroFiltersMap, presets: {} as HeroFiltersMap, member: memberFilters };
+    const next = <T,>(prev: T, a: T | ((p: T) => T)): T => (typeof a === "function" ? (a as (p: T) => T)(prev) : a);
+    props.onHeroFiltersChange = (a) => { stores.heroes = next(stores.heroes, a); };
+    props.onPresetFiltersChange = (a) => { stores.presets = next(stores.presets, a); };
+    props.onTeamFiltersChange = (_t, _h, f) => { stores.member = f; };
+    props.onInitialHeroConsumed = () => { props.initialHeroUid = null; props.initialPatch = null; };
+    const draw = () => {
+      props.heroFilters = stores.heroes;
+      props.presetFilters = stores.presets;
+      if (props.team) props.team = { ...props.team, filters: stores.member };
+      return find<ToolbarProps>(render(), BuilderToolbar);
+    };
+    const open = (heroUid: string, initialPatch: Props["initialPatch"] = null, team: TeamContext | null = null) => {
+      props.initialHeroUid = heroUid; props.initialPatch = initialPatch; props.team = team;
+      draw();
+      // App renders again once the request is consumed, cleared.
+      return draw();
+    };
+    return {
+      stores, open, draw,
+      fresh: (preset = Y, hero = "h1") => open(hero, { patch, note: "fresh", preset }),
+      kept: (preset = Y, hero = "h1") => open(hero, { patch: null, note: "kept", preset }),
+      tune(priority: number, topPct: number) {
+        const t = draw();
+        t.dispatch({ type: "setPriority", stat: "atk", value: priority });
+        t.dispatch({ type: "setTopPct", value: topPct });
+        draw();
+      },
+    };
+  }
+  const seen = (t: ToolbarProps) => [t.filters.priority.atk, t.filters.topPct];
+
+  it("tuning the hero in a team, on the hero or on another preset leaves the preset's filters and priority", () => {
+    const a = app();
+    a.open("h1");
+    // First time on the preset: its patch over the hero's own filters.
+    expect(seen(a.fresh())).toEqual([3, 40]);
+    a.tune(1, 11);
+    expect(seen(a.open("h1", null, teamCtx))).toEqual([memberFilters.priority.atk, 77]);
+    a.tune(2, 22);
+    expect(a.open("h1").filters.topPct).toBe(40);
+    a.tune(5, 33);
+    a.fresh({ num: 5, presetType: 0 });
+    a.tune(4, 44);
+    expect(seen(a.kept())).toEqual([1, 11]);
+    expect(seen(a.open("h1", null, teamCtx))).toEqual([2, 22]);
+    expect(seen(a.open("h1"))).toEqual([5, 33]);
+    expect(seen(a.kept({ num: 5, presetType: 0 }))).toEqual([4, 44]);
+    expect(Object.keys(a.stores.presets).sort()).toEqual(["4:h1", "5:h1"]);
+  });
+
+  it("from another hero, a team member or the mount: the preset's, never the outgoing source's", () => {
+    const a = app();
+    a.open("h1"); a.fresh(); a.tune(1, 11);
+    a.open("h2");
+    expect(seen(a.kept())).toEqual([1, 11]);
+    a.open("h1", null, teamCtx);
+    expect(seen(a.kept())).toEqual([1, 11]);
+    expect(a.stores.member).toBe(memberFilters);
+    // Straight from a member to a preset never tuned: the patch isn't lost.
+    a.open("h1", null, teamCtx);
+    expect(seen(a.fresh({ num: 9, presetType: 0 }))).toEqual([3, 40]);
+    runtime.reset();
+    const b = app();
+    expect(seen(b.fresh())).toEqual([3, 40]);
+  });
+
+  it("a preset merely opened is not kept; solved or changed, it is", () => {
+    const a = app();
+    a.open("h1");
+    a.fresh();
+    expect(a.stores.presets).toEqual({});
+    a.draw().onSolve("cp");
+    a.draw();
+    expect(a.stores.presets["4:h1"]!.priority.atk).toBe(3);
+    expect(a.stores.heroes.h1).toBe(heroOwn);
+  });
+
+  it("started over, open or not, the patch replaces what was kept", () => {
+    const a = app();
+    a.open("h1"); a.fresh(); a.tune(1, 11);
+    // Still on it.
+    expect(seen(a.fresh())).toEqual([3, 40]);
+    a.draw();
+    expect(a.stores.presets["4:h1"]!.priority.atk).toBe(3);
+    a.tune(2, 22);
+    // Reopened while it is the one open: left as it is.
+    expect(seen(a.kept())).toEqual([2, 22]);
+    a.open("h2");
+    expect(seen(a.fresh())).toEqual([3, 40]);
+    a.draw();
+    expect(a.stores.presets["4:h1"]!.topPct).toBe(40);
+  });
+});
+
+describe("the key and storage of a preset's filters", () => {
+  it("a Master League twin and another reference hero have their own", () => {
+    const keys = [[{ num: 4, presetType: 0 }, "h1"], [{ num: 4, presetType: 3 }, "h1"], [{ num: 4, presetType: 0 }, "h2"]] as const;
+    expect(new Set(keys.map(([p, uid]) => presetFiltersKey(p, uid))).size).toBe(3);
+  });
+
+  it("comes back from localStorage", () => {
+    persistPresetFilters({ "4:h1": { ...heroOwn, excludedHeroes: new Set(["h2"]) } });
+    expect([...loadPresetFilters()["4:h1"]!.excludedHeroes]).toEqual(["h2"]);
   });
 });

@@ -17,7 +17,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import {
-  canApply, chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, lostNote, pickInRealRolls, realRollsFilters, reoptimizeHeroOf, claimedByOthers, reoptimizeEmptyReason, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize,
+  canApply, chcFallsShort, chcFloorFilters, checkedByDefault, classMismatchReason, lostNote, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeHeroOf, claimedByOthers, reoptimizeEmptyReason, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize,
   storedPresetRule, withPresetRule, type ReoptimizeDecision, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../src/lib/presets/reoptimize.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "../src/screens/presets/ReoptimizeWindow.js";
@@ -557,5 +557,28 @@ describe("Associated heroes of the preset's class (sevih 16/12)", () => {
     const src = readFileSync(new URL("../src/screens/presets/PresetsScreen.tsx", import.meta.url), "utf8");
     expect(src).toContain("const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));");
     expect(src).toContain("data-associated-mismatch");
+  });
+});
+
+describe("the filters a preset is solved with (sevih, 17/12)", () => {
+  const base = filterDefaults("disable", false);
+  const own = () => ({ ...base, topPct: 40, priority: { atk: 1 } });
+  const recoPatch = { mainPicks: {}, weaponEffectPicks: { W: "required" as const }, accessoryEffectPicks: {}, talismanEffectPicks: {}, setPlans: [], priority: { spd: 3 } };
+  const run = async (kept: SolverFilters | undefined) => {
+    let asked = 0;
+    const f = await presetBaseFilters({ kept, noCrit: false, own, patch: async () => { asked++; return recoPatch; } });
+    return { asked, topPct: f.topPct, spd: f.priority.spd, atk: f.priority.atk, weapon: f.weaponEffectPicks };
+  };
+
+  it("those set on the preset, as they are, without asking for the reco", async () => {
+    expect(await run({ ...base, topPct: 11, priority: { atk: 2 } })).toEqual({ asked: 0, topPct: 11, spd: undefined, atk: 2, weapon: {} });
+  });
+
+  it("the hero's own with the outfit and the reco on a preset never tuned", async () => {
+    expect(await run(undefined)).toMatchObject({ asked: 1, topPct: 40, spd: 3, weapon: { W: "required" } });
+  });
+
+  it("set without a priority: the reco's, the rest kept", async () => {
+    expect(await run({ ...base, topPct: 11, priority: {} })).toMatchObject({ asked: 1, topPct: 11, spd: 3, weapon: {} });
   });
 });

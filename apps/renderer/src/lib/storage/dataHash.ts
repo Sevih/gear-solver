@@ -15,6 +15,7 @@ import type { GameData, StatType } from "@gear-solver/core";
 import type { SolverFilters } from "../solver/builderFilters.js";
 import { FILTER_PRESETS_KEY, loadFilterPresets, persistFilterPresets, type FilterPresetsMap } from "./filterPresets.js";
 import { HERO_FILTERS_KEY, loadHeroFilters, persistHeroFilters, type HeroFiltersMap } from "./heroFilters.js";
+import { loadPresetFilters, persistPresetFilters, PRESET_FILTERS_KEY } from "./presetFilters.js";
 import { PRUNED_KEYS } from "./keys.js";
 
 export const DATA_HASH_KEY = "gs.data.hash";
@@ -111,7 +112,7 @@ export function prunePresets(map: FilterPresetsMap, known: KnownRefs): FilterPre
   return changed ? out : map;
 }
 
-/** Prune every remembered per-hero filter set; the same map back when nothing is dead. */
+/** Prune every remembered filter set, per hero or per preset; the same map back when nothing is dead. */
 export function pruneHeroFilters(map: HeroFiltersMap, known: KnownRefs): HeroFiltersMap {
   let changed = false;
   const out: HeroFiltersMap = {};
@@ -135,6 +136,11 @@ export const PRUNERS: Readonly<Record<string, (known: KnownRefs) => void>> = {
     const heroFilters = loadHeroFilters();
     const pruned = pruneHeroFilters(heroFilters, known);
     if (pruned !== heroFilters) persistHeroFilters(pruned);
+  },
+  [PRESET_FILTERS_KEY]: (known) => {
+    const presetFilters = loadPresetFilters();
+    const pruned = pruneHeroFilters(presetFilters, known);
+    if (pruned !== presetFilters) persistPresetFilters(pruned);
   },
 };
 

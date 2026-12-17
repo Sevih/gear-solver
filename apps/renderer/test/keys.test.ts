@@ -65,7 +65,7 @@ describe("storage key registry", () => {
   });
 
   it("prunes the Builder's filter sets and per-hero filters, each with its pruner", () => {
-    expect([...PRUNED_KEYS].sort()).toEqual(["gs.solver.filterPresets", "gs.solver.heroFilters"]);
+    expect([...PRUNED_KEYS].sort()).toEqual(["gs.solver.filterPresets", "gs.solver.heroFilters", "gs.solver.presetFilters"]);
     expect(Object.keys(PRUNERS).sort()).toEqual([...PRUNED_KEYS].sort());
   });
 

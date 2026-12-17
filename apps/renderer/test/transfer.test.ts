@@ -46,6 +46,7 @@ const EVERY_KEY: Record<string, unknown> = {
   [LOCAL_KEY]: [localPreset("l1", "Local")],
   "gs.presetHeroes": { 1: { referenceUid: "h1", associatedUids: ["h2"] } },
   "gs.solver.heroFilters": { h1: { priority: { atkPct: 1 }, excludedHeroes: [] } },
+  "gs.solver.presetFilters": { "1:h1": { priority: { spd: 1 }, excludedHeroes: [] } },
   "gs.priority.rank": { h1: 1, h2: 2 },
   "gs.presets.rank": { 1: 1 },
   "gs.presets.locked": [1],

@@ -457,7 +457,10 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   require: the ones the preset already forms (checked) and those of Outerpedia's reco (unchecked).
   Several checked means any one of them; none checked leaves the sets open. Your stat bands and
   options stay as they were. The Optimizer's Library says where the substats come from; offline, or without a
-  reco, they come from the preset alone.
+  reco, they come from the preset alone. The filters and priority you then set are kept **for that
+  preset**: opening it again brings them back, and optimizing the same hero on their own, in a team or
+  on another preset doesn't change them. **Start over** replaces them with the preset's effects and
+  sets and the reco.
 - **Optimize →** — on an associated hero's line: opens the Optimizer on that hero, like on the
   Heroes tab.
 - **Rank** — each preset has a **rank**, the order presets are processed in (1 = most
@@ -487,7 +490,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   (the one its card shows: the hero you picked, else its only current wearer), as **Optimize preset →** would (the outfit's weapon, accessory and Talisman
   effects required, its sets, the reco's main stats, priority from the outfit and the reco), with
   the hero's own Optimizer filters (stat filters, crit and speed included, and required +15
-  passives), on today's stats: the pieces' current rolls, no reforge projection, and the best
+  passives) — or, on a preset you already tuned in the Optimizer, with the filters and priority you set
+  there —, on today's stats: the pieces' current rolls, no reforge projection, and the best
   outfit on the rule read in real rolls. A preset at **100 % CHC** today (real rolls) keeps it: it is
   solved with CHC ≥ 100 % on top of those filters (not for a hero who can't crit), and with no outfit at
   100 % it has no new outfit, with the reason — unless a preset applied before it took one of its pieces:
