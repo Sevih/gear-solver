@@ -29,6 +29,7 @@ import { prefetchImages } from "./img-cache.js";
 import { runStartup } from "./startup.js";
 import { removeEmulatorLeftovers } from "./legacy-cleanup.js";
 import { appMenuTemplate } from "./menu.js";
+import { childGoneLine, watchWindow } from "./crash-watch.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -104,6 +105,12 @@ async function createWindow(): Promise<void> {
     },
   });
 
+  // Before the load: a window that dies while loading is caught too.
+  watchWindow(win, {
+    warn: (line) => dwarn("server", line),
+    ask: (options) => dialog.showMessageBox(win, options).then((r) => r.response),
+  });
+
   if (IS_DEV) {
     await win.loadURL(DEV_URL);
     win.webContents.openDevTools({ mode: "detach" });
@@ -177,6 +184,12 @@ if (!app.requestSingleInstanceLock()) {
     const msg = err instanceof Error ? err.message : String(err);
     dialog.showErrorBox("Outerpedia Gear Solver — startup failed", msg);
     app.quit();
+  });
+
+  // GPU, network, audio…: Chromium restarts them by itself, the line is enough.
+  app.on("child-process-gone", (_e, details) => {
+    const line = childGoneLine(details);
+    if (line) dwarn("server", line);
   });
 
   app.on("window-all-closed", () => {
