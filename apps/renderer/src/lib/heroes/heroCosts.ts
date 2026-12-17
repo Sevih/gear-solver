@@ -95,6 +95,8 @@ export class StockPool {
   /** Chests held with a drawn content, not counted: id → quantity. */
   readonly drawn = new Map<string, number>();
   gold: number | null;
+  /** The part of `gold` still in chests, which always give it. */
+  chestGold = 0;
 
   constructor(stock: AccountStock, private readonly chests: Readonly<Record<string, ChestDef>> = {}) {
     this.gold = stock.gold;
@@ -104,7 +106,7 @@ export class StockPool {
   private add(id: string, n: number, inside: readonly string[] = []): void {
     const chest = inside.includes(id) ? undefined : this.chests[id];
     if (!chest) { this.items.set(id, (this.items.get(id) ?? 0) + n); return; }
-    if (this.gold != null) this.gold += (chest.gold?.min ?? 0) * n;
+    if (this.gold != null && chest.gold) { this.gold += chest.gold.min * n; this.chestGold += chest.gold.min * n; }
     if (chest.mode === "choice") { this.choices.push({ id, left: n, options: chest.items }); return; }
     if (chest.mode === "random" || chest.draws?.length) this.drawn.set(id, (this.drawn.get(id) ?? 0) + n);
     if (chest.mode === "all") for (const it of chest.items) this.add(it.id, it.min * n, [...inside, id]);
@@ -163,16 +165,18 @@ export class StockPool {
   }
 }
 
-/** The presents a hero takes: their favourites with the bonus, and the ones
- *  worth the same to anyone. The others are left out: never the right gift. */
-export function presentsFor(row: HeroProgressRow, game: GameData, growth: HeroGrowthTable): { id: string; value: number }[] {
+/** The presents a hero takes: the ones reserved to them, their favourites with
+ *  the bonus, and the ones worth the same to anyone. The others are left out:
+ *  never the right gift. */
+export function presentsFor(row: HeroProgressRow, game: GameData, growth: HeroGrowthTable): { id: string; value: number; reserved: boolean }[] {
   const id = String(row.char.charId);
   const favourite = game.characters[id]?.gift;
   const heroTypes = new Set(Object.values(game.characters).map((c) => c.gift));
   return growth.gifts.flatMap((g) => {
     if (g.characterId != null && g.characterId !== id) return [];
-    if (g.presentType === favourite) return [{ id: g.id, value: Math.floor(g.points * (1 + growth.preferredGiftBonus)) }];
-    return g.characterId === id || !heroTypes.has(g.presentType) ? [{ id: g.id, value: g.points }] : [];
+    const reserved = g.characterId === id;
+    if (g.presentType === favourite) return [{ id: g.id, value: Math.floor(g.points * (1 + growth.preferredGiftBonus)), reserved }];
+    return reserved || !heroTypes.has(g.presentType) ? [{ id: g.id, value: g.points, reserved }] : [];
   });
 }
 
@@ -188,7 +192,12 @@ export function payHeroes(rows: readonly HeroProgressRow[], game: GameData, grow
       axes[axis.id] = lines.map((l): PaidLine => {
         switch (l.kind) {
           case "xp": return { ...l, short: pool.takePoints(l.need, growth.xpFood.map((f) => ({ id: f.id, value: f.xp }))) };
-          case "affinity": return { ...l, short: pool.takePoints(l.need, presentsFor(row, game, growth)) };
+          case "affinity": {
+            // The reserved ones first, even for more than needed: no one else can take them.
+            const presents = presentsFor(row, game, growth);
+            const rest = pool.takePoints(l.need, presents.filter((p) => p.reserved));
+            return { ...l, short: pool.takePoints(rest, presents.filter((p) => !p.reserved)) };
+          }
           case "gold": return { ...l, short: pool.takeGold(l.need) };
           case "pieces": return { ...l, short: null };
           case "item": return { ...l, short: pool.take(l.id!, l.need) };

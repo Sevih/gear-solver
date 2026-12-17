@@ -23,7 +23,9 @@
   gagnées déduites, limit breaks payés lus dans la capture), puis sert les héros dans l'ordre de la liste, presets
   d'abord : ce que l'un prend manque au suivant. `FarmPanel` : besoin, stock et manque, pour les presets ou pour tous.
 - Coffres : contenu certain ouvert, coffre au choix gardé en joker, tirage jamais compté (aucun taux connu) mais cité ;
-  son or garanti compte. Cadeaux : les préférés avec le bonus, les réservés au héros et l'universel, jamais un autre type.
+  son or garanti compte, part des coffres dite sous l'or (R-193). Cadeaux : les réservés au héros d'abord, personne
+  d'autre ne peut les prendre (R-195), puis les préférés avec le bonus et l'universel, jamais un autre type. Un stock non
+  lu s'affiche « ? » aussi dans le panneau du héros (R-194).
 - Contrôlé sur la capture du fixe : mêmes totaux que l'étude faite avec les tables du site (or 1 057 515 000,
   XP 630 791 744, affinité 25 950 000, mémoires 27 150). Sans les tables, l'écran montre la progression seule.
 

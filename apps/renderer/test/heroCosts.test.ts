@@ -106,6 +106,20 @@ describe("the stock, hero by hero", () => {
     expect(left({ mine: 1, any: 1 })).toBe(490);
   });
 
+  it("the reserved presents go first, the universal one stays for the others (R-195)", () => {
+    const vow: HeroGrowthTable = { ...growth, gifts: [...growth.gifts, { id: "vow", points: 400, presentType: "present_max", characterId: "1" }] };
+    const left = (need: number, items: AccountStock["items"]) => {
+      const p = pool(items);
+      const row = rowsOf([char("a", 1, { trustExp: TRUST[100]! - need })]);
+      const short = payHeroes(row, game, vow, p).get("a")!.axes.affinity![0]!.short;
+      return [short, p.take("vow", 1), p.take("any", 1), p.take("g1", 1)];
+    };
+    // [short, vow gone, universal kept, favourite kept]
+    expect(left(400, { any: 1, vow: 1 })).toEqual([0, 1, 0, 1]);
+    expect(left(100, { g1: 1, vow: 1 })).toEqual([0, 1, 1, 0]);
+    expect(left(800, { any: 1, vow: 1 })).toEqual([0, 1, 1, 1]);
+  });
+
   it("another hero's reserved present stays where it is", () => {
     expect(pay([char("b", 2, { trustExp: 0 })], pool({ mine: 9 })).get("b")!.axes.affinity![0]!.short).toBe(990);
   });
@@ -128,7 +142,7 @@ describe("StockPool", () => {
 
   it("a drawn content is not counted, its certain gold is", () => {
     const p = pool({ lucky: 3 }, 0);
-    expect(p.gold).toBe(21);
+    expect([p.gold, p.chestGold]).toEqual([21, 21]);
     expect(p.take("steak", 1)).toBe(1);
     expect([...p.drawn]).toEqual([["lucky", 3]]);
   });

@@ -59,10 +59,12 @@ first, in rank order, then the others, the closest to done first. Click a hero t
 and what it still costs.
 
 - **Ready** — your stock covers everything the hero still needs. **Stock short** — something is
-  missing; the hero's panel says what.
+  missing; the hero's panel says what. **N to raise** — N steps are left and the app can't tell if
+  you have enough: part of your stock isn't read (hero pieces, for instance), marked **?**.
 - **To farm** — what you need, have and miss, for the **Presets** heroes or for **All followed**.
   The stock goes to the heroes in the list's order: what one takes is gone for the next.
-- **Chests** — the ones where you pick the content are counted. The random ones are only listed.
+- **Chests** — the ones where you pick the content are counted. For the random ones, only what
+  they always give, like gold, is counted; they are listed under the table.
 - **Heroes followed** — click the count at the top right, or open **Settings › Heroes**: a switch
   per rarity (1★, 2★, 3★), then hero by hero.
 

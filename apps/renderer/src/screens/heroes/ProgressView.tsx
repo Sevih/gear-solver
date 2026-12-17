@@ -55,7 +55,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
     const whole = pool();
     const costs = payHeroes([...order.preset, ...order.others], game, growth, pool());
     return {
-      costs, drawn: whole.drawn,
+      costs, drawn: whole.drawn, chestGold: whole.chestGold,
       preset: order.preset.length > 0 ? farmRows(order.preset, costs, game, growth, whole) : null,
       all: farmRows(followed, costs, game, growth, whole),
     };
@@ -120,7 +120,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
             {selected && <HeroDetail game={game} row={selected} cost={farm?.costs.get(selected.char.uid) ?? null} onOptimize={onOptimize} />}
             <div className="xl:w-100 xl:overflow-y-auto">
               {farm
-                ? <FarmPanel game={game} preset={farm.preset} all={farm.all} drawn={farm.drawn} />
+                ? <FarmPanel game={game} preset={farm.preset} all={farm.all} drawn={farm.drawn} chestGold={farm.chestGold} />
                 : <p className="rounded-xl border border-white/8 bg-white/3 p-4 text-[12px] text-zinc-300">The costs arrive with a game data update (Settings › Data & updates).</p>}
             </div>
           </div>
@@ -190,6 +190,9 @@ function HeroDetail({ game, row, cost, onOptimize }: {
         <CyanButton size="sm" onClick={() => onOptimize(row.char.uid)}>Optimize →</CyanButton>
       </div>
       {row.left.length === 0 && <p className="mb-3 text-[12px] text-emerald-300">Nothing left to raise.</p>}
+      {cost?.status === "unknown" && (
+        <p className="mb-3 text-[12px] text-zinc-300">The app can't tell if your stock is enough for everything here.</p>
+      )}
       <ul className="flex flex-col gap-2.5">
         {row.axes.map((a) => (
           <li key={a.id}>
@@ -202,6 +205,7 @@ function HeroDetail({ game, row, cost, onOptimize }: {
             <div className="mt-1 h-1 rounded-full bg-white/10">
               <div className={cx("h-1 rounded-full", a.done < 1 ? "bg-cyan-400" : "bg-emerald-400/70")} style={{ width: `${a.done * 100}%` }} />
             </div>
+            {cost && a.done < 1 && !cost.axes[a.id] && <p className="mt-1.5 text-[11px] text-zinc-400">Cost not in the game data.</p>}
             <CostLines game={game} lines={cost?.axes[a.id]} />
           </li>
         ))}
@@ -220,6 +224,7 @@ function CostLines({ game, lines }: { game: GameData; lines: PaidLine[] | undefi
           <li key={`${l.kind}${l.id ?? ""}`} className="flex items-center gap-1.5 text-[11px]">
             <GoodsIcon icon={icon} className="h-5 w-5" />
             <span><span className="font-mono text-white">{num(l.need)}</span> <span className="text-zinc-400">{label}</span>
+              {l.short == null ? <span className="font-mono text-zinc-300"> ? in stock</span> : null}
               {l.short ? <span className="font-mono text-rose-300"> {l.short === l.need ? "none left" : `${num(l.short)} short`}</span> : null}</span>
           </li>
         );

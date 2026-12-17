@@ -87,6 +87,30 @@ describe("HeroesScreen", () => {
     expect(h).toContain("Stock short");
   });
 
+  it("a stock not read is marked, and the hero is neither ready nor short (R-194)", () => {
+    const growth: HeroGrowthTable = {
+      limitBreak: {}, skillUpgrade: {}, fusion: [], xpFood: [], gifts: [], preferredGiftBonus: 0.5,
+      ee: [{ level: 10, items: [] }], transcend: { byStar: { "3": [{ star: 9, pieces: 450, gold: 0 }] }, overrides: {} },
+    };
+    const maxed = { ...char("u2", 2000002, "Vera"), exp: 1e9, trustExp: 1e9, skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 } };
+    const curves = { expCharacter: Array.from({ length: 121 }, (_, i) => i), trustCharacter: Array.from({ length: 101 }, (_, i) => i) };
+    const h = screen(ALL_TRACKED, { ...inventory, characters: [maxed], gear: [{ ...inventory.gear[0]!, enhanceLevel: 10 }] },
+      { ...game, ...curves, items: {}, heroGrowth: growth } as unknown as GameData);
+    expect(h).toContain("? in stock");
+    expect(h).toContain("The app can&#x27;t tell if your stock is enough");
+    expect(h).toContain("1 to raise");
+    expect(h).not.toMatch(/>Ready<|>Stock short</);
+  });
+
+  it("the gold counted from chests is said (R-193)", () => {
+    const growth: HeroGrowthTable = { limitBreak: {}, skillUpgrade: {}, transcend: { byStar: {}, overrides: {} }, fusion: [], xpFood: [], gifts: [], preferredGiftBonus: 0.5, ee: [{ level: 10, gold: 5000, items: [] }] };
+    const h = screen(ALL_TRACKED, inventory, { ...game, items: { "30138": { name: "Guild Dungeon Chest" } }, heroGrowth: growth,
+      chests: { "30138": { mode: "random", gold: { min: 2000, max: 2000 }, items: [] } } } as unknown as GameData, { items: { "30138": 1820 }, gold: 10 });
+    expect(h).toContain("3,640,010");
+    expect(h).toContain("3,640,000 of it in chests");
+    expect(h).toContain("What these chests always give, like gold, is counted; what they draw at random is not: Guild Dungeon Chest ×1,820.");
+  });
+
   it("keeps the hero cards under Stats and gear", () => {
     store["gs.heroes.view"] = JSON.stringify("stats");
     const h = screen(ALL_TRACKED);

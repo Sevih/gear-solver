@@ -35,13 +35,15 @@ function topIcon(game: GameData, list: { id: string; value: number }[] | undefin
 
 export const num = (n: number) => n.toLocaleString("en-US");
 
-export function FarmPanel({ game, preset, all, drawn }: {
+export function FarmPanel({ game, preset, all, drawn, chestGold }: {
   game: GameData;
   /** The list of the preset heroes; null when no followed hero is in a preset. */
   preset: FarmRow[] | null;
   all: FarmRow[];
   /** Chests held whose content is drawn: id → quantity. */
   drawn: ReadonlyMap<string, number>;
+  /** The gold counted that is still in chests. */
+  chestGold: number;
 }) {
   const [scope, setScope] = useState<"preset" | "all">("preset");
   const shown = preset && scope === "preset" ? preset : all;
@@ -90,6 +92,7 @@ export function FarmPanel({ game, preset, all, drawn }: {
                               {r.missing.map((m) => `${elementOf(itemLabel(game, m.id))} ${num(m.short)}`).join(", ")}
                             </div>
                           )}
+                          {r.kind === "gold" && chestGold > 0 && <div className="text-[10.5px] text-zinc-400">{num(chestGold)} of it in chests</div>}
                         </div>
                       </div>
                     </td>
@@ -109,7 +112,7 @@ export function FarmPanel({ game, preset, all, drawn }: {
       </p>
       {drawn.size > 0 && (
         <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">
-          Not counted, their content is drawn at random: {[...drawn].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${itemLabel(game, id)} ×${num(n)}`).join(", ")}.
+          What these chests always give, like gold, is counted; what they draw at random is not: {[...drawn].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${itemLabel(game, id)} ×${num(n)}`).join(", ")}.
         </p>
       )}
     </section>
