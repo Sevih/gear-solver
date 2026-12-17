@@ -2572,6 +2572,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   const upgFilter = req.filters.ratingFilters.upg;
   const chaosUids = ctx.chaos.map((p) => p.uid);
   const isCrit = (id: number) => isCritGem(id, req.game);
+  const gemStage = (id: number) => req.game.gems?.[String(id)]?.level ?? 1;
   const out: SolveBuild[] = [];
   for (const b of builds) {
     let cp = b.cp;
@@ -2603,7 +2604,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     const alts = alternativesOfBuild(b.pieceUids, ctx.alternatives ?? {});
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
-    const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit);
+    const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, gemStage);
     out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}) });
   }
   return out;

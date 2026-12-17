@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 💎 Optimizer : les gemmes crit déjà sur l'EE passent aussi au talisman (2026-12-17)
+- ✅ sevih (19:02), à la question de les déplacer malgré le coût : « ouai si possible ».
+- `placeGems` met toutes les gemmes crit du résultat sur le talisman, puis l'EE pour le reste. À ce regroupement près, le
+  moins de gemmes possible bouge, et celle qui doit quitter le talisman est la moins chère à retirer. Remplace la règle
+  « une gemme déjà posée ne bouge pas » de l'entrée suivante.
+
 ### 💎 Optimizer : les gemmes crit vont d'abord sur le talisman (2026-12-17)
 - ✅ sevih (18:52) : « pour les gems, essayer de rassembler les crit d'abord sur les talismans puis sur les EE ».
 - `placeGems` (`lib/solver/gems.ts`), appliqué par `finalizeBuilds` une fois les résultats classés : mêmes gemmes, mêmes

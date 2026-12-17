@@ -1100,8 +1100,9 @@ combo ; les combos qui passent du premier coup ne paient rien.
 
 **Emplacement** (`placeGems`, une fois par build dans `finalizeBuilds`, après le classement) : les allocateurs choisissent
 *quelles* gemmes, pas *où* ; une gemme vaut autant sur le Talisman que sur l'EE, donc stats, score et CP n'en dépendent
-pas. Une gemme voulue déjà sertie sur l'une des deux pièces garde son emplacement ; les gemmes crit (`critRate`,
-`critDmg`) restantes vont au Talisman, puis à l'EE ; les autres suivent dans le même ordre.
+pas. Les gemmes crit (`critRate`, `critDmg`) vont au Talisman, puis à l'EE, celles déjà serties sur l'EE comprises ; les
+autres se partagent les places restantes. À ce regroupement près, le moins de gemmes possible change de pièce, et celle
+qui doit partir est la moins chère à retirer ; une gemme qui reste garde son emplacement.
 
 **Pré-agrégation** : la contribution gem est convertie en `{flat: {atk: 5, ...}, pct: {atkPct: 24, ...}}`, rendue par l'allocateur avec la répartition (`GemAllocation`). La compose ajoute juste ces deltas aux buckets après l'agrégation des pièces. Évite `resolveStat` × 10 gems × N combos.
 

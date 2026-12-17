@@ -485,50 +485,77 @@ export const isCritGem = (id: number, game: Pick<GameData, "options">): boolean 
   return stat === CRC_GEM_STAT || stat === "critDmg";
 };
 
+/** `ids` (in pick order) split between the Talisman, which takes `min` to
+ *  `max` of them, and the EE, so that the most gems already socketed
+ *  (`onTalisman`, `onEe`) stay on their piece — the higher stages first, the
+ *  dearer to take off. Ties go to the Talisman. */
+function splitGems(
+  ids: readonly number[], min: number, max: number,
+  onTalisman: readonly number[], onEe: readonly number[], stage: (id: number) => number,
+): { talisman: number[]; ee: number[] } {
+  const count = (list: readonly number[], id: number) => list.filter((x) => x === id).length;
+  // What the x-th copy of a gem on the Talisman saves: 1 when it already sits
+  // there, less 1 when the EE holds it. Never grows with x, so taking the best
+  // ones first is optimal.
+  const seen = new Map<number, number>();
+  const units = ids.map((id) => {
+    const x = (seen.get(id) ?? 0) + 1;
+    seen.set(id, x);
+    const gain = (x <= count(onTalisman, id) ? 1 : 0) - (count(ids, id) - x + 1 <= count(onEe, id) ? 1 : 0);
+    return { id, gain: gain * stage(id) };
+  }).sort((a, b) => b.gain - a.gain);
+  const n = Math.min(max, Math.max(min, units.filter((u) => u.gain >= 0).length));
+  const left = units.slice(0, n).map((u) => u.id);
+  const talisman: number[] = [];
+  const ee: number[] = [];
+  for (const id of ids) {
+    const i = left.indexOf(id);
+    if (i >= 0) left.splice(i, 1);
+    (i >= 0 ? talisman : ee).push(id);
+  }
+  return { talisman, ee };
+}
+
+/** `ids` on a piece of `length` sockets: the ones it already holds stay in
+ *  their socket, the others fill the rest in order. */
+function inSockets(ids: readonly number[], sockets: readonly number[], length: number): number[] {
+  const rest = [...ids];
+  const out = Array.from({ length }, (_, i) => {
+    const at = sockets[i] ? rest.indexOf(sockets[i]) : -1;
+    return at >= 0 ? rest.splice(at, 1)[0]! : 0;
+  });
+  return out.map((id) => id || (rest.shift() ?? 0));
+}
+
 /**
  * The same gems as `alloc`, split between the Talisman and the EE by where
- * they sit — a gem gives the same on either, so nothing computed changes
- * (sevih, 17/12: « essayer de rassembler les crit d'abord sur les talismans
- * puis sur les EE »):
- *  1. a wanted gem already on one of the two pieces stays in its socket:
- *     moving it costs gold for no stat;
- *  2. the crit gems left to place (`isCrit`) take the Talisman's free sockets,
- *     then the EE's;
- *  3. the others follow, Talisman then EE.
- * A gem both pieces hold but wanted once stays on the Talisman when it is a
- * crit one, on the EE otherwise.
+ * they go — a gem gives the same on either, so nothing computed changes
+ * (sevih, 17/12: the crit gems gathered on the Talismans first, then on the
+ * EEs, those already socketed on an EE included):
+ *  1. the crit gems (`isCrit`) take the Talisman, what doesn't fit the EE;
+ *  2. the others share the sockets left.
+ * Within that, the fewest gems change piece (`splitGems`), and the ones that
+ * stay keep their socket.
  */
 export function placeGems(
   alloc: GemAllocation["alloc"],
   socketed: { talisman?: readonly number[]; ee?: readonly number[] },
   isCrit: (id: number) => boolean,
+  stage: (id: number) => number = () => 1,
 ): GemAllocation["alloc"] {
   const wanted = [...alloc.talisman, ...alloc.ee].filter((id) => id !== 0);
-  const left = new Map<number, number>();
-  for (const id of wanted) left.set(id, (left.get(id) ?? 0) + 1);
-  const take = (id: number): boolean => {
-    const n = left.get(id) ?? 0;
-    if (n > 0) left.set(id, n - 1);
-    return n > 0;
+  const slots = { talisman: alloc.talisman.length, ee: alloc.ee.length };
+  const onTalisman = (socketed.talisman ?? []).slice(0, slots.talisman);
+  const onEe = (socketed.ee ?? []).slice(0, slots.ee);
+  const critIds = wanted.filter(isCrit);
+  const otherIds = wanted.filter((id) => !isCrit(id));
+  const critOnTalisman = Math.min(critIds.length, slots.talisman);
+  const crit = splitGems(critIds, critOnTalisman, critOnTalisman, onTalisman, onEe, stage);
+  const other = splitGems(otherIds, otherIds.length - (slots.ee - crit.ee.length), slots.talisman - critOnTalisman, onTalisman, onEe, stage);
+  return {
+    talisman: inSockets([...crit.talisman, ...other.talisman], onTalisman, slots.talisman),
+    ee: inSockets([...crit.ee, ...other.ee], onEe, slots.ee),
   };
-  const talisman = alloc.talisman.map(() => 0);
-  const ee = alloc.ee.map(() => 0);
-  const keep = (out: number[], sockets: readonly number[] | undefined, crit: boolean): void => {
-    for (let i = 0; i < out.length; i++) {
-      const id = sockets?.[i] ?? 0;
-      if (id && isCrit(id) === crit && take(id)) out[i] = id;
-    }
-  };
-  keep(talisman, socketed.talisman, true);
-  keep(ee, socketed.ee, true);
-  keep(ee, socketed.ee, false);
-  keep(talisman, socketed.talisman, false);
-  const rest = wanted.filter(take);
-  for (const id of [...rest.filter(isCrit), ...rest.filter((g) => !isCrit(g))]) {
-    const out = talisman.includes(0) ? talisman : ee;
-    out[out.indexOf(0)] = id;
-  }
-  return { talisman, ee };
 }
 
 /** Cheap structural equality for two gem bucket deltas (`{flat, pct}` or null).
