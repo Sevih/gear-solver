@@ -1,18 +1,21 @@
 /**
  * Heroes › Progress — the followed heroes as a portrait grid, as in game: the
  * preset heroes first in rank order, then the others; the hero picked shows
- * each axis against its maximum.
+ * each axis against its maximum and what it still costs, next to the shopping
+ * list of them all.
  */
 import { useMemo, useState } from "react";
-import type { GameData, Inventory } from "@gear-solver/core";
+import type { AccountStock, GameData, Inventory } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
 import { CharacterPortrait } from "../../design/EquipmentIcon.js";
 import { cx } from "../../design/cx.js";
+import { farmRows, payHeroes, StockPool, type HeroCost, type PaidLine } from "../../lib/heroes/heroCosts.js";
 import { heroMatches } from "../../lib/heroes/heroName.js";
 import { heroProgressRows, presetHeroPlaces, progressOrder, type HeroProgressRow } from "../../lib/heroes/heroProgress.js";
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { isTracked, type TrackedHeroes } from "../../lib/storage/trackedHeroes.js";
+import { FarmPanel, GoodsIcon, goodsOf, num } from "./FarmPanel.js";
 
 type Shown = "all" | "left" | "maxed";
 const SHOWN: { id: Shown; label: string }[] = [
@@ -27,12 +30,13 @@ export interface ProgressViewProps {
   /** The presets' ranks and reference heroes: who comes first. */
   presetRank: PresetRank;
   presetHeroes: PresetHeroesMap;
+  stock: AccountStock | null;
   tracked: TrackedHeroes;
   onOptimize: (heroUid: string) => void;
   onOpenHeroSettings: () => void;
 }
 
-export function ProgressView({ inventory, game, presetRank, presetHeroes, tracked, onOptimize, onOpenHeroSettings }: ProgressViewProps) {
+export function ProgressView({ inventory, game, presetRank, presetHeroes, stock, tracked, onOptimize, onOpenHeroSettings }: ProgressViewProps) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState<Shown>("all");
   const [picked, setPicked] = useState<string | null>(null);
@@ -42,6 +46,20 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, tracke
       .filter((r) => isTracked(tracked, { charId: r.char.charId, star: r.baseStar })),
     [inventory, game, presetRank, presetHeroes, tracked],
   );
+  // Paid over every hero followed, whatever the filters show.
+  const farm = useMemo(() => {
+    const growth = game?.heroGrowth;
+    if (!game || !growth || !stock) return null;
+    const order = progressOrder(followed);
+    const pool = () => new StockPool(stock, game.chests);
+    const whole = pool();
+    const costs = payHeroes([...order.preset, ...order.others], game, growth, pool());
+    return {
+      costs, drawn: whole.drawn,
+      preset: order.preset.length > 0 ? farmRows(order.preset, costs, game, growth, whole) : null,
+      all: farmRows(followed, costs, game, growth, whole),
+    };
+  }, [followed, game, stock]);
   const { preset, others } = useMemo(
     () => progressOrder(followed.filter((r) =>
       (shown === "all" || (shown === "left") === (r.left.length > 0)) && heroMatches(r.char, game, query))),
@@ -94,18 +112,28 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, tracke
                 : "No hero matches the current filters."}
             </p>
           )}
-          <HeroGrid title="Preset heroes" rows={preset} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
-          <HeroGrid title="Other heroes" rows={others} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
+          <HeroGrid title="Preset heroes" rows={preset} costs={farm?.costs} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
+          <HeroGrid title="Other heroes" rows={others} costs={farm?.costs} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />
         </div>
-        {selected && <HeroDetail row={selected} onOptimize={onOptimize} />}
+        {game && followed.length > 0 && (
+          <div className="flex w-96 shrink-0 flex-col gap-4 overflow-y-auto xl:w-auto xl:flex-row xl:overflow-visible">
+            {selected && <HeroDetail game={game} row={selected} cost={farm?.costs.get(selected.char.uid) ?? null} onOptimize={onOptimize} />}
+            <div className="xl:w-100 xl:overflow-y-auto">
+              {farm
+                ? <FarmPanel game={game} preset={farm.preset} all={farm.all} drawn={farm.drawn} />
+                : <p className="rounded-xl border border-white/8 bg-white/3 p-4 text-[12px] text-zinc-300">The costs arrive with a game data update (Settings › Data & updates).</p>}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function HeroGrid({ title, rows, selectedUid, onPick }: {
+function HeroGrid({ title, rows, costs, selectedUid, onPick }: {
   title: string;
   rows: HeroProgressRow[];
+  costs: ReadonlyMap<string, HeroCost> | undefined;
   selectedUid: string | null;
   onPick: (uid: string) => void;
 }) {
@@ -116,6 +144,7 @@ function HeroGrid({ title, rows, selectedUid, onPick }: {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
         {rows.map((r) => {
           const maxed = r.left.length === 0;
+          const status = costs?.get(r.char.uid)?.status;
           return (
             <button
               key={r.char.uid}
@@ -133,8 +162,8 @@ function HeroGrid({ title, rows, selectedUid, onPick }: {
                 className={cx(maxed && "opacity-60")}
               />
               <span className="line-clamp-2 w-full text-[11px] leading-tight text-white">{r.rank != null && <span className="font-mono text-zinc-400">{r.rank} </span>}{r.name}</span>
-              <span className={cx("text-[10.5px] font-semibold", maxed ? "text-emerald-300" : "text-amber-300")}>
-                {maxed ? "Max" : `${r.left.length} to raise`}
+              <span className={cx("text-[10.5px] font-semibold", maxed ? "text-emerald-300" : status === "short" ? "text-rose-300" : "text-amber-300")}>
+                {maxed ? "Max" : status === "ready" ? "Ready" : status === "short" ? "Stock short" : `${r.left.length} to raise`}
               </span>
             </button>
           );
@@ -144,9 +173,14 @@ function HeroGrid({ title, rows, selectedUid, onPick }: {
   );
 }
 
-function HeroDetail({ row, onOptimize }: { row: HeroProgressRow; onOptimize: (heroUid: string) => void }) {
+function HeroDetail({ game, row, cost, onOptimize }: {
+  game: GameData;
+  row: HeroProgressRow;
+  cost: HeroCost | null;
+  onOptimize: (heroUid: string) => void;
+}) {
   return (
-    <section className="w-96 shrink-0 self-start overflow-y-auto rounded-xl border border-white/8 bg-white/3 p-4">
+    <section className="w-full shrink-0 rounded-xl xl:max-h-full xl:w-96 xl:self-start xl:overflow-y-auto border border-white/8 bg-white/3 p-4">
       <div className="mb-3 flex items-center gap-3">
         <CharacterPortrait
           charId={row.displayCharId} name={row.name} cls={row.cls} element={row.element}
@@ -168,9 +202,28 @@ function HeroDetail({ row, onOptimize }: { row: HeroProgressRow; onOptimize: (he
             <div className="mt-1 h-1 rounded-full bg-white/10">
               <div className={cx("h-1 rounded-full", a.done < 1 ? "bg-cyan-400" : "bg-emerald-400/70")} style={{ width: `${a.done * 100}%` }} />
             </div>
+            <CostLines game={game} lines={cost?.axes[a.id]} />
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+function CostLines({ game, lines }: { game: GameData; lines: PaidLine[] | undefined }) {
+  if (!lines?.length) return null;
+  return (
+    <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+      {lines.map((l) => {
+        const { label, icon } = goodsOf(game, l.kind, l.id);
+        return (
+          <li key={`${l.kind}${l.id ?? ""}`} className="flex items-center gap-1.5 text-[11px]">
+            <GoodsIcon icon={icon} className="h-5 w-5" />
+            <span><span className="font-mono text-white">{num(l.need)}</span> <span className="text-zinc-400">{label}</span>
+              {l.short ? <span className="font-mono text-rose-300"> {l.short === l.need ? "none left" : `${num(l.short)} short`}</span> : null}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

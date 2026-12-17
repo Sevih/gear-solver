@@ -12,6 +12,15 @@
 
 ## [Unreleased]
 
+### Heroes
+- **Progress**: the Heroes tab opens on a new view, where each hero stands against the maximum (level, skills or Core
+  Fusion, affinity, transcendence, Exclusive Equipment), read from your capture. The heroes of your presets come first.
+  The hero cards are unchanged, under **Stats and gear**.
+- **What is left to farm**: the cost of each step, and one list of what you need, have and miss, for your preset heroes
+  or for every hero you follow. Your stock goes to the heroes in the list's order. Selection chests are counted, random
+  ones are only listed.
+- **Choose the heroes to follow** in Settings › Heroes: by rarity (1★, 2★, 3★), then hero by hero.
+
 ### Optimizer
 - **The window no longer goes blank on a huge search**: with a Min on several stats and billions of combinations,
   the solve used more and more memory until the window died. Its memory is now capped; the results are the same.

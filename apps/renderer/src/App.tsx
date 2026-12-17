@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
-import type { GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
+import { accountStock, type AccountStock, type GameData, type GearPiece, type Inventory, type UserGeasLevels } from "@gear-solver/core";
 import { autoImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, type KeptGameData } from "./data.js";
 import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.js";
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
@@ -126,6 +126,7 @@ export function App() {
   const [inv, setInv] = useState<Inventory | null>(null);
   const [userGeas, setUserGeas] = useState<UserGeasLevels | null>(null);
   const [userCodex, setUserCodex] = useState<number | null>(null);
+  const [stock, setStock] = useState<AccountStock | null>(null);
   // In-game presets' ranks — edited in Presets, read by the Builder
   // ("Optimize preset →" keeps out the pieces of the better-ranked presets).
   const [presetRank, setPresetRank] = usePersistedState<PresetRank>(PRESET_RANK_KEY, {});
@@ -394,6 +395,7 @@ export function App() {
     setInv(r.inventory);
     setUserGeas(r.userGeasLevels);
     setUserCodex(r.userCodexLevel);
+    setStock(r.stock);
     if (r.inventory) {
       // Silent on the initial auto-import — the loaded inventory is its
       // own visual signal (tab badges fill in, tiles render). Only chime
@@ -501,6 +503,7 @@ export function App() {
       // levels of whatever capture was loaded before (another account, maybe).
       setUserGeas(null);
       setUserCodex(null);
+      setStock(accountStock(userItem, null, game ?? undefined));
       announce("Manual import OK");
     } catch (err) {
       announce(`Manual import failed — ${err instanceof Error ? err.message : String(err)}`);
@@ -682,7 +685,7 @@ export function App() {
             </div>
           )}
           {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} heroPriority={heroPriority} presetRank={presetRank} onPresetRankChange={setPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, presetNum) => { setBuilderHero(uid); setBuilderPatch({ patch, note, presetNum }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
-          {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} tracked={trackedHeroes} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
+          {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} stock={stock} tracked={trackedHeroes} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a
               solve can finish in the background. The `h-full` wrapper keeps the

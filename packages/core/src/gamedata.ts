@@ -500,6 +500,9 @@ export interface CharacterDef {
   cls: string | null;
   element: string | null;
   star: number | null;
+  /** Favourite present type (`present_01`…), the key into `HeroGrowthTable.gifts`.
+   *  Absent from a cache synced before the field existed. */
+  gift?: string;
   recommendSetId: string | null;
   /** Stat this character's skill damage scales off, when it's NOT ATK — the
    *  solver's offensive ratings (`dmg`/`dmgs`/`mcd`) score against it instead.
@@ -661,7 +664,46 @@ export interface GameData {
    *  mode › boss › teams. Optional: absent, the tab shows the custom modes
    *  and the unsorted teams only. */
   teamBosses?: TeamBossesTable;
+  /** What raising a hero costs (`hero-growth.json`) and what the inventory
+   *  chests hold (`chests.json`), for Heroes › Progress. Optional: without the
+   *  first, no cost is shown; without the second, no chest is counted. */
+  heroGrowth?: HeroGrowthTable;
+  chests?: ChestsTable;
 }
+
+/** A step paid in gold and items to REACH `level`. */
+export interface GrowthStep { level: number; gold?: number; items: Array<{ id: string; count: number }> }
+
+/** `hero-growth.json` (outerpedia `datagen/generators/solver-hero-growth.ts`). */
+export interface HeroGrowthTable {
+  /** Limit breaks past level 100, by `<star>_<element>` of `CharacterDef`
+   *  (`3_CET_FIRE`); `step` compares to `Character.levelMaxStep`. */
+  limitBreak: Record<string, Array<{ step: number; fromLevel: number; maxLevel: number; itemId: string; count: number; gold: number }>>;
+  /** By base star: the cost of ONE skill. A fused hero goes by `fusion`. */
+  skillUpgrade: Record<string, GrowthStep[]>;
+  ee: GrowthStep[];
+  /** `overrides[charId] ?? byStar[star]`; the first step is the recruitment. */
+  transcend: Record<"byStar" | "overrides", Record<string, Array<{ star: number; pieces: number; gold: number }>>>;
+  fusion: Array<{ baseId: string; fusionId: string; requiredStar: number; levels: GrowthStep[] }>;
+  xpFood: Array<{ id: string; xp: number }>;
+  /** `characterId`: a present reserved to that hero. */
+  gifts: Array<{ id: string; points: number; presentType: string; characterId?: string }>;
+  /** 0.5 = +50 % when `presentType` is the hero's `gift`, truncated. */
+  preferredGiftBonus: number;
+}
+
+export interface ChestLine { id: string; min: number; max: number }
+/** One chest of `chests.json`: `choice` = the player picks ONE line, `all` =
+ *  every line is given, `random` = one line drawn (no rate known). `gold` is
+ *  always given; `draws` are the draws an `all` chest adds. */
+export interface ChestDef {
+  mode: "choice" | "all" | "random";
+  gold?: { min: number; max: number };
+  items: ChestLine[];
+  assets?: Array<{ type: string; min: number; max: number }>;
+  draws?: Array<{ items: ChestLine[]; assets?: Array<{ type: string; min: number; max: number }> }>;
+}
+export type ChestsTable = Record<string, ChestDef>;
 
 /** One fight window of a boss: `start` ≤ t < `end` (ISO 8601, UTC). */
 export interface TeamBossWindow { start: string; end: string }

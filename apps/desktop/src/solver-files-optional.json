@@ -1,6 +1,8 @@
 [
   "chaos-equipment.json",
   "chaos-module-options.json",
+  "chests.json",
+  "hero-growth.json",
   "items.json",
   "personal-gift.json",
   "team-bosses.json"

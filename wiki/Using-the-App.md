@@ -49,6 +49,25 @@ button itself is the header's (or Setup's).
 
 ## Heroes — your roster
 
+Two views: **Progress** (opened first) and **Stats and gear**.
+
+### Progress
+
+Where each hero stands against the maximum, read from your capture: level, skills (or the Core
+Fusion tier), affinity, transcendence and Exclusive Equipment. The heroes of your presets come
+first, in rank order, then the others, the closest to done first. Click a hero to see each step
+and what it still costs.
+
+- **Ready** — your stock covers everything the hero still needs. **Stock short** — something is
+  missing; the hero's panel says what.
+- **To farm** — what you need, have and miss, for the **Presets** heroes or for **All followed**.
+  The stock goes to the heroes in the list's order: what one takes is gone for the next.
+- **Chests** — the ones where you pick the content are counted. The random ones are only listed.
+- **Heroes followed** — click the count at the top right, or open **Settings › Heroes**: a switch
+  per rarity (1★, 2★, 3★), then hero by hero.
+
+### Stats and gear
+
 One card per **equipped** hero, showing their **composed final stats** — computed exactly the
 way the game does (validated to match the in-game character sheet) — their **CP**, and the
 in-game preset they wear when their loadout matches one (EE aside).
@@ -779,9 +798,10 @@ passed).
   under the Optimizer's results; Gear and tooltips unchanged) and **Result rows**, the height of the
   Optimizer's results table (5 to 15 rows, 12 by default — the **height** slider above the table sets
   the same value). **Reset display settings to defaults** puts these three back.
+- **Heroes** — the heroes followed in **Heroes › Progress**: a switch per rarity, then hero by hero.
 - **Backup** — **Export backup / Import backup**: one JSON file with everything you set up in the
   app — saved builds, filter sets (Optimizer and Gear), local presets, the heroes of your in-game
-  presets, preset ranks (and the hero ranks set by hand before they came from the presets), never-use pieces, the worklist, your teams, hero notes, the
+  presets, preset ranks (and the hero ranks set by hand before they came from the presets), never-use pieces, the worklist, your teams, hero notes, the followed heroes, the
   last filters per hero, the Optimizer layout, the Scrap default and your Solver, Display and
   developer settings (and the Presets loss threshold). The list is shown under the Export button.
   Never the captured gear: that comes from the game (re-capture it on the other PC). Import merges:

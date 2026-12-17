@@ -54,6 +54,11 @@ outerpedia datagen (solver generator)
   `modes[] { id, name, icon, bosses[] { id, name, element?, image, windows[] { start, end } } }`,
   `icon` / `image` paths under the image root without extension, `end` exclusive. Absent, the
   tab shows the custom modes and the unsorted teams only.
+- **`hero-growth.json`** (optional) — what raising a hero costs, for Heroes › Progress: `limitBreak` by
+  `<star>_<element>`, `skillUpgrade` by base star (one skill), `ee`, `transcend` (`overrides[id] ?? byStar[star]`),
+  `fusion`, `xpFood`, `gifts` (matched to a hero's `gift`, `preferredGiftBonus`). Absent, no cost is shown.
+- **`chests.json`** (optional) — inventory chests leading to those items: `mode` `choice` / `all` / `random`,
+  `items`, `gold` (always given), `assets`, `draws`. A drawn content is never counted.
 - Plus sets, gems, passives (equipment / multi-tier / EE / singularity),
   characters, and the exp / trust / codex curves.
 

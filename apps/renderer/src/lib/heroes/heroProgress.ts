@@ -2,7 +2,7 @@
  * Heroes › Progress — where each hero stands against the maximum, read from
  * the capture alone: level, skills (or the Core Fusion tier that raises them
  * together), affinity, transcendence, Exclusive Equipment (two on a fused
- * hero). The goal is everything maxed (sevih, 17/12). No cost here.
+ * hero). The goal is everything maxed (sevih, 17/12). The costs: heroCosts.ts.
  */
 import { effectiveCharacter, type Character, type GameData, type Inventory } from "@gear-solver/core";
 import { buildHeroTrackerExport } from "../heroTracker.js";
@@ -22,6 +22,9 @@ export interface ProgressAxis {
   /** Shown values: « 100 » → « 120 ». */
   now: string;
   goal: string;
+  /** The raw levels behind `now`: the four skills, one value otherwise
+   *  (`TransStar` for the transcendence). */
+  levels: number[];
   /** 0..1, share of the way done. */
   done: number;
 }
@@ -84,7 +87,7 @@ export function heroProgressRows(inventory: Inventory, game: GameData, rank: Pri
     if (!e) return [];
     const { charId: displayCharId, def } = effectiveCharacter(char, game.characters);
     const axis = (id: AxisId, label: string, now: number, goal: number, floor = 0): ProgressAxis =>
-      ({ id, label, now: String(now), goal: String(goal), done: Math.max(0, Math.min(1, (now - floor) / (goal - floor))) });
+      ({ id, label, levels: [now], now: String(now), goal: String(goal), done: Math.max(0, Math.min(1, (now - floor) / (goal - floor))) });
     const ee = (id: AxisId, label: string, level: number): ProgressAxis =>
       ({ ...axis(id, label, level, GOAL.ee), now: `+${level}`, goal: `+${GOAL.ee}` });
     const skills = [e.skills.s1, e.skills.s2, e.skills.s3, e.skills.chain_passive];
@@ -93,7 +96,7 @@ export function heroProgressRows(inventory: Inventory, game: GameData, rank: Pri
       e.core_fusion
         ? axis("fusion", "Core Fusion", e.core_fusion.level, GOAL.fusion)
         : {
-          id: "skills", label: "Skills",
+          id: "skills", label: "Skills", levels: skills,
           now: skills.join(" · "), goal: skills.map(() => GOAL.skill).join(" · "),
           done: skills.reduce((n, s) => n + s - 1, 0) / (skills.length * (GOAL.skill - 1)),
         },

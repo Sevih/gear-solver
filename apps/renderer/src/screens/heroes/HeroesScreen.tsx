@@ -4,6 +4,7 @@
  * kept for the session (`gs.heroes.view`). While nothing is captured, both
  * show the first-capture steps.
  */
+import type { AccountStock } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { jsonOneOf, useSessionState } from "../../hooks/usePersistedState.js";
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
@@ -24,13 +25,15 @@ export interface HeroesScreenProps extends BuildsScreenProps {
   /** The presets' ranks and reference heroes: the Progress order. */
   presetRank: PresetRank;
   presetHeroes: PresetHeroesMap;
+  /** Item stacks and gold of the capture, for the costs. */
+  stock: AccountStock | null;
   /** The heroes followed in Progress (Settings › Heroes). */
   tracked: TrackedHeroes;
   /** Opens Settings on Heroes. */
   onOpenHeroSettings: () => void;
 }
 
-export function HeroesScreen({ presetRank, presetHeroes, tracked, onOpenHeroSettings, ...stats }: HeroesScreenProps) {
+export function HeroesScreen({ presetRank, presetHeroes, stock, tracked, onOpenHeroSettings, ...stats }: HeroesScreenProps) {
   const [view, setView] = useSessionState<HeroesView>("gs.heroes.view", "progress", HEROES_VIEW_CODEC);
 
   if (!stats.inventory) return <FirstCapture steam={stats.steam} onOpenSetup={stats.onOpenSetup} />;
@@ -65,7 +68,7 @@ export function HeroesScreen({ presetRank, presetHeroes, tracked, onOpenHeroSett
           : (
             <ProgressView
               inventory={stats.inventory} game={stats.game} presetRank={presetRank} presetHeroes={presetHeroes}
-              tracked={tracked} onOptimize={stats.onOptimize} onOpenHeroSettings={onOpenHeroSettings}
+              stock={stock} tracked={tracked} onOptimize={stats.onOptimize} onOpenHeroSettings={onOpenHeroSettings}
             />
           )}
       </div>

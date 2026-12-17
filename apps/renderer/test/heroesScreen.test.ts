@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
+import type { AccountStock, Character, GameData, GearPiece, HeroGrowthTable, Inventory } from "@gear-solver/core";
 import { HeroesPane } from "../src/design/settings/HeroesPane.js";
 import { ALL_TRACKED, setHeroTracked, setStarTracked, type TrackedHeroes } from "../src/lib/storage/trackedHeroes.js";
 import { HeroesScreen } from "../src/screens/heroes/HeroesScreen.js";
@@ -34,8 +34,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const screen = (tracked: TrackedHeroes, inv: Inventory | null = inventory, data: GameData | null = game) => renderToStaticMarkup(createElement(HeroesScreen, {
-  inventory: inv, game: data, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, presetRank: {}, presetHeroes: {}, debug: false, onOptimize: noop,
+const screen = (tracked: TrackedHeroes, inv: Inventory | null = inventory, data: GameData | null = game, stock: AccountStock | null = { items: {}, gold: 0 }) => renderToStaticMarkup(createElement(HeroesScreen, {
+  inventory: inv, game: data, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, presetRank: {}, presetHeroes: {}, stock, debug: false, onOptimize: noop,
   worklistClaims: {}, steam: null, onOpenSetup: noop, tracked, onOpenHeroSettings: noop,
 }));
 
@@ -66,6 +66,25 @@ describe("HeroesScreen", () => {
     const noGame = screen(ALL_TRACKED, inventory, null);
     expect(noGame).toContain("The game data is missing. Sync it in Settings › Data &amp; updates.");
     for (const h of [empty, noGame]) expect(h).not.toMatch(/No hero followed|heroes followed|to raise,/);
+  });
+
+  it("without the cost tables: the progress alone, and how the costs arrive", () => {
+    expect(screen(ALL_TRACKED)).toContain("The costs arrive with a game data update");
+  });
+
+  it("with them: the costs of the hero shown, the shopping list and the chests left out", () => {
+    const growth: HeroGrowthTable = {
+      limitBreak: {}, skillUpgrade: {}, transcend: { byStar: {}, overrides: {} }, fusion: [], xpFood: [], gifts: [], preferredGiftBonus: 0.5,
+      ee: [{ level: 10, gold: 5000, items: [{ id: "21004", count: 275 }] }],
+    };
+    const items = { "21004": { name: "Artisan's Hammer" }, "30384": { name: "Adventurer Chest" } };
+    const h = screen(ALL_TRACKED, inventory, { ...game, items, heroGrowth: growth, chests: { "30384": { mode: "random", items: [] } } } as unknown as GameData,
+      { items: { "21004": 300, "30384": 3026 }, gold: 1 });
+    expect(h).toContain("To farm");
+    expect(h).toContain("4,999 short");
+    expect(h).toContain("Adventurer Chest ×3,026");
+    expect(h).not.toContain("none left");
+    expect(h).toContain("Stock short");
   });
 
   it("keeps the hero cards under Stats and gear", () => {

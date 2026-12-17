@@ -34,7 +34,7 @@ export function HeroesPane({ heroes: { inventory, game, tracked, setTracked } }:
     <div className="flex flex-col gap-3.5">
       <SectionStrip title="Heroes followed in Progress" note={inventory ? `${followed} of ${roster.length}` : null} />
       <p className="text-[11.5px] leading-snug text-zinc-400">
-        The preset heroes come first. A switch sets every hero of that rarity, then click a hero to set it apart.
+        The preset heroes come first and get your stock first. A switch sets every hero of that rarity, then click a hero to set it apart.
       </p>
       {BASE_STARS.map((star) => {
         const ofStar = roster.filter((h) => h.star === star);

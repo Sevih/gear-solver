@@ -18,8 +18,14 @@
   héros par héros ; tous suivis par défaut.
 - `accountStock` (core) : quantités d'objets de `user_item` et gold de `user_asset`, lus à l'import
   (`LoadResult.stock`), pas encore affichés. Le suivi de capture n'observe pas `user_asset.json`.
-- Reste : coûts, coffres et liste de farm, qui attendent les tables d'outerpedia (`hero-growth.json`, `chests.json`,
-  champ `gift` des héros). Notes joueurs à écrire à ce moment-là.
+- ✅ **Coûts et liste de farm.** Deux tables facultatives du contrat solver, `hero-growth.json` et `chests.json` (28
+  fichiers), et le champ `gift` des héros. `lib/heroes/heroCosts.ts` chiffre chaque axe jusqu'au max (XP et affinité déjà
+  gagnées déduites, limit breaks payés lus dans la capture), puis sert les héros dans l'ordre de la liste, presets
+  d'abord : ce que l'un prend manque au suivant. `FarmPanel` : besoin, stock et manque, pour les presets ou pour tous.
+- Coffres : contenu certain ouvert, coffre au choix gardé en joker, tirage jamais compté (aucun taux connu) mais cité ;
+  son or garanti compte. Cadeaux : les préférés avec le bonus, les réservés au héros et l'universel, jamais un autre type.
+- Contrôlé sur la capture du fixe : mêmes totaux que l'étude faite avec les tables du site (or 1 057 515 000,
+  XP 630 791 744, affinité 25 950 000, mémoires 27 150). Sans les tables, l'écran montre la progression seule.
 
 ### 🧹 Tests desktop : dossiers temporaires supprimés (2026-12-17)
 - ✅ Les tests laissaient leurs dossiers `gs-*` dans `/tmp` (9,7 Go sur le portable). `apps/desktop/test/global-setup.ts` :
