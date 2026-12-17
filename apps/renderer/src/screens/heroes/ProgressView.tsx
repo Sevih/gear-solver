@@ -73,17 +73,25 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, tracke
             >{s.label}</button>
           ))}
         </div>
-        <span className="text-zinc-300">{toRaise} to raise, {followed.length - toRaise} maxed</span>
-        <button type="button" onClick={onOpenHeroSettings} className="ml-auto text-zinc-300 underline underline-offset-2 hover:text-white">
-          {followed.length} of {inventory.characters.length} heroes followed
-        </button>
+        {/* Nothing to count without heroes or game data: the list says which. */}
+        {game && inventory.characters.length > 0 && (
+          <>
+            <span className="text-zinc-300">{toRaise} to raise, {followed.length - toRaise} maxed</span>
+            <button type="button" onClick={onOpenHeroSettings} className="ml-auto text-zinc-300 underline underline-offset-2 hover:text-white">
+              {followed.length} of {inventory.characters.length} heroes followed
+            </button>
+          </>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1 gap-4">
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pr-2">
           {list.length === 0 && (
             <p className="py-16 text-center text-[12px] italic text-white/65">
-              {followed.length === 0 ? "No hero followed. Choose them in Settings › Heroes." : "No hero matches the current filters."}
+              {inventory.characters.length === 0 ? "No hero in the last capture."
+                : !game ? "The game data is missing. Sync it in Settings › Data & updates."
+                : followed.length === 0 ? "No hero followed. Choose them in Settings › Heroes."
+                : "No hero matches the current filters."}
             </p>
           )}
           <HeroGrid title="Preset heroes" rows={preset} selectedUid={selected?.char.uid ?? null} onPick={setPicked} />

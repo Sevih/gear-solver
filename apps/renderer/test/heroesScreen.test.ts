@@ -34,8 +34,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const screen = (tracked: TrackedHeroes, inv: Inventory | null = inventory) => renderToStaticMarkup(createElement(HeroesScreen, {
-  inventory: inv, game, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, presetRank: {}, presetHeroes: {}, debug: false, onOptimize: noop,
+const screen = (tracked: TrackedHeroes, inv: Inventory | null = inventory, data: GameData | null = game) => renderToStaticMarkup(createElement(HeroesScreen, {
+  inventory: inv, game: data, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, presetRank: {}, presetHeroes: {}, debug: false, onOptimize: noop,
   worklistClaims: {}, steam: null, onOpenSetup: noop, tracked, onOpenHeroSettings: noop,
 }));
 
@@ -58,6 +58,14 @@ describe("HeroesScreen", () => {
   it("says where to choose them when none is followed", () => {
     const none = setStarTracked(setStarTracked(ALL_TRACKED, 2, false, roster), 3, false, roster);
     expect(screen(none)).toContain("No hero followed. Choose them in Settings › Heroes.");
+  });
+
+  it("tells no hero read and no game data from none followed", () => {
+    const empty = screen(ALL_TRACKED, { ...inventory, characters: [] });
+    expect(empty).toContain("No hero in the last capture.");
+    const noGame = screen(ALL_TRACKED, inventory, null);
+    expect(noGame).toContain("The game data is missing. Sync it in Settings › Data &amp; updates.");
+    for (const h of [empty, noGame]) expect(h).not.toMatch(/No hero followed|heroes followed|to raise,/);
   });
 
   it("keeps the hero cards under Stats and gear", () => {
