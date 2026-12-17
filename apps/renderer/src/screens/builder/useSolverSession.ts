@@ -291,6 +291,6 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild: selectedBuildIdx != null ? selectedBuild : null,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
-    displayedResults, resolvedWorkers, applyClientFilter,
+    displayedResults, resolvedWorkers, applyClientFilter, solveScope: scope,
   };
 }

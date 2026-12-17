@@ -17,8 +17,52 @@
  *
  * Ties keep the worn piece (no needless swap), then the lower uid.
  */
-import type { GearPiece } from "@gear-solver/core";
+import { isChaosSlot, type GearPiece } from "@gear-solver/core";
+import { isLowerPriority, type HeroPriority } from "../storage/heroPriority.js";
+import { presetBlockedUids, type PresetHolds } from "../presets/presetHolds.js";
 import { tokenOfLine, type ChaosPrefs } from "./chaosPrefs.js";
+
+/** The account's rules on whose pieces a solve may take. */
+export interface OwnerScope {
+  heroUid: string;
+  /** `options.equippedScope`; absent = "all". */
+  equippedScope?: "none" | "lower" | "all";
+  heroPriority?: HeroPriority;
+  excludedHeroes: Iterable<string>;
+  /** pieceUid → the hero whose queued Worklist build claims it. */
+  worklistClaims?: Record<string, string>;
+}
+
+/** Whether a piece may be taken from whoever wears it, or claimed it on the
+ *  Worklist: free and own pieces always, another hero's by the scope, never an
+ *  excluded hero's. */
+export function ownerGate({ heroUid, equippedScope = "all", heroPriority = {}, excludedHeroes, worklistClaims = {} }: OwnerScope): (g: GearPiece) => boolean {
+  const excluded = new Set(excludedHeroes);
+  return (g) => {
+    const owner = worklistClaims[g.uid] ?? g.equippedBy;
+    if (!owner || owner === heroUid) return true;
+    if (equippedScope === "none") return false;
+    if (equippedScope === "lower" && !isLowerPriority(heroPriority, owner, heroUid)) return false;
+    return !excluded.has(owner);
+  };
+}
+
+/** The Chaos reactors and modules a solve may put on the hero — the solve's
+ *  candidates and what the Chaos panel shows the best rank of: not excluded,
+ *  not held by a preset ranked above the one optimized, the owner's rule, the
+ *  module's class. */
+export function availableChaos(gear: readonly GearPiece[], scope: OwnerScope & {
+  heroClass: string | null;
+  excludedPieceUids?: Iterable<string>;
+  presetHolds?: PresetHolds;
+  targetPresetNum?: number | null;
+}): GearPiece[] {
+  const excluded = new Set(scope.excludedPieceUids ?? []);
+  const blocked = presetBlockedUids(scope.presetHolds, scope.targetPresetNum);
+  const ownerAllowed = ownerGate(scope);
+  return gear.filter((g) => isChaosSlot(g.slot) && !excluded.has(g.uid) && !blocked.has(g.uid) && ownerAllowed(g)
+    && !(scope.heroClass && g.classLimit && g.classLimit !== scope.heroClass));
+}
 
 /** Tier rank → weight, as `translateReco`'s substat tiers. */
 function tierWeight(i: number): number {

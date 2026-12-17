@@ -4,9 +4,10 @@
  * replaced the T1–T3 tier buttons). Tick what you want; drag the ⠿ handle
  * (or press ↑ / ↓ on it) to order by preference, first = best. The number
  * shown is the place the solve weighs a reactor line by (3, 2, then 1; a
- * reco's tied lines share one; a line not owned takes none — R-149) and the
- * order in which it looks for a module effect. The letter is the best rank owned;
- * what no owned piece carries sits at the end, greyed, and doesn't move.
+ * reco's tied lines share one; a line not available takes none — R-149) and the
+ * order in which it looks for a module effect. The letter is the best rank
+ * available to the solve; what no available piece carries sits at the end,
+ * greyed, and doesn't move.
  * « Load reco » fills it from the reco's Chaos part alone; Clear empties it.
  */
 import { useState, type Dispatch, type DragEvent, type KeyboardEvent } from "react";
@@ -15,7 +16,7 @@ import { GameText } from "../../design/GameText.js";
 import { cx } from "../../design/cx.js";
 import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
 import {
-  chaosPanelRows, dropsBelow, orderAfterDrop, orderAfterStep, type ChaosOwned, type ChaosRow,
+  chaosPanelRows, dropsBelow, orderAfterDrop, orderAfterStep, type ChaosRanks, type ChaosRow,
 } from "../../lib/chaos/chaosPanel.js";
 import type { ChaosPrefs } from "../../lib/chaos/chaosPrefs.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
@@ -25,23 +26,25 @@ export { reactorTokenLabel } from "../../lib/chaos/chaosPanel.js";
 
 type ListKind = "line" | "module";
 
-const NO_OWNED: ChaosOwned = { reactor: new Map(), module: new Map() };
+const NO_RANKS: ChaosRanks = { reactor: new Map(), module: new Map() };
 
 export function ChaosPanel({
-  chaos, game, heroClass, owned = NO_OWNED, onLoadReco, dispatch,
+  chaos, game, heroClass, available = NO_RANKS, owned = available, onLoadReco, dispatch,
 }: {
   chaos: ChaosPrefs | undefined;
   game: GameData | null;
   /** The hero's class (`CCT_*`): the module effects offered. Null → every
    *  class's, each row naming its class. */
   heroClass: string | null;
-  /** Best rank owned per reactor line and module effect (`chaosOwnedRanks`). */
-  owned?: ChaosOwned;
+  /** Best rank per reactor line and module effect (`chaosBestRanks`) among the
+   *  pieces the solve may take (`availableChaos`), then among all owned. */
+  available?: ChaosRanks;
+  owned?: ChaosRanks;
   /** Load the reco's Chaos part alone; absent → no button. */
   onLoadReco?: () => void;
   dispatch: Dispatch<SolverAction>;
 }) {
-  const { lines, modules } = chaosPanelRows(game, heroClass, chaos, owned);
+  const { lines, modules } = chaosPanelRows(game, heroClass, chaos, available, owned);
   const cls = heroClass ? CHAOS_CLASS_LABEL[heroClass] ?? null : null;
   const [drag, setDrag] = useState<{ kind: ListKind; key: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -74,7 +77,7 @@ export function ChaosPanel({
   return (
     <Panel
       title={cls ? `Chaos · ${cls}` : "Chaos"}
-      hint="Tick the reactor lines and module effects you want, and drag the ⠿ handle to order them by preference (first = best; ↑ / ↓ on the handle work too). The number is the place the solver weighs a line by: the owned reactor whose lines best fill your places wins (place 1 weighs 3, place 2 weighs 2, the others 1; lines a reco put on the same level share a number and weigh the same; a line you don't own takes no place). For the module, the hero's class's module carrying the first effect you own, at its best level. The letter is the best rank you own. What you don't own sits at the end, greyed. Nothing ticked: the reactor that scores best for the solve, the module of best level."
+      hint="Tick the reactor lines and module effects you want, and drag the ⠿ handle to order them by preference (first = best; ↑ / ↓ on the handle work too). The number is the place the solver weighs a line by: the available reactor whose lines best fill your places wins (place 1 weighs 3, place 2 weighs 2, the others 1; lines a reco put on the same level share a number and weigh the same; a line no available reactor carries takes no place). For the module, the hero's class's module carrying the first effect available, at its best level. The letter is the best rank available for this solve: not on a hero you don't take from, not reserved, not excluded. What isn't available sits at the end, greyed. Nothing ticked: the reactor that scores best for the solve, the module of best level."
       hintWidth={340}
       action={(
         <span className="flex items-center gap-1">
@@ -123,11 +126,15 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
   onStep: (by: -1 | 1) => void;
 }) {
   const plain = kind === "line" ? row.text : row.text.replace(/<[^>]+>/g, "");
-  const draggable = row.owned;
+  const draggable = row.available;
+  const carrier = kind === "line" ? "reactor with this line" : "module with this effect";
+  const missing = row.owned
+    ? `no ${carrier} is available for this solve${row.ownedRank ? ` (best owned: ${row.ownedRank.letter})` : ""}`
+    : `you don't own a ${carrier}`;
   const title = row.orphan
-    ? (row.note ? `Wanted, but ${row.note} — untick to drop it` : `Wanted, but you don't own ${kind === "line" ? "a reactor with this line" : "a module with this effect"} — untick to drop it`)
-    : !row.owned ? (kind === "line" ? "You don't own a reactor with this line" : "You don't own a module with this effect")
-    : `Best owned: ${row.rank?.letter ?? "?"} — drag to reorder, tick to want it`;
+    ? (row.note ? `Wanted, but ${row.note} — untick to drop it` : `Wanted, but ${missing} — untick to drop it`)
+    : !row.available ? `${missing[0]!.toUpperCase()}${missing.slice(1)}`
+    : `Best available: ${row.rank?.letter ?? "?"}${row.ownedRank ? ` (best owned: ${row.ownedRank.letter}, not available for this solve)` : ""} — drag to reorder, tick to want it`;
   const onKey = (e: KeyboardEvent) => {
     if (row.pos == null) return;
     if (e.key === "ArrowUp") { e.preventDefault(); onStep(-1); }
@@ -153,7 +160,7 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
         dropTarget === "above" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_-2px_0_#22d3ee]"
           : dropTarget === "below" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_2px_0_#22d3ee]"
           : row.orphan ? "border-amber-400/55 bg-amber-500/10"
-          : !row.owned ? "border-dashed border-white/10 bg-transparent"
+          : !row.available ? "border-dashed border-white/10 bg-transparent"
           : row.wanted ? "border-cyan-400/55 bg-cyan-500/10"
           : "border-white/10 bg-white/3",
         draggable ? "cursor-grab" : "cursor-not-allowed",
@@ -172,7 +179,7 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
       <input
         type="checkbox"
         checked={row.wanted}
-        disabled={!row.owned && !row.wanted}
+        disabled={!row.available && !row.wanted}
         onChange={onToggle}
         aria-label={`Want ${plain}`}
         className="m-0 shrink-0 accent-cyan-400"
@@ -180,7 +187,7 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
       <span className={cx(
         "min-w-0 flex-1",
         kind === "line" && "truncate",
-        row.orphan ? "text-amber-100" : !row.owned ? "text-white/40" : row.wanted ? "text-cyan-50" : "text-white/90",
+        row.orphan ? "text-amber-100" : !row.available ? "text-white/40" : row.wanted ? "text-cyan-50" : "text-white/90",
       )}>
         {kind === "line" ? row.text : <GameText text={row.text} />}
         {row.note && <span className="ml-1 text-[10px] italic text-white/50">({row.note})</span>}
@@ -189,7 +196,7 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
         className="min-w-7 shrink-0 text-right font-mono text-[10.5px] font-semibold"
         style={{ color: row.rank ? row.rank.color : "#52525b" }}
       >
-        {row.owned ? row.rank?.letter ?? "?" : "—"}
+        {row.available ? row.rank?.letter ?? "?" : "—"}
       </span>
     </div>
   );

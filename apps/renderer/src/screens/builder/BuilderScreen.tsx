@@ -62,7 +62,8 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import { armorSetCatalogFromInventory, passiveCatalogFromInventory } from "./catalogs.js";
 import { uniqueGearCatalog } from "./uniqueGear.js";
-import { chaosOwnedRanks } from "../../lib/chaos/chaosPanel.js";
+import { chaosBestRanks } from "../../lib/chaos/chaosPanel.js";
+import { availableChaos } from "../../lib/chaos/chaosPick.js";
 import { statLabelFor } from "./statColumns.js";
 import { BuilderToolbar } from "./BuilderToolbar.js";
 import { ResultsTable, RESULT_ROW_H } from "./ResultsTable.js";
@@ -346,7 +347,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
-    displayedResults, resolvedWorkers, applyClientFilter,
+    displayedResults, resolvedWorkers, applyClientFilter, solveScope,
   } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, workerCount, topN, topK, lostHpFraction });
   // App's one-solve-at-a-time gate ("Build team" on the Teams tab).
   useEffect(() => { onSolvingChange?.(solving); }, [solving, onSolvingChange]);
@@ -988,7 +989,15 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
    *  optimizer — picking a set / effect with 0 owned matches blocks every
    *  result. */
   const armorSetCatalog = useMemo(() => armorSetCatalogFromInventory(inventory, game), [inventory, game]);
-  const chaosOwned = useMemo(() => chaosOwnedRanks(inventory?.gear), [inventory]);
+  const chaosOwned = useMemo(() => chaosBestRanks(inventory?.gear), [inventory]);
+  /** The same among the pieces the solve may take, by the solve's own rule. */
+  const chaosAvailable = useMemo(() => {
+    if (!inventory || !selectedUid) return chaosOwned;
+    const { filters: f, ...rules } = solveScope;
+    return chaosBestRanks(availableChaos(inventory.gear, {
+      ...rules, heroUid: selectedUid, heroClass, equippedScope: f.options.equippedScope, excludedHeroes: f.excludedHeroes,
+    }));
+  }, [inventory, selectedUid, heroClass, solveScope, chaosOwned]);
   const passiveCatalog = useMemo(() => passiveCatalogFromInventory(inventory, game), [inventory, game]);
   /** Unique gear panel: per slot, the main stats and every unique piece of
    *  the hero's class; a picked piece of another class stays listed. */
@@ -1059,6 +1068,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         priorityBanner={priorityBanner}
         onLoadReco={() => void getPreset()}
         onLoadChaosReco={() => void getPreset("chaos")}
+        chaosAvailable={chaosAvailable}
         chaosOwned={chaosOwned}
         onUseCp={solveByCp}
         canFilter={solveResults.length > 0 && hasAnyBand}

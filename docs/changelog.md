@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Optimizer : le panneau Chaos montre le meilleur rang disponible (2026-12-17)
+- ✅ sevih (19:02) : « pour le filtre chaos dans l'optimiser. actuellement il affiche le max posseder. ce serait mieux
+  qu'il affiche le max disponible ».
+- La lettre est le meilleur rang parmi les pièces que le calcul peut prendre : ni sur un héros à qui on ne prend pas, ni
+  réservée, ni exclue. C'est la règle du solveur elle-même (`availableChaos`, `lib/chaos/chaosPick.ts`), lue par les deux.
+- Une ligne ou un effet possédé mais pas disponible est grisé ; l'infobulle donne le meilleur rang possédé. Les numéros
+  de place ne comptent plus que les lignes disponibles, comme le calcul le faisait déjà.
+
 ### 💎 Optimizer : les gemmes crit déjà sur l'EE passent aussi au talisman (2026-12-17)
 - ✅ sevih (19:02), à la question de les déplacer malgré le coût : « ouai si possible ».
 - `placeGems` met toutes les gemmes crit du résultat sur le talisman, puis l'EE pour le reste. À ce regroupement près, le

@@ -40,7 +40,7 @@ import {
   type ScalingMap,
   type TeamBuff,
 } from "../composeBuild.js";
-import { pickChaos } from "../chaos/chaosPick.js";
+import { availableChaos, ownerGate, pickChaos } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
@@ -514,15 +514,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // Pieces `allow` rejected for their +15 passive, per engine slot — same use.
   const passiveExcludedDrops: Record<string, number> = {};
   // Owner gate shared by `allow` and the Chaos candidates — see below.
-  const ownerAllowed = (g: GearPiece): boolean => {
-    const owner = worklistClaims[g.uid] ?? g.equippedBy;
-    if (owner && owner !== heroUid) {
-      if (equippedScope === "none") return false;
-      if (equippedScope === "lower" && !isLowerPriority(heroPriority, owner, heroUid)) return false;
-      if (excludedSet.has(owner)) return false;
-    }
-    return true;
-  };
+  const ownerScope = { heroUid, equippedScope, heroPriority, excludedHeroes: excludedSet, worklistClaims };
+  const ownerAllowed = ownerGate(ownerScope);
   // Per-slot filter helper. Returns true if the piece is allowed in this slot.
   const allow = (g: GearPiece, slot: string): boolean => {
     if (g.slot !== slot) return false;
@@ -696,12 +689,12 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // Chaos reactor / module (client 1.4.23): picked once per solve
   // (`lib/chaos/chaosPick.ts`: the reco's lines and effects, else the
   // objective on the equipped build and the best module level), then in every
-  // build like the EE. Candidates: the exclusions and the owner scope of
-  // `allow`, the module's class; no "Maxed only" floor (a Chaos piece has no
-  // enhancement). Keep-current keeps the worn ones.
-  const chaosCandidates = inv.gear.filter((g) => isChaosSlot(g.slot) && !emptySlots.has(g.slot!)
-    && !excludedPieces.has(g.uid) && !presetBlocked.has(g.uid) && ownerAllowed(g)
-    && !(heroClass && g.classLimit && g.classLimit !== heroClass));
+  // build like the EE. Candidates: `availableChaos` (the exclusions and the
+  // owner scope of `allow`, the module's class); no "Maxed only" floor (a Chaos
+  // piece has no enhancement). Keep-current keeps the worn ones.
+  const chaosCandidates = availableChaos(inv.gear, {
+    ...ownerScope, heroClass, excludedPieceUids: excludedPieces, presetHolds: req.presetHolds, targetPresetNum: req.targetPresetNum,
+  }).filter((g) => !emptySlots.has(g.slot!));
   const withoutReactor = inv.gear.filter((g) => g.equippedBy === heroUid && g.slot !== "chaosReactor");
   const chaosCpEval = makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused });
   const chaosTalisman = withoutReactor.find((g) => g.slot === "ooparts") ?? null;
