@@ -690,6 +690,22 @@ export interface HeroGrowthTable {
   gifts: Array<{ id: string; points: number; presentType: string; characterId?: string }>;
   /** 0.5 = +50 % when `presentType` is the hero's `gift`, truncated. */
   preferredGiftBonus: number;
+  /** Personal Gift nodes, the same for every hero: by tree (`attack`,
+   *  `defense`, `assistance`), the main node first. Optional in the contract. */
+  personalGift?: { nodes: PersonalGiftNodeCost[] };
+}
+
+/** One Personal Gift node: `limitedBy` = the main node whose level bounds this
+ *  one (absent on a main node); each level the cost of REACHING it
+ *  (`personalAsset`: the hero's own currency, 0 today). */
+export interface PersonalGiftNodeCost {
+  id: string;
+  name: string;
+  tree: string;
+  main: boolean;
+  limitedBy?: string;
+  requireMainLevel: number;
+  levels: Array<GrowthStep & { personalAsset: number }>;
 }
 
 export interface ChestLine { id: string; min: number; max: number }

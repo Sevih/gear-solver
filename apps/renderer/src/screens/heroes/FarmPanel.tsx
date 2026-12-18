@@ -40,6 +40,7 @@ export function axisIcon(game: GameData, axis: AxisId): string | null {
     case "skills": return itemIcon(Object.values(growth?.skillUpgrade ?? {})[0]?.at(-1)?.items?.at(-1)?.id);
     case "fusion": return itemIcon(growth?.fusion[0]?.levels.at(-1)?.items?.[0]?.id);
     case "ee": case "eeFusion": return itemIcon(growth?.ee.at(-1)?.items?.[0]?.id);
+    case "gift": return itemIcon(growth?.personalGift?.nodes[0]?.levels[0]?.items[0]?.id);
     case "transcend": return null;
   }
 }

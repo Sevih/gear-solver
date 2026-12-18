@@ -14,7 +14,8 @@ import { cx } from "../../design/cx.js";
 import { axisMarks, farmRows, payableAxes, payHeroes, StockPool, type HeroCost, type PaidLine } from "../../lib/heroes/heroCosts.js";
 import { heroMatches } from "../../lib/heroes/heroName.js";
 import { heroProgressRows, presetHeroPlaces, progressOrder, type HeroProgressRow } from "../../lib/heroes/heroProgress.js";
-import { setAxisExcluded, type HeroGoals } from "../../lib/storage/heroGoals.js";
+import { isAxisExcluded, setAxisExcluded, setGiftExcluded, type HeroGoals } from "../../lib/storage/heroGoals.js";
+import { TREE_LABEL, type GiftNodeState } from "../../lib/heroes/personalGift.js";
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { isTracked, type TrackedHeroes } from "../../lib/storage/trackedHeroes.js";
@@ -127,7 +128,9 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
             {selected && (
               <HeroDetail
                 game={game} row={selected} cost={farm?.costs.get(selected.char.uid) ?? null} onOptimize={onOptimize}
+                axisOff={(axis) => isAxisExcluded(goals, selected.char.charId, axis)}
                 onExclude={(axis, off) => onGoalsChange((g) => setAxisExcluded(g, selected.char.charId, axis, off))}
+                onExcludeGift={(key, off) => onGoalsChange((g) => setGiftExcluded(g, selected.char.charId, key, off))}
               />
             )}
             <div className="xl:w-100 xl:overflow-y-auto">
@@ -189,13 +192,18 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
   );
 }
 
-function HeroDetail({ game, row, cost, onOptimize, onExclude }: {
+function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExcludeGift }: {
   game: GameData;
   row: HeroProgressRow;
   cost: HeroCost | null;
   onOptimize: (heroUid: string) => void;
+  /** Whether the player left the whole axis out (a Personal Gift with all its
+   *  nodes left out is excluded too, but not this way). */
+  axisOff: (axis: string) => boolean;
   /** Leaves an axis out of the maximum, or back in. */
   onExclude: (axis: string, off: boolean) => void;
+  /** The same for a Personal Gift tree (its key) or node (its id). */
+  onExcludeGift: (key: string, off: boolean) => void;
 }) {
   const payable = new Set(payableAxes(row, cost).map((a) => a.id));
   return (
@@ -230,15 +238,64 @@ function HeroDetail({ game, row, cost, onOptimize, onExclude }: {
               <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300">
                 <span>{a.excluded ? "Not counted: no icon, no cost." : ""}</span>
                 <label className="flex cursor-pointer items-center gap-1.5">
-                  <input type="checkbox" checked={!a.excluded} onChange={(e) => onExclude(a.id, !e.target.checked)} className="accent-cyan-400" />
+                  <input type="checkbox" checked={!axisOff(a.id)} onChange={(e) => onExclude(a.id, !e.target.checked)} className="accent-cyan-400" />
                   Aim for max
                 </label>
               </div>
             )}
+            {a.gift && !axisOff(a.id) && <GiftTrees nodes={a.gift} onExclude={onExcludeGift} />}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** The three Personal Gift trees: each one, and each of its nodes, in or out
+ *  of the maximum (sevih, 18/12, board D). */
+function GiftTrees({ nodes, onExclude }: { nodes: readonly GiftNodeState[]; onExclude: (key: string, off: boolean) => void }) {
+  const trees = [...new Set(nodes.map((n) => n.tree))];
+  return (
+    <div className="mt-2 flex flex-col gap-1.5">
+      {trees.map((tree) => {
+        const own = nodes.filter((n) => n.tree === tree);
+        const treeOff = own.every((n) => n.excluded);
+        // Back in: the tree and the nodes left out one by one.
+        const setTree = (on: boolean) => {
+          onExclude(tree, !on);
+          if (on) for (const n of own) if (n.excluded) onExclude(n.id, false);
+        };
+        const left = own.filter((n) => !n.excluded).reduce((s, n) => s + n.goal - n.now, 0);
+        return (
+          <div key={tree} className={cx("rounded-lg border border-white/8 px-2 py-1.5", treeOff && "opacity-60")}>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-white">{TREE_LABEL[tree] ?? tree} <span className="text-zinc-400">{treeOff ? "not counted" : left > 0 ? `${left} level${left === 1 ? "" : "s"} to go` : "maxed"}</span></span>
+              <label className="flex cursor-pointer items-center gap-1.5 text-zinc-300">
+                <input type="checkbox" aria-label={`${TREE_LABEL[tree] ?? tree} tree`} checked={!treeOff} onChange={(e) => setTree(e.target.checked)} className="accent-cyan-400" />
+                Tree
+              </label>
+            </div>
+            {!treeOff && (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {own.map((n) => (
+                  <button
+                    key={n.id} type="button" aria-pressed={!n.excluded}
+                    title={n.excluded ? `${n.name}: not counted, click to aim for it again` : `${n.name}: click to leave it out`}
+                    onClick={() => onExclude(n.id, !n.excluded)}
+                    className={cx(
+                      "rounded border px-1.5 py-px text-[10.5px]",
+                      n.excluded ? "border-white/10 text-zinc-400 line-through" : n.now >= n.goal ? "border-emerald-400/40 text-emerald-300" : "border-cyan-400/40 text-white",
+                    )}
+                  >
+                    {n.name.replace(/^Sub: /, "")} <span className="font-mono">{n.now}{n.excluded || n.now >= n.goal ? "" : `→${n.goal}`}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

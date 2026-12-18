@@ -98,6 +98,24 @@ describe("HeroesScreen", () => {
     expect(h).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*>Aim for max/);
   });
 
+  it("Personal Gift: the three trees in the hero's detail, each in or out, its nodes too (sevih, 18/12)", () => {
+    const node = (id: string, tree: string, main: boolean) => ({
+      id, name: main ? "Main Node" : "Sub: Amplify", tree, main, ...(main ? {} : { limitedBy: "1001" }), requireMainLevel: 0,
+      levels: [1, 2, 3, 4, 5].map((level) => ({ level, gold: 1, items: [{ id: "24004", count: 1 }], personalAsset: 0 })),
+    });
+    const growth: HeroGrowthTable = {
+      limitBreak: {}, skillUpgrade: {}, transcend: { byStar: {}, overrides: {} }, fusion: [], xpFood: [], gifts: [], preferredGiftBonus: 0.5, ee: [],
+      personalGift: { nodes: [node("1001", "attack", true), node("1002", "attack", false), node("1006", "defense", true)] },
+    };
+    const data = { ...game, items: {}, heroGrowth: growth, chests: {} } as unknown as GameData;
+    const h = screen(ALL_TRACKED, inventory, data, { items: {}, gold: 0 }, { "2000002": { gift: ["defense"] } });
+    expect(h).toContain("Personal Gift");
+    expect(h).toContain("Offense");
+    expect(h).toContain("10 levels to go");
+    expect(h).toContain("not counted");
+    expect(h).toMatch(/aria-label="Defense tree"(?![^>]*checked)/);
+  });
+
   it("a stock not read is marked, and the hero is neither ready nor short (R-194)", () => {
     const growth: HeroGrowthTable = {
       limitBreak: {}, skillUpgrade: {}, fusion: [], xpFood: [], gifts: [], preferredGiftBonus: 0.5,

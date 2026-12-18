@@ -9,14 +9,15 @@ import { effectiveCharacter, type Character, type GameData, type Inventory } fro
 import { buildHeroTrackerExport } from "../heroTracker.js";
 import { presetRows } from "../presets/presetRows.js";
 import { reoptimizeHeroOf } from "../presets/reoptimize.js";
-import { isAxisExcluded, NO_GOALS, type HeroGoals } from "../storage/heroGoals.js";
+import { giftExcluded, isAxisExcluded, NO_GOALS, type HeroGoals } from "../storage/heroGoals.js";
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
 import { displayNameOf } from "./heroName.js";
+import { giftNodes, type GiftNodeState } from "./personalGift.js";
 
 export const GOAL = { level: 120, skill: 5, fusion: 5, affinity: 100, transcend: 9, ee: 10 } as const;
 
-export type AxisId = "level" | "skills" | "fusion" | "affinity" | "transcend" | "ee" | "eeFusion";
+export type AxisId = "level" | "skills" | "fusion" | "affinity" | "gift" | "transcend" | "ee" | "eeFusion";
 
 export interface ProgressAxis {
   id: AxisId;
@@ -29,6 +30,8 @@ export interface ProgressAxis {
   levels: number[];
   /** 0..1, share of the way done. */
   done: number;
+  /** Personal Gift only: each node, its level and the one aimed for. */
+  gift?: GiftNodeState[];
   /** Left out of the maximum by the player (`heroGoals.ts`): never in `left`,
    *  so neither paid nor marked. */
   excluded?: true;
@@ -84,9 +87,23 @@ export function presetHeroPlaces(
   return places;
 }
 
+/** The Personal Gift axis: the levels of the nodes counted, against the ones
+ *  aimed for; every node left out, the axis is too. */
+function giftAxis(nodes: GiftNodeState[]): ProgressAxis {
+  const counted = nodes.filter((n) => !n.excluded);
+  const now = counted.reduce((s, n) => s + n.now, 0);
+  const goal = counted.reduce((s, n) => s + n.goal, 0);
+  return {
+    id: "gift", label: "Personal Gift", levels: nodes.map((n) => n.now), gift: nodes,
+    now: String(now), goal: String(goal), done: goal === 0 ? 1 : now / goal,
+    ...(counted.length === 0 ? { excluded: true as const } : {}),
+  };
+}
+
 /** One row per hero of the roster, capture order. */
 export function heroProgressRows(inventory: Inventory, game: GameData, rank: PriorityRank, goals: HeroGoals = NO_GOALS): HeroProgressRow[] {
   const { heroes } = buildHeroTrackerExport(inventory, game);
+  const giftTable = game.heroGrowth?.personalGift?.nodes;
   return inventory.characters.flatMap((char): HeroProgressRow[] => {
     const e = heroes[String(char.charId)];
     if (!e) return [];
@@ -106,6 +123,7 @@ export function heroProgressRows(inventory: Inventory, game: GameData, rank: Pri
           done: skills.reduce((n, s) => n + s - 1, 0) / (skills.length * (GOAL.skill - 1)),
         },
       axis("affinity", "Affinity", e.affinity, GOAL.affinity),
+      ...(giftTable ? [giftAxis(giftNodes(giftTable, char.personalGift, giftExcluded(goals, char.charId)))] : []),
       {
         ...axis("transcend", "Transcendence", e.transcend_star, GOAL.transcend),
         now: shownStars(game, char.charId, e.transcend_star), goal: shownStars(game, char.charId, GOAL.transcend),

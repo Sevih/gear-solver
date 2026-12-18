@@ -8,6 +8,19 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎁 Heroes › Progress : axe Personal Gift (2026-12-18)
+- ✅ sevih (10:33) : le maximum par défaut = les 3 arbres à fond (75 niveaux, 900 tokens, 4,5 M d'or) ; « on doit
+  pouvoir dire quelque part j'exclus tel arbre ou tel node ».
+- Table `hero-growth.json › personalGift` de datagen (outerpedia d89e84f3, facultative dans le contrat :
+  `HeroGrowthTable.personalGift`, `PersonalGiftNodeCost`) ; niveaux du héros lus dans `/gift/info`
+  (`Character.personalGift`). Sans la table, pas d'axe.
+- `lib/heroes/personalGift.ts › giftNodes` : niveau et cible de chaque nœud. Un secondaire ne dépasse pas son
+  principal (`limitedBy`) ; principal exclu, il vise le niveau actuel du principal. Coût = niveaux franchis
+  (`personalAsset` à 0 aujourd'hui, non compté).
+- Détail du héros : sous l'axe, les trois arbres (Offense, Defense, Support, noms du guide d'outerpedia), une case par
+  arbre, un bouton par nœud. Picto de la planche B entre l'affinité et l'EE.
+- Tests : `personalGift.test.ts` (7), `heroesScreen.test.ts` (+1).
+
 ### 🎯 Heroes › Progress : marques fixes sous chaque héros, planche B (2026-12-18)
 - ✅ sevih (10:41) : « le B ». Sous chaque portrait, un picto par axe, toujours à la même place : niveau, skills (ou Core
   Fusion), affinité (cœur), EE (les deux d'un héros fusionné en un seul picto, le plus loin du max l'emporte),

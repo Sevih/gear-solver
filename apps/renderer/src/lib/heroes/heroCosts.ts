@@ -79,6 +79,13 @@ function axisNeeds(row: HeroProgressRow, axis: HeroProgressRow["axes"][number], 
       first.push({ kind: "pieces", need: pieces });
       break;
     }
+    case "gift": {
+      const table = growth.personalGift?.nodes;
+      if (!table || !axis.gift) return null;
+      const byId = new Map(table.map((n) => [n.id, n]));
+      for (const n of axis.gift) for (const s of byId.get(n.id)?.levels ?? []) if (s.level > n.now && s.level <= n.goal) pay(s);
+      break;
+    }
     default:
       for (const s of growth.ee) if (s.level > axis.levels[0]!) pay(s);
   }
@@ -228,10 +235,10 @@ export function payableAxes(row: HeroProgressRow, cost: HeroCost | null | undefi
 
 /** The fixed marks under a hero in Progress (sevih chose board B, 18/12), in
  *  this order: the Core Fusion shares the skills' place, both EE one place. */
-export type MarkSlot = "level" | "skills" | "affinity" | "ee" | "transcend";
-export const MARK_SLOTS: readonly MarkSlot[] = ["level", "skills", "affinity", "ee", "transcend"];
+export type MarkSlot = "level" | "skills" | "affinity" | "gift" | "ee" | "transcend";
+export const MARK_SLOTS: readonly MarkSlot[] = ["level", "skills", "affinity", "gift", "ee", "transcend"];
 const SLOT_OF: Record<AxisId, MarkSlot> = {
-  level: "level", skills: "skills", fusion: "skills", affinity: "affinity", ee: "ee", eeFusion: "ee", transcend: "transcend",
+  level: "level", skills: "skills", fusion: "skills", affinity: "affinity", gift: "gift", ee: "ee", eeFusion: "ee", transcend: "transcend",
 };
 
 /** `pay`: the stock takes it to the maximum now; `near`: every line at least
