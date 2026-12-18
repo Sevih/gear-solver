@@ -32,6 +32,9 @@
 - Tests : `settingsSync` (renderer, 9 : référence, offre et ce qu'elle change, restauration, Not now, installation
   neuve, version plus ancienne, attente, la soirée du 18/12 avec le portable activé en premier, même nom de PC),
   `settings-sync` (desktop, 4), `keys` (trois clés d'état).
+- Revue R-226 : un PC en attente dont l'autre fichier, lu, porte les mêmes réglages ou rien de fait par le joueur
+  sort de l'attente et écrit le sien (sinon il attendait pour toujours). R-227 : « Restore » ne publie le fichier
+  de ce PC que synchro active et hors attente (la copie d'avant reste écrite).
 
 ### 💬 Optimizer : une ligne au-dessus des résultats, le détail dans le (?) (sevih, 18/12) (2026-12-18)
 

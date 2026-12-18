@@ -146,8 +146,12 @@ export async function syncPass(api: SyncApi, config: SyncConfig, lastWritten: { 
       }
     }
   }
-  const offer = await offerOf(api, config.folder, listing, mine, config.waiting || !hasOwn);
-  if (!(config.waiting || (offer?.first ?? false))) {
+  const { offer, settled } = await offerOf(api, config.folder, listing, mine, config.waiting || !hasOwn);
+  // Waiting, and another PC's file read with the same settings, or nothing
+  // the player made: nothing to choose, the wait ends (R-226).
+  const waiting = config.waiting && !(settled && !offer);
+  if (!waiting && config.waiting) stopWaiting();
+  if (!(waiting || (offer?.first ?? false))) {
     const content = syncContentOf(mine, ALL(mine));
     if (content !== lastWritten.content) {
       await api.write(config.folder, mine);
@@ -157,7 +161,10 @@ export async function syncPass(api: SyncApi, config: SyncConfig, lastWritten: { 
   return { listing, offer, warning };
 }
 
-async function offerOf(api: SyncApi, folder: string, listing: SyncListing, mine: BackupBundle, first: boolean): Promise<SyncOffer | null> {
+/** The offer, if any; `settled`: another PC's file was read and found the
+ *  same as this PC, or holding nothing the player made. */
+async function offerOf(api: SyncApi, folder: string, listing: SyncListing, mine: BackupBundle, first: boolean): Promise<{ offer: SyncOffer | null; settled: boolean }> {
+  let settled = false;
   const seen = readSeen();
   const others = listing.files
     .filter((f): f is { pc: string; exportedAt: number } => f.pc !== listing.pc && f.exportedAt != null && f.exportedAt > (seen[f.pc] ?? 0))
@@ -170,14 +177,15 @@ async function offerOf(api: SyncApi, folder: string, listing: SyncListing, mine:
       keys = syncKeysOf(mine, bundle);
       if (syncContentOf(bundle, keys) === syncContentOf(mine, keys) || (!holdsPlayerData(bundle, keys) && holdsPlayerData(mine, keys))) {
         markSeen(f.pc, f.exportedAt);
+        settled = true;
         continue;
       }
     } catch {
       continue; // a file this app can't read: never offered
     }
-    return { pc: f.pc, exportedAt: f.exportedAt, bundle, first, changes: syncChangesOf(mine, bundle, keys) };
+    return { offer: { pc: f.pc, exportedAt: f.exportedAt, bundle, first, changes: syncChangesOf(mine, bundle, keys) }, settled };
   }
-  return null;
+  return { offer: null, settled };
 }
 
 /** This PC's settings as they are now, written aside before a replace. */
@@ -216,12 +224,14 @@ export function dismissOffer(offer: SyncOffer): void {
 }
 
 /** « Restore »: this PC's settings back to copy `id` (the keys both know),
- *  after a copy of the current ones; then written as this PC's. */
+ *  after a copy of the current ones; then written as this PC's, only while
+ *  the sync is on and not waiting (R-227). */
 export async function restorePrevious(api: SyncApi, folder: string, id: string, lastWritten: { content: string | null }, now: number): Promise<number> {
   const copy = await api.readPrevious(folder, id);
   const before = await keepAside(api, folder, now);
   const result = replaceFromBackup(copy, syncKeysOf(before, copy));
-  if (!readSyncConfig().waiting) await writeMine(api, folder, lastWritten, now);
+  const c = readSyncConfig();
+  if (c.enabled && !c.waiting) await writeMine(api, folder, lastWritten, now);
   return Object.values(result).filter((n) => n > 0).length;
 }
 

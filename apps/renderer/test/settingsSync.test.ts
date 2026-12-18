@@ -95,6 +95,7 @@ describe("settings sync", () => {
     set(NOTES, { u1: "mine" });
     await syncPass(api, REF, last, 100);
     files.set("fixe", otherPc(500, { [NOTES]: { u1: "theirs" } }));
+    writeSyncConfig(REF);
     await importOffer(api, "/sync", (await syncPass(api, REF, last, 600)).offer!, last, 700);
     await restorePrevious(api, "/sync", "1", last, 800);
     expect(get(NOTES)).toEqual({ u1: "mine" });
@@ -195,5 +196,29 @@ describe("settings sync", () => {
     store.set(SYNC_ID_KEY, "me");
     files.set("tuf", { ...otherPc(500, {}), installId: "someone" } as BackupBundle);
     expect((await syncPass(api, REF, fresh(), 600)).warning).toContain("another install with this PC's name");
+  });
+
+  it("waiting, another PC's file with the same settings or nothing made: the wait ends, this PC writes (R-226)", async () => {
+    for (const theirs of [{ [NOTES]: { u1: "same" } }, { [WORKERS]: 4 }]) {
+      store.clear();
+      writeSyncConfig(WAIT);
+      const { api, files, writes } = folderApi("tuf");
+      set(NOTES, { u1: "same" });
+      files.set("fixe", otherPc(500, theirs));
+      const r = await syncPass(api, readSyncConfig(), fresh(), 600);
+      expect(r.offer).toBeNull();
+      expect(readSyncConfig().waiting).toBe(false);
+      expect(writes).toEqual(["tuf"]);
+    }
+  });
+
+  it("restore with the sync off: nothing goes to the folder but the copy (R-227)", async () => {
+    const { api, files, writes } = folderApi("tuf");
+    files.set("tuf.previous-0", otherPc(100, { [NOTES]: { u1: "old" } }));
+    set(NOTES, { u1: "now" });
+    writeSyncConfig({ enabled: false, folder: "/sync", waiting: false });
+    await restorePrevious(api, "/sync", "0", fresh(), 200);
+    expect(get(NOTES)).toEqual({ u1: "old" });
+    expect(writes).toEqual(["tuf.previous-1"]);
   });
 });
