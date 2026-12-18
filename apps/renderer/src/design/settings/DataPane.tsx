@@ -44,7 +44,7 @@ export function DataPane({
       />
       <DataAction
         label="Wipe captured data"
-        description="Empty the whole capture folder: imported snapshots, the seen-paths log and unknown endpoints (_unknown/). Cannot be undone · requires confirmation."
+        description="Remove what the app and the game plugin keep in the capture folder: imported snapshots, the journal, the seen-paths log and unknown endpoints (_unknown/). Other files stay. Cannot be undone · requires confirmation."
         tone="danger"
         actionLabel={wipeArmed ? "Click again to confirm" : undefined}
         onClick={() => confirmWipe(() => void wipeCaptured(onStatus, onAfterWipe))}
@@ -53,7 +53,7 @@ export function DataPane({
   );
 }
 
-/** POST /api/capture/wipe (empties the whole capture folder) + refresh
+/** POST /api/capture/wipe (the capture folder's own files) + refresh
  *  inventory. The Data & updates pane's button asks for a second click first. */
 async function wipeCaptured(onStatus: (message: string) => void, onAfterWipe?: () => void): Promise<void> {
   try {

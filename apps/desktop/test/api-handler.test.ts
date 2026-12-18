@@ -129,8 +129,8 @@ describe("/api/capture/status — mtimes of every imported snapshot", () => {
   });
 });
 
-describe("/api/capture/wipe — empties the whole capture folder", () => {
-  it("removes every file and sub-folder, keeps the folder itself", async () => {
+describe("/api/capture/wipe — the capture folder's own entries", () => {
+  it("removes the app's and the plugin's files and sub-folders, keeps the folder itself and a Syncthing marker", async () => {
     const cfg = devConfig();
     const out = cfg.captureOut;
     for (const f of ["user_item.json", "user_character.json", "seen-paths.log", ".captured", ".steam-plugin.json"]) {
@@ -138,6 +138,7 @@ describe("/api/capture/wipe — empties the whole capture folder", () => {
     }
     mkdirSync(join(out, "_unknown"));
     writeFileSync(join(out, "_unknown", "a.json"), "{}");
+    mkdirSync(join(out, ".stfolder"));
     const handle = createApiHandler(cfg);
     await withServer((req, res) => { if (!handle(req, res)) { res.statusCode = 404; res.end(); } }, async (call) => {
       const r = await call("/api/capture/wipe", { method: "POST" });
@@ -145,7 +146,7 @@ describe("/api/capture/wipe — empties the whole capture folder", () => {
       expect(JSON.parse(r.body).removed).toBe(6);
     });
     expect(existsSync(out)).toBe(true);
-    expect(readdirSync(out)).toEqual([]);
+    expect(readdirSync(out)).toEqual([".stfolder"]);
   });
 });
 

@@ -20,14 +20,13 @@
 import {
   createReadStream,
   existsSync,
-  readdirSync,
   readFileSync,
-  rmSync,
   statSync,
 } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join } from "node:path";
 import { writeAtomic } from "./atomic-write.js";
+import { wipeCaptureFolder } from "./capture-wipe.js";
 import { dlog, dwarn } from "./log.js";
 import { installSteamPlugin, launchGame, steamPluginLive, steamStatus, uninstallSteamPlugin } from "./steam-capture.js";
 import { proxyReco } from "./reco-proxy.js";
@@ -344,10 +343,12 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
       void proxyReco(id, res);
       return true;
     }
-    // Settings › Data & updates › "Wipe captured data". Empties the whole capture folder
-    // (snapshots, sentinel, seen-paths.log, `_unknown/`, the Steam plugin
-    // heartbeat) so the renderer reverts to its empty state. The folder itself
-    // stays: the Steam plugin writes into it. Refused while the plugin is loaded
+    // Settings › Data & updates › "Wipe captured data". Removes the capture
+    // folder's own entries (snapshots, journal, sentinel, seen-paths.log,
+    // `_unknown/`, the Steam plugin heartbeat: `wipeCaptureFolder`) so the
+    // renderer reverts to its empty state; any other entry stays (a Syncthing
+    // `.stfolder`…). The folder itself stays: the Steam plugin writes into it.
+    // Refused while the plugin is loaded
     // in a running game (same guard as the user_item write-back): it would
     // rewrite the folder behind the wipe, heartbeat included.
     if (url === "/api/capture/wipe" && req.method === "POST") {
@@ -358,12 +359,9 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
           res.end(JSON.stringify({ error: "Steam capture plugin live — close the game first" }));
           return;
         }
-        let removed = 0;
+        let removed: number;
         try {
-          for (const f of readdirSync(captureOut)) {
-            rmSync(join(captureOut, f), { recursive: true, force: true });
-            removed++;
-          }
+          removed = wipeCaptureFolder(captureOut);
         } catch (err) {
           dwarn("capture", "wipe failed:", (err as Error).message);
           res.statusCode = 500;
