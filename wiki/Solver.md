@@ -801,14 +801,14 @@ top bar carries the five class chips (`CLASSES` from `lib/gear/overviewStats.ts`
 weapon or accessory restricted to a class, `GearPiece.classLimit`; two different classes are both kept),
 else from the reference hero, the wearers, then the associated heroes; otherwise it is unknown. A filter
 keeps a card with one of its classes ticked and hides empty or unknown-class cards (`filterPresets`); the
-cards stay in the game's order, the only order shown (P1, 16/12: no "Class" or "Rank" sort any more). The
+cards stay in the game's order, the only order shown (16/12: no "Class" or "Rank" sort any more). The
 class icon shows next to the name; the pill adds "· K shown" when cards are hidden. The chips, the last
 "Expand all / Collapse all" and each card's open state are view state: kept across a tab switch
 (sessionStorage, `gs.presets.classFilter`, `gs.presets.forced`, `gs.presets.open`), not across a relaunch.
 
 **Rank.** Each in-game preset has a **rank** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, a
 positional 1..N model like the heroes'), the order presets are processed in, not shown on the cards: it is
-edited in the **Re-optimize order** panel (P3, `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts`: the
+edited in the **Re-optimize order** panel (`ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts`: the
 in-game presets by rank, unranked last; ⠿ drag, ↑ / ↓ on the handle, ✕ unranks, `rankAfterDrop` /
 `rankAfterStep` over `reorderRank`). By default (`gs.presets.rankFollowsOrder`, the panel's "Same order as the
 presets" switch) the rank **is** the in-game order, read again at every import (`effectivePresetRank`); turned

@@ -165,8 +165,8 @@ function restoreJournals(snapshots) {
 
 /** The two artifacts every release ships, matched in INSTALLER_DIR on the
  *  version right before the extension, so neither a stale file from a previous
- *  release nor a pre-release build of the same version (`1.20.0-g37`,
- *  `1.20.0-private.1`) in the same dir is ever picked. */
+ *  release nor a pre-release build of the same version (`1.20.0-g37`)
+ *  in the same dir is ever picked. */
 const ARTIFACTS = [
   { label: "Windows installer", platform: "Windows", match: (f, v) => /setup/i.test(f) && f.endsWith(` ${v}.exe`) },
   { label: "Linux AppImage", platform: "Linux", match: (f, v) => f.endsWith(`-${v}.AppImage`) },
