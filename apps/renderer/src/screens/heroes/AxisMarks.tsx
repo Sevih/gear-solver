@@ -2,7 +2,8 @@
  * The marks under a hero in Heroes › Progress (board B, sevih 18/12): one
  * glyph per axis, always in the same place, its state in its colour — green
  * filled the stock maxes it now, amber dashed almost (`NEAR`), dim green
- * maxed, grey short or not known, struck through when left out.
+ * maxed, dim green in a dotted box at a target set below the maximum, grey
+ * short or not known, struck through when left out.
  */
 import { cx } from "../../design/cx.js";
 import type { AxisMark, MarkSlot, MarkState } from "../../lib/heroes/heroCosts.js";
@@ -20,6 +21,7 @@ const STATE: Record<MarkState, { box: string; stroke: string; heart: string; say
   pay: { box: "border-emerald-400 bg-emerald-800", stroke: "#a7f3d0", heart: "#f472b6", says: "your stock is enough, the heroes before this one served first" },
   near: { box: "border-dashed border-amber-400", stroke: "#fcd34d", heart: "#fcd34d", says: "almost: every cost at least 80 % in stock" },
   max: { box: "border-transparent", stroke: "#4b8f73", heart: "#4b8f73", says: "maxed" },
+  target: { box: "border-dotted border-[#4b8f73]", stroke: "#4b8f73", heart: "#4b8f73", says: "target reached" },
   short: { box: "border-transparent", stroke: "#71717a", heart: "#71717a", says: "stock short" },
   unknown: { box: "border-transparent", stroke: "#71717a", heart: "#71717a", says: "stock or cost not known" },
   excluded: { box: "border-transparent", stroke: "#52525b", heart: "#52525b", says: "not aimed for (hero's detail)" },
@@ -31,7 +33,7 @@ export function AxisMarks({ marks }: { marks: readonly AxisMark[] }) {
       {marks.map((m) => {
         const st = STATE[m.state];
         const heart = m.slot === "affinity";
-        const label = `${m.axes.map((a) => `${a.label} ${a.now} → ${a.goal}`).join(", ")}: ${st.says}`;
+        const label = `${m.axes.map((a) => `${a.label} ${a.now} → ${a.goal}${m.state === "target" && a.max != null ? ` (max ${a.max})` : ""}`).join(", ")}: ${st.says}`;
         return (
           <span
             key={m.slot} role="img" aria-label={label} title={label} data-mark={m.state}
@@ -40,7 +42,7 @@ export function AxisMarks({ marks }: { marks: readonly AxisMark[] }) {
             <svg width="10" height="10" viewBox="0 0 20 20" aria-hidden="true">
               <path
                 d={GLYPH[m.slot]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                stroke={heart ? st.heart : st.stroke} fill={heart && (m.state === "pay" || m.state === "max") ? st.heart : "none"}
+                stroke={heart ? st.heart : st.stroke} fill={heart && (m.state === "pay" || m.state === "max" || m.state === "target") ? st.heart : "none"}
               />
               {m.state === "excluded" && <path d="M3 17L17 3" stroke="#a1a1aa" strokeWidth="2" strokeLinecap="round" />}
             </svg>

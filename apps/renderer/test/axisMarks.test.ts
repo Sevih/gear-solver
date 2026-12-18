@@ -36,4 +36,11 @@ describe("axisMarks", () => {
     const one = row([axis("ee", 0.5, true), axis("eeFusion", 0.5)]);
     expect(marks(one, { eeFusion: [line(10, 0)] })).toEqual(["ee pay"]);
   });
+
+  it("at a target set below the maximum: « target », not « max »; the label says so", () => {
+    const atTarget: ProgressAxis = { ...axis("level", 1), now: "100", goal: "100", max: "120" };
+    const r = row([atTarget, axis("skills", 1)]);
+    const m = axisMarks(r, { axes: {}, status: "short" });
+    expect(m.map((x) => `${x.slot} ${x.state}`)).toEqual(["level target", "skills max"]);
+  });
 });

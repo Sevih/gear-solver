@@ -245,17 +245,18 @@ const SLOT_OF: Record<AxisId, MarkSlot> = {
 };
 
 /** `pay`: the stock takes it to the maximum now; `near`: every line at least
- *  80 % covered (`NEAR`); `max`: done; `short`: the stock lacks more;
+ *  80 % covered (`NEAR`); `max`: done; `target`: at the target the player set
+ *  below the maximum (`heroGoals.ts`); `short`: the stock lacks more;
  *  `unknown`: a stock not read or a cost not in the tables; `excluded`: left
  *  out by the player (`heroGoals.ts`). */
-export type MarkState = "pay" | "near" | "max" | "short" | "unknown" | "excluded";
+export type MarkState = "pay" | "near" | "target" | "max" | "short" | "unknown" | "excluded";
 export const NEAR = 0.8;
 
 export interface AxisMark { slot: MarkSlot; state: MarkState; axes: HeroProgressRow["axes"] }
 
 function stateOf(a: HeroProgressRow["axes"][number], cost: HeroCost | null | undefined): MarkState {
   if (a.excluded) return "excluded";
-  if (a.done >= 1) return "max";
+  if (a.done >= 1) return a.max != null ? "target" : "max";
   const lines = cost?.axes[a.id];
   if (!lines || lines.some((l) => l.short == null)) return "unknown";
   if (lines.every((l) => l.short === 0)) return "pay";
@@ -264,7 +265,7 @@ function stateOf(a: HeroProgressRow["axes"][number], cost: HeroCost | null | und
 
 /** Rank of a state when two axes share a place (both EE): the one further
  *  from done shows. */
-const WORST: readonly MarkState[] = ["short", "unknown", "near", "pay", "max"];
+const WORST: readonly MarkState[] = ["short", "unknown", "near", "pay", "target", "max"];
 
 /** One mark per place the hero has, in `MARK_SLOTS` order. */
 export function axisMarks(row: HeroProgressRow, cost: HeroCost | null | undefined): AxisMark[] {
