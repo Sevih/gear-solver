@@ -18,6 +18,7 @@ import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
 import type { HeroPriority } from "./lib/storage/heroPriority.js";
 import { ALL_TRACKED, TRACKED_HEROES_CODEC, TRACKED_HEROES_KEY, type TrackedHeroes } from "./lib/storage/trackedHeroes.js";
+import { HERO_GOALS_CODEC, HERO_GOALS_KEY, NO_GOALS, type HeroGoals } from "./lib/storage/heroGoals.js";
 import { loadPresetFilters, persistPresetFilters, type PresetFiltersMap } from "./lib/storage/presetFilters.js";
 import { loadPresetHeroes, persistPresetHeroes, type PresetHeroesMap } from "./lib/storage/presetHeroes.js";
 import { heroRanksOf } from "./lib/presets/heroRankFromPresets.js";
@@ -253,6 +254,7 @@ export function App() {
   const [resultRows, setResultRows] = useSetting("resultRows");
   // Heroes followed in Heroes › Progress — edited in Settings › Heroes.
   const [trackedHeroes, setTrackedHeroes] = usePersistedState<TrackedHeroes>(TRACKED_HEROES_KEY, ALL_TRACKED, TRACKED_HEROES_CODEC);
+  const [heroGoals, setHeroGoals] = usePersistedState<HeroGoals>(HERO_GOALS_KEY, NO_GOALS, HERO_GOALS_CODEC);
   // Presets screen: loss (percent) past which an associated hero's line turns
   // orange — set on that screen.
   const [presetLossWarn, setPresetLossWarn] = useSetting("presetLossWarn");
@@ -696,7 +698,7 @@ export function App() {
             </div>
           )}
           {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} heroFilters={heroFilters} presetFilters={presetFilters} heroPriority={heroPriority} rankFollowsOrder={rankFollowsOrder} onRankFollowsOrderChange={setRankFollowsOrder} presetRank={presetRank} onPresetRankChange={setOwnPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, preset) => { setBuilderHero(uid); setBuilderPatch({ patch, note, preset }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
-          {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} stock={stock} tracked={trackedHeroes} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
+          {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} worklistClaims={solverWorklistClaims} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} stock={stock} tracked={trackedHeroes} goals={heroGoals} onGoalsChange={setHeroGoals} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a
               solve can finish in the background. The `h-full` wrapper keeps the

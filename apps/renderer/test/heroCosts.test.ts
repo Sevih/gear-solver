@@ -120,6 +120,12 @@ describe("the stock, hero by hero", () => {
     expect(left(800, { any: 1, vow: 1 })).toEqual([0, 1, 1, 1]);
   });
 
+  it("an axis left out of the maximum costs nothing (sevih, 18/12)", () => {
+    const rows = heroProgressRows({ characters: [char("a", 1)], presets: [], gear: [{ uid: "g1", itemId: 1, slot: "exclusive", enhanceLevel: 4 }] } as unknown as Inventory, game, {}, { "1": { axes: ["ee"] } });
+    const cost = payHeroes(rows, game, growth, pool({ hammer: 99 })).get("a")!;
+    expect(cost).toEqual({ axes: {}, status: "maxed" });
+  });
+
   it("another hero's reserved present stays where it is", () => {
     expect(pay([char("b", 2, { trustExp: 0 })], pool({ mine: 9 })).get("b")!.axes.affinity![0]!.short).toBe(990);
   });

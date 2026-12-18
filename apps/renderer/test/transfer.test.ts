@@ -59,6 +59,7 @@ const EVERY_KEY: Record<string, unknown> = {
   "gs.builds.notes": { h1: "speed tune" },
   "gs.builder.cols": { score: false },
   "gs.heroes.tracked": { hiddenStars: [1], heroes: { "2000011": true } },
+  "gs.heroes.goals": { "2000043": { axes: ["eeFusion"], gift: ["defense"] } },
   "gs.builder.side": { column: true, dmg: true },
   "gs.gear.scrap.default": ["i1"],
   "gs.builder.resultRows": 8,

@@ -8,6 +8,7 @@ import type { AccountStock, Character, GameData, GearPiece, HeroGrowthTable, Inv
 import { HeroesPane } from "../src/design/settings/HeroesPane.js";
 import { ALL_TRACKED, setHeroTracked, setStarTracked, type TrackedHeroes } from "../src/lib/storage/trackedHeroes.js";
 import { HeroesScreen } from "../src/screens/heroes/HeroesScreen.js";
+import { NO_GOALS, type HeroGoals } from "../src/lib/storage/heroGoals.js";
 
 const noop = () => {};
 const game = {
@@ -34,9 +35,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const screen = (tracked: TrackedHeroes, inv: Inventory | null = inventory, data: GameData | null = game, stock: AccountStock | null = { items: {}, gold: 0 }) => renderToStaticMarkup(createElement(HeroesScreen, {
+const screen = (tracked: TrackedHeroes, inv: Inventory | null = inventory, data: GameData | null = game, stock: AccountStock | null = { items: {}, gold: 0 }, goals: HeroGoals = NO_GOALS) => renderToStaticMarkup(createElement(HeroesScreen, {
   inventory: inv, game: data, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, presetRank: {}, presetHeroes: {}, stock, debug: false, onOptimize: noop,
-  worklistClaims: {}, steam: null, onOpenSetup: noop, tracked, onOpenHeroSettings: noop,
+  worklistClaims: {}, steam: null, onOpenSetup: noop, tracked, goals, onGoalsChange: noop, onOpenHeroSettings: noop,
 }));
 
 describe("HeroesScreen", () => {
@@ -85,6 +86,14 @@ describe("HeroesScreen", () => {
     expect(h).toContain("Adventurer Chest ×3,026");
     expect(h).not.toContain("none left");
     expect(h).toContain("Stock short");
+  });
+
+  it("an EE can be left out of the maximum, in the hero's detail (sevih, 18/12)", () => {
+    expect(screen(ALL_TRACKED)).toContain("Aim for max");
+    expect(screen(ALL_TRACKED)).not.toContain("Not counted");
+    const h = screen(ALL_TRACKED, inventory, game, { items: {}, gold: 0 }, { "2000002": { axes: ["ee"] } });
+    expect(h).toContain("Not counted: no icon, no cost.");
+    expect(h).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*>Aim for max/);
   });
 
   it("a stock not read is marked, and the hero is neither ready nor short (R-194)", () => {

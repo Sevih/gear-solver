@@ -8,6 +8,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Heroes › Progress : exclure un axe du max, héros par héros (2026-12-18)
+- ✅ sevih (10:33) : « il faut prévoir un endroit pour dire que tel ou tel EE je ne veux pas le max » ; (10:37) « autant
+  mettre des réglages pour tout ».
+- Dans le détail du héros, une case « Aim for max » sur chaque axe pas encore au max : décochée, l'axe reste affiché
+  (grisé, « Not counted: no icon, no cost. ») mais sort de `left` : ni payé, ni marqué, ni compté dans « to raise ».
+- Réglage `gs.heroes.goals` (`lib/storage/heroGoals.ts`), par `charId` de base comme les héros suivis, dans la
+  sauvegarde (forme `map`). Il porte déjà la liste des arbres et nœuds de Personal Gift exclus, lue quand l'axe
+  arrivera (table de coûts demandée à datagen).
+- Tests : `heroGoals.test.ts` (5), `heroProgress.test.ts`, `heroCosts.test.ts`, `heroesScreen.test.ts` (+1 chacun),
+  fixture de `transfer.test.ts`.
+
 ### 🎁 Heroes › Progress : XP et affinité payées au plus juste (2026-12-18)
 - ✅ sevih (09:55) : « minimiser la perte d'affinity exemple si 10 cadeau max sont "trop" on test avec 9 + N max-1 […]
   histoire de utiliser le strict necessaire et de ne rien perdre ».

@@ -2,12 +2,14 @@
  * Heroes › Progress — where each hero stands against the maximum, read from
  * the capture alone: level, skills (or the Core Fusion tier that raises them
  * together), affinity, transcendence, Exclusive Equipment (two on a fused
- * hero). The goal is everything maxed (sevih, 17/12). The costs: heroCosts.ts.
+ * hero). The goal is everything maxed (sevih, 17/12), but what the player
+ * leaves out of it (`heroGoals.ts`, 18/12). The costs: heroCosts.ts.
  */
 import { effectiveCharacter, type Character, type GameData, type Inventory } from "@gear-solver/core";
 import { buildHeroTrackerExport } from "../heroTracker.js";
 import { presetRows } from "../presets/presetRows.js";
 import { reoptimizeHeroOf } from "../presets/reoptimize.js";
+import { isAxisExcluded, NO_GOALS, type HeroGoals } from "../storage/heroGoals.js";
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
 import { displayNameOf } from "./heroName.js";
@@ -27,6 +29,9 @@ export interface ProgressAxis {
   levels: number[];
   /** 0..1, share of the way done. */
   done: number;
+  /** Left out of the maximum by the player (`heroGoals.ts`): never in `left`,
+   *  so neither paid nor marked. */
+  excluded?: true;
 }
 
 export interface HeroProgressRow {
@@ -42,7 +47,7 @@ export interface HeroProgressRow {
   /** Place among the preset heroes (`presetHeroPlaces`); null = in no preset. */
   rank: number | null;
   axes: ProgressAxis[];
-  /** The axes below their maximum. */
+  /** The axes below their maximum, the excluded ones aside. */
   left: ProgressAxis[];
 }
 
@@ -80,7 +85,7 @@ export function presetHeroPlaces(
 }
 
 /** One row per hero of the roster, capture order. */
-export function heroProgressRows(inventory: Inventory, game: GameData, rank: PriorityRank): HeroProgressRow[] {
+export function heroProgressRows(inventory: Inventory, game: GameData, rank: PriorityRank, goals: HeroGoals = NO_GOALS): HeroProgressRow[] {
   const { heroes } = buildHeroTrackerExport(inventory, game);
   return inventory.characters.flatMap((char): HeroProgressRow[] => {
     const e = heroes[String(char.charId)];
@@ -91,7 +96,7 @@ export function heroProgressRows(inventory: Inventory, game: GameData, rank: Pri
     const ee = (id: AxisId, label: string, level: number): ProgressAxis =>
       ({ ...axis(id, label, level, GOAL.ee), now: `+${level}`, goal: `+${GOAL.ee}` });
     const skills = [e.skills.s1, e.skills.s2, e.skills.s3, e.skills.chain_passive];
-    const axes: ProgressAxis[] = [
+    const all: ProgressAxis[] = [
       axis("level", "Level", e.level, GOAL.level),
       e.core_fusion
         ? axis("fusion", "Core Fusion", e.core_fusion.level, GOAL.fusion)
@@ -108,12 +113,13 @@ export function heroProgressRows(inventory: Inventory, game: GameData, rank: Pri
       ee("ee", e.core_fusion ? "EE, base hero" : "Exclusive Equipment", e.ee),
       ...(e.core_fusion ? [ee("eeFusion", "EE, Core Fusion", e.core_fusion.ee)] : []),
     ];
+    const axes = all.map((a): ProgressAxis => (isAxisExcluded(goals, char.charId, a.id) ? { ...a, excluded: true } : a));
     return [{
       char, name: displayNameOf(char, def), displayCharId,
       element: def?.element ?? null, cls: def?.cls ?? null,
       baseStar: game.characters[String(char.charId)]?.star ?? null,
       level: e.level, rank: rank[char.uid] ?? null,
-      axes, left: axes.filter((a) => a.done < 1),
+      axes, left: axes.filter((a) => a.done < 1 && !a.excluded),
     }];
   });
 }

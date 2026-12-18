@@ -43,6 +43,15 @@ describe("heroProgressRows", () => {
     expect(row!.baseStar).toBe(3);
   });
 
+  it("an axis left out of the maximum stays shown, never left (sevih, 18/12)", () => {
+    const c = char("c", 2000043, { fusionCharId: 2700043, fusionLevel: 5 });
+    const goals = { "2000043": { axes: ["eeFusion"] } };
+    const [row] = heroProgressRows(inv([c], [ee(2000043, 10), ee(2700043, 4)]), game, {}, goals);
+    expect(row!.axes.find((a) => a.id === "eeFusion")).toMatchObject({ excluded: true, now: "+4" });
+    expect(row!.left).toEqual([]);
+    expect(heroProgressRows(inv([c], [ee(2000043, 10), ee(2700043, 4)]), game, {})[0]!.left.map((a) => a.id)).toEqual(["eeFusion"]);
+  });
+
   it("shares of the way stay between 0 and 1", () => {
     for (const r of heroProgressRows(inv([char("a", 2000001, { exp: 0, trustExp: 0, stars: 0 })]), game, {}))
       for (const a of r.axes) { expect(a.done).toBeGreaterThanOrEqual(0); expect(a.done).toBeLessThanOrEqual(1); }

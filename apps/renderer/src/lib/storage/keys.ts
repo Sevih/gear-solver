@@ -30,6 +30,7 @@ import { EXCLUDED_PIECES_KEY } from "./excludedPieces.js";
 import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
 import { PRESET_LOCKED_KEY, PRESET_RANK_FOLLOWS_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, PRESET_SEEN_KEY } from "./presetPriority.js";
 import { TRACKED_HEROES_KEY, normalizeTrackedHeroes } from "./trackedHeroes.js";
+import { HERO_GOALS_KEY, isHeroGoal } from "./heroGoals.js";
 import { WORKLIST_KEY, isReadableWorklistEntry } from "./worklist.js";
 import { TEAMS_KEY, isReadableTeam } from "./teams.js";
 import { TEAM_MODES_KEY, isReadableTeamMode } from "./teamModes.js";
@@ -188,6 +189,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   { key: "gs.builder.cols", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/ResultsTable.tsx", merge: { shape: "map", accept: (shown) => typeof shown === "boolean" }, summary: "label" },
   { key: "gs.builder.side", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/sidePanels.ts", merge: { shape: "map", accept: (folded) => folded === true }, summary: "label" },
   { key: TRACKED_HEROES_KEY, store: "local", backup: true, prune: false, label: "Followed heroes", owner: "lib/storage/trackedHeroes.ts", merge: { shape: "value", normalize: normalizeTrackedHeroes }, summary: "label" },
+  { key: HERO_GOALS_KEY, store: "local", backup: true, prune: false, label: "Hero goals", owner: "lib/storage/heroGoals.ts", merge: { shape: "map", accept: isHeroGoal }, summary: "count" },
   ...settingKeys(),
   // ── The app's own state: localStorage, never backed up ─────────────────
   // The tab the app reopens on — where this install left off, Heroes on a

@@ -13,6 +13,7 @@ import { cx } from "../../design/cx.js";
 import { farmRows, payableAxes, payHeroes, StockPool, type HeroCost, type PaidLine } from "../../lib/heroes/heroCosts.js";
 import { heroMatches } from "../../lib/heroes/heroName.js";
 import { heroProgressRows, presetHeroPlaces, progressOrder, type HeroProgressRow } from "../../lib/heroes/heroProgress.js";
+import { setAxisExcluded, type HeroGoals } from "../../lib/storage/heroGoals.js";
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { isTracked, type TrackedHeroes } from "../../lib/storage/trackedHeroes.js";
@@ -33,19 +34,22 @@ export interface ProgressViewProps {
   presetHeroes: PresetHeroesMap;
   stock: AccountStock | null;
   tracked: TrackedHeroes;
+  /** What each hero's maximum leaves out (`heroGoals.ts`), set in the hero's detail. */
+  goals: HeroGoals;
+  onGoalsChange: (update: (goals: HeroGoals) => HeroGoals) => void;
   onOptimize: (heroUid: string) => void;
   onOpenHeroSettings: () => void;
 }
 
-export function ProgressView({ inventory, game, presetRank, presetHeroes, stock, tracked, onOptimize, onOpenHeroSettings }: ProgressViewProps) {
+export function ProgressView({ inventory, game, presetRank, presetHeroes, stock, tracked, goals, onGoalsChange, onOptimize, onOpenHeroSettings }: ProgressViewProps) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState<Shown>("all");
   const [picked, setPicked] = useState<string | null>(null);
 
   const followed = useMemo(
-    () => (game ? heroProgressRows(inventory, game, presetHeroPlaces(inventory, game, presetRank, presetHeroes)) : [])
+    () => (game ? heroProgressRows(inventory, game, presetHeroPlaces(inventory, game, presetRank, presetHeroes), goals) : [])
       .filter((r) => isTracked(tracked, { charId: r.char.charId, star: r.baseStar })),
-    [inventory, game, presetRank, presetHeroes, tracked],
+    [inventory, game, presetRank, presetHeroes, tracked, goals],
   );
   // Paid over every hero followed, whatever the filters show.
   const farm = useMemo(() => {
@@ -118,7 +122,12 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
         </div>
         {game && followed.length > 0 && (
           <div className="flex w-96 shrink-0 flex-col gap-4 overflow-y-auto xl:w-auto xl:flex-row xl:overflow-visible">
-            {selected && <HeroDetail game={game} row={selected} cost={farm?.costs.get(selected.char.uid) ?? null} onOptimize={onOptimize} />}
+            {selected && (
+              <HeroDetail
+                game={game} row={selected} cost={farm?.costs.get(selected.char.uid) ?? null} onOptimize={onOptimize}
+                onExclude={(axis, off) => onGoalsChange((g) => setAxisExcluded(g, selected.char.charId, axis, off))}
+              />
+            )}
             <div className="xl:w-100 xl:overflow-y-auto">
               {farm
                 ? <FarmPanel game={game} preset={farm.preset} all={farm.all} drawn={farm.drawn} chestGold={farm.chestGold} />
@@ -190,11 +199,13 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
   );
 }
 
-function HeroDetail({ game, row, cost, onOptimize }: {
+function HeroDetail({ game, row, cost, onOptimize, onExclude }: {
   game: GameData;
   row: HeroProgressRow;
   cost: HeroCost | null;
   onOptimize: (heroUid: string) => void;
+  /** Leaves an axis out of the maximum, or back in. */
+  onExclude: (axis: string, off: boolean) => void;
 }) {
   const payable = new Set(payableAxes(row, cost).map((a) => a.id));
   return (
@@ -213,7 +224,7 @@ function HeroDetail({ game, row, cost, onOptimize }: {
       )}
       <ul className="flex flex-col gap-2.5">
         {row.axes.map((a) => (
-          <li key={a.id}>
+          <li key={a.id} className={cx(a.excluded && "opacity-60")}>
             <div className="flex justify-between text-[12px]">
               <span className="text-white">{a.label}{payable.has(a.id) && <span className="text-[11px] text-emerald-300"> enough in stock</span>}</span>
               {a.done < 1
@@ -223,8 +234,17 @@ function HeroDetail({ game, row, cost, onOptimize }: {
             <div className="mt-1 h-1 rounded-full bg-white/10">
               <div className={cx("h-1 rounded-full", a.done < 1 ? "bg-cyan-400" : "bg-emerald-400/70")} style={{ width: `${a.done * 100}%` }} />
             </div>
-            {cost && a.done < 1 && !cost.axes[a.id] && <p className="mt-1.5 text-[11px] text-zinc-400">Cost not in the game data.</p>}
-            <CostLines game={game} lines={cost?.axes[a.id]} />
+            {cost && a.done < 1 && !a.excluded && !cost.axes[a.id] && <p className="mt-1.5 text-[11px] text-zinc-400">Cost not in the game data.</p>}
+            {!a.excluded && <CostLines game={game} lines={cost?.axes[a.id]} />}
+            {(a.done < 1 || a.excluded) && (
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300">
+                <span>{a.excluded ? "Not counted: no icon, no cost." : ""}</span>
+                <label className="flex cursor-pointer items-center gap-1.5">
+                  <input type="checkbox" checked={!a.excluded} onChange={(e) => onExclude(a.id, !e.target.checked)} className="accent-cyan-400" />
+                  Aim for max
+                </label>
+              </div>
+            )}
           </li>
         ))}
       </ul>

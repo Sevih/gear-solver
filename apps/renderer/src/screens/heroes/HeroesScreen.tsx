@@ -9,6 +9,7 @@ import { cx } from "../../design/cx.js";
 import { jsonOneOf, useSessionState } from "../../hooks/usePersistedState.js";
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
+import type { HeroGoals } from "../../lib/storage/heroGoals.js";
 import type { TrackedHeroes } from "../../lib/storage/trackedHeroes.js";
 import { BuildsScreen, type BuildsScreenProps } from "../BuildsScreen.js";
 import { FirstCapture } from "../FirstCapture.js";
@@ -29,11 +30,14 @@ export interface HeroesScreenProps extends BuildsScreenProps {
   stock: AccountStock | null;
   /** The heroes followed in Progress (Settings › Heroes). */
   tracked: TrackedHeroes;
+  /** What each hero's maximum leaves out, and its setter. */
+  goals: HeroGoals;
+  onGoalsChange: (update: (goals: HeroGoals) => HeroGoals) => void;
   /** Opens Settings on Heroes. */
   onOpenHeroSettings: () => void;
 }
 
-export function HeroesScreen({ presetRank, presetHeroes, stock, tracked, onOpenHeroSettings, ...stats }: HeroesScreenProps) {
+export function HeroesScreen({ presetRank, presetHeroes, stock, tracked, goals, onGoalsChange, onOpenHeroSettings, ...stats }: HeroesScreenProps) {
   const [view, setView] = useSessionState<HeroesView>("gs.heroes.view", "progress", HEROES_VIEW_CODEC);
 
   if (!stats.inventory) return <FirstCapture steam={stats.steam} onOpenSetup={stats.onOpenSetup} />;
@@ -68,7 +72,8 @@ export function HeroesScreen({ presetRank, presetHeroes, stock, tracked, onOpenH
           : (
             <ProgressView
               inventory={stats.inventory} game={stats.game} presetRank={presetRank} presetHeroes={presetHeroes}
-              stock={stock} tracked={tracked} onOptimize={stats.onOptimize} onOpenHeroSettings={onOpenHeroSettings}
+              stock={stock} tracked={tracked} goals={goals} onGoalsChange={onGoalsChange}
+              onOptimize={stats.onOptimize} onOpenHeroSettings={onOpenHeroSettings}
             />
           )}
       </div>
