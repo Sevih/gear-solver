@@ -67,7 +67,6 @@ interface ReoptimizeInput {
   defaultRerollPotential: boolean;
   topN: number;
   topK: number;
-  simulateHalfHp?: boolean;
   notify: (text: string) => void;
   /** Queue an applied preset's entry (App's team « + Worklist »: one toast). */
   queue: (name: string, entries: WorklistEntry[]) => void;
@@ -90,7 +89,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
   const start = useCallback(() => {
     const {
       inventory, game, userGeasLevels, userCodexLevel, excludedPieces, worklistClaims, heroFilters, presetFilters, heroPriority,
-      presetRank, presetRules, defaultReforgeMode, defaultRerollPotential, topN, topK, simulateHalfHp, notify,
+      presetRank, presetRules, defaultReforgeMode, defaultRerollPotential, topN, topK, notify,
     } = inputs.current;
     if (runningRef.current || !inventory || !game) return;
     const rows = presetRows(inventory);
@@ -127,7 +126,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     const talismanFamily = talismanFamilyKeys(game.equipment);
     const run = async () => {
       const { createTeamSolver } = await import("../../lib/teams/teamSolver.js");
-      const solver = createTeamSolver({ inventory, game, userGeasLevels, userCodexLevel, topN, topK, simulateHalfHp });
+      const solver = createTeamSolver({ inventory, game, userGeasLevels, userCodexLevel, topN, topK });
       disposeRef.current = solver.dispose;
       try {
         return await runPresetsReoptimize({

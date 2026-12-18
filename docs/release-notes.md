@@ -39,6 +39,10 @@
   turns amber while the two orders differ.
 
 ### Optimizer
+- **ATK @50%, DEF @50%, SPD @50%**: Revenge, Patience and Swiftness grow with the hero's missing HP. When a result
+  carries one of them, a new column next to its stat shows that stat with the hero at 50% HP. The Score, the sort,
+  the filters and CP now always read the normal stats, as the game's stat sheet does. The **Simulate 50% HP**
+  setting is gone (Settings › Solver).
 - **Results follow the game**: when a piece is levelled, moved, sold or dissolved in game, the rows already shown are
   scored again on your pieces as they are now and sorted again; a build that lost a piece goes. A line above the table
   says so, with **Solve again for new candidates** (a new solve can find builds the old one never saw).

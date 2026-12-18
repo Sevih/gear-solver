@@ -107,7 +107,6 @@ const SETTING_LABEL: Record<SettingName, string> = {
   topK: "Solver settings",
   reforgeMode: "Solver settings",
   rerollPotential: "Solver settings",
-  simulateHalfHp: "Solver settings",
   heatmap: "Display settings",
   compactCards: "Display settings",
   resultRows: "Result rows",
@@ -233,6 +232,19 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
 function holdsHeroes(entry: unknown): boolean {
   if (!isRecord(entry)) return false;
   return typeof entry.referenceUid === "string" || (Array.isArray(entry.associatedUids) && entry.associatedUids.length > 0);
+}
+
+/** Keys of settings the app no longer has, dropped from this PC's storage at
+ *  start (`dropRetiredKeys`); a backup that still carries one imports the
+ *  rest (only `BACKUP_KEYS` are read). « Simulate 50% HP » left on 18/12: the
+ *  Optimizer shows the lost-HP sets in « @50% » columns instead. */
+export const RETIRED_KEYS: readonly string[] = ["gs.solver.simulateHalfHp"];
+
+/** Remove `RETIRED_KEYS` from `storage`. Never throws. */
+export function dropRetiredKeys(storage: Pick<Storage, "removeItem">): void {
+  for (const key of RETIRED_KEYS) {
+    try { storage.removeItem(key); } catch { /* storage unavailable: nothing to drop */ }
+  }
 }
 
 /** The keys the backup carries, registry order. */

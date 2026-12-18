@@ -8,6 +8,20 @@
 
 ## Items de backlog clôturés (index)
 
+### 🩸 Optimizer : colonnes « @50% » à la place de « Simulate 50% HP » (choix A de sevih, 18/12) (2026-12-18)
+
+- ✅ **Le Score et le tri sur les stats normales.** Le réglage Settings › Solver « Simulate 50% HP » disparaît
+  partout (Optimizer, Teams, Re-optimize presets, ligne au-dessus des résultats, colonne Current) ; sa clé
+  `gs.solver.simulateHalfHp` est ôtée au démarrage (`RETIRED_KEYS` / `dropRetiredKeys`), une sauvegarde qui la
+  porte importe le reste. La fiche de la boucle, les bornes, le Score, les filtres et le CP ne comptent jamais
+  Revenge, Patience ni Swiftness, comme la fiche du jeu.
+- ✅ **Colonnes ATK @50% / DEF @50% / SPD @50%.** Le moteur garde pour chaque build admis au tas les stats que
+  son set à PV perdus change à 50 % de PV (`SolveBuild.halfHp`, `halfHpOf`) ; la table les montre à côté de
+  leur stat, seulement quand un résultat en porte (« — » sur les autres lignes), triables. L'infobulle
+  « combat » d'un set montre toujours la valeur à 50 % de PV.
+- Tests : `lostHpSets` (solve réécrit : fiches ordinaires, `halfHp`, Min SPD hors 50 %), `halfHpColumns`
+  (nouveau), `keys` (clé retirée), réglages (cinq dans le volet Solver).
+
 ### 🔁 Optimizer : résultats réévalués quand le jeu bouge (2026-12-18)
 - ✅ sevih (11:20) : « b. ». Les lignes affichées gardaient stats, Score et CP du solve (seules pièces et `upg` étaient
   relues). Quand l'inventaire change (suivi Steam), chaque ligne est réévaluée par le moteur (`reevaluateBuilds` :

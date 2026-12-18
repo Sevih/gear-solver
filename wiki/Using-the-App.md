@@ -285,6 +285,10 @@ reforge mode and Transistone potential of **Settings › Solver**).
   "N pieces differ, M swaps vs loadout" (M: the right-hand build's swaps, the pinned one's against
   the loadout). The tiles follow **Compact result cards**. × closes the panel and unpins; the next
   solve drops the pin.
+- **ATK @50%**, **DEF @50%**, **SPD @50%** — Revenge (4pc), Patience (4pc) and Swiftness (2pc) grow with
+  the hero's missing HP. When a result carries one of them, a column next to its stat shows that stat
+  with the hero at 50% HP (— on the rows without the set). The Score, the sort, the Min / Max filters
+  and CP read the normal stat, as the game's stat sheet does.
 - **height**, above the table, sets how many rows show before it scrolls (5 to 15; the same value
   as **Settings › Display › Result rows**).
 - A crit rate past the in-game 100 % cap shows as **100% ⁺42** (the overflow in amber; hover for
@@ -791,16 +795,12 @@ passed).
   (download the latest game tables published by outerpedia after a patch) and **Wipe captured data**
   (with the game closed).
 - **Solver** — what the next solve reads (*Solver tuning · applies next solve*): worker count
-  (Auto = use your CPU; or pin a number), how many results to return, **Simulate 50% HP** (off out
-  of the box: counts Revenge, Patience and Swiftness, whose bonus grows with the hero's missing HP,
-  as if the hero were at 50% HP — in the Optimizer's Current column and results, their filters and
-  Score, and in Teams' builds, never in CP; a line above the Optimizer's results says when it is on,
-  and the set's "combat" tooltip shows the value counted) and, under *Show advanced*, the
+  (Auto = use your CPU; or pin a number), how many results to return and, under *Show advanced*, the
   per-worker depth. Then the *Hero defaults* (*for a hero's first solve*): **Default reforge
   mode** (Off / +10R6 / +10R9 / +15R9, +10R6 out of the box) and **Transistone potential by
   default** (off out of the box) — what a hero with no filters of their own opens on in the
   Optimizer; a hero who already has filters, and the hero open, keep theirs. **Reset solver
-  settings to defaults** puts these six back (+10R6, Transistone off, Simulate 50% HP off).
+  settings to defaults** puts these five back (+10R6, Transistone off).
 - **Display** — applied at once: results heatmap on/off, compact result cards (shorter piece cards
   under the Optimizer's results; Gear and tooltips unchanged) and **Result rows**, the height of the
   Optimizer's results table (5 to 15 rows, 12 by default — the **height** slider above the table sets

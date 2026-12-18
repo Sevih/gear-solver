@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BACKUP_KEYS, PRUNED_KEYS, STORAGE_KEYS, backupLabels } from "../src/lib/storage/keys.js";
+import { BACKUP_KEYS, PRUNED_KEYS, RETIRED_KEYS, STORAGE_KEYS, backupLabels, dropRetiredKeys } from "../src/lib/storage/keys.js";
 import { PRUNERS } from "../src/lib/storage/dataHash.js";
 import { SETTINGS } from "../src/lib/settings.js";
 
@@ -74,5 +74,16 @@ describe("storage key registry", () => {
     expect(new Set(labels).size).toBe(labels.length);
     expect(labels).toEqual(expect.arrayContaining(["Saved builds", "Filter sets", "Hero ranks", "Worklist", "Solver settings"]));
     expect(labels).not.toContain("Last Settings pane");
+  });
+});
+
+describe("retired keys", () => {
+  it("« Simulate 50% HP » is retired: out of the registry, dropped from storage at start", () => {
+    expect(RETIRED_KEYS).toContain("gs.solver.simulateHalfHp");
+    for (const k of RETIRED_KEYS) expect(STORAGE_KEYS.map((s) => s.key)).not.toContain(k);
+    const removed: string[] = [];
+    dropRetiredKeys({ removeItem: (k) => { removed.push(k); } });
+    expect(removed).toEqual([...RETIRED_KEYS]);
+    expect(() => dropRetiredKeys({ removeItem: () => { throw new Error("denied"); } })).not.toThrow();
   });
 });

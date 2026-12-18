@@ -26,6 +26,8 @@ import {
   finalStatsFromBucketArray,
   gemOverrideBucketAdds,
   lostHpBucketAdds,
+  lostHpSetBuffs,
+  SIMULATED_HP_FRACTION,
   PERCENT_STATS,
   pieceBucketAdds,
   rollGainOnSheet,
@@ -36,7 +38,6 @@ import {
   type FinalStatsBaseline,
   type GearBuckets,
   type GemOverride,
-  type LostHpFraction,
   type ScalingMap,
   type TeamBuff,
 } from "../composeBuild.js";
@@ -925,7 +926,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
         capSlots.forEach((slot, i) => { slices[slot] = kept[i]!; });
         const bound = sheetUpperBound(
           composed.noGearStats, composed.scaling, slices, ee, game.sets ?? null, gems, gemSlots, req.teamTalismanBuffs ?? [],
-          req.lostHpFraction ?? null, chaos,
+          chaos,
         ) as unknown as Record<string, number>;
         // A key the sheet doesn't carry has no bound: its floor scorer stays.
         const short = minBounds.filter((m) => !engaged.has(m) && !(bound[m.key]! >= m.min));
@@ -1422,7 +1423,7 @@ export type GemRoll = { stat: string; value: number; percent: boolean };
  *  and the `gemSlots` largest gems of `gems` on that entry: the allocation, a
  *  min-serving one included, picks among those), the best armor-set bonus (a
  *  4-pc, or two 2-pc of distinct sets, over the sets and set levels the armor
- *  pools hold, its lost-HP buffs at `lostHpFraction` included) and the team
+ *  pools hold) and the team
  *  buffs taken whole. Every sheet stat is
  *  non-decreasing in each bucket entry (see `pruneDominatedForCp`), so no
  *  build of `pools` beats it on any stat. The combo-budget prune engages a
@@ -1437,7 +1438,6 @@ export function sheetUpperBound(
   gems: readonly GemRoll[],
   gemSlots: number,
   teamBuffs: readonly TeamBuff[],
-  lostHpFraction: LostHpFraction = null,
   /** The solve's Chaos pieces (`PrecomputedSolveContext.chaos`), in every build. */
   chaos: readonly GearPiece[] = [],
 ): FinalStats {
@@ -1504,9 +1504,7 @@ export function sheetUpperBound(
     });
     const bonusOf = (setId: string, bts: number[]): Float64Array => {
       const worn = bts.map((breakthrough) => ({ armorSetId: setId, breakthrough }) as GearPiece);
-      const a = arrOf(setBonusBucketAdds(computeSetBonuses(worn, sets)));
-      if (lostHpFraction != null) applyBucketAdds(a, lostHpBucketAdds(worn, sets, lostHpFraction));
-      return a;
+      return arrOf(setBonusBucketAdds(computeSetBonuses(worn, sets)));
     };
     const best4 = new Float64Array(L);
     const twoPc: Float64Array[] = [];
@@ -2023,18 +2021,17 @@ export async function solveChunk(
   // Score, ratings, the crit-cap gem logic —, but the CP (`cpOf`).
   const teamBuffs = req.teamTalismanBuffs ?? [];
   const teamTopUps = teamBuffs.length > 0 ? talismans.map((t) => teamBuffBucketAdds(teamBuffs, t)) : null;
-  // « Simulate 50% HP » (`req.lostHpFraction`): the lost-HP sets' buffs at
-  // that HP fraction (`lostHpBucketAdds`), resolved with the set bonuses once
-  // per boots node and applied after the team buffs — like them, in every
-  // sheet of the loop but the CP's.
-  const lostHpFraction = req.lostHpFraction ?? null;
-  let curLostHpAdds: BucketAdds | null = null;
-  // The sheet of the loop isn't the CP's (team buffs, lost-HP sets): the CP
-  // recomposes the combo without them (`cpOf`).
-  const cpBuckets = teamTopUps || lostHpFraction != null ? new Float64Array(BUCKET_ARRAY_LENGTH) : null;
+  // Revenge, Patience, Swiftness (`lostHpSetBuffs`): never in the sheet the
+  // loop scores and filters (the plain one, as the game's). Their buffs at
+  // 50 % HP, resolved once per boots node, give an admitted build its
+  // `halfHp` stats, the Optimizer's « @50% » columns.
+  let curHalfHpAdds: BucketAdds | null;
+  // The sheet of the loop isn't the CP's (team buffs): the CP recomposes the
+  // combo without them (`cpOf`).
+  const cpBuckets = teamTopUps ? new Float64Array(BUCKET_ARRAY_LENGTH) : null;
   /** Fill `arr` for the current combo with gem `delta` (`null` / `undefined`
    *  = no override: the talisman's and EE's socketed gems), without the team
-   *  buffs nor the lost-HP sets. */
+   *  buffs. */
   const fillOwn = (arr: Float64Array, delta: GemOverride | null | undefined): void => {
     arr.set(prefixAcc);
     const variant = delta ? 1 : 0;
@@ -2045,22 +2042,30 @@ export async function solveChunk(
     applyBucketAdds(arr, curSetAdds);
   };
   /** Fill `comboBuckets` for the current combo with gem `delta`, the team
-   *  buffs and the lost-HP sets included. */
+   *  buffs included. */
   const fillCombo = (delta: GemOverride | null | undefined): void => {
     fillOwn(comboBuckets, delta);
     if (teamTopUps) applyBucketAdds(comboBuckets, teamTopUps[curTalisman]!);
-    if (curLostHpAdds) applyBucketAdds(comboBuckets, curLostHpAdds);
   };
   /** The current combo's sheet with gem `delta`. */
   const composeCombo = (delta: GemOverride | null | undefined): FinalStats => {
     fillCombo(delta);
     return finalStatsFromBucketArray(baseline, scaling, comboBuckets);
   };
+  /** The stats the lost-HP sets of the current combo change at 50 % HP
+   *  (`SolveBuild.halfHp`): its sheet `fs` (gem `delta`) plus their buffs. */
+  const halfHpOf = (fs: FinalStats, delta: GemOverride | null | undefined, adds: BucketAdds): SolveBuild["halfHp"] | null => {
+    fillCombo(delta);
+    applyBucketAdds(comboBuckets, adds);
+    const half = finalStatsFromBucketArray(baseline, scaling, comboBuckets);
+    const out: NonNullable<SolveBuild["halfHp"]> = {};
+    for (const k of ["atk", "def", "spd"] as const) if (half[k] !== fs[k]) out[k] = half[k];
+    return Object.keys(out).length > 0 ? out : null;
+  };
   /** The in-game CP of the current combo, `fs` being its sheet with gem
    *  `delta`. The client's `CalcBattlePower` reads the hero's own sheet,
-   *  without the other members' Talisman buffs nor a combat buff: in team
-   *  context or with the lost-HP sets counted, the combo is recomposed without
-   *  them (same additions, same order: the CP a plain solve gives). */
+   *  without the other members' Talisman buffs: in team context the combo is
+   *  recomposed without them (same additions, same order: the CP a plain solve gives). */
   const cpOf = (fs: FinalStats, delta: GemOverride | null | undefined, talisman: GearPiece): number => {
     if (!cpBuckets) return cpEval(fs, talisman);
     fillOwn(cpBuckets, delta);
@@ -2313,7 +2318,9 @@ export async function solveChunk(
             // computed and resolved ONCE per boots node. Same pieces in the
             // same order as a per-combo recompute, same output.
             curSetAdds = setBonusBucketAdds(computeSetBonuses(armorQuad, game?.sets ?? null));
-            if (lostHpFraction != null) curLostHpAdds = lostHpBucketAdds(armorQuad, game?.sets ?? null, lostHpFraction);
+            curHalfHpAdds = lostHpSetBuffs(armorQuad, game?.sets ?? null, SIMULATED_HP_FRACTION).length > 0
+              ? lostHpBucketAdds(armorQuad, game?.sets ?? null, SIMULATED_HP_FRACTION)
+              : null;
             for (let ci = 0; ci < accessories.length; ci++) {
               if (aborted) break;
               pieces[5] = accessories[ci]!;
@@ -2476,10 +2483,11 @@ export async function solveChunk(
                      pieces[4]!.uid, pieces[5]!.uid, ee.uid, pieces[6]!.uid]
                   : [pieces[0]!.uid, pieces[1]!.uid, pieces[2]!.uid, pieces[3]!.uid,
                      pieces[4]!.uid, pieces[5]!.uid, pieces[6]!.uid];
-                // Team context or lost-HP sets counted, SOLVE: `finalizeBuilds`
-                // can't rebuild the CP from the stored sheet (it counts them),
+                // Team context, SOLVE: `finalizeBuilds` can't rebuild the CP
+                // from the stored sheet (it counts the team buffs),
                 // so the CP of a build that can enter the heap is computed here.
                 if (cp === null && cpBuckets && heap.admits(score, pieceUids)) cp = cpOf(fs, fsDelta, talisman);
+                const halfHp = curHalfHpAdds && heap.admits(score, pieceUids) ? halfHpOf(fs, fsDelta, curHalfHpAdds) : null;
                 heap.push({
                   pieceUids,
                   gemAllocation: gemAlloc,
@@ -2488,6 +2496,7 @@ export async function solveChunk(
                   score,
                   cp,
                   upg: 0, // filled by finalizeBuilds (after top-N selection)
+                  ...(halfHp ? { halfHp } : {}),
                 });
               }
             }
@@ -2569,10 +2578,10 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   const out: SolveBuild[] = [];
   for (const b of builds) {
     let cp = b.cp;
-    // In team context or with the lost-HP sets counted, the stored sheet
-    // counts them, the CP doesn't: `solveChunk` already computed it for every
+    // In team context the stored sheet counts the team buffs, the CP
+    // doesn't: `solveChunk` already computed it for every
     // build of its heap.
-    if (cp == null && mode !== "cp" && !req.teamTalismanBuffs?.length && req.lostHpFraction == null) {
+    if (cp == null && mode !== "cp" && !req.teamTalismanBuffs?.length) {
       // Talisman is always last in `pieceUids` (engine writes it there).
       const talisman = byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "") ?? null;
       cp = calcBattlePower({

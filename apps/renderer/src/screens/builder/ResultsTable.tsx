@@ -2,7 +2,7 @@
  * Builder results table — virtualized, sortable result rows with the column
  * heatmap and the columns menu.
  */
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { DEFAULT_RULES, gameRulesOf, type GameData, type GearPiece } from "@gear-solver/core";
 import { StatIcon } from "../../design/EquipmentIcon.js";
@@ -375,6 +375,9 @@ export function ResultsTable({
     () => TABLE_RATINGS.filter((r) => colPrefs[r.key] ?? true),
     [colPrefs],
   );
+  // The « @50% » columns (sevih 18/12, choice A): next to ATK, DEF or SPD,
+  // only when a result carries Revenge, Patience or Swiftness.
+  const halfHpKeys = useMemo(() => halfHpKeysOf(builds), [builds]);
   const showScore = colPrefs["score"] ?? true;
   const showUpg = colPrefs["upg"] ?? true;
   // Nothing to reach without a projection: hidden under `disable`.
@@ -417,6 +420,8 @@ export function ResultsTable({
       if (sortKey === "todo") return todoByBuild.get(b)?.pieces ?? 0;
       if (sortKey === "cp") return b.cp ?? -Infinity;
       if (sortKey === "critRate") return critRawOf(b.finalStats);
+      const half = HALF_HP_COL.exec(sortKey);
+      if (half) return halfHpValueOf(b, half[1] as HalfHpKey);
       const stat = (b.finalStats as unknown as Record<string, number>)[sortKey];
       if (typeof stat === "number") return stat;
       const rating = (b.ratings as unknown as Record<string, number>)[sortKey];
@@ -454,7 +459,7 @@ export function ResultsTable({
   const totalSize = rowVirtualizer.getTotalSize();
   const padTop = virtualRows.length > 0 ? virtualRows[0]!.start : 0;
   const padBottom = virtualRows.length > 0 ? totalSize - virtualRows[virtualRows.length - 1]!.end : 0;
-  const colSpan = 1 + (showWpn ? 1 : 0) + (showAcc ? 1 : 0) + statCols.length + ratingCols.length + (showScore ? 1 : 0) + (showUpg ? 1 : 0) + (showTodo ? 1 : 0) + 1;
+  const colSpan = 1 + (showWpn ? 1 : 0) + (showAcc ? 1 : 0) + statCols.length + statCols.filter((c) => halfHpKeys.has(c.key)).length + ratingCols.length + (showScore ? 1 : 0) + (showUpg ? 1 : 0) + (showTodo ? 1 : 0) + 1;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/8 bg-bg-elev-2">
       <div className="flex shrink-0 items-center justify-between border-b border-white/8 px-3 py-1.5">
@@ -503,9 +508,19 @@ export function ResultsTable({
               {showWpn && <th className="px-1.5 py-1 text-left text-[9.5px] font-semibold uppercase tracking-wider" title="Weapon effect">wpn</th>}
               {showAcc && <th className="px-1.5 py-1 text-left text-[9.5px] font-semibold uppercase tracking-wider" title="Accessory effect">acc</th>}
               {statCols.map((s) => (
-                <SortHeader key={s.key} colKey={s.key} title={statHeaderTooltip(s.key, s.label)} sortKey={sortKey} sortDir={sortDir} onClick={cycleSort}>
-                  <StatIcon stat={s.iconKey} size={14} title={null} className="inline-block align-middle" />
-                </SortHeader>
+                <Fragment key={s.key}>
+                  <SortHeader colKey={s.key} title={statHeaderTooltip(s.key, s.label)} sortKey={sortKey} sortDir={sortDir} onClick={cycleSort}>
+                    <StatIcon stat={s.iconKey} size={14} title={null} className="inline-block align-middle" />
+                  </SortHeader>
+                  {halfHpKeys.has(s.key) && (
+                    <SortHeader colKey={`${s.key}@50`} title={HALF_HP_TITLE[s.key as HalfHpKey]} sortKey={sortKey} sortDir={sortDir} onClick={cycleSort} className="text-amber-200/80">
+                      <span data-half-hp-col={s.key} className="whitespace-nowrap">
+                        <StatIcon stat={s.iconKey} size={12} title={null} className="inline-block align-middle" />
+                        <span className="ml-0.5 text-[8.5px] normal-case tracking-normal">@50%</span>
+                      </span>
+                    </SortHeader>
+                  )}
+                </Fragment>
               ))}
               {ratingCols.map((r) => (
                 <SortHeader key={r.key} colKey={r.key} title={ratingTitle(r, dmgSkill, false)} sortKey={sortKey} sortDir={sortDir} onClick={cycleSort}>
@@ -578,6 +593,7 @@ export function ResultsTable({
                   pinned={b === pinned}
                   ranges={ranges}
                   statCols={statCols}
+                  halfHpKeys={halfHpKeys}
                   ratingCols={ratingCols}
                   showScore={showScore}
                   showUpg={showUpg}
@@ -691,6 +707,34 @@ export function computeColumnRanges(builds: SolveBuild[], statCols: ReadonlyArra
   return { stat, rating, score: { min: scoreMin, max: scoreMax } };
 }
 
+/** The stats a lost-HP set moves (`SolveBuild.halfHp`). */
+export type HalfHpKey = "atk" | "def" | "spd";
+const HALF_HP_KEYS: readonly HalfHpKey[] = ["atk", "def", "spd"];
+const NO_HALF_HP: ReadonlySet<string> = new Set();
+const HALF_HP_COL = /^(atk|def|spd)@50$/;
+const HALF_HP_TITLE: Record<HalfHpKey, string> = {
+  atk: "ATK with the hero at 50% HP: Revenge 4pc counts its buff. Rows without it: —. Filters, bounds, Score and CP read the normal ATK.",
+  def: "DEF with the hero at 50% HP: Patience 4pc counts its buff. Rows without it: —. Filters, bounds, Score and CP read the normal DEF.",
+  spd: "SPD with the hero at 50% HP: Swiftness 2pc counts its buff. Rows without it: —. Filters, bounds, Score and CP read the normal SPD.",
+};
+
+/** The stats with a « @50% » column: those a result's lost-HP set moves. */
+export function halfHpKeysOf(builds: readonly SolveBuild[]): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const b of builds) {
+    if (!b.halfHp) continue;
+    for (const k of HALF_HP_KEYS) if (b.halfHp[k] != null) out.add(k);
+    if (out.size === HALF_HP_KEYS.length) break;
+  }
+  return out.size === 0 ? NO_HALF_HP : out;
+}
+
+/** A row's stat at 50 % HP, for the sort: its set's value, else the normal
+ *  stat (a build without the set reads the same at any HP). */
+function halfHpValueOf(b: SolveBuild, k: HalfHpKey): number {
+  return b.halfHp?.[k] ?? b.finalStats[k];
+}
+
 /** Fixed result-row height (px) — forced on each row so the virtualizer's
  *  size estimate equals the actual height (zero scroll drift). */
 export const RESULT_ROW_H = 26;
@@ -711,7 +755,7 @@ export type CountedPassivesByStat = Partial<Record<string, CountedPassive[]>>;
  *  memoized `selectBuildAt` (new only with a new result list), `ranges` is memoized, `build` refs are stable. The click
  *  handler is bound to the stable `index` here rather than passed pre-closed. */
 export const ResultRow = memo(function ResultRow({
-  build, upg, selected, pinned = false, ranges, statCols, ratingCols, showScore, showUpg, showTodo = false, todo, passives, showWpn, showAcc, effects, setTags, index, onSelect, onCellMenu,
+  build, upg, selected, pinned = false, ranges, statCols, halfHpKeys = NO_HALF_HP, ratingCols, showScore, showUpg, showTodo = false, todo, passives, showWpn, showAcc, effects, setTags, index, onSelect, onCellMenu,
 }: {
   build: SolveBuild;
   /** Swaps — slots that differ from the hero's current loadout (live, not `build.upg`). */
@@ -723,6 +767,8 @@ export const ResultRow = memo(function ResultRow({
   /** Stat columns to render — stable (memoized) reference from ResultsTable
    *  so it doesn't defeat the row memo on hover/sort. */
   statCols: ReadonlyArray<typeof SOLVER_STATS[number]>;
+  /** The stats with a « @50% » column after theirs (`halfHpKeysOf`, stable). */
+  halfHpKeys?: ReadonlySet<string>;
   /** Visible rating columns — stable (memoized) reference, same rationale. */
   ratingCols: ReadonlyArray<typeof TABLE_RATINGS[number]>;
   showScore: boolean;
@@ -786,9 +832,10 @@ export const ResultRow = memo(function ResultRow({
         // DMG UP% / DMG RED%: a requested +15 passive counted → "+15" marker,
         // the tooltip listing them.
         const counted = passives?.[s.key];
+        const half = halfHpKeys.has(s.key) ? build.halfHp?.[s.key as HalfHpKey] : undefined;
         return (
+          <Fragment key={s.key}>
           <td
-            key={s.key}
             style={heatStyle(crit ? critRawOf(build.finalStats) : v, ranges.stat[s.key])}
             className="px-1.5 py-1 text-right text-white"
             title={crit ? critCellTitle(build.finalStats) : counted ? countedPassivesTitle(counted) : undefined}
@@ -798,6 +845,12 @@ export const ResultRow = memo(function ResultRow({
             {crit && crit.over > 0 && <sup className="ml-px text-[8px] leading-none text-amber-300">+{crit.over}</sup>}
             {counted && <sup className="ml-px text-[8px] leading-none text-cyan-300">+15</sup>}
           </td>
+          {halfHpKeys.has(s.key) && (
+            <td data-half-hp={s.key} className={cx("px-1.5 py-1 text-right", half != null ? "text-amber-200" : "text-white/35")}>
+              {half != null ? fmt(half, "") : "—"}
+            </td>
+          )}
+          </Fragment>
         );
       })}
       {ratingCols.map((r) => {

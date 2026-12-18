@@ -205,7 +205,7 @@ const INV = {
   presets: [],
 } as unknown as Inventory;
 
-function requestOf(mode: SolveMode, hp: LostHpFraction, spdMin?: number): SolveRequest {
+function requestOf(mode: SolveMode, spdMin?: number): SolveRequest {
   const base = filterDefaults("classic", false);
   const filters: SolverFilters = {
     ...base, priority: { spd: 1 },
@@ -216,12 +216,12 @@ function requestOf(mode: SolveMode, hp: LostHpFraction, spdMin?: number): SolveR
     mode, hero: HERO as unknown as Inventory["characters"][number], inventory: INV, game: GAME, userGeasLevels: null, userCodexLevel: null,
     heroPriority: {}, excludedPieceUids: undefined, worklistClaims: undefined, presetHolds: undefined, targetPresetNum: null,
     filters: buildSolveFilters(filters),
-  }, { topN: 50, topK: 50, lostHpFraction: hp });
+  }, { topN: 50, topK: 50 });
   return { ...args, type: "solve", solveId: 1, topK: 50, chunkIndex: 0, chunkCount: 1 };
 }
 
-async function solve(mode: SolveMode, hp: LostHpFraction, spdMin?: number): Promise<SolveBuild[]> {
-  const req = requestOf(mode, hp, spdMin);
+async function solve(mode: SolveMode, spdMin?: number): Promise<SolveBuild[]> {
+  const req = requestOf(mode, spdMin);
   const pre = precomputeContext(req);
   const ctx = { req, ...pre };
   const { builds } = await solveChunk(ctx, 0, 1, 50);
@@ -229,61 +229,36 @@ async function solve(mode: SolveMode, hp: LostHpFraction, spdMin?: number): Prom
 }
 
 const uses = (b: SolveBuild, uid: string) => b.pieceUids.includes(uid);
+const swift = (b: SolveBuild) => uses(b, "hS") && uses(b, "aS");
 
-describe("solve with « Simulate 50% HP » — real contract", () => {
-  it("the request carries the fraction only when it is set", () => {
-    expect(requestOf("score", 0.5).lostHpFraction).toBe(0.5);
-    expect("lostHpFraction" in requestOf("score", null)).toBe(false);
-  });
-
-  it("a Min SPD only Swiftness reaches: met with the setting, missed without; the same build's CP either way", async () => {
-    const off = await solve("score", null);
-    const on = await solve("score", 0.5);
-    const offBest = Math.max(...off.map((b) => b.finalStats.spd));
-    // Without the setting the set-less +4 SPD helmet tops the speed.
-    expect(uses(off.find((b) => b.finalStats.spd === offBest)!, "hX")).toBe(true);
-    const swiftOn = on.find((b) => uses(b, "hS") && uses(b, "aS"))!;
-    const swiftOff = off.find((b) => uses(b, "hS") && uses(b, "aS"))!;
-    expect(swiftOn.finalStats.spd).toBeGreaterThan(offBest);
-    expect(swiftOn.cp).toBe(swiftOff.cp);
-    expect(swiftOn.score).toBeGreaterThan(swiftOff.score);
-    // The sheet the Optimizer's Current column composes for the same pieces.
-    const pre = precomputeContext(requestOf("score", 0.5));
-    const pieces = swiftOn.pieceUids.map((u) => INV.gear.find((g) => g.uid === u)!);
-    expect(computeFinalStatsInTeam(pre.baseline, pre.scaling, pieces, GAME, [], 0.5).spd).toBe(swiftOn.finalStats.spd);
-
-    const min = offBest + 1;
-    expect(await solve("score", null, min)).toEqual([]);
-    const met = await solve("score", 0.5, min);
-    expect(met.length).toBeGreaterThan(0);
-    expect(met.every((b) => uses(b, "hS") && uses(b, "aS") && b.finalStats.spd >= min)).toBe(true);
-    // SOLVE CP: the CP of a build doesn't move with the setting.
-    const [cpOn, cpOff] = [await solve("cp", 0.5), await solve("cp", null)];
-    for (const b of cpOn) expect(b.cp).toBe(cpOff.find((x) => x.pieceUids.join() === b.pieceUids.join())!.cp);
-  });
-
-  it("setting off: every sheet is the plain one; on, a build without a lost-HP set reads the same", async () => {
-    const pre = precomputeContext(requestOf("score", null));
-    const off = await solve("score", null);
-    for (const b of off) {
+describe("solve — the lost-HP sets never in the sheet, their 50 % HP stats aside (sevih 18/12, choice A)", () => {
+  it("every sheet is the plain one; a Swiftness build carries its SPD at 50 % HP, the others nothing", async () => {
+    const pre = precomputeContext(requestOf("score"));
+    const builds = await solve("score");
+    expect(builds.some(swift)).toBe(true);
+    for (const b of builds) {
       const pieces = b.pieceUids.map((u) => INV.gear.find((g) => g.uid === u)!);
       expect(b.finalStats).toEqual(computeFinalStats(pre.baseline, pre.scaling, pieces, GAME));
-    }
-    const on = await solve("score", 0.5);
-    const plainOn = on.filter((b) => !(uses(b, "hS") && uses(b, "aS")));
-    expect(plainOn.length).toBeGreaterThan(0);
-    for (const b of plainOn) {
-      const twin = off.find((x) => x.pieceUids.join() === b.pieceUids.join())!;
-      expect(b.finalStats).toEqual(twin.finalStats);
-      expect(b.cp).toBe(twin.cp);
+      if (swift(b)) {
+        const half = computeFinalStatsInTeam(pre.baseline, pre.scaling, pieces, GAME, [], 0.5);
+        expect(b.halfHp).toEqual({ spd: half.spd });
+        expect(half.spd).toBeGreaterThan(b.finalStats.spd);
+      } else expect(b.halfHp).toBeUndefined();
     }
   });
 
-  it("sheetUpperBound counts the lost-HP sets with the fraction", async () => {
-    const pre = precomputeContext(requestOf("score", 0.5));
-    const on = await solve("score", 0.5);
-    const best = Math.max(...on.map((b) => b.finalStats.spd));
-    expect(sheetUpperBound(pre.baseline, pre.scaling, pre.pools, null, GAME.sets, [], 0, [], 0.5).spd).toBeGreaterThanOrEqual(best);
-    expect(sheetUpperBound(pre.baseline, pre.scaling, pre.pools, null, GAME.sets, [], 0, []).spd).toBeLessThan(best);
+  it("bounds and Score read the plain sheet: a Min SPD only reached at 50 % HP finds nothing", async () => {
+    const builds = await solve("score");
+    const best = Math.max(...builds.map((b) => b.finalStats.spd));
+    expect(Math.max(...builds.filter(swift).map((b) => b.halfHp!.spd!))).toBeGreaterThan(best);
+    expect(await solve("score", best + 1)).toEqual([]);
+    // The best plain SPD is the set-less +4 SPD helmet's, as in game.
+    expect(uses(builds.find((b) => b.finalStats.spd === best)!, "hX")).toBe(true);
+  });
+
+  it("sheetUpperBound bounds the plain sheets", async () => {
+    const pre = precomputeContext(requestOf("score"));
+    const best = Math.max(...(await solve("score")).map((b) => b.finalStats.spd));
+    expect(sheetUpperBound(pre.baseline, pre.scaling, pre.pools, null, GAME.sets, [], 0, []).spd).toBeGreaterThanOrEqual(best);
   });
 });

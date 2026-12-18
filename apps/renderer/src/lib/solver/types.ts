@@ -185,11 +185,6 @@ export interface SolveRequest {
    *  bounds and Score, never its CP (the in-game `CalcBattlePower` reads the
    *  hero's own sheet, without them) nor its pools. Absent = none. */
   teamTalismanBuffs?: TeamBuff[];
-  /** « Simulate 50% HP » (Settings › Solver): the HP fraction the lost-HP sets
-   *  (Revenge, Patience, Swiftness) are counted at (`lostHpBucketAdds`) — in
-   *  each combo's sheet, so its stats, bounds and Score, never its CP nor its
-   *  pools. Absent = not counted. */
-  lostHpFraction?: number;
   /** Pieces kept through the combo-budget prune (Top % < 100) and the SOLVE CP
    *  dominance prune whatever their rank — the pieces of the result row a
    *  "Min ≥ / Max ≤" was set from, on the solve that gesture launches only, so
@@ -315,6 +310,12 @@ export interface SolveBuild {
    *  Worklist take off what the hero wears there (`takeOffsOf`). Filled in by
    *  `finalizeBuilds`, absent when none. */
   emptySlots?: string[];
+  /** The stats Revenge (ATK), Patience (DEF) and Swiftness (SPD) change with
+   *  the hero at 50 % HP, only those: the build's sheet with their combat buff
+   *  at that HP (`lostHpSetBuffs`). Never in `finalStats`, the Score, the
+   *  bounds nor the CP (the game's sheet, sevih 18/12); the Optimizer shows
+   *  them in « @50% » columns. Absent without such a set. */
+  halfHp?: { atk?: number; def?: number; spd?: number };
 }
 
 /** Per-slot pool stats for the footer. Sent once at the start of each solve

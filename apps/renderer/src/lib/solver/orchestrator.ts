@@ -161,9 +161,6 @@ export interface SolveArgs {
   /** The other members' Talisman mains the stats count (team context;
    *  `SolveRequest.teamTalismanBuffs`). Solve only. */
   teamTalismanBuffs?: TeamBuff[];
-  /** HP fraction the lost-HP sets are counted at (« Simulate 50% HP »;
-   *  `SolveRequest.lostHpFraction`). Solve only. */
-  lostHpFraction?: number;
   userSkills: { first: number; second: number; ultimate: number; chainPassive: number };
   filters: SolveFilters;
   /** Per-worker local top-K (orchestrator merges → returns top-N). Default: `settingDefault("topK")`. */
@@ -193,7 +190,6 @@ function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveR
     ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
     ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
     ...(args.teamTalismanBuffs?.length ? { teamTalismanBuffs: args.teamTalismanBuffs } : {}),
-    ...(args.lostHpFraction != null ? { lostHpFraction: args.lostHpFraction } : {}),
     userSkills: args.userSkills,
     filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
     ...(args.pinPieceUids?.length ? { pinPieceUids: args.pinPieceUids } : {}),

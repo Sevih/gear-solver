@@ -39,7 +39,7 @@ function signedPct(v: number): string {
 
 /** One line per effect: label, signed `v / 10` % when `v` exists, " · enemies"
  *  when the target is not the wearer. `cond` is left to the prose. With
- *  `hpFraction` (« Simulate 50% HP » on), a lost-HP effect is followed by the
+ *  `hpFraction` (50 % HP: the Optimizer's « @50% » columns), a lost-HP effect is followed by the
  *  value counted at that fraction (`lostHpRateValue`: "counted at 50% HP: ATK
  *  +160%"); without it, the lines are the same as ever. */
 export function combatEffectLines(effects: readonly SetCombatEffect[], hpFraction: LostHpFraction = null): string[] {
