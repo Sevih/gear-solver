@@ -5,7 +5,9 @@
 import { applyBackup, buildBackup, type ImportResult } from "../../lib/storage/transfer.js";
 import { BACKUP_KEYS, backupLabels } from "../../lib/storage/keys.js";
 import { localDateStamp } from "../../lib/dateStamp.js";
-import { SectionStrip, DataAction } from "./SettingsControls.js";
+import { SectionStrip, DataAction, Switch } from "./SettingsControls.js";
+import { useEffect, useState } from "react";
+import { httpSyncApi, onSyncConfig, readSyncConfig, writeSyncConfig, type SyncListing } from "../../lib/sync/settingsSync.js";
 
 export function BackupPane({ importInputRef, onStatus }: { importInputRef: { current: HTMLInputElement | null }; onStatus: (message: string) => void }) {
   return (
@@ -29,6 +31,7 @@ export function BackupPane({ importInputRef, onStatus }: { importInputRef: { cur
         actionLabel="Import"
         onClick={() => importInputRef.current?.click()}
       />
+      <SyncBetweenPcs />
       <input
         ref={importInputRef}
         type="file"
@@ -36,6 +39,57 @@ export function BackupPane({ importInputRef, onStatus }: { importInputRef: { cur
         className="hidden"
         onChange={(e) => void importBackupFile(e.target.files?.[0] ?? null, onStatus, () => { if (importInputRef.current) importInputRef.current.value = ""; })}
       />
+    </div>
+  );
+}
+
+/** Settings sync between PCs (`settingsSync.ts`): on / off, the folder, and
+ *  what is in it. */
+function SyncBetweenPcs() {
+  const [config, setConfig] = useState(readSyncConfig);
+  useEffect(() => onSyncConfig(() => setConfig(readSyncConfig())), []);
+  const [folder, setFolder] = useState(config.folder);
+  const [listing, setListing] = useState<SyncListing | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    httpSyncApi.list(config.folder).then(
+      (l) => { if (live) { setListing(l); setError(null); } },
+      (err: unknown) => { if (live) setError(err instanceof Error ? err.message : String(err)); },
+    );
+    return () => { live = false; };
+  }, [config.folder, config.enabled]);
+  const others = listing?.files.filter((f) => f.pc !== listing.pc) ?? [];
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-sync="">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[13px] font-medium text-white">Sync between PCs</span>
+          <span className="text-[11.5px] leading-snug text-zinc-400">
+            Writes this PC's settings to a folder your file sync (Syncthing…) shares, and offers another PC's when they
+            are newer. Nothing is imported without your yes; this PC's settings are kept aside first. The worker count stays per PC.
+          </span>
+        </div>
+        <Switch checked={config.enabled} onToggle={() => writeSyncConfig({ ...config, enabled: !config.enabled })} />
+      </div>
+      <label className="flex items-center gap-2 text-[11.5px] text-zinc-300">
+        <span className="shrink-0">Folder</span>
+        <input
+          value={folder}
+          placeholder={listing?.folder ?? "Réglages/gear-solver in your home folder"}
+          onChange={(e) => setFolder(e.target.value)}
+          onBlur={() => { if (folder.trim() !== config.folder) writeSyncConfig({ ...config, folder: folder.trim() }); }}
+          className="h-7 min-w-0 flex-1 rounded-md border border-white/12 bg-black/20 px-2 font-mono text-[11px] text-white placeholder:text-zinc-500"
+        />
+      </label>
+      <div className="text-[11px] leading-snug text-zinc-500" data-settings-sync-status="">
+        {error ? <span className="text-rose-300/80">{error}</span> : listing && (
+          <>
+            This PC: <span className="text-zinc-300">{listing.pc}</span>
+            {" · "}{others.length === 0 ? "no other PC in the folder yet" : `other PCs: ${others.map((f) => `${f.pc}${f.exportedAt ? ` (${new Date(f.exportedAt).toLocaleString()})` : ""}`).join(", ")}`}
+          </>
+        )}
+      </div>
     </div>
   );
 }

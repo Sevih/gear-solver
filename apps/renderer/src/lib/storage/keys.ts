@@ -196,6 +196,10 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   appState("gs.tab", "Open tab", "App.tsx"),
   // Setup (plugin, capture) is per machine: a new install runs it again.
   appState("gs.onboarding.done", "Onboarding done", "App.tsx"),
+  // Settings sync between PCs: on / folder, and the other PCs' exports this
+  // PC took or set aside — per install, never synced themselves.
+  appState("gs.sync", "Settings sync", "lib/sync/settingsSync.ts"),
+  appState("gs.sync.seen", "Settings sync", "lib/sync/settingsSync.ts"),
   // The data hash of THIS install: imported, it would skip the prune the
   // imported filters may need, or prune for nothing. Spelled out: `dataHash.ts`
   // reads this registry, it can't be imported from here.

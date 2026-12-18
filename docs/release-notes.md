@@ -59,6 +59,9 @@
   still waits for the lobby). Update the plugin from **Settings › Setup**.
 
 ### App
+- **Sync settings between PCs** (Settings › Backup, off by default): each PC writes its settings to a folder your
+  file sync shares (Syncthing…), and offers another PC's when they are newer: **Import** or **Not now**. Nothing is
+  imported without your yes; this PC's settings are kept aside first, and the worker count stays per PC.
 - **Reload after a crash**: if the window stops working, the app says so and offers to reload it, instead of leaving
   it blank.
 

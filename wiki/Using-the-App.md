@@ -817,6 +817,12 @@ passed).
   yours (settings held within their bounds; the Scrap default points at your own set where the
   file's set of the same name was skipped, and stays yours when none of its sets is here). A file exported by
   an older version (builds & presets only) still imports.
+  **Sync between PCs** (off out of the box): this PC writes its settings to a folder your file sync
+  shares (Syncthing…; *Réglages/gear-solver* in your home folder unless you set another), as
+  `settings-<PC name>.json`, whenever they change. When another PC's file there is newer and
+  different, a line at the top of the app asks **Import** or **Not now**. Import replaces this PC's
+  settings with that PC's (what was deleted there goes here too), after keeping this PC's in
+  `settings-<PC name>.previous.json`; the worker count stays per PC. Nothing is imported without your yes.
 - **Advanced** — developer toggles (stat-lock tooling on Heroes, solver fan-out logging; safe to
   ignore), **Reset onboarding prompt** (shows Settings as the setup wizard on next launch), then the
   app journal (**Logs**: plugin install lines and every status message, kept for this session only)

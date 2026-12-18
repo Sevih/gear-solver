@@ -8,6 +8,20 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔄 Settings › Backup : synchro des réglages entre PC (sevih, 18/12) (2026-12-18)
+
+- ✅ **Un fichier par PC dans un dossier partagé.** « Sync between PCs » (coupé par défaut, `gs.sync` : on et
+  dossier ; défaut `~/Réglages/gear-solver`, le dossier Syncthing « Réglages ») : toutes les 30 s, ce PC écrit sa
+  sauvegarde (`buildBackup`) en `settings-<PC>.json` si elle a changé (contenu canonique, `syncContentOf`). Le
+  desktop liste, lit et écrit le dossier (`settings-sync.ts`, `POST /api/settings-sync/list|read|write`, nom du
+  PC = nom d'hôte).
+- ✅ **Jamais d'écriture sans oui.** Le fichier d'un autre PC exporté après le dernier pris ou écarté
+  (`gs.sync.seen`) et différent de ce PC est proposé en haut de l'app : « Settings from ‹PC› are newer — import
+  them? », Import ou Not now. L'import remplace (`replaceFromBackup` : chaque clé lue par sa règle dans le vide,
+  une clé absente du fichier retirée, donc les suppressions passent), après avoir gardé ce PC dans
+  `settings-<PC>.previous.json`. Le nombre de workers reste propre au PC (`SYNC_LOCAL_KEYS`).
+- Tests : `settingsSync` (renderer, nouveau), `settings-sync` (desktop, nouveau), `keys` (deux clés d'état).
+
 ### 💬 Optimizer : une ligne au-dessus des résultats, le détail dans le (?) (sevih, 18/12) (2026-12-18)
 
 - ✅ **Une ligne, une règle.** « Optimizing ‹héros› — your filters », « Optimizing preset #18 Tank Hp (rank 21) —

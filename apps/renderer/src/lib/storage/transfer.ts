@@ -273,3 +273,63 @@ export function applyBackup(value: unknown): ImportResult {
   }
   return result;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Settings sync between PCs (`lib/sync/settingsSync.ts`)
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** Backed-up keys that stay with their PC in a sync: the worker count follows
+ *  the machine's cores. A file import (`applyBackup`) still takes them. */
+export const SYNC_LOCAL_KEYS: ReadonlySet<string> = new Set(["gs.solver.workerCount"]);
+
+/** JSON with every object's keys sorted: two states written in another order
+ *  read the same. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (isRecord(v)) return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}`;
+  return JSON.stringify(v) ?? "null";
+}
+
+/** What a sync compares of a bundle: its synced keys, canonical, without the
+ *  export time. */
+export function syncContentOf(bundle: BackupBundle): string {
+  const out: Json = {};
+  for (const { key } of BACKUP_KEYS) if (!SYNC_LOCAL_KEYS.has(key) && bundle[key] !== undefined) out[key] = bundle[key];
+  return canonical(out);
+}
+
+/**
+ * Make this PC's settings those of `value`, another PC's bundle (v2): each
+ * synced key takes the file's value, read through its rule as an import into
+ * nothing (entries a rule refuses left out), and a key the file doesn't hold
+ * is removed — what was changed or deleted there is here. `SYNC_LOCAL_KEYS`
+ * stay. Throws on a file `applyBackup` would refuse, before any write; then
+ * notifies the `onBackupImported` listeners. Returns, per key, 1 when it
+ * changed.
+ */
+export function replaceFromBackup(value: unknown): ImportResult {
+  const values = bundleValues(value);
+  const result: ImportResult = {};
+  const writes: Array<[string, unknown]> = [];
+  const after = new Map<string, unknown>();
+  const ctx: MergeContext = {
+    merged: (key) => (after.has(key) ? after.get(key) : undefined),
+    incoming: (key) => values.get(key),
+  };
+  for (const { key, merge: rule } of BACKUP_KEYS) {
+    if (SYNC_LOCAL_KEYS.has(key)) continue;
+    const next = values.has(key) ? merge(rule, undefined, values.get(key), ctx).merged : undefined;
+    after.set(key, next);
+    result[key] = same(readStored(key), next) ? 0 : 1;
+    if (result[key]) writes.push([key, next]);
+  }
+  try {
+    for (const [key, next] of writes) {
+      if (next === undefined) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(next));
+    }
+  } finally {
+    notifyBackupImported();
+  }
+  return result;
+}

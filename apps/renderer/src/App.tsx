@@ -14,6 +14,7 @@ import { APP_LOG_MAX, appendBounded, stampLine } from "./lib/log/appLog.js";
 import { SettingsModal } from "./design/settings/SettingsModal.js";
 import type { SettingsPane } from "./lib/settings.js";
 import { updateBadge } from "./lib/update.js";
+import { useSettingsSync } from "./lib/sync/useSettingsSync.js";
 import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
 import type { HeroPriority } from "./lib/storage/heroPriority.js";
@@ -206,6 +207,8 @@ export function App() {
     report(message);
     notify(message);
   }, [report, notify]);
+  // Settings sync between PCs (Settings › Backup): the banner's offer.
+  const settingsSync = useSettingsSync(announce);
   // Onboarding wizard — persisted "seen" flag so the modal only auto-opens
   // once per fresh install. The header's gear icon re-opens it on demand.
   // `wizardOpen` is the immediate UI state; `onboardingDone` survives reloads.
@@ -634,6 +637,16 @@ export function App() {
           place — and the Inventory grid's virtualizer windows to the visible
           rows instead of mounting every tile. Screens without an inner scroll
           area (Worklist) get a scrolling wrapper below. */}
+      {settingsSync.offer && (
+        <div role="status" data-sync-offer={settingsSync.offer.pc} className="flex shrink-0 items-center gap-3 border-b border-cyan-400/30 bg-cyan-500/10 px-4 py-1.5 text-[12px] text-cyan-100">
+          <span>
+            Settings from <strong className="text-white">{settingsSync.offer.pc}</strong> are newer ({new Date(settingsSync.offer.exportedAt).toLocaleString()}) — import them?
+            <span className="text-cyan-100/65"> This PC's current ones are kept aside; the worker count stays.</span>
+          </span>
+          <button type="button" onClick={() => void settingsSync.accept()} className="ml-auto inline-flex h-6 items-center rounded-md border border-cyan-300/40 bg-cyan-500/20 px-2.5 text-[11.5px] text-white hover:bg-cyan-500/30">Import</button>
+          <button type="button" onClick={settingsSync.later} className="inline-flex h-6 items-center rounded-md border border-white/15 px-2.5 text-[11.5px] text-zinc-200 hover:text-white">Not now</button>
+        </div>
+      )}
       <main className="min-h-0 flex-1 overflow-hidden">
         <Suspense fallback={<div className="px-6 py-10 text-center text-[12px] text-zinc-400">Loading {tab.toLowerCase()}…</div>}>
           {/* Gear / Builds are cheap to rebuild, so they stay
