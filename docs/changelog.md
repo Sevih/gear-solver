@@ -241,8 +241,8 @@
   ↑ / ↓ dessus, ✕ retire le rang (`lib/presets/reoptimizeOrder.ts` : un preset verrouillé garde son rang entre
   eux). La passe suit toujours le rang des héros d'abord, puis celui-ci (le panneau le dit). Tests :
   `reoptimizeOrder.test.ts` (9), `presets.test.ts` et `presetCardOpen.test.ts` revus.
-- Bug signalé « le preset change de place en jeu quand on l'écrase » : pas dans le code public, qui lit
-  `PresetOrderList` sans jamais écrire de preset ; côté ligne privée ou jeu.
+- Bug signalé « le preset change de place en jeu quand on l'écrase » : pas dans l'app, qui lit
+  `PresetOrderList` sans jamais écrire de preset.
 
 ### 🔍 Gemmes et prismes plus grands (2026-12-16)
 - ✅ sevih (15:40) : « faudrait augmenter un peu la taille des gems et prisme ». Gemmes 20 → 26 px partout où
