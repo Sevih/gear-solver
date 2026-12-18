@@ -197,7 +197,9 @@ namespace GearSolverCapture
         {
             var t = AccessTools.TypeByName(type);
             if (t == null) return null;
-            var prop = AccessTools.Property(t, name);
+            // Plain reflection for the property: AccessTools.Property logs a
+            // warning when it finds none, and a field is a normal case here.
+            var prop = t.GetProperty(name, AccessTools.all);
             if (prop != null) return o => prop.GetValue(o, null);
             var field = AccessTools.Field(t, name);
             if (field != null) return o => field.GetValue(o);
