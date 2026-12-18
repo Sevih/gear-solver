@@ -1,8 +1,7 @@
 /** Display lines for a set tier's combat effects (`SetLevel.combatEffects`,
  *  outerpedia B53). These buffs apply in battle only: the sheet and the CP never
- *  read them — but the lost-HP ones, which « Simulate 50% HP » (Settings ›
- *  Solver) has the Optimizer and Teams count —, this module only words them for
- *  the set-effect tooltips. */
+ *  read them (the lost-HP ones show aside, in the Optimizer's « @50% »
+ *  columns); this module only words them for the set-effect tooltips. */
 import type { SetCombatEffect } from "@gear-solver/core";
 import { STAT } from "../design/tokens.js";
 import { isLostHpEffect, lostHpRateValue, setBonusStatKey, type LostHpFraction } from "./composeBuild.js";

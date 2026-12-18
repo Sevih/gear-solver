@@ -203,8 +203,7 @@ export const SETTINGS: { readonly [N in SettingName]: SettingSpec<SettingValues[
 };
 
 /** The settings Settings › Solver shows — and resets with « Reset solver
- *  settings to defaults »: the solver tuning (« Simulate 50% HP » with it),
- *  then the hero defaults (reforge mode, Transistone potential). */
+ *  settings to defaults »: the solver tuning, then the hero defaults (reforge mode, Transistone potential). */
 export const SOLVER_PANE_SETTINGS = ["workerCount", "topN", "topK", "reforgeMode", "rerollPotential"] as const;
 export type SolverPaneSetting = (typeof SOLVER_PANE_SETTINGS)[number];
 

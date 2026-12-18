@@ -143,18 +143,18 @@ function forEachWornSet(
  * `CCharacterBattle.GetLostHPRateValue`): level 1 (`BT_STAT_OWNER_LOST_HP_RATE`)
  * `trunc((MaxHP − HP) × v / MaxHP)` ‰, level 2 (`…_HALF`) the same formula on
  * `clamp(2·HP − MaxHP, 0, MaxHP)` — its maximum reached at 50 % HP. The sheet
- * never counts them on its own (no HP model); « Simulate 50% HP » (Settings ›
- * Solver) has the Optimizer and Teams count them at that fraction. An
+ * never counts them (no HP model); the Optimizer shows the stats they move at
+ * 50 % HP aside, in its « @50% » columns (`SolveBuild.halfHp`). An
  * `OAT_RATE` `BT_STAT` lands in CalcFinalStat's `BuffValueRate`, so ATK / DEF go
  * to the buff-rate buckets and SPD to the speed buff rate (`spdRate`, applied
  * once on the total) — never the gear's own rates. The CP never counts them.
  * ───────────────────────────────────────────────────────────────────────── */
 
-/** HP fraction the lost-HP sets are counted at; null = not counted (the
- *  setting off, and every sheet outside the Optimizer and Teams). */
+/** HP fraction the lost-HP sets are counted at; null = not counted (every
+ *  sheet: only the « @50% » columns and the set tooltip count them). */
 export type LostHpFraction = number | null;
 
-/** The fraction « Simulate 50% HP » counts them at. */
+/** The fraction the « @50% » columns count them at. */
 export const SIMULATED_HP_FRACTION = 0.5;
 
 const LOST_HP_RATE = "BT_STAT_OWNER_LOST_HP_RATE";
@@ -326,23 +326,20 @@ export function teamBuffBucketAdds(buffs: readonly TeamBuff[], talisman: Pick<Ge
 }
 
 /** `computeFinalStats` of `pieces` in team context: plus the team buffs over
- *  the pieces' Talisman (`teamBuffTopUp`), then, with `lostHpFraction`, the
- *  lost-HP sets at that HP fraction (`lostHpSetBuffs`) — the additions and
- *  order of the solver's combo sheet. The Optimizer's Current column. Without
- *  either, `computeFinalStats` itself. */
+ *  the pieces' Talisman (`teamBuffTopUp`) — the additions and order of the
+ *  solver's combo sheet. The Optimizer's Current column. Without them,
+ *  `computeFinalStats` itself. */
 export function computeFinalStatsInTeam(
   baseline: FinalStatsBaseline,
   scaling: ScalingMap,
   pieces: GearPiece[],
   game: GameData | null,
   buffs: readonly TeamBuff[],
-  lostHpFraction: LostHpFraction = null,
 ): FinalStats {
-  if (buffs.length === 0 && lostHpFraction == null) return computeFinalStats(baseline, scaling, pieces, game);
+  if (buffs.length === 0) return computeFinalStats(baseline, scaling, pieces, game);
   const b = aggregateGearBuckets(pieces, game);
   const add = recordAdd(b);
   for (const s of teamBuffTopUp(buffs, pieces.find((p) => p.slot === "ooparts") ?? null)) forEachMainAdd(s, add);
-  if (lostHpFraction != null) for (const s of lostHpSetBuffs(pieces, game?.sets ?? null, lostHpFraction)) forEachMainAdd(s, add);
   return finalStatsFromBuckets(baseline, scaling, b);
 }
 

@@ -77,8 +77,6 @@ interface SolverSessionInput {
   workerCount: number | null;
   topN: number;
   topK: number;
-  /** HP fraction the lost-HP sets are counted at (Settings › Solver's
-   *  « Simulate 50% HP »), null = not counted. Read at the solve. */
 }
 
 export function useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority: globalHeroPriority, excludedPieceUids: globalExcludedPieceUids, worklistClaims: globalWorklistClaims, presetHolds: globalPresetHolds, targetPresetNum: globalTargetPresetNum, team = null, workerCount, topN, topK }: SolverSessionInput) {

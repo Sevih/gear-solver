@@ -11,8 +11,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseGearPiece, type GameData, type GearPiece, type Inventory, type RawItem, type RolledStat, type SetCombatEffect, type SpeedScaling, type StatScaling } from "@gear-solver/core";
 import {
-  computeFinalStats, computeFinalStatsInTeam, lostHpRateValue, lostHpSetBuffs, SIMULATED_HP_FRACTION,
-  type FinalStatsBaseline, type LostHpFraction, type ScalingMap,
+  aggregateGearBuckets, applyBucketAdds, bucketArrayOf, computeFinalStats, finalStatsFromBucketArray, lostHpBucketAdds,
+  lostHpRateValue, lostHpSetBuffs, SIMULATED_HP_FRACTION,
+  type FinalStats, type FinalStatsBaseline, type LostHpFraction, type ScalingMap,
 } from "../src/lib/composeBuild.js";
 import { combatEffectLines } from "../src/lib/setCombatEffects.js";
 import { calcBattlePower } from "../src/lib/solver/cp.js";
@@ -40,6 +41,15 @@ function effects(setId: string, level: number, tier: "p2" | "p4"): SetCombatEffe
   const list = SETS[setId]!.levels.find((l) => l.level === level)!.combatEffects?.[tier];
   if (!list) throw new Error(`set ${setId} L${level} ${tier}: no combat effect`);
   return list;
+}
+
+/** The sheet of `pieces` with their lost-HP sets at `hp` (none: the plain
+ *  one), through the bucket adds the engine's `halfHpOf` applies. */
+function sheetAtHp(baseline: FinalStatsBaseline, scaling: ScalingMap, pieces: GearPiece[], game: GameData, hp: LostHpFraction): FinalStats {
+  if (hp == null) return computeFinalStats(baseline, scaling, pieces, game);
+  const arr = bucketArrayOf(aggregateGearBuckets(pieces, game));
+  applyBucketAdds(arr, lostHpBucketAdds(pieces, game.sets ?? null, hp));
+  return finalStatsFromBucketArray(baseline, scaling, arr);
 }
 
 describe("lostHpRateValue — the client's formula on a 1000-HP scale", () => {
@@ -108,7 +118,7 @@ describe("the sheet with the lost-HP sets at 50 % HP — real set catalog", () =
       { slot: "accessory", main: [main("critDmg", 45, true)] },
     ].map((p) => ({ breakthrough: 0, armorSetId: null, subs: [], ...p }) as unknown as GearPiece);
     const game = { options: {}, equipment: {}, sets: SETS, equipmentPassives: {} } as unknown as GameData;
-    const stats = computeFinalStatsInTeam(BASELINE, SCALING, pieces, game, [], hp);
+    const stats = sheetAtHp(BASELINE, SCALING, pieces, game, hp);
     const own = computeFinalStats(BASELINE, SCALING, pieces, game);
     const cpOf = (s: typeof own) => calcBattlePower({
       stats: s, showUIStar: 5, starPlus: 1, skills: { first: 3, second: 2, ultimate: 4, chainPassive: 1 }, ee: null, ooparts: null, fused: false,
@@ -240,7 +250,7 @@ describe("solve — the lost-HP sets never in the sheet, their 50 % HP stats asi
       const pieces = b.pieceUids.map((u) => INV.gear.find((g) => g.uid === u)!);
       expect(b.finalStats).toEqual(computeFinalStats(pre.baseline, pre.scaling, pieces, GAME));
       if (swift(b)) {
-        const half = computeFinalStatsInTeam(pre.baseline, pre.scaling, pieces, GAME, [], 0.5);
+        const half = sheetAtHp(pre.baseline, pre.scaling, pieces, GAME, 0.5);
         expect(b.halfHp).toEqual({ spd: half.spd });
         expect(half.spd).toBeGreaterThan(b.finalStats.spd);
       } else expect(b.halfHp).toBeUndefined();

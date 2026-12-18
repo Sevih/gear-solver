@@ -47,6 +47,10 @@
   « combat » d'un set montre toujours la valeur à 50 % de PV.
 - Tests : `lostHpSets` (solve réécrit : fiches ordinaires, `halfHp`, Min SPD hors 50 %), `halfHpColumns`
   (nouveau), `keys` (clé retirée), réglages (cinq dans le volet Solver).
+- Revue R-218 : commentaires restés sur le réglage retiré (App, SolverPane, settings, solveArgs,
+  useSolverSession, composeBuild, setCombatEffects) réécrits ; `computeFinalStatsInTeam` perd son paramètre
+  `lostHpFraction`, que plus rien ne passait (les tests recomposent la fiche à 50 % par `lostHpBucketAdds`, le chemin
+  de `halfHpOf`).
 
 ### 🔁 Optimizer : résultats réévalués quand le jeu bouge (2026-12-18)
 - ✅ sevih (11:20) : « b. ». Les lignes affichées gardaient stats, Score et CP du solve (seules pièces et `upg` étaient

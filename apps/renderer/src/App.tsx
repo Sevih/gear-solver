@@ -241,8 +241,6 @@ export function App() {
   // before merge (advanced — too low drops good builds).
   const [solverTopN, setSolverTopN] = useSetting("topN");
   const [solverTopK, setSolverTopK] = useSetting("topK");
-  // « Simulate 50% HP »: the Optimizer and Teams count the lost-HP sets
-  // (Revenge, Patience, Swiftness) at 50 % HP — never in CP.
   // Hero defaults: the reforge mode and Transistone potential a hero with no
   // kept filters opens on in the Optimizer (a hero's own choice stays with its
   // filters).

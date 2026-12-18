@@ -1,6 +1,6 @@
 /**
- * Settings › Solver — worker-pool size, result count, « Simulate 50% HP »
- * (the lost-HP sets counted at 50 % HP) and per-worker depth, all read at the
+ * Settings › Solver — worker-pool size, result count and per-worker depth,
+ * all read at the
  * next solve (`appliesNextSolve`), then the hero defaults: the
  * reforge mode and Transistone potential a hero with no kept filters opens on
  * in the Optimizer (a hero's own choice stays with its filters). Keys,
