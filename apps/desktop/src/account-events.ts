@@ -18,7 +18,9 @@
  *  - the geas and Personal Gift levels: `gift/enchant` answers with no level,
  *    its request (`{ GiftID, Level, CharID }`, the new level) does: onto
  *    `user_gift.json › PersonalGiftList` (CharID > 0) or `GiftList` (0), by
- *    `CharID` + `GiftID`.
+ *    `CharID` + `GiftID`. A geas reset (`gift/restore`) empties `GiftList`
+ *    (the client's `RestoreNodeDatas`): the enchants before it count no more;
+ *    its RT_TOTAL reward's currencies are read as above.
  * Every value is absolute, so replaying the whole journal onto a snapshot
  * that already holds part of it lands on the same state, as for the gear. A
  * hero the snapshot lacks (recruited since) isn't invented. The plugin empties
@@ -110,43 +112,63 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
   const giftKey = (e: Json) => `${e.CharID}:${e.GiftID}`;
   const gifts = isRecord(snaps.user_gift) ? keyed(snaps.user_gift.GiftList, giftKey) : null;
   const personal = isRecord(snaps.user_gift) ? keyed(snaps.user_gift.PersonalGiftList, giftKey) : null;
-  const touched = new Set<AccountSnapshot>();
-  let applied = 0;
-  /** Set `patch` onto `map`'s entry `key` (created when `create`). */
-  const set = (snap: AccountSnapshot, map: Map<string, Json> | null, key: string, patch: Json, create: boolean) => {
+  /** Set `patch` onto `map`'s entry `key` (created when `create`). Only the
+   *  end state counts: a key that takes two values over the journal (the
+   *  gold, at every gesture) and ends as the snapshot had it changed nothing. */
+  const set = (map: Map<string, Json> | null, key: string, patch: Json, create: boolean) => {
     if (!map) return;
     const was = map.get(key);
     if (!was && !create) return;
-    const next = { ...was, ...patch };
-    if (was && Object.entries(patch).every(([k, v]) => JSON.stringify(was[k]) === JSON.stringify(v))) return;
-    map.set(key, next);
-    touched.add(snap);
-    applied++;
+    map.set(key, { ...was, ...patch });
   };
+  /** The entries read, to weigh the end state against. */
+  const before = new Map<Map<string, Json>, Map<string, Json>>();
+  for (const m of [chars, pieces, breaks, assets, gifts, personal]) if (m) before.set(m, new Map(m));
 
   for (const e of events) {
     const res = isRecord(e.res) ? e.res : null;
     if (!res) continue;
     if (isRecord(res.Character)) {
       const id = uidOf(res.Character.CharUID);
-      if (id) set("user_character", chars, id, { ...res.Character, CharUID: id }, false);
+      if (id) set(chars, id, { ...res.Character, CharUID: id }, false);
     }
-    for (const p of piecesOf(res.CharacterPiece)) set("user_character", pieces, String(p.CharID), p, true);
-    for (const p of piecesOf(res.CharBreakPieceInfo)) set("user_character", breaks, String(p.CharID), p, true);
+    for (const p of piecesOf(res.CharacterPiece)) set(pieces, String(p.CharID), p, true);
+    for (const p of piecesOf(res.CharBreakPieceInfo)) set(breaks, String(p.CharID), p, true);
     for (const r of listOf(res.RewardList)) {
-      if (isRecord(r) && isTotal(r.RewardType)) for (const p of piecesOf(r.PieceList)) set("user_character", pieces, String(p.CharID), p, true);
+      if (isRecord(r) && isTotal(r.RewardType)) for (const p of piecesOf(r.PieceList)) set(pieces, String(p.CharID), p, true);
     }
-    for (const a of assetsOf(res)) set("user_asset", assets, String(a.AssetType), a, true);
+    for (const a of assetsOf(res)) set(assets, String(a.AssetType), a, true);
+    // A geas reset (`CAwakeningData.RestoreNodeDatas`): every geas node back
+    // to nothing — the enchants journaled before it no longer count.
+    if (e.path === "/gift/restore") gifts?.clear();
     if (e.path === "/gift/enchant" && isRecord(e.req)) {
       const GiftID = intOf(e.req.GiftID);
       const Level = intOf(e.req.Level);
       const CharID = intOf(e.req.CharID);
       if (GiftID != null && Level != null && CharID != null && Level >= 0) {
         const entry = { CharID, GiftID, Level };
-        set("user_gift", CharID > 0 ? personal : gifts, giftKey(entry), entry, true);
+        set(CharID > 0 ? personal : gifts, giftKey(entry), entry, true);
       }
     }
   }
+
+  /** Entries of `m` whose end state differs from the one read (added,
+   *  changed or gone). */
+  const changes = (m: Map<string, Json> | null): number => {
+    if (!m) return 0;
+    const was = before.get(m)!;
+    let n = 0;
+    for (const [k, v] of m) if (!was.has(k) || JSON.stringify(was.get(k)) !== JSON.stringify(v)) n++;
+    for (const k of was.keys()) if (!m.has(k)) n++;
+    return n;
+  };
+  const counts: Record<AccountSnapshot, number> = {
+    user_character: changes(chars) + changes(pieces) + changes(breaks),
+    user_asset: changes(assets),
+    user_gift: changes(gifts) + changes(personal),
+  };
+  const touched = new Set(ACCOUNT_SNAPSHOTS.filter((k) => counts[k] > 0));
+  const applied = counts.user_character + counts.user_asset + counts.user_gift;
 
   const next: AccountSnapshots = { ...snaps };
   if (touched.has("user_character") && isRecord(snaps.user_character)) {

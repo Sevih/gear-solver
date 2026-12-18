@@ -188,8 +188,10 @@ const ITEM_FIELDS: ReadonlyMap<string, ItemFields> = new Map<string, ItemFields>
   ["/character/skillEnchant", { upsert: [], simple: ["ItemList"] }],
   ["/character/trustEnchant", { upsert: [], simple: ["ItemList"], reward: "total", gain: true }],
   ["/character/transcendent", { upsert: [], simple: [], reward: "total", gain: true }],
-  // The geas / Personal Gift tokens spent (its level: account-events.ts).
+  // The geas / Personal Gift tokens spent (its level: account-events.ts),
+  // what a geas reset gives back (CWebRES_GiftRestore: SetRewardList RT_TOTAL).
   ["/gift/enchant", { upsert: [], simple: ["UseItemList"] }],
+  ["/gift/restore", { upsert: [], simple: [], reward: "total", gain: true }],
 ]);
 
 /** Gestures whose pieces leave by the request's `ItemList` uids (the

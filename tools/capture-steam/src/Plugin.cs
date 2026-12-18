@@ -480,6 +480,8 @@ namespace GearSolverCapture
             "/character/transcendent",
             "/character/trustEnchant",
             "/character/pieceTransform",
+            // Geas reset: the response alone (CWebREQ_GiftRestore has no field).
+            "/gift/restore",
         };
         private const string JournalFile = "equip-events.ndjson";
 

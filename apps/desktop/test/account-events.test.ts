@@ -32,7 +32,7 @@ describe("foldAccountEvents", () => {
     expect(next.user_character!.CharList).toEqual([hero({ Exp: 9_984_065, First: 5 }), { CharUID: "4050010905", CharID: 2000001, Exp: 5 }]);
     expect(next.user_character!.DeckList).toEqual([{ Num: 0 }]);
     expect(next.user_asset!.AssetList).toEqual([{ AssetType: 0, Quantity: 900 }, { AssetType: 8, Quantity: 50 }]);
-    expect(applied).toBe(3);
+    expect(applied).toBe(2); // the hero (end state, not each step) and the gold
   });
 
   it("transcendence, pieces transformed, limit break: the pieces left", () => {
@@ -68,12 +68,38 @@ describe("foldAccountEvents", () => {
   it("a hero the snapshot lacks isn't invented; an absent snapshot stays absent; idempotent", () => {
     const events = [
       ev(1, "/character/levelup", { Character: hero({ CharUID: "999", Exp: 1 }) }),
-      ev(2, "/character/levelup", { Character: hero({ Exp: 500 }) }),
+      ev(2, "/character/levelup", { Character: hero({ Exp: 500 }), Asset_0: 900 }),
+      ev(3, "/character/skillEnchant", { Character: hero({ Exp: 500, First: 2 }), Asset_0: 800 }),
     ];
     const first = foldAccountEvents({ ...snaps(), user_asset: null }, events);
     expect(first.next.user_character!.CharList as unknown[]).toHaveLength(2);
     expect(first.next.user_asset).toBeNull();
     expect(foldAccountEvents(first.next, events).applied).toBe(0);
+    // The gold took two values (900, then 800): the replay goes through 900
+    // again, but ends where the snapshot is — nothing changed, nothing touched.
+    const full = foldAccountEvents(snaps(), events).next;
+    const again = foldAccountEvents(full, events);
+    expect(again.applied).toBe(0);
+    expect(again.next.user_asset).toBe(full.user_asset);
+    expect(again.next.user_character).toBe(full.user_character);
+  });
+
+  it("a key back to the value read counts nothing", () => {
+    const read = snaps();
+    const r = foldAccountEvents(read, [ev(1, "/x", { Asset_0: 5 }), ev(2, "/y", { Asset_0: 1000 })]);
+    expect(r.applied).toBe(0);
+    expect(r.next.user_asset).toBe(read.user_asset);
+  });
+
+  it("gift/restore: the geas empty, the enchants before it no longer count, those after do; Personal Gift untouched", () => {
+    const { next } = foldAccountEvents(snaps(), [
+      ev(1, "/gift/enchant", { AssetList: [] }, { GiftID: 2, Level: 5, CharID: 0 }),
+      ev(2, "/gift/restore", { AssetList: [], RewardList: [{ RewardType: 0, AssetList: [{ AssetType: 0, Quantity: 4000 }] }] }),
+      ev(3, "/gift/enchant", { AssetList: [] }, { GiftID: 3, Level: 1, CharID: 0 }),
+    ]);
+    expect(next.user_gift!.GiftList).toEqual([{ CharID: 0, GiftID: 3, Level: 1 }]);
+    expect(next.user_gift!.PersonalGiftList).toEqual([{ CharID: 2000037, GiftID: 1001, Level: 1 }]);
+    expect(next.user_asset!.AssetList).toEqual([{ AssetType: 0, Quantity: 4000 }, { AssetType: 8, Quantity: 50 }]);
   });
 });
 

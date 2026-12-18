@@ -21,7 +21,8 @@
   for the random ones, only what they always give (like gold) is.
 - **Marks under each hero**: one small icon per step (level, skills, affinity, Personal Gift, Exclusive Equipment,
   transcendence), always in the same place. Green: your stock maxes it now. Dashed amber: almost (at least 80 % of
-  every cost in stock). Dim green: maxed. Grey: stock short. Struck through: left out.
+  every cost in stock). Dim green: maxed (in a dotted box: at the target you set below the maximum). Grey: stock short.
+  Struck through: left out.
 - **Personal Gift in Progress**: the three trees, each node to its last level, with what it costs (Tokens of
   Potential and gold). In a hero's detail, leave a whole tree or single nodes out.
 - **Aim below the maximum, or leave a step out**: in a hero's detail, each line has an **Aim for** list: Max, a lower
@@ -46,7 +47,7 @@
 
 ### Capture (plugin 0.6.0)
 - **More of the game followed live**: a hero levelled, a skill, transcendence, affinity, limit break or Personal Gift
-  raised, special enhance and Singularity, prisms, boxes opened and consumables sold now reach Gear Solver without
+  raised or geas reset, special enhance and Singularity, prisms, boxes opened and consumables sold now reach Gear Solver without
   going back to the lobby, with your gold and materials. Presets written or deleted in game follow too (their order
   still waits for the lobby). Update the plugin from **Settings › Setup**.
 

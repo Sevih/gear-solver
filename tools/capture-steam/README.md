@@ -112,7 +112,7 @@ refused (no `OnApply`) writes nothing either.
 
 Since 0.6.0 the journal also takes the hero gestures (`/character/levelup`, `levelExtend`,
 `skillEnchant`, `transcendent`, `trustEnchant`, `pieceTransform`), the geas and Personal Gift levels
-(`/gift/enchant`, with its request: the response carries no level), special enhance and Singularity
+(`/gift/enchant`, with its request: the response carries no level; a geas reset `/gift/restore`), special enhance and Singularity
 (`/item/enchantSpecial`, `/item/singularity/*`), the Chaos option change, prisms (`/item/prismInsert`,
 `prismMerge`, `prismChangeOption` with its request's `ItemUID`), boxes opened (`/item/useBox`),
 consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/presetUpdate` and

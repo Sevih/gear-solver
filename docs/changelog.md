@@ -24,6 +24,9 @@
   niveaux de geas et de Personal Gift dans `user_character.json`, `user_asset.json`, `user_gift.json`. `user_asset` est
   surveillé : l'or suit le jeu. L'ordre des presets n'a pas d'`OnApply` côté client : il attend le lobby.
 - Achats en boutique (`/shop/packageBuy`) : la réponse ne porte que l'identifiant du produit, rien à replier.
+- Revue R-214 : le repli compte et réécrit sur le contenu final, pas sur chaque valeur intermédiaire du journal (rejeu
+  du journal du fixe du 17/12 : 0 changement). R-215 : `/gift/restore` journalisé ; il vide les geas, les `enchant`
+  d'avant ne comptent plus, sa récompense RT_TOTAL est repliée.
 
 ### 🎯 Heroes › Progress : cibles sous le max (2026-12-18)
 - ✅ sevih (10:42) : « ok pour les intermédiaires ». Dans le détail du héros, la case « Aim for max » devient une liste
