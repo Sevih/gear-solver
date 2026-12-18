@@ -638,11 +638,13 @@ export function App() {
       {settingsSync.offer && (
         <div role="status" data-sync-offer={settingsSync.offer.pc} className="flex shrink-0 items-center gap-3 border-b border-cyan-400/30 bg-cyan-500/10 px-4 py-1.5 text-[12px] text-cyan-100">
           <span>
-            Settings from <strong className="text-white">{settingsSync.offer.pc}</strong> are newer ({new Date(settingsSync.offer.exportedAt).toLocaleString()}) — import them?
-            <span className="text-cyan-100/65"> This PC's current ones are kept aside; the worker count stays.</span>
+            {settingsSync.offer.first
+              ? <>Settings from <strong className="text-white">{settingsSync.offer.pc}</strong> are in the sync folder ({new Date(settingsSync.offer.exportedAt).toLocaleString()}) — import them, or keep this PC's?</>
+              : <>Settings from <strong className="text-white">{settingsSync.offer.pc}</strong> are newer ({new Date(settingsSync.offer.exportedAt).toLocaleString()}) — import them?</>}
+            <span className="text-cyan-100/65"> This PC's current ones are kept aside; the worker count stays.{settingsSync.offer.first ? " Nothing of this PC goes to the folder before you choose." : ""}</span>
           </span>
           <button type="button" onClick={() => void settingsSync.accept()} className="ml-auto inline-flex h-6 items-center rounded-md border border-cyan-300/40 bg-cyan-500/20 px-2.5 text-[11.5px] text-white hover:bg-cyan-500/30">Import</button>
-          <button type="button" onClick={settingsSync.later} className="inline-flex h-6 items-center rounded-md border border-white/15 px-2.5 text-[11.5px] text-zinc-200 hover:text-white">Not now</button>
+          <button type="button" onClick={settingsSync.later} className="inline-flex h-6 items-center rounded-md border border-white/15 px-2.5 text-[11.5px] text-zinc-200 hover:text-white">{settingsSync.offer.first ? "Keep this PC's" : "Not now"}</button>
         </div>
       )}
       <main className="min-h-0 flex-1 overflow-hidden">

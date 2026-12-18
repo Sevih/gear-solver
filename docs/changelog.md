@@ -20,7 +20,13 @@
   them? », Import ou Not now. L'import remplace (`replaceFromBackup` : chaque clé lue par sa règle dans le vide,
   une clé absente du fichier retirée, donc les suppressions passent), après avoir gardé ce PC dans
   `settings-<PC>.previous.json`. Le nombre de workers reste propre au PC (`SYNC_LOCAL_KEYS`).
-- Tests : `settingsSync` (renderer, nouveau), `settings-sync` (desktop, nouveau), `keys` (deux clés d'état).
+- ✅ **Premier sens sûr (sevih, 12:08 : « le portable doit prendre les réglages du fixe d'abord »).** Un PC sans
+  fichier dans le dossier (synchro tout juste activée) n'écrit rien tant qu'un autre PC y a des réglages
+  différents : le bandeau propose Import ou « Keep this PC's » (`SyncOffer.first`) ; l'autre PC ne voit donc jamais
+  ses réglages avant ce choix. « Plus récent » = heure d'export du fichier de l'autre PC, comparée à ce que ce PC en
+  a déjà pris ou écarté (`gs.sync.seen`), jamais à la date d'un changement local.
+- Tests : `settingsSync` (renderer, nouveau ; dont le soir du 18/12 : fixe d'abord, portable ensuite qui importe,
+  le fixe jamais invité à prendre ceux du portable), `settings-sync` (desktop, nouveau), `keys` (deux clés d'état).
 
 ### 💬 Optimizer : une ligne au-dessus des résultats, le détail dans le (?) (sevih, 18/12) (2026-12-18)
 

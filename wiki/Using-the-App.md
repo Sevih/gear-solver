@@ -823,6 +823,9 @@ passed).
   different, a line at the top of the app asks **Import** or **Not now**. Import replaces this PC's
   settings with that PC's (what was deleted there goes here too), after keeping this PC's in
   `settings-<PC name>.previous.json`; the worker count stays per PC. Nothing is imported without your yes.
+  Turned on while another PC's file is already in the folder, a PC writes nothing before you choose:
+  **Import** that PC's settings, or **Keep this PC's** (the other PC is then offered this one's). "Newer" is
+  the other file's export time, not when you last changed a setting here.
 - **Advanced** — developer toggles (stat-lock tooling on Heroes, solver fan-out logging; safe to
   ignore), **Reset onboarding prompt** (shows Settings as the setup wizard on next launch), then the
   app journal (**Logs**: plugin install lines and every status message, kept for this session only)

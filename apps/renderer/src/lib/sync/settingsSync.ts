@@ -52,7 +52,9 @@ function markSeen(pc: string, at: number): void {
 }
 
 export interface SyncListing { pc: string; folder: string; files: Array<{ pc: string; exportedAt: number | null }> }
-export interface SyncOffer { pc: string; exportedAt: number; bundle: BackupBundle }
+/** `first`: this PC has no file in the folder yet — it writes none before
+ *  this choice, so the other PCs are never offered its settings first. */
+export interface SyncOffer { pc: string; exportedAt: number; bundle: BackupBundle; first: boolean }
 
 /** The desktop calls, injectable for the tests. */
 export interface SyncApi {
@@ -73,23 +75,35 @@ export const httpSyncApi: SyncApi = {
 };
 
 /**
- * One sync pass, on: write this PC's settings when they changed since the
- * last write (`lastWritten`, their `syncContentOf`; the file's own content
- * the first time), then return the newest other PC's file worth offering, or
- * null. `now` is the export time.
+ * One sync pass, on: return the newest other PC's file worth offering (newer
+ * than the last this PC took or set aside, and different), or null, and
+ * write this PC's settings when they changed since the last write
+ * (`lastWritten`, their `syncContentOf`; the file's own content the first
+ * time). « Newer » reads the other file's export time against what this PC
+ * already took or set aside of that PC, never the time a setting changed
+ * here. A PC without a file yet (sync just turned on) writes none while an
+ * offer waits (`first`): the other PCs never see its settings before the
+ * player chose. `now` is the export time.
  */
 export async function syncPass(api: SyncApi, folder: string, lastWritten: { content: string | null }, now: number): Promise<{ listing: SyncListing; offer: SyncOffer | null }> {
   const listing = await api.list(folder);
   const mine = buildBackup(now);
   const content = syncContentOf(mine);
-  if (lastWritten.content == null && listing.files.some((f) => f.pc === listing.pc)) {
+  const hasOwn = listing.files.some((f) => f.pc === listing.pc);
+  if (lastWritten.content == null && hasOwn) {
     const own = await api.read(folder, listing.pc).catch(() => null);
     if (own && typeof own === "object") lastWritten.content = syncContentOf(own as BackupBundle);
   }
+  const offer = await offerOf(api, folder, listing, content, !hasOwn);
+  if (offer?.first) return { listing, offer };
   if (content !== lastWritten.content) {
     await api.write(folder, mine);
     lastWritten.content = content;
   }
+  return { listing, offer };
+}
+
+async function offerOf(api: SyncApi, folder: string, listing: SyncListing, content: string, first: boolean): Promise<SyncOffer | null> {
   const seen = readSeen();
   const others = listing.files
     .filter((f): f is { pc: string; exportedAt: number } => f.pc !== listing.pc && f.exportedAt != null && f.exportedAt > (seen[f.pc] ?? 0))
@@ -98,9 +112,9 @@ export async function syncPass(api: SyncApi, folder: string, lastWritten: { cont
     const bundle = await api.read(folder, f.pc).catch(() => null) as BackupBundle | null;
     if (!bundle || typeof bundle !== "object") continue;
     if (syncContentOf(bundle) === content) { markSeen(f.pc, f.exportedAt); continue; }
-    return { listing, offer: { pc: f.pc, exportedAt: f.exportedAt, bundle } };
+    return { pc: f.pc, exportedAt: f.exportedAt, bundle, first };
   }
-  return { listing, offer: null };
+  return null;
 }
 
 /** Yes to an offer: this PC's settings kept aside, the other PC's taken, then
@@ -115,7 +129,8 @@ export async function importOffer(api: SyncApi, folder: string, offer: SyncOffer
   return Object.values(result).filter((n) => n > 0).length;
 }
 
-/** Not now: this export is set aside; a newer one is offered again. */
+/** Not now (or, `first`, keep this PC's): this export is set aside, a newer
+ *  one is offered again; the next pass writes this PC's file. */
 export function dismissOffer(offer: SyncOffer): void {
   markSeen(offer.pc, offer.exportedAt);
 }

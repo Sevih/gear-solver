@@ -25,8 +25,7 @@ const set = (k: string, v: unknown) => store.set(k, JSON.stringify(v));
 const get = (k: string) => (store.has(k) ? JSON.parse(store.get(k)!) as unknown : undefined);
 
 /** The shared folder, as the desktop would list, read and write it. */
-function folderApi(pc: string) {
-  const files = new Map<string, BackupBundle>();
+function folderApi(pc: string, files = new Map<string, BackupBundle>()) {
   const writes: string[] = [];
   const api: SyncApi = {
     list: async () => ({ pc, folder: "/sync", files: [...files].filter(([n]) => !n.endsWith(".previous")).map(([n, b]) => ({ pc: n, exportedAt: b.exportedAt })) }),
@@ -58,7 +57,8 @@ describe("settings sync", () => {
     set(WORKERS, 6);
     files.set("fixe", otherPc(500, { [NOTES]: { u1: "healer" }, [WORKERS]: 16 }));
     const { offer } = await syncPass(api, "", last, 600);
-    expect(offer).toMatchObject({ pc: "fixe", exportedAt: 500 });
+    expect(offer).toMatchObject({ pc: "fixe", exportedAt: 500, first: true });
+    expect(writes).toEqual([]); // nothing of this PC before the choice
     await importOffer(api, "", offer!, last, 700);
     expect(get(NOTES)).toEqual({ u1: "healer" });
     expect(get(WORKERS)).toBe(6);
@@ -93,5 +93,51 @@ describe("settings sync", () => {
     expect(() => replaceFromBackup({ kind: "other" })).toThrow();
     expect(get(NOTES)).toEqual({ u1: "tank" });
     expect(syncContentOf(buildBackup(1))).toBe(syncContentOf(otherPc(2, { [NOTES]: { u1: "tank" }, [WORKERS]: 32 })));
+  });
+
+  it("tonight: on at the fixe first, then at the portable — the portable imports, the fixe is never offered the portable's settings", async () => {
+    const folder = new Map<string, BackupBundle>();
+    const pcs = { fixe: new Map<string, string>(), tuf: new Map<string, string>() };
+    const on = (pc: "fixe" | "tuf") => { store.clear(); for (const [k, v] of pcs[pc]) store.set(k, v); };
+    const off = (pc: "fixe" | "tuf") => { pcs[pc] = new Map(store); };
+    const last = { fixe: { content: null as string | null }, tuf: { content: null as string | null } };
+    // Yesterday's builds at the fixe; this morning's edits at the portable.
+    on("fixe"); set(NOTES, { u1: "built yesterday" }); off("fixe");
+    on("tuf"); set(NOTES, { u1: "touched this morning" }); off("tuf");
+
+    on("fixe");
+    expect((await syncPass(folderApi("fixe", folder).api, "", last.fixe, 1000)).offer).toBeNull();
+    off("fixe");
+    expect([...folder.keys()]).toEqual(["fixe"]);
+
+    on("tuf");
+    const tuf = folderApi("tuf", folder);
+    const { offer } = await syncPass(tuf.api, "", last.tuf, 2000);
+    expect(offer).toMatchObject({ pc: "fixe", first: true });
+    expect(folder.has("tuf")).toBe(false);
+    // The fixe's pass meanwhile: nothing from the portable.
+    off("tuf"); on("fixe");
+    expect((await syncPass(folderApi("fixe", folder).api, "", last.fixe, 2500)).offer).toBeNull();
+    off("fixe"); on("tuf");
+    await importOffer(tuf.api, "", offer!, last.tuf, 3000);
+    expect(get(NOTES)).toEqual({ u1: "built yesterday" });
+    expect(folder.get("tuf.previous")![NOTES]).toEqual({ u1: "touched this morning" });
+    off("tuf");
+
+    // The portable's file is newer, the same settings: the fixe is offered nothing.
+    on("fixe");
+    expect((await syncPass(folderApi("fixe", folder).api, "", last.fixe, 4000)).offer).toBeNull();
+    expect(get(NOTES)).toEqual({ u1: "built yesterday" });
+  });
+
+  it("keep this PC's: its file is written at the next pass, and then the other PC is offered it", async () => {
+    const { api, files, writes } = folderApi("tuf");
+    const last = { content: null as string | null };
+    set(NOTES, { u1: "mine" });
+    files.set("fixe", otherPc(500, { [NOTES]: { u1: "theirs" } }));
+    dismissOffer((await syncPass(api, "", last, 600)).offer!);
+    expect(writes).toEqual([]);
+    expect((await syncPass(api, "", last, 700)).offer).toBeNull();
+    expect(writes).toEqual(["tuf"]);
   });
 });
