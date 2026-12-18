@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.7.0] — 2026-12-18
+
 ### Heroes
 - **Progress**: the Heroes tab opens on a new view, where each hero stands against the maximum (level, skills or Core
   Fusion, affinity, transcendence, Exclusive Equipment), read from your capture. The heroes of your presets come first.
