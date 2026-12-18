@@ -110,9 +110,20 @@ paths writes nothing by itself: it is kept and embedded as `res` in the next lin
 (`{}` when none was seen). So one line per gesture, never a `res`-only line; a request the server
 refused (no `OnApply`) writes nothing either.
 
-`/item/sell/consumable` and the other Custom Gear responses (`/item/customUpdate*`) aren't journaled:
-the first only sells consumables, the last is out of the solver's scope. A new `/user/item` truncates the journal before its
-snapshot is written (the snapshot is the truth again). The shape fallback has no path, so it
+Since 0.6.0 the journal also takes the hero gestures (`/character/levelup`, `levelExtend`,
+`skillEnchant`, `transcendent`, `trustEnchant`, `pieceTransform`), the geas and Personal Gift levels
+(`/gift/enchant`, with its request: the response carries no level), special enhance and Singularity
+(`/item/enchantSpecial`, `/item/singularity/*`), the Chaos option change, prisms (`/item/prismInsert`,
+`prismMerge`, `prismChangeOption` with its request's `ItemUID`), boxes opened (`/item/useBox`),
+consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/presetUpdate` and
+`presetDelete`, request only). The app folds the items and presets into `user_item.json`
+(equip-events.ts) and the heroes, hero pieces, currencies and gift levels into `user_character.json`,
+`user_asset.json` and `user_gift.json` (account-events.ts). The preset order (`presetOrderUpdate`) has no
+`OnApply`: it still waits for the lobby. Interaction gifts carry no affinity and aren't journaled.
+
+The Custom Gear responses (`/item/customUpdate*`) aren't journaled: out of the solver's scope. Since
+0.6.0 the login's first snapshot (`/user/info`) truncates the journal, as a new `/user/item` already did
+(the snapshots are the truth again). The shape fallback has no path, so it
 can't journal: with only the fallback active, moves still wait for the lobby. The hooks only enqueue; disk writes happen on one background writer
 thread (a 5 MB inventory would otherwise hitch a frame), in arrival order (two close
 `/user/item` responses can't swap), atomically (`.tmp` + replace) so the app never reads a

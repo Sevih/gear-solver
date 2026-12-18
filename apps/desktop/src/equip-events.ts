@@ -107,9 +107,11 @@ interface ItemFields {
    *  client hands to `CreateItems`; the others repeat it per source), `"all"` =
    *  every entry, `"normal"` = the first entry whose `RewardType` is
    *  `RT_NORMAL` (`CWebRES_ItemGemMerge`: `RewardList.Find(…RT_NORMAL)` handed
-   *  to `CPlayer.SetRewardList`, which `CreateItems` its `ItemList`). An entry
+   *  to `CPlayer.SetRewardList`, which `CreateItems` its `ItemList`), `"first"` =
+   *  `RewardList[0]` whatever its type (`CWebRES_ItemPrismMerge`,
+   *  `CWebRES_ItemPrismChangeOption`). An entry
    *  that isn't an object or has no `ItemList` array is ignored. */
-  reward?: "total" | "all" | "normal";
+  reward?: "total" | "all" | "normal" | "first";
   /** A gain (drop, sweep, recruit, mail, shop…): a response without any piece
    *  is a normal outcome (gold only, a hero bought), and an entry at uid 0 is
    *  no piece (the client tests `ItemUID > 0`) — neither counts as skipped. */
@@ -156,6 +158,38 @@ const ITEM_FIELDS: ReadonlyMap<string, ItemFields> = new Map<string, ItemFields>
   // CWebRES_ShopBuy: GetItem created or updated, UseItem updated, each only
   // when its ItemUID > 0 (a hero, a skin or an asset bought has none).
   ["/shop/buy", { upsert: ["GetItem"], simple: ["UseItem"], gain: true }],
+  // Plugin 0.6.0. CWebRES_SpecialEnchant: Item.Initialize, the consumed
+  // stacks through UpdateSimpleData. Singularity enchant / step-up: the piece
+  // in TargetItemData, the stacks through UpdateItems / UpdateItem; an option
+  // roll only spends stacks until its confirm brings the piece (ItemData),
+  // as the Chaos option change does (UpdateEquipItem).
+  ["/item/enchantSpecial", { upsert: ["Item"], simple: ["ItemList"] }],
+  ["/item/singularity/enchant", { upsert: ["TargetItemData"], simple: ["ItemList"] }],
+  ["/item/singularity/stepUp", { upsert: ["TargetItemData"], simple: ["ItemList"] }],
+  ["/item/singularity/optionChange", { upsert: [], simple: ["ItemList"] }],
+  ["/item/singularity/optionConfirm", { upsert: ["ItemData"], simple: [] }],
+  ["/item/chaosItemOptionChange", { upsert: ["ItemData"], simple: [] }],
+  // Prisms: socketed (UpdateEquipItem on Item; ItemGemList carries the new
+  // count of the prism stacks the client takes off by request), merged
+  // (the used ones' new counts, then CreateItems on RewardList[0]), changed
+  // (CreateItem on Item, or RemoveItem of the request's uid when the response
+  // has none: see foldEquipEvents).
+  ["/item/prismInsert", { upsert: ["Item"], simple: ["ItemGemList"] }],
+  ["/item/prismMerge", { upsert: [], simple: ["UseItemList"], reward: "first", gain: true }],
+  ["/item/prismChangeOption", { upsert: ["Item"], simple: [], reward: "first", gain: true }],
+  // A box opened (UpdateSimpleData on the box, the RT_NORMAL reward created),
+  // consumables sold.
+  ["/item/useBox", { upsert: [], simple: ["Item"], reward: "normal", gain: true }],
+  ["/item/sell/consumable", { upsert: [], simple: ["ItemList"] }],
+  // Hero gestures (their hero: account-events.ts): the materials spent
+  // (UpdateItems), what a transcendence or an affinity level gives (RT_TOTAL).
+  ["/character/levelup", { upsert: [], simple: ["ItemList"] }],
+  ["/character/levelExtend", { upsert: [], simple: ["ItemList"] }],
+  ["/character/skillEnchant", { upsert: [], simple: ["ItemList"] }],
+  ["/character/trustEnchant", { upsert: [], simple: ["ItemList"], reward: "total", gain: true }],
+  ["/character/transcendent", { upsert: [], simple: [], reward: "total", gain: true }],
+  // The geas / Personal Gift tokens spent (its level: account-events.ts).
+  ["/gift/enchant", { upsert: [], simple: ["UseItemList"] }],
 ]);
 
 /** Gestures whose pieces leave by the request's `ItemList` uids (the
@@ -271,7 +305,8 @@ function entriesOf(e: EquipEvent, kind: "upsert" | "simple"): unknown[] {
   if (!fields || !r || typeof r !== "object") return [];
   const out = fields[kind].flatMap((k) => (Array.isArray(r[k]) ? (r[k] as unknown[]) : r[k] != null ? [r[k]] : []));
   if (kind === "upsert" && fields.reward && Array.isArray(r.RewardList)) {
-    for (const v of r.RewardList as unknown[]) {
+    const list = r.RewardList as unknown[];
+    for (const v of fields.reward === "first" ? list.slice(0, 1) : list) {
       const entry = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
       if (!entry || !Array.isArray(entry.ItemList)) continue;
       if (fields.reward === "total" && !isTotal(entry.RewardType)) continue;
@@ -300,6 +335,38 @@ function removedOf(e: EquipEvent): Array<{ ItemUID: string; Quantity: number } |
     const ItemUID = uid(v);
     return ItemUID === null || ItemUID === UNEQUIPPED ? null : { ItemUID, Quantity: 0 };
   });
+}
+
+/** A preset written or deleted in game (plugin 0.6.0, the request only:
+ *  the server answers `{}`): `CWebREQ_ItemPresetUpdate { PresetType, Num,
+ *  Name (base64, as the snapshot keeps it), ItemList, IsFavorites, IsLock }`
+ *  sets the entry of that type and number (added when new), `
+ *  CWebREQ_ItemPresetDelete { PresetType, Num }` removes it. Returns the new
+ *  list (the same ref when nothing changed), null when the line has no usable
+ *  request or there is no list. */
+function presetEdit(list: unknown, path: string, r: Record<string, unknown> | null): unknown[] | null {
+  if (!Array.isArray(list) || !r || typeof r.Num !== "number" || typeof r.PresetType !== "number") return null;
+  const same = (p: unknown) => {
+    const q = p as { Num?: unknown; PresetType?: unknown } | null;
+    return q?.Num === r.Num && (q?.PresetType ?? 0) === r.PresetType;
+  };
+  if (path === "/item/presetDelete") return list.some(same) ? list.filter((p) => !same(p)) : list;
+  if (typeof r.Name !== "string" || !Array.isArray(r.ItemList) || typeof r.IsFavorites !== "number") return null;
+  const at = list.findIndex(same);
+  const was = (at >= 0 ? list[at] : {}) as Record<string, unknown>;
+  const entry = { ...was, PresetType: r.PresetType, Num: r.Num, Name: r.Name, ItemUIDList: r.ItemList, Favorites: r.IsFavorites };
+  if (at >= 0 && JSON.stringify(entry) === JSON.stringify(was)) return list;
+  return at >= 0 ? list.map((p, i) => (i === at ? entry : p)) : [...list, entry];
+}
+
+/** `item/prismChangeOption` with no `Item` in the response: the client's
+ *  `RemoveItem` of the request's uid, as a simple entry at quantity 0. */
+function prismRemovedOf(e: EquipEvent): Array<{ ItemUID: string; Quantity: number }> {
+  if (e.path !== "/item/prismChangeOption") return [];
+  const r = e.res as Record<string, unknown> | null;
+  if (!r || typeof r !== "object" || r.Item != null) return [];
+  const id = uid(reqOf(e)?.ItemUID);
+  return id === null || id === UNEQUIPPED ? [] : [{ ItemUID: id, Quantity: 0 }];
 }
 
 /** `item/gemMerge`: the request's uids in order (one per occurrence: a single
@@ -357,6 +424,9 @@ export function foldEquipEvents<T extends FoldableUserItem>(
   // brings back later: the client doesn't put a re-added uid back in a preset.
   const removed: string[] = [];
   let skipped = 0;
+  /** `PresetList` as the presets edited in game leave it (plugin 0.6.0). */
+  let presetList: unknown = raw.PresetList;
+  let presetsChanged = 0;
   const upsert = (it: { ItemUID: string } & Record<string, unknown>) => {
     // Fields the response lacks (InvenType…) stay as the snapshot had them.
     items.set(it.ItemUID, { CharUID: UNEQUIPPED, ...items.get(it.ItemUID), ...it });
@@ -380,6 +450,23 @@ export function foldEquipEvents<T extends FoldableUserItem>(
       if (!it || to === null) { skipped++; continue; }
       if (it.CharUID !== to) items.set(item!, { ...it, CharUID: to });
       touched.add(item!);
+    }
+    if (e.path === "/item/presetUpdate" || e.path === "/item/presetDelete") {
+      const r = reqOf(e);
+      const next = presetEdit(presetList, e.path, r);
+      if (next === null) { skipped++; continue; }
+      if (next !== presetList) { presetList = next; presetsChanged++; }
+      // CWebRES_ItemPresetUpdate.OnApply: IsLock 1 locks the preset's pieces.
+      if (e.path === "/item/presetUpdate" && r?.IsLock === 1 && Array.isArray(r.ItemList)) {
+        for (const v of r.ItemList as unknown[]) {
+          const id = uid(v);
+          const it = id === null || id === UNEQUIPPED ? undefined : items.get(id);
+          if (!it) continue;
+          if (it.IsLock !== 1) items.set(id!, { ...it, IsLock: 1 });
+          touched.add(id!);
+        }
+      }
+      continue;
     }
     if (e.path === "/item/lock") {
       // CWebRES_ItemLock.OnApply: the request's IsLock onto the request's uid.
@@ -440,7 +527,7 @@ export function foldEquipEvents<T extends FoldableUserItem>(
     const byRequest = REMOVED_BY_REQUEST.has(e.path);
     if (!byRequest && !ITEM_FIELDS.has(e.path)) continue;
     const upserts = entriesOf(e, "upsert").map(itemOf);
-    const simples = byRequest ? removedOf(e) : entriesOf(e, "simple").map(simpleOf);
+    const simples = byRequest ? removedOf(e) : [...entriesOf(e, "simple").map(simpleOf), ...prismRemovedOf(e)];
     if (!upserts.some((it) => it !== null) && !simples.some((s) => s !== null)) {
       // A gain with no piece at all (gold, a hero, a mail of materials only
       // at uid 0) is nothing to fold, not a miss.
@@ -469,9 +556,9 @@ export function foldEquipEvents<T extends FoldableUserItem>(
       ItemList.push(it);
     } else ItemList.push(was);
   }
-  const { presets, cleared } = clearPresetSlots(raw.PresetList, removed);
-  if (cleared === 0) return { next: { ...raw, ItemList }, applied, skipped };
-  return { next: { ...raw, ItemList, PresetList: presets }, applied: applied + cleared, skipped };
+  const { presets, cleared } = clearPresetSlots(presetList, removed);
+  if (cleared === 0 && presetsChanged === 0) return { next: { ...raw, ItemList }, applied, skipped };
+  return { next: { ...raw, ItemList, PresetList: presets as T["PresetList"] }, applied: applied + cleared + presetsChanged, skipped };
 }
 
 /** What the follower last folded: the journal's first/last `seq` and the

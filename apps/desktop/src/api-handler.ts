@@ -35,6 +35,7 @@ import { syncGameData } from "./data-sync.js";
 import { getStartupSyncState } from "./startup.js";
 import { serveImg, type ImgCacheOptions } from "./img-cache.js";
 import { resolveInside } from "./safe-path.js";
+import { createAccountJournalFollower } from "./account-events.js";
 import { createEquipJournalFollower } from "./equip-events.js";
 import { createGameVersionRoute } from "./game-version.js";
 
@@ -223,13 +224,14 @@ function readBody(req: IncomingMessage, res: ServerResponse, maxBytes: number, o
 }
 
 /** Captured snapshots the renderer's `autoImport` reads (apps/renderer/src/data.ts). */
-const IMPORTED_SNAPSHOTS = ["user_item", "user_character", "user_gift", "user_archive"] as const;
+const IMPORTED_SNAPSHOTS = ["user_item", "user_character", "user_gift", "user_archive", "user_asset"] as const;
 
 /** Build the request handler. It returns false for a URL it doesn't own (the
  *  renderer's own files), so the caller can fall through. */
 export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: ServerResponse) => boolean {
   const { captureOut } = cfg;
   const equipJournal = createEquipJournalFollower(captureOut);
+  const accountJournal = createAccountJournalFollower(captureOut);
   const gameVersion = createGameVersionRoute();
   /** Refusals are logged once per kind: a hostile page could retry forever. */
   const warned = new Set<string>();
@@ -248,6 +250,8 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
    *  mtime moves and the follower re-imports, no lobby needed. */
   function captureStatus(res: ServerResponse): void {
     try { equipJournal.sync(); } catch (err) { dwarn("capture", "equip journal fold failed:", (err as Error).message); }
+    // Heroes, currencies, geas and Personal Gift levels (plugin 0.6.0+).
+    try { accountJournal.sync(); } catch (err) { dwarn("capture", "account journal fold failed:", (err as Error).message); }
     const sentinel = join(captureOut, ".captured");
     const mtimes: Record<string, number | null> = {};
     for (const name of IMPORTED_SNAPSHOTS) {

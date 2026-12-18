@@ -1,0 +1,216 @@
+/**
+ * In-game hero, currency and gift changes → captured snapshots (plugin
+ * 0.6.0+). The game re-sends `/user/character`, `/user/asset` and `/gift/info`
+ * only at login; in between, the journal the plugin writes for the gear
+ * (`equip-events.ndjson`, see equip-events.ts) also carries:
+ *  - the hero gestures — `character/levelup`, `levelExtend`, `skillEnchant`,
+ *    `transcendent`, `trustEnchant`: the whole hero (`Character`, a
+ *    `WSCharacterData`), set onto `user_character.json › CharList` by
+ *    `CharUID`; `transcendent` and `pieceTransform` the hero pieces left
+ *    (`CharacterPiece`, one or a list) onto `CharPieceList` by `CharID`;
+ *    `levelExtend` the limit-break piece left (`CharBreakPieceInfo`) onto
+ *    `CharBreakPieceList`;
+ *  - the currencies, on any journaled response: `Asset_<n>` (gold is 0, memory
+ *    stars 8…) and the `AssetList` / `AssetData` / `UpdateAssetList` lists, and
+ *    the `AssetList` of an `RT_TOTAL` reward, all totals (`CPlayer.SetAsset`),
+ *    onto `user_asset.json › AssetList` by `AssetType`. An `RT_NORMAL` reward's
+ *    are gains: never read;
+ *  - the geas and Personal Gift levels: `gift/enchant` answers with no level,
+ *    its request (`{ GiftID, Level, CharID }`, the new level) does: onto
+ *    `user_gift.json › PersonalGiftList` (CharID > 0) or `GiftList` (0), by
+ *    `CharID` + `GiftID`.
+ * Every value is absolute, so replaying the whole journal onto a snapshot
+ * that already holds part of it lands on the same state, as for the gear. A
+ * hero the snapshot lacks (recruited since) isn't invented. The plugin empties
+ * the journal at a login's first snapshot (`/user/info`), before any of these
+ * is rewritten.
+ *
+ * Electron-free (Vite's dev middleware loads it through api-handler.ts).
+ */
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { writeAtomic } from "./atomic-write.js";
+import { EQUIP_JOURNAL, parseEquipJournal, type EquipEvent } from "./equip-events.js";
+import { dlog, dwarn } from "./log.js";
+
+/** The snapshots this module folds into, by basename. */
+export const ACCOUNT_SNAPSHOTS = ["user_character", "user_asset", "user_gift"] as const;
+type AccountSnapshot = (typeof ACCOUNT_SNAPSHOTS)[number];
+type Json = Record<string, unknown>;
+
+export const ACCOUNT_JOURNAL_STATE = ".account-events.applied";
+
+const isRecord = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
+const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null ? [] : [v]);
+/** A game uid as the snapshot spells it (a JSON string). */
+const uidOf = (v: unknown): string | null =>
+  typeof v === "string" && /^\d+$/.test(v) ? v.replace(/^0+(?=\d)/, "")
+    : typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? String(v) : null;
+const intOf = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : null);
+const isTotal = (v: unknown) => v === 0 || v === "RT_TOTAL";
+
+/** One `{ AssetType, Quantity }` entry, or null. */
+function assetOf(v: unknown): { AssetType: number; Quantity: number } | null {
+  if (!isRecord(v)) return null;
+  const AssetType = intOf(v.AssetType);
+  const Quantity = intOf(v.Quantity);
+  return AssetType == null || Quantity == null || AssetType < 0 || Quantity < 0 ? null : { AssetType, Quantity };
+}
+
+/** The currency totals one response sets, in the client's order. */
+function assetsOf(res: Json): Array<{ AssetType: number; Quantity: number }> {
+  const out: Array<{ AssetType: number; Quantity: number }> = [];
+  for (const [k, v] of Object.entries(res)) {
+    const m = /^Asset_(\d+)$/.exec(k);
+    const Quantity = intOf(v);
+    if (m && Quantity != null && Quantity >= 0) out.push({ AssetType: Number(m[1]), Quantity });
+  }
+  for (const k of ["AssetList", "AssetData", "UpdateAssetList"]) for (const a of listOf(res[k])) {
+    const asset = assetOf(a);
+    if (asset) out.push(asset);
+  }
+  for (const r of listOf(res.RewardList)) {
+    if (!isRecord(r) || !isTotal(r.RewardType)) continue;
+    for (const a of listOf(r.AssetList)) {
+      const asset = assetOf(a);
+      if (asset) out.push(asset);
+    }
+  }
+  return out;
+}
+
+/** The hero pieces left, `{ CharID, Quantity }`, one response's. */
+function piecesOf(v: unknown): Array<{ CharID: number; Quantity: number }> {
+  return listOf(v).flatMap((p) => {
+    if (!isRecord(p)) return [];
+    const CharID = intOf(p.CharID);
+    const Quantity = intOf(p.Quantity);
+    return CharID == null || Quantity == null || Quantity < 0 ? [] : [{ CharID, Quantity }];
+  });
+}
+
+/** The snapshots as read (null = absent or unreadable: left alone). */
+export type AccountSnapshots = Partial<Record<AccountSnapshot, Json | null>>;
+
+/** Apply `events` to the snapshots, in journal order. Returns NEW objects for
+ *  the ones that changed (the others as given) and how many entries changed.
+ *  Never throws on event data. */
+export function foldAccountEvents(snaps: AccountSnapshots, events: readonly EquipEvent[]): { next: AccountSnapshots; applied: number } {
+  const chars = isRecord(snaps.user_character) && Array.isArray(snaps.user_character.CharList)
+    ? new Map((snaps.user_character.CharList as unknown[]).flatMap((c) => {
+      const id = isRecord(c) ? uidOf(c.CharUID) : null;
+      return id ? [[id, c as Json] as const] : [];
+    }))
+    : null;
+  const keyed = (list: unknown, key: (e: Json) => string | null) =>
+    Array.isArray(list) ? new Map(list.flatMap((e) => (isRecord(e) && key(e) != null ? [[key(e)!, e] as const] : []))) : null;
+  const pieces = isRecord(snaps.user_character) ? keyed(snaps.user_character.CharPieceList, (e) => String(e.CharID)) : null;
+  const breaks = isRecord(snaps.user_character) ? keyed(snaps.user_character.CharBreakPieceList, (e) => String(e.CharID)) : null;
+  const assets = isRecord(snaps.user_asset) ? keyed(snaps.user_asset.AssetList, (e) => String(e.AssetType)) : null;
+  const giftKey = (e: Json) => `${e.CharID}:${e.GiftID}`;
+  const gifts = isRecord(snaps.user_gift) ? keyed(snaps.user_gift.GiftList, giftKey) : null;
+  const personal = isRecord(snaps.user_gift) ? keyed(snaps.user_gift.PersonalGiftList, giftKey) : null;
+  const touched = new Set<AccountSnapshot>();
+  let applied = 0;
+  /** Set `patch` onto `map`'s entry `key` (created when `create`). */
+  const set = (snap: AccountSnapshot, map: Map<string, Json> | null, key: string, patch: Json, create: boolean) => {
+    if (!map) return;
+    const was = map.get(key);
+    if (!was && !create) return;
+    const next = { ...was, ...patch };
+    if (was && Object.entries(patch).every(([k, v]) => JSON.stringify(was[k]) === JSON.stringify(v))) return;
+    map.set(key, next);
+    touched.add(snap);
+    applied++;
+  };
+
+  for (const e of events) {
+    const res = isRecord(e.res) ? e.res : null;
+    if (!res) continue;
+    if (isRecord(res.Character)) {
+      const id = uidOf(res.Character.CharUID);
+      if (id) set("user_character", chars, id, { ...res.Character, CharUID: id }, false);
+    }
+    for (const p of piecesOf(res.CharacterPiece)) set("user_character", pieces, String(p.CharID), p, true);
+    for (const p of piecesOf(res.CharBreakPieceInfo)) set("user_character", breaks, String(p.CharID), p, true);
+    for (const r of listOf(res.RewardList)) {
+      if (isRecord(r) && isTotal(r.RewardType)) for (const p of piecesOf(r.PieceList)) set("user_character", pieces, String(p.CharID), p, true);
+    }
+    for (const a of assetsOf(res)) set("user_asset", assets, String(a.AssetType), a, true);
+    if (e.path === "/gift/enchant" && isRecord(e.req)) {
+      const GiftID = intOf(e.req.GiftID);
+      const Level = intOf(e.req.Level);
+      const CharID = intOf(e.req.CharID);
+      if (GiftID != null && Level != null && CharID != null && Level >= 0) {
+        const entry = { CharID, GiftID, Level };
+        set("user_gift", CharID > 0 ? personal : gifts, giftKey(entry), entry, true);
+      }
+    }
+  }
+
+  const next: AccountSnapshots = { ...snaps };
+  if (touched.has("user_character") && isRecord(snaps.user_character)) {
+    next.user_character = {
+      ...snaps.user_character,
+      CharList: (snaps.user_character.CharList as unknown[]).map((c) => (isRecord(c) && uidOf(c.CharUID) ? chars!.get(uidOf(c.CharUID)!) ?? c : c)),
+      ...(pieces ? { CharPieceList: [...pieces.values()] } : {}),
+      ...(breaks ? { CharBreakPieceList: [...breaks.values()] } : {}),
+    };
+  }
+  if (touched.has("user_asset") && isRecord(snaps.user_asset)) next.user_asset = { ...snaps.user_asset, AssetList: [...assets!.values()] };
+  if (touched.has("user_gift") && isRecord(snaps.user_gift)) {
+    next.user_gift = {
+      ...snaps.user_gift,
+      ...(gifts ? { GiftList: [...gifts.values()] } : {}),
+      ...(personal ? { PersonalGiftList: [...personal.values()] } : {}),
+    };
+  }
+  return { next, applied };
+}
+
+/** Keeps the three snapshots in step with the journal, as
+ *  `createEquipJournalFollower` does for `user_item.json`: cheap when nothing
+ *  moved (stats only), the whole journal replayed when it or a snapshot
+ *  changed, a snapshot rewritten only when its content did. */
+export function createAccountJournalFollower(captureOut: string) {
+  const journal = join(captureOut, EQUIP_JOURNAL);
+  const stateFile = join(captureOut, ACCOUNT_JOURNAL_STATE);
+  const fileOf = (s: AccountSnapshot) => join(captureOut, `${s}.json`);
+  const mtimeOf = (f: string) => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? null;
+  /** The journal's size and mtime and the snapshots' mtimes at the last look. */
+  const look = () => {
+    const js = statSync(journal, { throwIfNoEntry: false });
+    return js ? JSON.stringify([js.size, js.mtimeMs, ...ACCOUNT_SNAPSHOTS.map((s) => mtimeOf(fileOf(s)))]) : null;
+  };
+  let seen: string | null = null;
+  let loaded = false;
+  const load = () => {
+    if (loaded) return;
+    loaded = true;
+    try { seen = JSON.parse(readFileSync(stateFile, "utf-8")).look ?? null; } catch { seen = null; }
+  };
+  const save = (l: string | null) => {
+    seen = l;
+    try { writeAtomic(stateFile, JSON.stringify({ look: l })); } catch (err) { dwarn("capture", "account journal state:", (err as Error).message); }
+  };
+
+  return {
+    /** Fold pending in-game changes; returns how many entries changed. */
+    sync(): number {
+      load();
+      const before = look();
+      if (before === null || before === seen) return 0;
+      const events = parseEquipJournal(readFileSync(journal, "utf-8"));
+      if (events.length === 0) { save(before); return 0; }
+      const snaps: AccountSnapshots = {};
+      for (const s of ACCOUNT_SNAPSHOTS) {
+        try { snaps[s] = JSON.parse(readFileSync(fileOf(s), "utf-8")) as Json; } catch { snaps[s] = null; }
+      }
+      const { next, applied } = foldAccountEvents(snaps, events);
+      for (const s of ACCOUNT_SNAPSHOTS) if (next[s] !== snaps[s] && next[s]) writeAtomic(fileOf(s), JSON.stringify(next[s]));
+      save(look());
+      if (applied > 0) dlog("capture", `account journal #${events[0]!.seq}-#${events.at(-1)!.seq}: ${applied} entr${applied === 1 ? "y" : "ies"} changed`);
+      return applied;
+    },
+  };
+}

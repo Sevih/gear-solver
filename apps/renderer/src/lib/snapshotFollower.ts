@@ -11,7 +11,7 @@
  * ticks do nothing until it finished, and a tick never overlaps another.
  *
  * The follower watches the mtimes of every file the import reads
- * (user_item, user_character, user_gift, user_archive): a hero or geas level
+ * (user_item, user_character, user_gift, user_archive, user_asset): a hero or geas level
  * gained without a new inventory must be picked up too.
  */
 import type { CaptureStatus, ImportedSnapshot } from "../capture.js";
@@ -48,7 +48,7 @@ export function keepIfSame<T>(prev: T, next: T): T {
   return prev === next || JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
 }
 
-const WATCHED: readonly ImportedSnapshot[] = ["user_item", "user_character", "user_gift", "user_archive"];
+const WATCHED: readonly ImportedSnapshot[] = ["user_item", "user_character", "user_gift", "user_archive", "user_asset"];
 
 /** One comparable key for the watched mtimes; null = no user_item.json on
  *  disk (the import has no inventory to load, nothing to follow yet). */

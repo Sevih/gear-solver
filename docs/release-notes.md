@@ -41,6 +41,12 @@
 - **The window no longer goes blank on a huge search**: with a Min on several stats and billions of combinations,
   the solve used more and more memory until the window died. Its memory is now capped; the results are the same.
 
+### Capture (plugin 0.6.0)
+- **More of the game followed live**: a hero levelled, a skill, transcendence, affinity, limit break or Personal Gift
+  raised, special enhance and Singularity, prisms, boxes opened and consumables sold now reach Gear Solver without
+  going back to the lobby, with your gold and materials. Presets written or deleted in game follow too (their order
+  still waits for the lobby). Update the plugin from **Settings › Setup**.
+
 ### App
 - **Reload after a crash**: if the window stops working, the app says so and offers to reload it, instead of leaving
   it blank.

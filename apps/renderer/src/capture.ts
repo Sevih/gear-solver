@@ -48,7 +48,7 @@ export async function streamCapture(
 }
 
 /** Captured files `autoImport` reads (data.ts) — the follower watches all four. */
-export type ImportedSnapshot = "user_item" | "user_character" | "user_gift" | "user_archive";
+export type ImportedSnapshot = "user_item" | "user_character" | "user_gift" | "user_archive" | "user_asset";
 
 export interface CaptureStatus {
   captured: boolean;

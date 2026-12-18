@@ -14,7 +14,7 @@ const live = { live: true, gameRunning: true } as SteamStatus;
 const status = (mtime: number | null, others: Partial<CaptureStatus["mtimes"]> = {}): CaptureStatus => ({
   captured: mtime != null,
   userItemMtime: mtime,
-  mtimes: { user_item: mtime, user_character: null, user_gift: null, user_archive: null, ...others },
+  mtimes: { user_item: mtime, user_character: null, user_gift: null, user_archive: null, user_asset: null, ...others },
 });
 
 function harness(capture: () => Promise<CaptureStatus | null>, steam: () => Promise<SteamStatus | null> = async () => live) {
@@ -70,6 +70,17 @@ describe("snapshot follower — one import at launch", () => {
     await follower.init();
     await follower.tick();
     char = 900;                     // hero level-up, no new inventory
+    await follower.tick();
+    await follower.tick();
+    expect(refresh.mock.calls.map((c) => c[0])).toEqual(["Auto-import", "Steam capture"]);
+  });
+
+  it("re-imports when user_asset alone changes (gold spent in game, plugin 0.6.0)", async () => {
+    let asset = 500;
+    const { follower, refresh } = harness(async () => status(1000, { user_asset: asset }));
+    await follower.init();
+    await follower.tick();
+    asset = 900;
     await follower.tick();
     await follower.tick();
     expect(refresh.mock.calls.map((c) => c[0])).toEqual(["Auto-import", "Steam capture"]);

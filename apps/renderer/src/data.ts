@@ -142,8 +142,8 @@ export interface LoadResult {
    *  count. Null when capture or archive curve is missing (composer falls
    *  back to its own default, currently max). */
   userCodexLevel: number | null;
-  /** Item stacks and gold, null without an inventory. The gold is the one of
-   *  the last lobby: the follower doesn't watch `user_asset.json`. */
+  /** Item stacks and gold, null without an inventory. The gold follows the
+   *  game live with plugin 0.6.0+ (`user_asset.json` folded and watched). */
   stock: AccountStock | null;
   source: "auto" | "none";
 }

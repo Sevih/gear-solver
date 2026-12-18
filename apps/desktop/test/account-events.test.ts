@@ -1,0 +1,100 @@
+// Heroes, currencies, geas and Personal Gift levels followed in game (plugin
+// 0.6.0): the journal folded into user_character, user_asset and user_gift.
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { createAccountJournalFollower, foldAccountEvents } from "../src/account-events.js";
+import type { EquipEvent } from "../src/equip-events.js";
+
+const HERO = "6015060044";
+const hero = (over: Record<string, unknown> = {}) => ({
+  CharUID: HERO, CharID: 2000123, Exp: 100, TransStar: 6, TrustExp: 10, First: 1, Second: 1, Ultimate: 1, ChainPassive: 1, LevelMaxStep: 0, ...over,
+});
+const snaps = () => ({
+  user_character: {
+    CharList: [hero(), { CharUID: "4050010905", CharID: 2000001, Exp: 5 }],
+    CharPieceList: [{ CharID: 2000123, Quantity: 300 }],
+    CharBreakPieceList: [{ CharID: 2000123, Quantity: 2 }],
+    DeckList: [{ Num: 0 }],
+  },
+  user_asset: { AssetList: [{ AssetType: 0, Quantity: 1000 }, { AssetType: 8, Quantity: 50 }] },
+  user_gift: { GiftList: [{ CharID: 0, GiftID: 1, Level: 10 }], PersonalGiftList: [{ CharID: 2000037, GiftID: 1001, Level: 1 }] },
+});
+const ev = (seq: number, path: string, res: unknown, req?: unknown): EquipEvent => ({ seq, path, res, ...(req ? { req } : {}) });
+
+describe("foldAccountEvents", () => {
+  it("a hero gesture: the whole hero by CharUID, the gold, other heroes and lists as they were", () => {
+    const { next, applied } = foldAccountEvents(snaps(), [
+      ev(1, "/character/levelup", { Character: hero({ Exp: 9_984_065 }), ItemList: [] }),
+      ev(2, "/character/skillEnchant", { Character: hero({ Exp: 9_984_065, First: 5 }), Asset_0: 900, ItemList: [] }),
+    ]);
+    expect(next.user_character!.CharList).toEqual([hero({ Exp: 9_984_065, First: 5 }), { CharUID: "4050010905", CharID: 2000001, Exp: 5 }]);
+    expect(next.user_character!.DeckList).toEqual([{ Num: 0 }]);
+    expect(next.user_asset!.AssetList).toEqual([{ AssetType: 0, Quantity: 900 }, { AssetType: 8, Quantity: 50 }]);
+    expect(applied).toBe(3);
+  });
+
+  it("transcendence, pieces transformed, limit break: the pieces left", () => {
+    const { next } = foldAccountEvents(snaps(), [
+      ev(1, "/character/transcendent", { Asset_0: 800, Character: hero({ TransStar: 7 }), CharacterPiece: { CharID: 2000123, Quantity: 150 }, RewardList: [] }),
+      ev(2, "/character/pieceTransform", { CharacterPiece: [{ CharID: 2000011, Quantity: 25 }], Asset_8: 3731 }),
+      ev(3, "/character/levelExtend", { Character: hero({ LevelMaxStep: 1 }), ItemList: [], Asset_0: 700, CharBreakPieceInfo: { CharID: 2000123, Quantity: 0 } }),
+    ]);
+    expect(next.user_character!.CharPieceList).toEqual([{ CharID: 2000123, Quantity: 150 }, { CharID: 2000011, Quantity: 25 }]);
+    expect(next.user_character!.CharBreakPieceList).toEqual([{ CharID: 2000123, Quantity: 0 }]);
+    expect(next.user_asset!.AssetList).toEqual([{ AssetType: 0, Quantity: 700 }, { AssetType: 8, Quantity: 3731 }]);
+    expect((next.user_character!.CharList as Array<Record<string, unknown>>)[0]).toMatchObject({ TransStar: 6, LevelMaxStep: 1 });
+  });
+
+  it("a reward's currencies count only from its RT_TOTAL entry (RT_NORMAL are gains)", () => {
+    const { next } = foldAccountEvents(snaps(), [
+      ev(1, "/dungeon/useSweepTicket", { RewardList: [{ RewardType: 1, AssetList: [{ AssetType: 0, Quantity: 5 }] }, { RewardType: 0, AssetList: [{ AssetType: 0, Quantity: 1200 }] }] }),
+    ]);
+    expect(next.user_asset!.AssetList).toEqual([{ AssetType: 0, Quantity: 1200 }, { AssetType: 8, Quantity: 50 }]);
+  });
+
+  it("gift/enchant: the request's level, Personal Gift by hero, geas at CharID 0", () => {
+    const { next } = foldAccountEvents(snaps(), [
+      ev(1, "/gift/enchant", { AssetList: [], UseItemList: [] }, { GiftID: 1001, Level: 2, CharID: 2000037 }),
+      ev(2, "/gift/enchant", { AssetList: [], UseItemList: [] }, { GiftID: 1006, Level: 1, CharID: 2000037 }),
+      ev(3, "/gift/enchant", { AssetList: [], UseItemList: [] }, { GiftID: 1, Level: 11, CharID: 0 }),
+      ev(4, "/gift/enchant", { AssetList: [] }),
+    ]);
+    expect(next.user_gift!.PersonalGiftList).toEqual([{ CharID: 2000037, GiftID: 1001, Level: 2 }, { CharID: 2000037, GiftID: 1006, Level: 1 }]);
+    expect(next.user_gift!.GiftList).toEqual([{ CharID: 0, GiftID: 1, Level: 11 }]);
+  });
+
+  it("a hero the snapshot lacks isn't invented; an absent snapshot stays absent; idempotent", () => {
+    const events = [
+      ev(1, "/character/levelup", { Character: hero({ CharUID: "999", Exp: 1 }) }),
+      ev(2, "/character/levelup", { Character: hero({ Exp: 500 }) }),
+    ];
+    const first = foldAccountEvents({ ...snaps(), user_asset: null }, events);
+    expect(first.next.user_character!.CharList as unknown[]).toHaveLength(2);
+    expect(first.next.user_asset).toBeNull();
+    expect(foldAccountEvents(first.next, events).applied).toBe(0);
+  });
+});
+
+describe("createAccountJournalFollower", () => {
+  it("folds the journal into the snapshots once, then stays idle; a login's empty journal changes nothing", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gs-account-"));
+    const s = snaps();
+    for (const [name, v] of Object.entries(s)) writeFileSync(join(dir, `${name}.json`), JSON.stringify(v));
+    const line = (e: EquipEvent) => `${JSON.stringify(e)}\n`;
+    writeFileSync(join(dir, "equip-events.ndjson"), line(ev(1, "/character/levelup", { Character: hero({ Exp: 777 }), Asset_0: 1 })));
+    const f = createAccountJournalFollower(dir);
+    expect(f.sync()).toBe(2);
+    const read = (n: string) => JSON.parse(readFileSync(join(dir, `${n}.json`), "utf-8"));
+    expect(read("user_character").CharList[0].Exp).toBe(777);
+    expect(read("user_asset").AssetList[0].Quantity).toBe(1);
+    expect(f.sync()).toBe(0);
+    // A restart reads its state back and replays nothing new.
+    expect(createAccountJournalFollower(dir).sync()).toBe(0);
+    writeFileSync(join(dir, "equip-events.ndjson"), "");
+    writeFileSync(join(dir, "user_gift.json"), JSON.stringify(s.user_gift));
+    expect(f.sync()).toBe(0);
+    expect(read("user_character").CharList[0].Exp).toBe(777);
+  });
+});

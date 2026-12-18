@@ -729,6 +729,84 @@ describe("foldEquipEvents — custom craft and gem merge", () => {
   });
 });
 
+describe("foldEquipEvents — plugin 0.6.0 gestures", () => {
+  const PRISM = "6170037189";
+  const BOX = "6170034063";
+  const TOKEN = "6113842954";
+  const base = () => ({
+    ItemList: [
+      { ItemUID: W1, CharUID: "0", ItemID: 1, Exp: 0, SpecialOptionID: 7 },
+      { ItemUID: W2, CharUID: HERO_A, ItemID: 2, SingularityLevel: 1 },
+      { ItemUID: PRISM, CharUID: "0", ItemID: 16122, Quantity: 3 },
+      { ItemUID: BOX, CharUID: "0", ItemID: 30384, Quantity: 2 },
+      { ItemUID: TOKEN, CharUID: "0", ItemID: 24004, Quantity: 568 },
+    ],
+    PresetList: [{ PresetType: 0, Num: 1, Name: "QQ==", ItemUIDList: [Number(W2)], Favorites: 0 }],
+  });
+  const ev = (seq: number, path: string, res: unknown, req?: unknown): EquipEvent => ({ seq, path, res, ...(req ? { req } : {}) });
+  const byUid = (raw: { ItemList: Array<Record<string, unknown>> }) => Object.fromEntries(raw.ItemList.map((it) => [it.ItemUID, it]));
+
+  it("special enhance and Singularity: the piece in full, the stacks spent", () => {
+    const { next } = foldEquipEvents(base(), [
+      ev(1, "/item/enchantSpecial", { Asset_0: 5, Item: { ItemUID: W1, CharUID: "0", ItemID: 1, Exp: 9000 }, ItemList: [{ ItemUID: TOKEN, Quantity: 500 }] }),
+      ev(2, "/item/singularity/stepUp", { TargetItemData: { ItemUID: W2, CharUID: HERO_A, ItemID: 2, SingularityLevel: 3 }, AssetList: [], ItemList: [] }),
+    ]);
+    expect(byUid(next)[W1]).toMatchObject({ Exp: 9000, SpecialOptionID: 7 });
+    expect(byUid(next)[W2]).toMatchObject({ SingularityLevel: 3 });
+    expect(byUid(next)[TOKEN]!.Quantity).toBe(500);
+  });
+
+  it("prisms: socketed (the stack's new count), changed into nothing (the request's uid leaves)", () => {
+    const { next, skipped } = foldEquipEvents(base(), [
+      ev(1, "/item/prismInsert", { Item: { ItemUID: W2, CharUID: HERO_A, ItemID: 2 }, ItemGemList: [{ ItemUID: PRISM, Quantity: 2 }] }),
+      ev(2, "/item/prismChangeOption", { Item: null, RewardList: [{ RewardType: 0, ItemList: [{ ItemUID: "6170042797", CharUID: 0, ItemID: 16141, Quantity: 4 }] }], Asset_0: 1 }, { ItemUID: PRISM }),
+    ]);
+    expect(byUid(next)[PRISM]).toBeUndefined();
+    expect(byUid(next)["6170042797"]).toMatchObject({ ItemID: 16141, Quantity: 4 });
+    expect(skipped).toBe(0);
+  });
+
+  it("a box opened: one fewer, the RT_NORMAL reward joins", () => {
+    const { next } = foldEquipEvents(base(), [
+      ev(1, "/item/useBox", { Item: { ItemUID: BOX, Quantity: 1 }, RewardList: [{ RewardType: 1, ItemList: [{ ItemUID: "6170042528", CharUID: 0, ItemID: 61006, Quantity: 9 }] }] }),
+    ]);
+    expect(byUid(next)[BOX]!.Quantity).toBe(1);
+    expect(byUid(next)["6170042528"]).toMatchObject({ ItemID: 61006, Quantity: 9 });
+  });
+
+  it("hero gestures and Personal Gift: the materials spent", () => {
+    const { next } = foldEquipEvents(base(), [
+      ev(1, "/character/skillEnchant", { Character: { CharUID: HERO_A }, Asset_0: 1, ItemList: [{ ItemUID: TOKEN, Quantity: 560 }] }),
+      ev(2, "/gift/enchant", { AssetList: [], UseItemList: [{ ItemUID: TOKEN, Quantity: 540 }] }, { GiftID: 1001, Level: 1, CharID: 2000037 }),
+    ]);
+    expect(byUid(next)[TOKEN]!.Quantity).toBe(540);
+  });
+
+  it("presets edited in game: written, locked, deleted", () => {
+    const write = ev(1, "/item/presetUpdate", {}, { PresetType: 0, Num: 2, Name: "Qg==", ItemList: [Number(W1)], IsFavorites: 1, IsLock: 1 });
+    const { next, applied } = foldEquipEvents(base(), [write]);
+    expect(next.PresetList).toEqual([
+      { PresetType: 0, Num: 1, Name: "QQ==", ItemUIDList: [Number(W2)], Favorites: 0 },
+      { PresetType: 0, Num: 2, Name: "Qg==", ItemUIDList: [Number(W1)], Favorites: 1 },
+    ]);
+    expect(byUid(next)[W1]!.IsLock).toBe(1);
+    expect(applied).toBe(2);
+    const gone = foldEquipEvents(next, [write, ev(2, "/item/presetDelete", {}, { PresetType: 0, Num: 1 })]).next;
+    expect(gone.PresetList!.map((p) => p.Num)).toEqual([2]);
+    expect(foldEquipEvents(base(), [ev(1, "/item/presetDelete", {})]).skipped).toBe(1);
+  });
+
+  it("is idempotent: a replay onto the folded snapshot changes nothing", () => {
+    const events = [
+      ev(1, "/item/prismInsert", { Item: { ItemUID: W2, CharUID: HERO_A, ItemID: 2 }, ItemGemList: [{ ItemUID: PRISM, Quantity: 2 }] }),
+      ev(2, "/item/presetUpdate", {}, { PresetType: 0, Num: 1, Name: "QQ==", ItemList: [Number(W1)], IsFavorites: 0, IsLock: 0 }),
+      ev(3, "/item/useBox", { Item: { ItemUID: BOX, Quantity: 1 }, RewardList: [] }),
+    ];
+    const once = foldEquipEvents(base(), events).next;
+    expect(foldEquipEvents(once, events)).toMatchObject({ next: once, applied: 0 });
+  });
+});
+
 describe("parseEquipJournal", () => {
   it("reads complete lines only and drops malformed ones", () => {
     const text = [

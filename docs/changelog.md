@@ -8,6 +8,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🛰️ Capture : plugin 0.6.0, le compte suivi en direct (2026-12-18)
+- ✅ sevih (10:38) : « oui pour le plugin ». Le journal du plugin prend les gestes de héros (niveau, limite, compétences,
+  transcendance, affinité, pièces transformées), `/gift/enchant` avec sa requête (le niveau n'est que là), l'enchantement
+  spécial, Singularity, le changement d'option Chaos, les prismes, les boîtes ouvertes, la vente de consommables et les
+  presets écrits ou supprimés en jeu (requête seule). Journal vidé dès `/user/info`.
+- Côté app : equip-events.ts replie objets et presets dans `user_item.json` (verrou du preset compris) ;
+  account-events.ts (nouveau) replie héros, pièces de héros, ressources (`Asset_N`, listes, récompense RT_TOTAL) et
+  niveaux de geas et de Personal Gift dans `user_character.json`, `user_asset.json`, `user_gift.json`. `user_asset` est
+  surveillé : l'or suit le jeu. L'ordre des presets n'a pas d'`OnApply` côté client : il attend le lobby.
+- Achats en boutique (`/shop/packageBuy`) : la réponse ne porte que l'identifiant du produit, rien à replier.
+
 ### 🎯 Heroes › Progress : cibles sous le max (2026-12-18)
 - ✅ sevih (10:42) : « ok pour les intermédiaires ». Dans le détail du héros, la case « Aim for max » devient une liste
   « Max / valeur / Not counted » sur chaque axe sauf le Personal Gift (réglé par arbre et par nœud).

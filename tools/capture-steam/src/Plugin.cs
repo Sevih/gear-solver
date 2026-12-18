@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.5.4";
+        public const string Version = "0.6.0";
 
         internal static ManualLogSource Log;
 
@@ -113,6 +113,10 @@ namespace GearSolverCapture
 
         /// <summary>Request fields the OnApply hooks copy (null = not hooked).</summary>
         private static PropertyInfo _sellItemList, _dissolveItemList, _lockItemUID, _lockIsLock, _gemMergeItemUIDList, _gemMergeIsSingle;
+        /// <summary>Request members of the 0.6.0 hooks: a property or a field
+        /// (<c>CWebREQ_ItemPrismChangeOption.ItemUID</c> is a field).</summary>
+        private static Func<object, object> _giftID, _giftLevel, _giftCharID, _prismChangeItemUID,
+            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum;
 
         public static void Apply()
         {
@@ -157,6 +161,47 @@ namespace GearSolverCapture
             if (!HookOnApply(harmony, "CWebRES_ItemGemMerge", "/item/gemMerge", nameof(AfterItemGemMergeApply),
                     _gemMergeItemUIDList != null && _gemMergeIsSingle != null))
                 _gemMergeItemUIDList = _gemMergeIsSingle = null;
+
+            // 0.6.0: Personal Gift and geas levels, a prism changed into
+            // nothing, presets edited in game — the response doesn't say what
+            // changed, the request does.
+            _giftID = RequestMember("CWebREQ_GiftEnchant", "GiftID");
+            _giftLevel = RequestMember("CWebREQ_GiftEnchant", "Level");
+            _giftCharID = RequestMember("CWebREQ_GiftEnchant", "CharID");
+            if (!HookOnApply(harmony, "CWebRES_GiftEnchant", "/gift/enchant", nameof(AfterGiftEnchantApply),
+                    _giftID != null && _giftLevel != null && _giftCharID != null))
+                _giftID = _giftLevel = _giftCharID = null;
+            _prismChangeItemUID = RequestMember("CWebREQ_ItemPrismChangeOption", "ItemUID");
+            if (!HookOnApply(harmony, "CWebRES_ItemPrismChangeOption", "/item/prismChangeOption", nameof(AfterPrismChangeOptionApply),
+                    _prismChangeItemUID != null))
+                _prismChangeItemUID = null;
+            _presetType = RequestMember("CWebREQ_ItemPresetUpdate", "PresetType");
+            _presetNum = RequestMember("CWebREQ_ItemPresetUpdate", "Num");
+            _presetName = RequestMember("CWebREQ_ItemPresetUpdate", "Name");
+            _presetItemList = RequestMember("CWebREQ_ItemPresetUpdate", "ItemList");
+            _presetFavorites = RequestMember("CWebREQ_ItemPresetUpdate", "IsFavorites");
+            _presetIsLock = RequestMember("CWebREQ_ItemPresetUpdate", "IsLock");
+            if (!HookOnApply(harmony, "CWebRES_ItemPresetUpdate", "/item/presetUpdate", nameof(AfterPresetUpdateApply),
+                    _presetType != null && _presetNum != null && _presetName != null && _presetItemList != null && _presetFavorites != null && _presetIsLock != null))
+                _presetType = _presetNum = _presetName = _presetItemList = _presetFavorites = _presetIsLock = null;
+            _presetDeleteType = RequestMember("CWebREQ_ItemPresetDelete", "PresetType");
+            _presetDeleteNum = RequestMember("CWebREQ_ItemPresetDelete", "Num");
+            if (!HookOnApply(harmony, "CWebRES_ItemPresetDelete", "/item/presetDelete", nameof(AfterPresetDeleteApply),
+                    _presetDeleteType != null && _presetDeleteNum != null))
+                _presetDeleteType = _presetDeleteNum = null;
+        }
+
+        /// <summary>A request property, or a field when there is no such
+        /// property; null when neither exists.</summary>
+        private static Func<object, object> RequestMember(string type, string name)
+        {
+            var t = AccessTools.TypeByName(type);
+            if (t == null) return null;
+            var prop = AccessTools.Property(t, name);
+            if (prop != null) return o => prop.GetValue(o, null);
+            var field = AccessTools.Field(t, name);
+            if (field != null) return o => field.GetValue(o);
+            return null;
         }
 
         private static PropertyInfo RequestProperty(string type, string name)
@@ -266,6 +311,75 @@ namespace GearSolverCapture
             }
         }
 
+        private static void AfterGiftEnchantApply(object _req)
+        {
+            try
+            {
+                Sink.CaptureRequest("/gift/enchant", new
+                {
+                    GiftID = Convert.ToInt32(_giftID(_req)),
+                    Level = Convert.ToInt32(_giftLevel(_req)),
+                    CharID = Convert.ToInt32(_giftCharID(_req)),
+                });
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"GiftEnchant.OnApply hook: {e}");
+            }
+        }
+
+        private static void AfterPrismChangeOptionApply(object _req)
+        {
+            try
+            {
+                var uid = _prismChangeItemUID(_req) as string;
+                if (uid == null) return;
+                Sink.CaptureRequest("/item/prismChangeOption", new { ItemUID = uid });
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"ItemPrismChangeOption.OnApply hook: {e}");
+            }
+        }
+
+        private static void AfterPresetUpdateApply(object _req)
+        {
+            try
+            {
+                var list = _presetItemList(_req) as IEnumerable<long>;
+                if (list == null) return;
+                Sink.CaptureRequest("/item/presetUpdate", new
+                {
+                    PresetType = Convert.ToInt32(_presetType(_req)),
+                    Num = Convert.ToInt32(_presetNum(_req)),
+                    Name = _presetName(_req) as string ?? "",
+                    ItemList = new List<long>(list),
+                    IsFavorites = Convert.ToInt32(_presetFavorites(_req)),
+                    IsLock = Convert.ToInt32(_presetIsLock(_req)),
+                });
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"ItemPresetUpdate.OnApply hook: {e}");
+            }
+        }
+
+        private static void AfterPresetDeleteApply(object _req)
+        {
+            try
+            {
+                Sink.CaptureRequest("/item/presetDelete", new
+                {
+                    PresetType = Convert.ToInt32(_presetDeleteType(_req)),
+                    Num = Convert.ToInt32(_presetDeleteNum(_req)),
+                });
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"ItemPresetDelete.OnApply hook: {e}");
+            }
+        }
+
         private static void AfterDecryptMsg(string __result)
         {
             try
@@ -345,6 +459,27 @@ namespace GearSolverCapture
             "/event/boss/reward",
             "/monadGate/route/complete",
             "/shop/buy",
+            // 0.6.0: the rest of the gear (special enhance, Singularity, Chaos
+            // options, prisms), boxes opened, consumables sold — and the heroes:
+            // their responses carry the whole hero (`Character`), the new
+            // counts of the stacks and the gold (`Asset_0`), folded into
+            // user_character.json and user_asset.json as well.
+            "/item/enchantSpecial",
+            "/item/singularity/enchant",
+            "/item/singularity/stepUp",
+            "/item/singularity/optionChange",
+            "/item/singularity/optionConfirm",
+            "/item/chaosItemOptionChange",
+            "/item/prismInsert",
+            "/item/prismMerge",
+            "/item/useBox",
+            "/item/sell/consumable",
+            "/character/levelup",
+            "/character/levelExtend",
+            "/character/skillEnchant",
+            "/character/transcendent",
+            "/character/trustEnchant",
+            "/character/pieceTransform",
         };
         private const string JournalFile = "equip-events.ndjson";
 
@@ -524,8 +659,11 @@ namespace GearSolverCapture
         private static void WriteKnown(string name, string json, string path)
         {
             var file = Path.Combine(_dir, name + ".json");
-            // A full inventory supersedes every move journaled before it.
-            if (name == "user_item") TruncateJournal();
+            // A login supersedes every gesture journaled before it: emptied at
+            // its first snapshot (/user/info, then asset, character, item… —
+            // always together), before any snapshot the app folds into is
+            // rewritten, and again at /user/item as before 0.6.0.
+            if (name == "user_info" || name == "user_item") TruncateJournal();
             AtomicWrite(file, json);
             if (name == "user_item") File.WriteAllText(Path.Combine(_dir, ".captured"), DateTime.UtcNow.ToString("o"));
             _captures++;
