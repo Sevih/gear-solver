@@ -8,6 +8,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🐞 Talisman d'un résultat sans EE, « Wipe captured data » (2026-12-18)
+
+- ✅ **Carte d'équipe** : le talisman d'un résultat sans EE (pas d'EE, ou EE dans « Empty slots ») s'affiche dans sa
+  case, plus dans celle de l'EE. Le moteur rend alors 7 uids, talisman en dernier : `engineSlotUids` / `buildSlotUid`
+  (`lib/solver/buildSlots.ts`) remettent tout résultat sur les 8 cases.
+- ✅ **« Save as local preset »** garde le talisman d'un tel résultat. Les presets locaux déjà enregistrés depuis un
+  résultat sans EE restent sans talisman : les réenregistrer (R-229).
+- ✅ **« Wipe captured data »** ne retire que les fichiers de l'app et du plugin (`capture-wipe.ts`) et laisse ceux
+  d'autres outils (`.stfolder`, `.stignore` de Syncthing).
+- Tests : `buildSlots` et `capture-wipe` (nouveaux), `localPresets`, `api-handler`.
+
 ### 🔄 Settings › Backup : synchro des réglages entre PC (sevih, 18/12) (2026-12-18)
 
 - ✅ **Un fichier par PC dans un dossier choisi.** Pas de dossier par défaut (R-223) : chemin complet, `~` accepté,
