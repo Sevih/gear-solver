@@ -10,23 +10,28 @@
 
 ### 🔄 Settings › Backup : synchro des réglages entre PC (sevih, 18/12) (2026-12-18)
 
-- ✅ **Un fichier par PC dans un dossier partagé.** « Sync between PCs » (coupé par défaut, `gs.sync` : on et
-  dossier ; défaut `~/Réglages/gear-solver`, le dossier Syncthing « Réglages ») : toutes les 30 s, ce PC écrit sa
-  sauvegarde (`buildBackup`) en `settings-<PC>.json` si elle a changé (contenu canonique, `syncContentOf`). Le
-  desktop liste, lit et écrit le dossier (`settings-sync.ts`, `POST /api/settings-sync/list|read|write`, nom du
-  PC = nom d'hôte).
-- ✅ **Jamais d'écriture sans oui.** Le fichier d'un autre PC exporté après le dernier pris ou écarté
-  (`gs.sync.seen`) et différent de ce PC est proposé en haut de l'app : « Settings from ‹PC› are newer — import
-  them? », Import ou Not now. L'import remplace (`replaceFromBackup` : chaque clé lue par sa règle dans le vide,
-  une clé absente du fichier retirée, donc les suppressions passent), après avoir gardé ce PC dans
-  `settings-<PC>.previous.json`. Le nombre de workers reste propre au PC (`SYNC_LOCAL_KEYS`).
-- ✅ **Premier sens sûr (sevih, 12:08 : « le portable doit prendre les réglages du fixe d'abord »).** Un PC sans
-  fichier dans le dossier (synchro tout juste activée) n'écrit rien tant qu'un autre PC y a des réglages
-  différents : le bandeau propose Import ou « Keep this PC's » (`SyncOffer.first`) ; l'autre PC ne voit donc jamais
-  ses réglages avant ce choix. « Plus récent » = heure d'export du fichier de l'autre PC, comparée à ce que ce PC en
-  a déjà pris ou écarté (`gs.sync.seen`), jamais à la date d'un changement local.
-- Tests : `settingsSync` (renderer, nouveau ; dont le soir du 18/12 : fixe d'abord, portable ensuite qui importe,
-  le fixe jamais invité à prendre ceux du portable), `settings-sync` (desktop, nouveau), `keys` (deux clés d'état).
+- ✅ **Un fichier par PC dans un dossier choisi.** Pas de dossier par défaut (R-223) : chemin complet, `~` accepté,
+  tout autre chemin refusé avec la raison et le dossier utilisé toujours affiché (R-221, `resolveSyncFolder`).
+  Toutes les 30 s, ce PC écrit sa sauvegarde (`buildBackup`, qui porte maintenant `keys`, les clés que l'app
+  connaît, et `installId`) en `settings-<PC>.json` si elle a changé. Le desktop liste, lit et écrit le dossier
+  (`settings-sync.ts`, `POST /api/settings-sync/list|read|write`, nom du PC = nom d'hôte), sans les copies de
+  conflit de Syncthing (R-222).
+- ✅ **Activation : référence ou attente.** « Turn on — this PC is the reference » écrit tout de suite ; « Turn on —
+  wait for another PC » (`gs.sync` `waiting`) n'écrit rien tant que les réglages d'un autre PC ne sont pas arrivés et
+  choisis (Import ou « Keep this PC's »). Un PC sans fichier à lui n'écrit rien non plus tant qu'une offre attend
+  (sevih, 12:08 : « le portable doit prendre les réglages du fixe d'abord »).
+- ✅ **Offre sans « newer » (R-219).** Le fichier d'un autre PC exporté après le dernier pris ou écarté
+  (`gs.sync.seen`) est proposé si ses réglages diffèrent, comparés après les règles d'import des deux côtés (R-225 :
+  une entrée vide de presetHeroes n'est plus une différence) et sur les seules clés connues des deux apps (R-220).
+  Le bandeau dit ce que l'import change, par libellé (`syncChangesOf` : +ajoutés −disparus ~changés). Un fichier
+  sans rien de fait par le joueur (installation neuve) n'est jamais proposé à un PC qui en a.
+- ✅ **Import qui remplace, réversible.** `replaceFromBackup` (clés connues des deux) après une copie de ce PC en
+  `settings-<PC>.previous-<heure>.json`, les cinq dernières gardées, chacune avec « Restore » (qui garde à son tour
+  une copie) (R-224). Le nombre de workers reste propre au PC. Un autre poste qui écrit le même nom de fichier est
+  signalé (`installId`, R-222).
+- Tests : `settingsSync` (renderer, 9 : référence, offre et ce qu'elle change, restauration, Not now, installation
+  neuve, version plus ancienne, attente, la soirée du 18/12 avec le portable activé en premier, même nom de PC),
+  `settings-sync` (desktop, 4), `keys` (trois clés d'état).
 
 ### 💬 Optimizer : une ligne au-dessus des résultats, le détail dans le (?) (sevih, 18/12) (2026-12-18)
 

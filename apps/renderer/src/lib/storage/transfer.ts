@@ -23,6 +23,7 @@ import { PRESET_HEROES_KEY } from "./presetHeroes.js";
 import { INVENTORY_FILTER_PRESETS_KEY } from "./inventoryFilterPresets.js";
 import { LOCAL_PRESETS_KEY } from "./localPresets.js";
 import { notifyBackupImported } from "./importSignal.js";
+import { SETTINGS } from "../settings.js";
 
 export { onBackupImported } from "./importSignal.js";
 
@@ -71,7 +72,9 @@ function readStored(key: string): unknown {
  *  written is left out). `exportedAt` is passed in so this stays free of
  *  `Date.now()` (testable / SSR-safe). */
 export function buildBackup(exportedAt: number): BackupBundle {
-  const bundle: BackupBundle = { kind: BACKUP_KIND, version: BACKUP_VERSION, exportedAt };
+  // The keys this app knows (R-220): a sync with a PC on another version
+  // compares and replaces only the keys both know.
+  const bundle: BackupBundle = { kind: BACKUP_KIND, version: BACKUP_VERSION, exportedAt, keys: BACKUP_KEYS.map((s) => s.key) };
   for (const { key } of BACKUP_KEYS) {
     const value = readStored(key);
     if (value !== undefined) bundle[key] = value;
@@ -282,6 +285,10 @@ export function applyBackup(value: unknown): ImportResult {
  *  the machine's cores. A file import (`applyBackup`) still takes them. */
 export const SYNC_LOCAL_KEYS: ReadonlySet<string> = new Set(["gs.solver.workerCount"]);
 
+/** The settings' keys (Settings panes): a bundle holding nothing else holds
+ *  nothing the player made. */
+const SETTING_KEYS: ReadonlySet<string> = new Set(Object.values(SETTINGS).map((s) => s.key));
+
 /** JSON with every object's keys sorted: two states written in another order
  *  read the same. */
 function canonical(v: unknown): string {
@@ -290,43 +297,124 @@ function canonical(v: unknown): string {
   return JSON.stringify(v) ?? "null";
 }
 
-/** What a sync compares of a bundle: its synced keys, canonical, without the
- *  export time. */
-export function syncContentOf(bundle: BackupBundle): string {
-  const out: Json = {};
-  for (const { key } of BACKUP_KEYS) if (!SYNC_LOCAL_KEYS.has(key) && bundle[key] !== undefined) out[key] = bundle[key];
-  return canonical(out);
+/** The backed-up keys `bundle`'s app knew (`keys`, written by `buildBackup`
+ *  since the sync; a bundle without it: the keys it holds). */
+function knownKeysOf(bundle: Json): Set<string> {
+  const backed = new Set(BACKUP_KEYS.map((s) => s.key));
+  const listed = Array.isArray(bundle.keys) ? bundle.keys.filter((k): k is string => typeof k === "string") : Object.keys(bundle);
+  return new Set(listed.filter((k) => backed.has(k)));
 }
 
-/**
- * Make this PC's settings those of `value`, another PC's bundle (v2): each
- * synced key takes the file's value, read through its rule as an import into
- * nothing (entries a rule refuses left out), and a key the file doesn't hold
- * is removed — what was changed or deleted there is here. `SYNC_LOCAL_KEYS`
- * stay. Throws on a file `applyBackup` would refuse, before any write; then
- * notifies the `onBackupImported` listeners. Returns, per key, 1 when it
- * changed.
- */
-export function replaceFromBackup(value: unknown): ImportResult {
+/** The keys a sync between `a` and `b` compares and replaces: backed up and
+ *  known to both apps (R-220: a PC on an older version never removes a key it
+ *  doesn't know from the other), `SYNC_LOCAL_KEYS` aside. */
+export function syncKeysOf(a: unknown, b: unknown): ReadonlySet<string> {
+  if (!isRecord(a) || !isRecord(b)) return new Set();
+  const kb = knownKeysOf(b);
+  return new Set([...knownKeysOf(a)].filter((k) => kb.has(k) && !SYNC_LOCAL_KEYS.has(k)));
+}
+
+/** `value`'s settings for `keys` as an import into nothing leaves them: each
+ *  key read through its rule (entries it refuses left out, R-225), in
+ *  registry order; a key absent or emptied: undefined. Throws on a bundle
+ *  `applyBackup` would refuse. */
+function normalizedValues(value: unknown, keys: ReadonlySet<string>): Map<string, unknown> {
   const values = bundleValues(value);
-  const result: ImportResult = {};
-  const writes: Array<[string, unknown]> = [];
   const after = new Map<string, unknown>();
   const ctx: MergeContext = {
     merged: (key) => (after.has(key) ? after.get(key) : undefined),
     incoming: (key) => values.get(key),
   };
   for (const { key, merge: rule } of BACKUP_KEYS) {
-    if (SYNC_LOCAL_KEYS.has(key)) continue;
-    const next = values.has(key) ? merge(rule, undefined, values.get(key), ctx).merged : undefined;
-    after.set(key, next);
-    result[key] = same(readStored(key), next) ? 0 : 1;
-    if (result[key]) writes.push([key, next]);
+    if (!keys.has(key)) continue;
+    after.set(key, values.has(key) ? merge(rule, undefined, values.get(key), ctx).merged : undefined);
+  }
+  return after;
+}
+
+/** What a sync compares of a bundle: its `keys`, normalized by their rules,
+ *  canonical, without the export time. */
+export function syncContentOf(bundle: unknown, keys: ReadonlySet<string>): string {
+  const out: Json = {};
+  for (const [k, v] of normalizedValues(bundle, keys)) if (v !== undefined) out[k] = v;
+  return canonical(out);
+}
+
+/** Entries of a normalized value, by identity: the list's `id`, the map's
+ *  key, the set's value, hero + id for a hero list, one for a plain value. */
+function entriesOf(rule: MergeRule, v: unknown): Map<string, unknown> {
+  const out = new Map<string, unknown>();
+  if (v === undefined) return out;
+  switch (rule.shape) {
+    case "heroLists":
+      for (const [uid, list] of Object.entries(isRecord(v) ? v : {})) {
+        for (const e of Array.isArray(list) ? list : []) out.set(`${uid}/${String(isRecord(e) ? e.id : "")}`, e);
+      }
+      break;
+    case "list": for (const e of Array.isArray(v) ? v : []) out.set(String(isRecord(e) ? e[rule.id] : canonical(e)), e); break;
+    case "map": for (const [k, e] of Object.entries(isRecord(v) ? v : {})) out.set(k, e); break;
+    case "set": for (const e of Array.isArray(v) ? v : []) out.set(canonical(e), e); break;
+    case "value": out.set("", v); break;
+  }
+  return out;
+}
+
+/** One kind of settings an import changes: entries it brings, removes,
+ *  changes (`label` as the backup list says it). */
+export interface SyncChange { label: string; added: number; gone: number; changed: number }
+
+/** What importing `theirs` over `mine` changes, per label, `keys` only;
+ *  labels it leaves alone aside. */
+export function syncChangesOf(mine: unknown, theirs: unknown, keys: ReadonlySet<string>): SyncChange[] {
+  const a = normalizedValues(mine, keys);
+  const b = normalizedValues(theirs, keys);
+  const byLabel = new Map<string, SyncChange>();
+  for (const { key, label, merge: rule } of BACKUP_KEYS) {
+    if (!keys.has(key)) continue;
+    const here = entriesOf(rule, a.get(key));
+    const there = entriesOf(rule, b.get(key));
+    const c = byLabel.get(label) ?? { label, added: 0, gone: 0, changed: 0 };
+    for (const [id, e] of there) {
+      if (!here.has(id)) c.added++;
+      else if (canonical(here.get(id)) !== canonical(e)) c.changed++;
+    }
+    for (const id of here.keys()) if (!there.has(id)) c.gone++;
+    byLabel.set(label, c);
+  }
+  return [...byLabel.values()].filter((c) => c.added + c.gone + c.changed > 0);
+}
+
+/** Whether `bundle` holds anything the player made, settings aside: a fresh
+ *  install's holds nothing (R-219, never offered over a PC that does). */
+export function holdsPlayerData(bundle: unknown, keys: ReadonlySet<string>): boolean {
+  for (const { key, merge: rule } of BACKUP_KEYS) {
+    if (!keys.has(key) || SETTING_KEYS.has(key)) continue;
+    if (entriesOf(rule, normalizedValues(bundle, new Set([key])).get(key)).size > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Make this PC's settings those of `value`, another PC's bundle, for `keys`
+ * (`syncKeysOf`): each takes the file's value read through its rule as an
+ * import into nothing (entries a rule refuses left out), and one the file
+ * doesn't hold is removed — what was changed or deleted there is here. Keys
+ * outside `keys` stay. Throws on a file `applyBackup` would refuse, before
+ * any write; then notifies the `onBackupImported` listeners. Returns, per
+ * key, 1 when it changed.
+ */
+export function replaceFromBackup(value: unknown, keys: ReadonlySet<string>): ImportResult {
+  const next = normalizedValues(value, keys);
+  const result: ImportResult = {};
+  const writes: Array<[string, unknown]> = [];
+  for (const [key, v] of next) {
+    result[key] = same(readStored(key), v) ? 0 : 1;
+    if (result[key]) writes.push([key, v]);
   }
   try {
-    for (const [key, next] of writes) {
-      if (next === undefined) localStorage.removeItem(key);
-      else localStorage.setItem(key, JSON.stringify(next));
+    for (const [key, v] of writes) {
+      if (v === undefined) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(v));
     }
   } finally {
     notifyBackupImported();

@@ -38,7 +38,7 @@ import { resolveInside } from "./safe-path.js";
 import { createAccountJournalFollower } from "./account-events.js";
 import { createEquipJournalFollower } from "./equip-events.js";
 import { createGameVersionRoute } from "./game-version.js";
-import { listSyncFiles, pcNameOf, readSyncFile, syncFolderOf, writeSyncFile } from "./settings-sync.js";
+import { listPreviousFiles, listSyncFiles, pcNameOf, readSyncFile, resolveSyncFolder, writeSyncFile } from "./settings-sync.js";
 
 export interface ApiConfig {
   /** Captured account JSON + the Steam plugin heartbeat. */
@@ -423,25 +423,30 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
 
     // --- stat-locks read/write ---
     // --- settings sync between PCs (settings-sync.ts) ---
-    // POST, the folder in the body: `list` this PC's name, the folder and its
-    // files; `read` one PC's file; `write` this PC's (or its `.previous`).
+    // POST, the folder in the body: `list` this PC's name, the folder used
+    // (or why none), the PCs' files and this PC's copies before an import;
+    // `read` one PC's file or one copy; `write` this PC's, or a copy.
     if (url.startsWith("/api/settings-sync/") && req.method === "POST") {
       const op = url.slice("/api/settings-sync/".length);
       readBody(req, res, 20_000_000, (body) => {
         res.setHeader("Content-Type", "application/json");
         try {
-          const b = JSON.parse(body || "{}") as { folder?: unknown; pc?: unknown; bundle?: unknown; previous?: unknown };
-          const folder = syncFolderOf(typeof b.folder === "string" ? b.folder : null);
+          const b = JSON.parse(body || "{}") as { folder?: unknown; pc?: unknown; previous?: unknown; bundle?: unknown };
           const pc = pcNameOf();
+          const at = resolveSyncFolder(typeof b.folder === "string" ? b.folder : null);
           if (op === "list") {
-            res.end(JSON.stringify({ pc, folder, files: listSyncFiles(folder) }));
-          } else if (op === "read" && typeof b.pc === "string") {
-            const text = readSyncFile(folder, b.pc);
+            res.end(JSON.stringify("error" in at
+              ? { pc, folder: null, error: at.error, files: [], previous: [] }
+              : { pc, folder: at.folder, files: listSyncFiles(at.folder), previous: listPreviousFiles(at.folder, pc) }));
+            return;
+          }
+          if ("error" in at) { res.statusCode = 400; res.end(JSON.stringify({ error: at.error })); return; }
+          if (op === "read" && (typeof b.pc === "string" || typeof b.previous === "string")) {
+            const text = typeof b.previous === "string" ? readSyncFile(at.folder, pc, b.previous) : readSyncFile(at.folder, b.pc as string);
             if (text == null) { res.statusCode = 404; res.end(JSON.stringify({ error: "no such file" })); } else res.end(text);
           } else if (op === "write" && b.bundle && typeof b.bundle === "object") {
-            writeSyncFile(folder, pc, JSON.stringify(b.bundle), b.previous === true);
-            res.statusCode = 204;
-            res.end();
+            const id = writeSyncFile(at.folder, pc, JSON.stringify(b.bundle), b.previous === true ? new Date() : undefined);
+            res.end(JSON.stringify({ id }));
           } else {
             res.statusCode = 400;
             res.end(JSON.stringify({ error: `bad request: ${op}` }));

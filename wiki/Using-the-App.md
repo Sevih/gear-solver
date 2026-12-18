@@ -817,15 +817,17 @@ passed).
   yours (settings held within their bounds; the Scrap default points at your own set where the
   file's set of the same name was skipped, and stays yours when none of its sets is here). A file exported by
   an older version (builds & presets only) still imports.
-  **Sync between PCs** (off out of the box): this PC writes its settings to a folder your file sync
-  shares (Syncthing…; *Réglages/gear-solver* in your home folder unless you set another), as
-  `settings-<PC name>.json`, whenever they change. When another PC's file there is newer and
-  different, a line at the top of the app asks **Import** or **Not now**. Import replaces this PC's
-  settings with that PC's (what was deleted there goes here too), after keeping this PC's in
-  `settings-<PC name>.previous.json`; the worker count stays per PC. Nothing is imported without your yes.
-  Turned on while another PC's file is already in the folder, a PC writes nothing before you choose:
-  **Import** that PC's settings, or **Keep this PC's** (the other PC is then offered this one's). "Newer" is
-  the other file's export time, not when you last changed a setting here.
+  **Sync between PCs** (off out of the box): pick a folder your file sync shares (Syncthing…), as a
+  full path (`~` for your home folder works: *~/Sync/gear-solver*); the folder used is shown below the field,
+  or why a path is refused. Then turn it on: **this PC is the reference** (its settings go to the folder at
+  once) or **wait for another PC** (nothing goes to the folder before another PC's settings arrived and you
+  chose). On, this PC writes `settings-<PC name>.json` there whenever its settings change. When another PC's
+  file there holds different settings, a line at the top of the app says what importing them changes (e.g.
+  *Saved builds +3 −1 · Teams ~1*: added, gone, changed) and asks **Import** or **Not now** (**Keep this PC's**
+  while this PC has written nothing yet). Import replaces this PC's settings with that PC's (what was deleted
+  there goes here too); this PC's are kept first, the last five copies listed under the switch, each with
+  **Restore**. The worker count stays per PC. Between two versions of the app, only the settings both know
+  are compared and replaced. A file holding nothing you made (a fresh install's) is never offered over yours.
 - **Advanced** — developer toggles (stat-lock tooling on Heroes, solver fan-out logging; safe to
   ignore), **Reset onboarding prompt** (shows Settings as the setup wizard on next launch), then the
   app journal (**Logs**: plugin install lines and every status message, kept for this session only)

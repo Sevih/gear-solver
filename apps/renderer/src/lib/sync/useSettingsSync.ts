@@ -1,8 +1,8 @@
 /**
  * The App's settings sync (`settingsSync.ts`): one pass at start and every
  * `SYNC_EVERY_MS` while on, the offer it finds for the banner, and the yes /
- * not now. A failed pass (folder unreachable, desktop down) is reported once
- * until a pass succeeds again.
+ * not now. A failed pass (no folder, folder unreachable, desktop down) and a
+ * warning are reported once until they change.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -24,19 +24,22 @@ export function useSettingsSync(report: (message: string) => void, api: SyncApi 
     if (!config.enabled) return;
     let stopped = false;
     let busy = false;
-    let failed = false;
+    let said: string | null = null;
+    const say = (message: string | null) => {
+      if (message && message !== said) reportRef.current(message);
+      said = message;
+    };
     const run = async () => {
       if (busy || stopped) return;
       busy = true;
       try {
-        const r = await syncPass(api, config.folder, lastWritten.current, Date.now());
-        failed = false;
+        const r = await syncPass(api, readSyncConfig(), lastWritten.current, Date.now());
         if (stopped) return;
+        say(r.warning);
         setListing(r.listing);
-        setOffer((o) => (o && r.offer && o.pc === r.offer.pc && o.exportedAt === r.offer.exportedAt ? o : r.offer));
+        setOffer((o) => (o && r.offer && o.pc === r.offer.pc && o.exportedAt === r.offer.exportedAt && o.first === r.offer.first ? o : r.offer));
       } catch (err) {
-        if (!failed) reportRef.current(`Settings sync failed: ${err instanceof Error ? err.message : String(err)}`);
-        failed = true;
+        say(`Settings sync failed: ${err instanceof Error ? err.message : String(err)}`);
       } finally {
         busy = false;
       }
@@ -44,18 +47,18 @@ export function useSettingsSync(report: (message: string) => void, api: SyncApi 
     void run();
     const timer = setInterval(() => void run(), SYNC_EVERY_MS);
     return () => { stopped = true; clearInterval(timer); };
-  }, [config.enabled, config.folder, api]);
+  }, [config.enabled, config.folder, config.waiting, api]);
 
   const accept = useCallback(async () => {
     if (!offer) return;
     setOffer(null);
     try {
       const n = await importOffer(api, config.folder, offer, lastWritten.current, Date.now());
-      reportRef.current(`Settings imported from ${offer.pc}${n === 0 ? " (nothing changed)" : ""}; this PC's previous ones are kept in the sync folder (settings-${listing?.pc ?? "this PC"}.previous.json)`);
+      reportRef.current(`Settings imported from ${offer.pc}${n === 0 ? " (nothing changed)" : ""}; this PC's previous ones can be restored in Settings › Backup`);
     } catch (err) {
       reportRef.current(`Settings import from ${offer.pc} failed: ${err instanceof Error ? err.message : String(err)}`);
     }
-  }, [offer, api, config.folder, listing]);
+  }, [offer, api, config.folder]);
 
   const later = useCallback(() => {
     if (!offer) return;

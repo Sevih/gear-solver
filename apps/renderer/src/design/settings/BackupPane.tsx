@@ -5,9 +5,9 @@
 import { applyBackup, buildBackup, type ImportResult } from "../../lib/storage/transfer.js";
 import { BACKUP_KEYS, backupLabels } from "../../lib/storage/keys.js";
 import { localDateStamp } from "../../lib/dateStamp.js";
-import { SectionStrip, DataAction, Switch } from "./SettingsControls.js";
-import { useEffect, useState } from "react";
-import { httpSyncApi, onSyncConfig, readSyncConfig, writeSyncConfig, type SyncListing } from "../../lib/sync/settingsSync.js";
+import { SectionStrip, DataAction } from "./SettingsControls.js";
+import { useEffect, useRef, useState } from "react";
+import { httpSyncApi, onSyncConfig, readSyncConfig, restorePrevious, writeSyncConfig, type SyncListing } from "../../lib/sync/settingsSync.js";
 
 export function BackupPane({ importInputRef, onStatus }: { importInputRef: { current: HTMLInputElement | null }; onStatus: (message: string) => void }) {
   return (
@@ -31,7 +31,7 @@ export function BackupPane({ importInputRef, onStatus }: { importInputRef: { cur
         actionLabel="Import"
         onClick={() => importInputRef.current?.click()}
       />
-      <SyncBetweenPcs />
+      <SyncBetweenPcs onStatus={onStatus} />
       <input
         ref={importInputRef}
         type="file"
@@ -43,14 +43,18 @@ export function BackupPane({ importInputRef, onStatus }: { importInputRef: { cur
   );
 }
 
-/** Settings sync between PCs (`settingsSync.ts`): on / off, the folder, and
- *  what is in it. */
-function SyncBetweenPcs() {
+/** Settings sync between PCs (`settingsSync.ts`): the folder (none by
+ *  default, R-223; the one used always shown, a path refused said why), on as
+ *  the reference or waiting for another PC, off, and this PC's copies before
+ *  an import, each restorable. */
+function SyncBetweenPcs({ onStatus }: { onStatus: (message: string) => void }) {
   const [config, setConfig] = useState(readSyncConfig);
   useEffect(() => onSyncConfig(() => setConfig(readSyncConfig())), []);
   const [folder, setFolder] = useState(config.folder);
   const [listing, setListing] = useState<SyncListing | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const lastWritten = useRef<{ content: string | null }>({ content: null });
   useEffect(() => {
     let live = true;
     httpSyncApi.list(config.folder).then(
@@ -58,40 +62,83 @@ function SyncBetweenPcs() {
       (err: unknown) => { if (live) setError(err instanceof Error ? err.message : String(err)); },
     );
     return () => { live = false; };
-  }, [config.folder, config.enabled]);
+  }, [config.folder, config.enabled, config.waiting, tick]);
   const others = listing?.files.filter((f) => f.pc !== listing.pc) ?? [];
+  const usable = listing?.folder != null;
+  const turnOn = (waiting: boolean) => writeSyncConfig({ ...config, folder: folder.trim(), enabled: true, waiting });
+  const restore = (id: string) => restoreCopy(config.folder, id, lastWritten.current, onStatus).then(() => setTick((t) => t + 1));
+  const BTN = "inline-flex h-7 items-center rounded-md border px-2.5 text-[11.5px] disabled:opacity-40";
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-sync="">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[13px] font-medium text-white">Sync between PCs</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
-            Writes this PC's settings to a folder your file sync (Syncthing…) shares, and offers another PC's when they
-            are newer. Nothing is imported without your yes; this PC's settings are kept aside first. The worker count stays per PC.
-          </span>
-        </div>
-        <Switch checked={config.enabled} onToggle={() => writeSyncConfig({ ...config, enabled: !config.enabled })} />
+      <div className="flex flex-col gap-0.5">
+        <span className="text-[13px] font-medium text-white">Sync between PCs</span>
+        <span className="text-[11.5px] leading-snug text-zinc-400">
+          Writes this PC's settings to a folder your file sync (Syncthing…) shares, and offers another PC's when they
+          differ, with what importing them changes. Nothing is imported without your yes; this PC's settings are kept
+          first and can be restored. The worker count stays per PC.
+        </span>
       </div>
       <label className="flex items-center gap-2 text-[11.5px] text-zinc-300">
         <span className="shrink-0">Folder</span>
         <input
           value={folder}
-          placeholder={listing?.folder ?? "Réglages/gear-solver in your home folder"}
+          disabled={config.enabled}
+          placeholder="Full path of a synced folder, e.g. ~/Sync/gear-solver"
           onChange={(e) => setFolder(e.target.value)}
           onBlur={() => { if (folder.trim() !== config.folder) writeSyncConfig({ ...config, folder: folder.trim() }); }}
-          className="h-7 min-w-0 flex-1 rounded-md border border-white/12 bg-black/20 px-2 font-mono text-[11px] text-white placeholder:text-zinc-500"
+          className="h-7 min-w-0 flex-1 rounded-md border border-white/12 bg-black/20 px-2 font-mono text-[11px] text-white placeholder:text-zinc-500 disabled:opacity-60"
         />
       </label>
       <div className="text-[11px] leading-snug text-zinc-500" data-settings-sync-status="">
         {error ? <span className="text-rose-300/80">{error}</span> : listing && (
+          listing.folder == null
+            ? <span className={config.folder ? "text-rose-300/80" : undefined}>{listing.error}</span>
+            : <>
+                Folder used: <span className="font-mono text-zinc-300">{listing.folder}</span>
+                {" · "}This PC: <span className="text-zinc-300">{listing.pc}</span>
+                {" · "}{others.length === 0 ? "no other PC in the folder yet" : `other PCs: ${others.map((f) => `${f.pc}${f.exportedAt ? ` (${new Date(f.exportedAt).toLocaleString()})` : ""}`).join(", ")}`}
+                {config.enabled && config.waiting && <span className="text-amber-200/80"> · waiting for another PC's settings: this PC writes nothing until you choose</span>}
+              </>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {config.enabled ? (
+          <button type="button" onClick={() => writeSyncConfig({ ...config, enabled: false, waiting: false })} className={`${BTN} border-white/15 text-zinc-200 hover:text-white`}>Turn off</button>
+        ) : (
           <>
-            This PC: <span className="text-zinc-300">{listing.pc}</span>
-            {" · "}{others.length === 0 ? "no other PC in the folder yet" : `other PCs: ${others.map((f) => `${f.pc}${f.exportedAt ? ` (${new Date(f.exportedAt).toLocaleString()})` : ""}`).join(", ")}`}
+            <button type="button" disabled={!usable || folder.trim() !== config.folder} onClick={() => turnOn(false)} data-sync-on="reference"
+              title="This PC's settings are the ones to keep: written to the folder now; another PC's are offered when they differ"
+              className={`${BTN} border-cyan-300/40 bg-cyan-500/15 text-white hover:bg-cyan-500/25`}>Turn on — this PC is the reference</button>
+            <button type="button" disabled={!usable || folder.trim() !== config.folder} onClick={() => turnOn(true)} data-sync-on="wait"
+              title="This PC writes nothing to the folder until another PC's settings arrived and you chose: import them, or keep this PC's"
+              className={`${BTN} border-white/15 text-zinc-200 hover:text-white`}>Turn on — wait for another PC</button>
           </>
         )}
       </div>
+      {listing && listing.previous.length > 0 && (
+        <div className="flex flex-col gap-1 text-[11px] text-zinc-400" data-sync-previous="">
+          <span>This PC's settings before an import (the last {listing.previous.length}):</span>
+          {listing.previous.map((p) => (
+            <span key={p.id} className="flex items-center gap-2">
+              <span className="font-mono text-zinc-300">{p.exportedAt ? new Date(p.exportedAt).toLocaleString() : p.id}</span>
+              <button type="button" onClick={() => void restore(p.id)} className="rounded border border-white/15 px-1.5 text-[10.5px] text-zinc-200 hover:text-white"
+                title="Replace this PC's settings with this copy (the current ones are kept as a copy first)">Restore</button>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
+}
+
+/** « Restore »: this PC's settings back to copy `id`, the outcome reported. */
+async function restoreCopy(folder: string, id: string, lastWritten: { content: string | null }, onStatus: (message: string) => void): Promise<void> {
+  try {
+    const n = await restorePrevious(httpSyncApi, folder, id, lastWritten, Date.now());
+    onStatus(`Settings restored from the copy of ${id}${n === 0 ? " (nothing changed)" : ""}; the ones just replaced are kept as a copy too`);
+  } catch (err) {
+    onStatus(`Restore failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** « Imported: 12 saved builds · 3 filter sets · hero ranks · worklist (4) » —
