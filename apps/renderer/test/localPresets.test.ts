@@ -91,7 +91,10 @@ describe("localPresets — from a Builder result", () => {
     expect(wireUidsFromBuild(build.pieceUids)).toEqual(["W", "A", "H", "B", "G", "S", "0", "T"]);
   });
   it("an empty engine slot stays 0", () => {
-    expect(wireUidsFromBuild(["W", "", "B", "G", "S", "A", "EE"])).toEqual(["W", "A", "0", "B", "G", "S", "0", "0"]);
+    expect(wireUidsFromBuild(["W", "", "B", "G", "S", "A", "EE", ""])).toEqual(["W", "A", "0", "B", "G", "S", "0", "0"]);
+  });
+  it("a result without an EE (7 uids) keeps its talisman in the talisman slot", () => {
+    expect(wireUidsFromBuild(["W", "", "", "", "", "A", "T"])).toEqual(["W", "A", "0", "0", "0", "0", "0", "T"]);
   });
 });
 

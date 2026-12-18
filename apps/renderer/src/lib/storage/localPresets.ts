@@ -14,6 +14,7 @@
  * is skipped, the rest loads.
  */
 import type { GearSlot, Preset } from "@gear-solver/core";
+import { ENGINE_SLOTS, engineSlotUids } from "../solver/buildSlots.js";
 
 export interface LocalPreset {
   id: string;
@@ -40,11 +41,6 @@ export const LOCAL_PRESET_WIRE_SLOTS: readonly GearSlot[] = [
   "weapon", "accessory", "helmet", "armor", "gloves", "boots", "exclusive", "ooparts",
 ];
 
-/** Engine order of `SolveBuild.pieceUids` (`lib/solver/types.ts`). */
-const ENGINE_SLOTS: readonly GearSlot[] = [
-  "weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "ooparts",
-];
-
 const EMPTY_UID = "0";
 const EE_INDEX = LOCAL_PRESET_WIRE_SLOTS.indexOf("exclusive");
 
@@ -54,12 +50,13 @@ export function validLocalPresetName(name: string): string | null {
   return n.length > 0 && n.length <= LOCAL_PRESET_NAME_MAX ? n : null;
 }
 
-/** A Builder result's pieces (engine order) as a preset's wire list, the EE
- *  left out. */
+/** A Builder result's pieces (engine order, 7 or 8 uids: `engineSlotUids`)
+ *  as a preset's wire list, the EE left out. */
 export function wireUidsFromBuild(pieceUids: readonly string[]): string[] {
   const out = LOCAL_PRESET_WIRE_SLOTS.map(() => EMPTY_UID);
+  const uids = engineSlotUids(pieceUids);
   ENGINE_SLOTS.forEach((slot, i) => {
-    const uid = pieceUids[i];
+    const uid = uids[i];
     if (slot === "exclusive" || !uid) return;
     out[LOCAL_PRESET_WIRE_SLOTS.indexOf(slot)] = uid;
   });

@@ -34,7 +34,7 @@
  * (`gs.teams.modes`, `lib/storage/teamModes.ts`).
  */
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { Character, GameData, GearPiece, GearSlot, Inventory } from "@gear-solver/core";
+import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { effectiveCharacter, isChaosSlot } from "@gear-solver/core";
 import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
 import { GearCardBody } from "../../design/GearCard.js";
@@ -48,6 +48,7 @@ import { GearGrid } from "../../design/GearGrid.js";
 import { usePersistedState, useSessionState } from "../../hooks/usePersistedState.js";
 import { filterDefaults } from "../../lib/solver/builderFilters.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
+import { buildSlotUid } from "../../lib/solver/buildSlots.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
@@ -111,9 +112,6 @@ export interface TeamsView {
   compact: boolean;
 }
 const HUB: TeamsView = { mode: null, boss: null, unsorted: false, compact: false };
-
-/** Engine order of `TeamBuild.pieceUids` (`SolveBuild.pieceUids`). */
-const ENGINE_SLOTS: readonly GearSlot[] = ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "ooparts"];
 
 const newId = () => crypto.randomUUID();
 const stampNow = () => Date.now();
@@ -710,7 +708,7 @@ function MemberRow({
               // The Chaos reactor / module: the build's `chaosUids`, by slot.
               const uid = isChaosSlot(slot)
                 ? build.chaosUids?.find((u) => pieceByUid.get(u)?.slot === slot) ?? ""
-                : build.pieceUids[ENGINE_SLOTS.indexOf(slot)] ?? "";
+                : buildSlotUid(build.pieceUids, slot);
               const piece = uid ? pieceByUid.get(uid) ?? null : null;
               const ui = piece ? toUiPiece(piece, game) : null;
               const tile = <SlotMini slot={designSlot} piece={ui?.iconPiece ?? null} size={36} />;

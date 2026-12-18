@@ -44,8 +44,9 @@ export const TEAM_NAME_MAX = 40;
 
 /** The build retained for a member ("Use for team" on an Optimizer result). */
 export interface TeamBuild {
-  /** The result's piece uids, engine order (`SolveBuild.pieceUids`: the 8
-   *  slots, the EE included when the result carries one). */
+  /** The result's piece uids, engine order (`SolveBuild.pieceUids`): 8 when
+   *  the result carries an EE, 7 without one (the talisman then 7th). Read by
+   *  slot through `engineSlotUids` / `buildSlotUid` (`lib/solver/buildSlots.ts`). */
   pieceUids: string[];
   /** The Chaos reactor / module of the result (`SolveBuild.chaosUids`) —
    *  pieces of the build like the others for the team (claims, exclusions,

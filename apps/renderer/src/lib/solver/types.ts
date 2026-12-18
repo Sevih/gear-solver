@@ -275,8 +275,10 @@ export type WorkerInput = SolveRequestMsg | CancelMessage | InitMessage | Estima
 /** One ranked build returned by the solver. UIDs only — main thread looks
  *  up the full piece data from its inventory map for the table + bottom band. */
 export interface SolveBuild {
-  /** 8 piece UIDs in the engine's slot order: weapon, helmet, armor, gloves,
+  /** Piece UIDs in the engine's slot order: weapon, helmet, armor, gloves,
    *  boots, accessory, exclusive, ooparts (the talisman last — `variantSignature`).
+   *  8 with an EE in the solve, 7 without one: read a slot through
+   *  `engineSlotUids` / `buildSlotUid` (`buildSlots.ts`), never by index.
    *  Display order is separate: the bottom band keys pieces by slot and lays
    *  them out by `HERO_GRID`. */
   pieceUids: string[];
