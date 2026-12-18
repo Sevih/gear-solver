@@ -835,14 +835,14 @@ multi-sélection), un sélecteur « Sort: In-game · Class · Rank » et « Clea
 deux classes différentes sont gardées toutes deux), à défaut du héros de référence, des porteurs, puis des
 associés ; sinon elle est inconnue. Un filtre garde une carte dont l'une des classes est cochée et masque
 les cartes vides ou de classe inconnue (`filterPresets`) ; les cartes restent dans l'ordre du jeu, seul ordre
-affiché (P1, 16/12 : plus de tri « Class » ni « Rank »). L'icône de classe s'affiche à côté du nom ; la
+affiché (16/12 : plus de tri « Class » ni « Rank »). L'icône de classe s'affiche à côté du nom ; la
 pastille ajoute « · K shown » quand des cartes sont masquées. Les chips, le dernier « Expand all / Collapse
 all » et l'ouverture de chaque carte sont un état de vue : gardés au changement d'onglet (sessionStorage,
 `gs.presets.classFilter`, `gs.presets.forced`, `gs.presets.open`), pas au relancement.
 
 **Rang.** Chaque preset du jeu a un **rang** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, modèle
 positionnel 1..N comme les héros), l'ordre de traitement des presets, absent des cartes : il se règle dans le
-panneau **Re-optimize order** (P3, `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts` : les presets du jeu
+panneau **Re-optimize order** (`ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts` : les presets du jeu
 par rang, sans rang à la fin ; glisser la poignée ⠿, ↑ / ↓ dessus, ✕ retire le rang, `rankAfterDrop` /
 `rankAfterStep` sur `reorderRank`). Par défaut (`gs.presets.rankFollowsOrder`, interrupteur « Same order as the
 presets » du panneau) le rang **est** l'ordre du jeu, relu à chaque import (`effectivePresetRank`) ; éteint, ce sont
