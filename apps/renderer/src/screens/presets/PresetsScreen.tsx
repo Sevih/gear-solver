@@ -276,7 +276,7 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-3 px-6 pt-4 text-[11.5px]">
         <span className="font-mono uppercase tracking-wider text-zinc-400">Presets</span>
-        {/* The loss threshold only — what a preset is, the game says (P2, 16/12).
+        {/* The loss threshold only — what a preset is, the game says (16/12).
          *  How a line is scored stays in the hover text. */}
         <span className="text-zinc-400" title={LOSS_SCORE_TITLE}>
           Orange past{" "}
@@ -725,7 +725,7 @@ const EE_NOTE = "EE isn't part of a preset — each hero keeps their own";
  *  reactor and module included, the existing tile + hover detail per piece, flagged
  *  when missing from the inventory or shared with another preset; `ee` (the
  *  reference hero's) dimmed in the EE cell. Pieces
- *  of unknown slot follow the grid. Nothing under the tiles (P4, 16/12): the
+ *  of unknown slot follow the grid. Nothing under the tiles (16/12): the
  *  hover detail tells the mains and the set. */
 function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPiece[]; chaosPieces?: PresetPiece[]; game: GameData | null; ee: GearPiece | null }) {
   const bySlot = new Map([...pieces, ...chaosPieces].filter((p) => p.slot).map((p) => [p.slot!, p]));
