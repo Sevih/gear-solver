@@ -347,7 +347,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
-    displayedResults, resolvedWorkers, applyClientFilter, solveScope,
+    displayedResults, resolvedWorkers, applyClientFilter, solveScope, regraded,
   } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, workerCount, topN, topK, lostHpFraction });
   // App's one-solve-at-a-time gate ("Build team" on the Teams tab).
   useEffect(() => { onSolvingChange?.(solving); }, [solving, onSolvingChange]);
@@ -1101,6 +1101,26 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           title="Settings › Solver › Simulate 50% HP: the Current column and the results count these sets' combat buff as if the hero were at 50% HP — stats, bounds and Score. The CP doesn't (the in-game Combat Power never counts it)."
         >
           Revenge, Patience and Swiftness counted at {Math.round(lostHpFraction * 100)}% HP (Settings › Solver) — in stats, bounds and Score, not in CP.
+        </div>
+      )}
+      {regraded && !solving && (
+        <div
+          role="status"
+          data-testid="results-regraded"
+          className="flex shrink-0 items-center gap-2 px-0.5 text-[11px] leading-snug text-amber-200/90"
+          title="Your gear changed in game. The rows are the same builds, scored again on your pieces as they are now and sorted again; a build that lost a piece is gone. A new solve can find builds the old one never saw."
+        >
+          <span>
+            Gear changed in game: rows re-scored on your current pieces
+            {regraded.dropped > 0 ? ` (${regraded.dropped} gone)` : ""}.
+          </span>
+          <button
+            type="button"
+            className="rounded border border-amber-300/40 px-1.5 py-px text-amber-100 hover:bg-amber-300/10"
+            onClick={() => void solve(lastSolveMode)}
+          >
+            Solve again for new candidates
+          </button>
         </div>
       )}
       <div className="flex min-h-0 flex-1 gap-2">

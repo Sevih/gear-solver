@@ -17,7 +17,7 @@ import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { heroCannotCrit, withScorePriority } from "./noCrit.js";
-import { collapseTalismanVariants, compareBuilds, maxPartitionChunks, precomputeContext, TALISMAN_VARIANTS_KEPT, type ReforgeTickWeights } from "./engine.js";
+import { collapseTalismanVariants, compareBuilds, maxPartitionChunks, precomputeContext, reevaluateBuilds, TALISMAN_VARIANTS_KEPT, type ReforgeTickWeights } from "./engine.js";
 import type {
   EquippedScope,
   EstimateRequestMsg,
@@ -175,6 +175,32 @@ export interface SolveArgs {
   pinPieceUids?: string[];
 }
 
+/** The per-solve wire payload of `args`, sans the constant game + inventory
+ *  (cached worker-side via `init`) and the chunk fields. */
+function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveRequestMsg, "chunkIndex" | "chunkCount" | "precomputed"> {
+  return {
+    type: "solve",
+    solveId,
+    mode: args.mode,
+    heroUid: args.heroUid,
+    userGeasLevels: args.userGeasLevels,
+    userCodexLevel: args.userCodexLevel,
+    heroPriority: args.heroPriority,
+    excludedPieceUids: args.excludedPieceUids,
+    worklistClaims: args.worklistClaims,
+    presetHolds: args.presetHolds,
+    targetPresetNum: args.targetPresetNum,
+    ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
+    ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
+    ...(args.teamTalismanBuffs?.length ? { teamTalismanBuffs: args.teamTalismanBuffs } : {}),
+    ...(args.lostHpFraction != null ? { lostHpFraction: args.lostHpFraction } : {}),
+    userSkills: args.userSkills,
+    filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
+    ...(args.pinPieceUids?.length ? { pinPieceUids: args.pinPieceUids } : {}),
+    topK,
+  };
+}
+
 export class SolverOrchestrator {
   private workers: Worker[] = [];
   private cb: OrchestratorCallbacks;
@@ -316,27 +342,7 @@ export class SolverOrchestrator {
     // (filled per-worker in the fan-out). The main-thread `precomputeContext`
     // still needs the full request, so we splice game/inventory back in just
     // for that call — `chunkCount` there is a placeholder it ignores.
-    const leanSeed: Omit<SolveRequestMsg, "chunkIndex" | "chunkCount" | "precomputed"> = {
-      type: "solve",
-      solveId: this.solveId,
-      mode: args.mode,
-      heroUid: args.heroUid,
-      userGeasLevels: args.userGeasLevels,
-      userCodexLevel: args.userCodexLevel,
-      heroPriority: args.heroPriority,
-      excludedPieceUids: args.excludedPieceUids,
-      worklistClaims: args.worklistClaims,
-      presetHolds: args.presetHolds,
-      targetPresetNum: args.targetPresetNum,
-      ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
-      ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
-      ...(args.teamTalismanBuffs?.length ? { teamTalismanBuffs: args.teamTalismanBuffs } : {}),
-      ...(args.lostHpFraction != null ? { lostHpFraction: args.lostHpFraction } : {}),
-      userSkills: args.userSkills,
-      filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
-      ...(args.pinPieceUids?.length ? { pinPieceUids: args.pinPieceUids } : {}),
-      topK,
-    };
+    const leanSeed = leanSeedOf(args, this.solveId, topK);
     let precomputed;
     const preStart = performance.now();
     try {
@@ -403,6 +409,20 @@ export class SolverOrchestrator {
       const msg: SolveRequestMsg = { ...leanSeed, chunkIndex: i, chunkCount, precomputed };
       w.postMessage(msg);
     }
+  }
+
+  /** The builds of an earlier solve scored again on `args.inventory` (the
+   *  solve's own args otherwise), on the main thread like the solve's
+   *  precompute: `reevaluateBuilds`. No worker, no effect on a running solve. */
+  reevaluate(args: SolveArgs, builds: readonly SolveBuild[]): Promise<SolveBuild[]> {
+    const req: SolveRequest = {
+      ...leanSeedOf(args, -1, 1),
+      game: args.game,
+      inventory: args.inventory,
+      chunkIndex: 0,
+      chunkCount: 1,
+    };
+    return reevaluateBuilds(req, builds);
   }
 
   /** User-initiated cancel — release the UI immediately and bail every

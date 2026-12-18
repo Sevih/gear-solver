@@ -2603,6 +2603,46 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   return out;
 }
 
+/** The pool slots in `SolveBuild.pieceUids` order: the six gear slots, the
+ *  hero's EE when the solve had one (`SolveContext.ee`, not a pool), the
+ *  Talisman last. */
+const GEAR_SLOTS = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const;
+
+/** The builds of an earlier solve, scored again on `req`'s inventory (the
+ *  Optimizer's rows after a piece moved, levelled or left in game): the same
+ *  precompute as a solve (pools, reforge projection, gems, set plans), with
+ *  every build's pieces pinned through the prunes, then each build searched
+ *  alone (its pieces, one per slot: the gem allocation and the Talisman
+ *  variant chosen again) and finalized (CP, upg). A build one of whose pieces
+ *  isn't in its pool any more (sold, dissolved, now claimed or filtered out),
+ *  whose EE changed or that no longer meets the solve's bounds is dropped.
+ *  Returned sorted by `req.mode`. Throws as `prepareContext` does. */
+export async function reevaluateBuilds(req: SolveRequest, builds: readonly SolveBuild[]): Promise<SolveBuild[]> {
+  const pins = new Set<string>(req.pinPieceUids ?? []);
+  for (const b of builds) for (const u of b.pieceUids) if (u) pins.add(u);
+  const ctx = prepareContext({ ...req, pinPieceUids: [...pins] });
+  const out: SolveBuild[] = [];
+  for (const b of builds) {
+    if (b.pieceUids.length !== (ctx.ee ? 8 : 7) || (ctx.ee && b.pieceUids[6] !== ctx.ee.uid)) continue;
+    const pools = { ...ctx.pools };
+    const bySlot: Array<[keyof typeof pools, string]> = [
+      ...GEAR_SLOTS.map((slot, i) => [slot, b.pieceUids[i]!] as [keyof typeof pools, string]),
+      ["ooparts", b.pieceUids[b.pieceUids.length - 1]!],
+    ];
+    let whole = true;
+    for (const [slot, uid] of bySlot) {
+      const piece = ctx.pools[slot].find((p) => p.uid === uid);
+      if (!piece) { whole = false; break; }
+      pools[slot] = [piece];
+    }
+    if (!whole) continue;
+    const { builds: found } = await solveChunk({ ...ctx, pools }, 0, 1, 1, { tickEvery: Number.MAX_SAFE_INTEGER });
+    const best = [...found].sort((x, y) => compareBuilds(x, y, req.mode))[0];
+    if (best) out.push(best);
+  }
+  return finalizeBuilds(ctx, out, req.mode).sort((x, y) => compareBuilds(x, y, req.mode));
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
  * Helpers — set tracking, partitioning, filter predicates
  * ───────────────────────────────────────────────────────────────────────── */

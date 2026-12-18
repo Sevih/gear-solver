@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { resolveWorkerCount, SolverOrchestrator, type SolveDebugInfo } from "../../lib/solver/orchestrator.js";
+import { resolveWorkerCount, SolverOrchestrator, type SolveArgs, type SolveDebugInfo } from "../../lib/solver/orchestrator.js";
 import type { PoolSizes, SolveBuild, SolveEmptyCause, SolveMode } from "../../lib/solver/types.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import type { LostHpFraction } from "../../lib/composeBuild.js";
@@ -122,7 +122,21 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
   const [progressStore] = useState(createSolveCountsStore);
   const [livePoolSizes, setLivePoolSizes] = useState<PoolSizes | null>(null);
   const resetSolveProgress = useCallback(() => { progressStore.set(ZERO_SOLVE_COUNTS); setLivePoolSizes(null); }, [progressStore]);
-  const [solveResults, setSolveResults] = useState<SolveBuild[]>([]);
+  const [solveResults, setSolveResultsRaw] = useState<SolveBuild[]>([]);
+  /** The args of the solve the shown rows come from — null when they don't
+   *  come from a solve (a saved build restored, rows cleared). Its inventory
+   *  is the one the rows were scored on: a newer one re-scores them. */
+  const resultsArgsRef = useRef<SolveArgs | null>(null);
+  /** Set when the rows were re-scored on a newer inventory (a piece moved,
+   *  levelled or left in game): how many rows went. Cleared by a solve. */
+  const [regraded, setRegraded] = useState<{ dropped: number } | null>(null);
+  /** Rows set from outside a solve (a saved build, a hero switch): nothing
+   *  to re-score them from. */
+  const setSolveResults = useCallback((next: SolveBuild[]) => {
+    resultsArgsRef.current = null;
+    setRegraded(null);
+    setSolveResultsRaw(next);
+  }, []);
   /** Wall-clock of the last completed solve (ms), shown in the footer; null
    *  while solving or before the first solve. */
   const [lastSolveMs, setLastSolveMs] = useState<number | null>(null);
@@ -180,7 +194,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     if (!orchestratorRef.current) {
       orchestratorRef.current = new SolverOrchestrator({
         onProgress: (p) => { progressStore.set({ permutations: p.permutations, searched: p.searched }); setLivePoolSizes(p.poolSizes ?? null); },
-        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResults(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(builds[0] ?? null); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); },
+        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(builds[0] ?? null); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); },
         // A failed solve never shows builds: the orchestrator drops what the
         // finished workers returned (a partial search), the table stays empty.
         onError:    (msg) => { setSolveError(msg); setSolving(false); setSolveResults([]); setSelectedBuild(null); },
@@ -230,14 +244,40 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       rerollPotential: !filters.options.onlyMaxed && (filters.options.rerollPotential ?? false),
       ...(serializedFilters.passivePicks ? { passivePicks: serializedFilters.passivePicks } : {}),
     };
-    orchestrator.solve(solveArgsOf(
+    const args = solveArgsOf(
       { mode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, filters: serializedFilters },
       // Result-set size + per-worker heap depth from Settings → Solver.
       { topN, topK, lostHpFraction, pinPieceUids },
-    ));
+    );
+    orchestrator.solve(args);
+    resultsArgsRef.current = args;
   };
 
   const cancelSolve = () => orchestratorRef.current?.cancel();
+
+  // The game moved on under the shown rows (the Steam follower re-imported:
+  // a piece levelled, moved, sold…): each row is scored again on the new
+  // inventory with its solve's own args (`reevaluateBuilds`), re-sorted, a row
+  // that lost a piece dropped. No new search: the banner offers one. The
+  // selection follows its build. A newer inventory supersedes a pending pass.
+  const regradeRef = useRef(0);
+  useEffect(() => {
+    const args = resultsArgsRef.current;
+    if (solving || !args || !inventory || args.inventory === inventory || solveResults.length === 0) return;
+    const pass = ++regradeRef.current;
+    const nextArgs: SolveArgs = { ...args, inventory };
+    getOrchestrator().reevaluate(nextArgs, solveResults).then((next) => {
+      if (pass !== regradeRef.current || resultsArgsRef.current !== args) return;
+      resultsArgsRef.current = nextArgs;
+      const sig = (b: SolveBuild) => b.pieceUids.join(",");
+      const shape = (list: readonly SolveBuild[]) => JSON.stringify(list.map((b) => [sig(b), b.score, b.cp, b.upg, b.finalStats]));
+      if (shape(next) === shape(solveResults)) return; // nothing the rows show moved
+      setSolveResultsRaw(next);
+      setRegraded((was) => ({ dropped: (was?.dropped ?? 0) + solveResults.length - next.length }));
+      setSelectedBuild((cur) => (cur ? next.find((b) => sig(b) === sig(cur)) ?? next[0] ?? null : null));
+    }, () => { /* a failed pass leaves the rows as they were */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inventory, solving, solveResults]);
 
   // Results actually shown — the stored set, optionally narrowed by the
   // post-solve client filter (no re-solve). The table's selection index points
@@ -291,6 +331,6 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild: selectedBuildIdx != null ? selectedBuild : null,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
-    displayedResults, resolvedWorkers, applyClientFilter, solveScope: scope,
+    displayedResults, resolvedWorkers, applyClientFilter, solveScope: scope, regraded,
   };
 }
