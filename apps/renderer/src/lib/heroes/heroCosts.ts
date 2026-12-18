@@ -144,11 +144,14 @@ export class StockPool {
 
   /** Pays `need` points with whole items, the fewest points past it
    *  (`leastOver`); returns the points missing. A selection chest offering two
-   *  of the units counts for each: what it can't give is sought again. */
+   *  of the units counts for each: the plan is served the biggest first, so
+   *  the chest goes to the biggest it offers, and what it can't give is sought
+   *  again (R-210). */
   takePoints(need: number, units: ReadonlyArray<{ id: string; value: number }>): number {
     let rest = need;
+    const sorted = units.filter((u) => u.value > 0).sort((a, b) => b.value - a.value);
     while (rest > 0) {
-      const held = units.filter((u) => u.value > 0).map((u) => ({ ...u, count: this.have(u.id) }));
+      const held = sorted.map((u) => ({ ...u, count: this.have(u.id) }));
       const plan = leastOver(rest, held);
       let paid = 0;
       plan.forEach((n, i) => { if (n > 0) paid += (n - this.take(held[i]!.id, n)) * held[i]!.value; });

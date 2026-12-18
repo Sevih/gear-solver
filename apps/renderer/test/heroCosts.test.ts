@@ -190,9 +190,10 @@ describe("StockPool", () => {
     expect([q.take("steak", 9), q.take("snack", 99)]).toEqual([7, 92]);
   });
 
-  it("a selection chest offering two of the units is given once", () => {
-    const p = new StockPool({ items: { pick: 1 }, gold: 0 }, { pick: { mode: "choice", items: [{ id: "a", min: 1, max: 1 }, { id: "b", min: 1, max: 1 }] } });
-    expect(p.takePoints(400, [{ id: "a", value: 100 }, { id: "b", value: 300 }])).toBe(300);
+  it("a selection chest offering two of the units is given once, for the biggest (R-210)", () => {
+    const chest = { pick: { mode: "choice" as const, items: [{ id: "a", min: 1, max: 1 }, { id: "b", min: 1, max: 1 }] } };
+    for (const units of [[{ id: "a", value: 100 }, { id: "b", value: 300 }], [{ id: "b", value: 300 }, { id: "a", value: 100 }]])
+      expect(new StockPool({ items: { pick: 1 }, gold: 0 }, chest).takePoints(400, units)).toBe(100);
   });
 });
 
