@@ -231,7 +231,7 @@
   sous le dernier preset classé, là où la dépose le range (`dropMarker`). Tests : `reoptimize.test.ts` (+3),
   `reoptimizeOrder.test.ts` (+3).
 
-### 🗂️ Presets : un seul ordre affiché, le rang dans « Re-optimize order » (P1 + P3, 2026-12-16)
+### 🗂️ Presets : un seul ordre affiché, le rang dans « Re-optimize order » (2026-12-16)
 - ✅ sevih : « avoir rank et ingame c'est stupide. On devrait juste avoir l'ordre ingame et le rank pour
   l'ordering » ; drag & drop plutôt que les flèches ; « oui pour l'ordre des presets dans un panneau à part »
   (15:42). Les cartes restent dans l'ordre du jeu : plus de tri Class ni Rank (`arrangePresets` →
@@ -276,11 +276,11 @@
   `resetOldResultRowsDefault` (au démarrage, `main.tsx`) passe une fois un 12 enregistré à 5, toute autre valeur
   reste ; drapeau `gs.builder.resultRowsReset` (état de l'app, hors sauvegarde). Tests : `resultRowsDefault.test.ts` (3).
 
-### ✂️ Presets : rien sous les tuiles (P4, 2026-12-16)
+### ✂️ Presets : rien sous les tuiles (2026-12-16)
 - ✅ sevih : « la mention des mainstats / set sous chaque image d'équipement ne sert à rien ». Retirées de la carte de
   preset ; `presetTileMain` (et ses 4 tests) retiré avec. Le détail au survol garde mains et set.
 
-### ✂️ Presets : plus de phrase sur ce qu'est un preset (P2, 2026-12-16)
+### ✂️ Presets : plus de phrase sur ce qu'est un preset (2026-12-16)
 - ✅ sevih : « pas besoin d'avoir une phrase qui explique ce qu'est un preset (c'est pas le rôle de l'app) ». L'en-tête
   ne garde que le seuil : « Orange past [−/+] % loss » ; la façon dont une ligne est notée passe en infobulle.
 
@@ -2528,8 +2528,8 @@
   `npm run typecheck` → `tsc --noEmit` sans sortie, code 0 ; `npm test` → « Tests  1173 passed (1173) » (dont
   `equip-events.test.ts` 58 tests) ; `npm run lint` → « ✖ 7 problems (0 errors, 7 warnings) », aucun dans les
   fichiers de ce lot (tous dans `apps/renderer/src`).
-- ⏳ Sevih sur le fixe (plugin 0.5.4 par Settings › Setup › Update plugin jeu fermé, ou la prochaine build
-  privée) : un custom craft, une fusion simple et une fusion totale → la pièce ou les gemmes dans Gear sans repasser
+- ⏳ Sevih sur le fixe (plugin 0.5.4 par Settings › Setup › Update plugin jeu fermé, ou la prochaine
+  build) : un custom craft, une fusion simple et une fusion totale → la pièce ou les gemmes dans Gear sans repasser
   au lobby, et les piles consommées au bon compte. À regarder dans la ligne `/item/gemMerge` d'`equip-events.ndjson` :
   `UseItemList` porte-t-il bien les piles utilisées (avec leur nouveau compte, 0 compris) ? Sinon, en fusion simple,
   le −1 d'une pile absente d'`UseItemList` serait rejoué à chaque nouvelle ligne du journal jusqu'au lobby (le
@@ -2593,8 +2593,8 @@
   qu'un `UpdateItem` (quantité), et une entrée à `Quantity` 0 l'ôte ou n'est pas créée ; le pli, lui, upserte
   l'entrée entière (même résultat tant que le serveur envoie l'état courant, ce qu'il fait ; une récompense à
   quantité 0 n'a pas été observée).
-- ⏳ **Sevih, sur le fixe** (plugin 0.5.3 par Settings › Setup › Update plugin jeu fermé, ou la prochaine build
-  privée) : finir un stage qui lâche une pièce, ou un sweep, ou une invocation d'équipement → la pièce est dans
+- ⏳ **Sevih, sur le fixe** (plugin 0.5.3 par Settings › Setup › Update plugin jeu fermé, ou la prochaine
+  build) : finir un stage qui lâche une pièce, ou un sweep, ou une invocation d'équipement → la pièce est dans
   Gear sans repasser au lobby ; `equip-events.ndjson` porte la ligne `/dungeon/complete` (ou
   `/recruit/equip/recruit`).
 
@@ -2690,8 +2690,8 @@
   Release` : « 0 Erreur(s) » ; `npm run typecheck` : vert (dernière ligne `> tsc --noEmit` du renderer, code 0) ;
   `npm test` : « Tests  1119 passed (1119) » (desktop « Tests  249 passed (249) ») ; `npm run lint` : « ✖ 7 problems
   (0 errors, 7 warnings) », le même compte qu'avant le lot.
-- ⏳ Sevih sur le fixe (plugin 0.5.2 par Settings › Setup › **Update plugin** jeu fermé, ou la prochaine build
-  privée) : Singularity ou World Boss › Lineup Record › Restore Team → l'onglet Heroes / Presets montre les pièces
+- ⏳ Sevih sur le fixe (plugin 0.5.2 par Settings › Setup › **Update plugin** jeu fermé, ou la prochaine
+  build) : Singularity ou World Boss › Lineup Record › Restore Team → l'onglet Heroes / Presets montre les pièces
   sur les bons héros sans relancer le jeu ; `equip-events.ndjson` porte la ligne `/singularity/loadDeck`.
 
 ### 🗑️ Filter set au choix comme défaut de Gear › Scrap, persistant et sauvegardé, lien de rappel à son nom (G109) (2026-11-02)
@@ -2738,7 +2738,7 @@
   valeur non chaîne ignorée) ; `keys.test.ts` (littéraux `"gs.` ↔ registre) passe. `npm run typecheck` : `> tsc
   --noEmit` sans erreur ; `npm test` : `Tests  1119 passed (1119)` ; `npm run lint` : `✖ 7 problems (0 errors, 7
   warnings)`.
-- ⏳ **Pour Sevih (build privée suivante).** Dans Gear › Scrap, Filter, choisir un set, Use for Scrap, fermer ;
+- ⏳ **Pour Sevih (build suivante).** Dans Gear › Scrap, Filter, choisir un set, Use for Scrap, fermer ;
   changer d'onglet et revenir : Scrap s'ouvre dessus (la clé de session doit être vide : elle l'est au lancement) ;
   relancer l'app : toujours dessus ; le lien à droite de la barre des slots porte son nom. Hors périmètre : pendant
   une même session, Scrap garde ses filtres de session déjà posés ; le lien les remet sur le nouveau défaut.
@@ -2806,7 +2806,7 @@
   `reforgeDefaults.test.ts` passent sans changement. `npm run typecheck` : `> tsc --noEmit` sans erreur (code 0) ;
   `npm test` : `Tests  1110 passed (1110)` (renderer, dernière ligne ; desktop 247, core 169) ; `npm run lint` :
   `✖ 7 problems (0 errors, 7 warnings)`.
-- ⏳ Contrôle visuel par Sevih sur la build privée suivante : cartes de l'Optimizer à ~224 px et ~400 px de colonne
+- ⏳ Contrôle visuel par Sevih sur la build suivante : cartes de l'Optimizer à ~224 px et ~400 px de colonne
   (rien ne déborde, rien ne se chevauche, nom sur deux lignes), grille 4 × 2 / 4 + 3 sur fenêtre large, fenêtre
   réduite jusqu'à ce que les popovers passent à la ligne (Sets et Effects s'ouvrant vers la gauche), survol et clic
   des tranches de la barre de qualité. Écart au cahier à valider : le plafond de quatre colonnes dans le `minmax`
@@ -2851,7 +2851,7 @@
   dans l'arbre), core 169 ;
   dans l'arbre partagé, `gearCard.test.ts` et `compactCard.test.ts` échouent sur le `GearCard.tsx` modifié par ce
   lot parallèle, sans lien avec celui-ci. `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`.
-- ⏳ À vérifier par Sevih sur la build privée suivante : la console du renderer ne montre plus la violation CSP, et
+- ⏳ À vérifier par Sevih sur la build suivante : la console du renderer ne montre plus la violation CSP, et
   le sous-titre de l'en-tête affiche « Outerpedia · vX · game Y » avec la version live d'outerpedia (c'est là, et
   non dans Settings › Setup, que `gameVersion` s'affiche).
 
@@ -3558,7 +3558,7 @@
   fichier s'importe toujours) ; `docs/reference.md` / `wiki/Engine-Reference.md` (élagage par le registre, arbre
   `lib/storage/` avec `keys.ts`, `transfer.ts`, `importSignal.ts`, lignes de tests `transfer` et `keys`).
   `docs/todo.md` : aucun item ne s'y rapportait.
-- ⏳ **À tester sur le fixe.** Exporter depuis le build privé, regarder la liste sous Export et le fichier (une
+- ⏳ **À tester sur le fixe.** Exporter depuis une build locale, regarder la liste sous Export et le fichier (une
   entrée `gs.*` par clé), l'importer sur une installation vierge puis sur celle d'origine (« Nothing new… ») ;
   importer un ancien fichier v1 ; vérifier qu'après un import Builds (rangs, notes), Presets (verrous), Worklist,
   l'Inventory (pièces « never use ») et Settings › Solver montrent les valeurs importées sans relance.
@@ -4515,8 +4515,8 @@
   périmètre) : les deux cibles dans une seule exécution, donc la même release brouillon avec `latest.yml` et
   `latest-linux.yml`. `hashInstaller` devient `hashArtifacts` sur une table `ARTIFACTS` (installeur Windows, AppImage
   Linux) ; la correspondance exige la version juste avant l'extension (` 1.20.0.exe`, `-1.20.0.AppImage`) : l'ancien
-  `includes(version)` prenait `Setup 1.20.0-private.1.exe`, présent dans `release/` sur le portable, à la place de
-  `Setup 1.20.0.exe`. Il manque l'un des deux après la build : l'étape lève une erreur qui nomme le manquant, et le
+  `includes(version)` pouvait prendre un autre installeur de `release/` dont le nom contient la version, à la place
+  de `Setup 1.20.0.exe`. Il manque l'un des deux après la build : l'étape lève une erreur qui nomme le manquant, et le
   `catch` affiche comme avant la marche à suivre pour finir à la main (la release existe déjà sur GitHub à ce stade).
   VirusTotal : `submitToVirusTotal` appelé pour chacun, lien rangé sur l'artefact (`a.vt`, plus de `vtResult` global).
   `integrityNote(artifacts, tag)` : par artefact, le lien de téléchargement
