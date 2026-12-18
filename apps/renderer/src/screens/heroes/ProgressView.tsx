@@ -14,7 +14,7 @@ import { cx } from "../../design/cx.js";
 import { axisMarks, farmRows, payableAxes, payHeroes, StockPool, type HeroCost, type PaidLine } from "../../lib/heroes/heroCosts.js";
 import { heroMatches } from "../../lib/heroes/heroName.js";
 import { heroProgressRows, presetHeroPlaces, progressOrder, type HeroProgressRow } from "../../lib/heroes/heroProgress.js";
-import { isAxisExcluded, setAxisExcluded, setGiftExcluded, type HeroGoals } from "../../lib/storage/heroGoals.js";
+import { isAxisExcluded, setAxisExcluded, setAxisTarget, setGiftExcluded, type HeroGoals } from "../../lib/storage/heroGoals.js";
 import { TREE_LABEL, type GiftNodeState } from "../../lib/heroes/personalGift.js";
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
@@ -131,6 +131,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
                 axisOff={(axis) => isAxisExcluded(goals, selected.char.charId, axis)}
                 onExclude={(axis, off) => onGoalsChange((g) => setAxisExcluded(g, selected.char.charId, axis, off))}
                 onExcludeGift={(key, off) => onGoalsChange((g) => setGiftExcluded(g, selected.char.charId, key, off))}
+                onTarget={(axis, value) => onGoalsChange((g) => setAxisTarget(g, selected.char.charId, axis, value))}
               />
             )}
             <div className="xl:w-100 xl:overflow-y-auto">
@@ -192,7 +193,7 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
   );
 }
 
-function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExcludeGift }: {
+function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExcludeGift, onTarget }: {
   game: GameData;
   row: HeroProgressRow;
   cost: HeroCost | null;
@@ -204,6 +205,8 @@ function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExclude
   onExclude: (axis: string, off: boolean) => void;
   /** The same for a Personal Gift tree (its key) or node (its id). */
   onExcludeGift: (key: string, off: boolean) => void;
+  /** Aims an axis below its maximum, or back at it (`null`). */
+  onTarget: (axis: string, value: number | null) => void;
 }) {
   const payable = new Set(payableAxes(row, cost).map((a) => a.id));
   return (
@@ -226,15 +229,37 @@ function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExclude
             <div className="flex justify-between text-[12px]">
               <span className="text-white">{a.label}{payable.has(a.id) && <span className="text-[11px] text-emerald-300"> enough in stock</span>}</span>
               {a.done < 1
-                ? <span className="font-mono text-zinc-300">{a.now} → <span className="font-semibold text-amber-300">{a.goal}</span></span>
-                : <span className="font-mono text-emerald-300">{a.now}</span>}
+                ? <span className="font-mono text-zinc-300">{a.now} → <span className="font-semibold text-amber-300">{a.goal}</span>{a.max && <span className="text-zinc-400"> / {a.max}</span>}</span>
+                : <span className="font-mono text-emerald-300">{a.now}{a.max && <span className="text-zinc-400"> / {a.max}</span>}</span>}
             </div>
             <div className="mt-1 h-1 rounded-full bg-white/10">
               <div className={cx("h-1 rounded-full", a.done < 1 ? "bg-cyan-400" : "bg-emerald-400/70")} style={{ width: `${a.done * 100}%` }} />
             </div>
             {cost && a.done < 1 && !a.excluded && !cost.axes[a.id] && <p className="mt-1.5 text-[11px] text-zinc-400">Cost not in the game data.</p>}
             {!a.excluded && <CostLines game={game} lines={cost?.axes[a.id]} />}
-            {(a.done < 1 || a.excluded) && (
+            {a.choices && (a.done < 1 || a.excluded || a.max) && (
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300">
+                <span>{a.excluded ? "Not counted: no icon, no cost." : a.max ? "Target below the maximum." : ""}</span>
+                <label className="flex items-center gap-1.5">
+                  Aim for
+                  <select
+                    aria-label={`${a.label}: aim for`}
+                    value={axisOff(a.id) ? "off" : a.max ? String(a.aim) : "max"}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === "off") onExclude(a.id, true);
+                      else onTarget(a.id, v === "max" ? null : Number(v));
+                    }}
+                    className="rounded border border-white/15 bg-zinc-900 px-1 py-px text-white"
+                  >
+                    <option value="max">Max</option>
+                    {a.choices.map((c) => <option key={c.value} value={String(c.value)}>{c.label}</option>)}
+                    <option value="off">Not counted</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            {!a.choices && (a.done < 1 || a.excluded) && (
               <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300">
                 <span>{a.excluded ? "Not counted: no icon, no cost." : ""}</span>
                 <label className="flex cursor-pointer items-center gap-1.5">

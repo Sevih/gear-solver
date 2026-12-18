@@ -9,7 +9,7 @@ import { effectiveCharacter, type Character, type GameData, type Inventory } fro
 import { buildHeroTrackerExport } from "../heroTracker.js";
 import { presetRows } from "../presets/presetRows.js";
 import { reoptimizeHeroOf } from "../presets/reoptimize.js";
-import { giftExcluded, isAxisExcluded, NO_GOALS, type HeroGoals } from "../storage/heroGoals.js";
+import { axisTarget, giftExcluded, isAxisExcluded, NO_GOALS, type HeroGoals } from "../storage/heroGoals.js";
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
 import { displayNameOf } from "./heroName.js";
@@ -32,6 +32,15 @@ export interface ProgressAxis {
   done: number;
   /** Personal Gift only: each node, its level and the one aimed for. */
   gift?: GiftNodeState[];
+  /** The level aimed for, raw (each skill's, a `TransStar`): the maximum, or
+   *  the player's target below it (`heroGoals.ts › targets`). Not on the
+   *  Personal Gift, aimed node by node. */
+  aim?: number;
+  /** The maximum as shown, when the aim is below it. */
+  max?: string;
+  /** The targets the player can pick, above the level held and below the
+   *  maximum; the target set, if any, among them. */
+  choices?: Array<{ value: number; label: string }>;
   /** Left out of the maximum by the player (`heroGoals.ts`): never in `left`,
    *  so neither paid nor marked. */
   excluded?: true;
@@ -108,28 +117,42 @@ export function heroProgressRows(inventory: Inventory, game: GameData, rank: Pri
     const e = heroes[String(char.charId)];
     if (!e) return [];
     const { charId: displayCharId, def } = effectiveCharacter(char, game.characters);
-    const axis = (id: AxisId, label: string, now: number, goal: number, floor = 0): ProgressAxis =>
-      ({ id, label, levels: [now], now: String(now), goal: String(goal), done: Math.max(0, Math.min(1, (now - floor) / (goal - floor))) });
-    const ee = (id: AxisId, label: string, level: number): ProgressAxis =>
-      ({ ...axis(id, label, level, GOAL.ee), now: `+${level}`, goal: `+${GOAL.ee}` });
+    /** The player's target if below the maximum, else the maximum. */
+    const aimOf = (id: AxisId, max: number) => Math.min(axisTarget(goals, char.charId, id) ?? max, max);
+    /** The targets offered: the steps above `now` (the lowest level held,
+     *  for the skills) and below the maximum, the one set included. */
+    const choicesOf = (id: AxisId, now: number, max: number, steps: readonly number[], label: (n: number) => string = String) => {
+      const set = axisTarget(goals, char.charId, id);
+      const values = [...new Set([...steps.filter((n) => n > now && n < max), ...(set != null && set < max ? [set] : [])])].sort((a, b) => a - b);
+      return values.map((value) => ({ value, label: label(value) }));
+    };
+    const axis = (id: AxisId, label: string, now: number, max: number, steps: readonly number[], show: (n: number) => string = String): ProgressAxis => {
+      const aim = aimOf(id, max);
+      return {
+        id, label, levels: [now], now: show(now), goal: show(aim), aim, ...(aim < max ? { max: show(max) } : {}),
+        done: aim <= 0 ? 1 : Math.max(0, Math.min(1, now / aim)), choices: choicesOf(id, now, max, steps, show),
+      };
+    };
+    const range = (from: number, to: number, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+    const plus = (n: number) => `+${n}`;
     const skills = [e.skills.s1, e.skills.s2, e.skills.s3, e.skills.chain_passive];
+    const skillAim = aimOf("skills", GOAL.skill);
     const all: ProgressAxis[] = [
-      axis("level", "Level", e.level, GOAL.level),
+      axis("level", "Level", e.level, GOAL.level, [...range(50, 100, 10), 105, 110, 115]),
       e.core_fusion
-        ? axis("fusion", "Core Fusion", e.core_fusion.level, GOAL.fusion)
+        ? axis("fusion", "Core Fusion", e.core_fusion.level, GOAL.fusion, range(1, GOAL.fusion))
         : {
-          id: "skills", label: "Skills", levels: skills,
-          now: skills.join(" · "), goal: skills.map(() => GOAL.skill).join(" · "),
-          done: skills.reduce((n, s) => n + s - 1, 0) / (skills.length * (GOAL.skill - 1)),
+          id: "skills", label: "Skills", levels: skills, aim: skillAim,
+          now: skills.join(" · "), goal: skills.map((s) => Math.max(s, skillAim)).join(" · "),
+          ...(skillAim < GOAL.skill ? { max: skills.map(() => GOAL.skill).join(" · ") } : {}),
+          done: skills.reduce((n, s) => n + Math.min(s, skillAim) - 1, 0) / (skills.length * Math.max(1, skillAim - 1)),
+          choices: choicesOf("skills", Math.min(...skills), GOAL.skill, range(2, GOAL.skill)),
         },
-      axis("affinity", "Affinity", e.affinity, GOAL.affinity),
+      axis("affinity", "Affinity", e.affinity, GOAL.affinity, range(10, 90, 10)),
       ...(giftTable ? [giftAxis(giftNodes(giftTable, char.personalGift, giftExcluded(goals, char.charId)))] : []),
-      {
-        ...axis("transcend", "Transcendence", e.transcend_star, GOAL.transcend),
-        now: shownStars(game, char.charId, e.transcend_star), goal: shownStars(game, char.charId, GOAL.transcend),
-      },
-      ee("ee", e.core_fusion ? "EE, base hero" : "Exclusive Equipment", e.ee),
-      ...(e.core_fusion ? [ee("eeFusion", "EE, Core Fusion", e.core_fusion.ee)] : []),
+      axis("transcend", "Transcendence", e.transcend_star, GOAL.transcend, range(1, GOAL.transcend), (n) => shownStars(game, char.charId, n)),
+      axis("ee", e.core_fusion ? "EE, base hero" : "Exclusive Equipment", e.ee, GOAL.ee, range(1, GOAL.ee), plus),
+      ...(e.core_fusion ? [axis("eeFusion", "EE, Core Fusion", e.core_fusion.ee, GOAL.ee, range(1, GOAL.ee), plus)] : []),
     ];
     const axes = all.map((a): ProgressAxis => (isAxisExcluded(goals, char.charId, a.id) ? { ...a, excluded: true } : a));
     return [{

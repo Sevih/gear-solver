@@ -88,14 +88,18 @@ describe("HeroesScreen", () => {
     expect(h).toContain("Stock short");
   });
 
-  it("an EE can be left out of the maximum, in the hero's detail (sevih, 18/12)", () => {
-    expect(screen(ALL_TRACKED)).toContain("Aim for max");
-    expect(screen(ALL_TRACKED)).not.toContain("Not counted");
+  it("an axis can be left out of the maximum, or aimed below it, in the hero's detail (sevih, 18/12)", () => {
+    expect(screen(ALL_TRACKED)).toContain('aria-label="Exclusive Equipment: aim for"');
+    expect(screen(ALL_TRACKED)).not.toContain("Not counted:");
+    expect(screen(ALL_TRACKED)).not.toContain('data-mark="excluded"');
     const h = screen(ALL_TRACKED, inventory, game, { items: {}, gold: 0 }, { "2000002": { axes: ["ee"] } });
     expect(h).toContain("Not counted: no icon, no cost.");
     expect(h).toContain('data-mark="excluded"');
-    expect(screen(ALL_TRACKED)).not.toContain('data-mark="excluded"');
-    expect(h).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*>Aim for max/);
+    expect(h).toMatch(/aria-label="Exclusive Equipment: aim for"[^]*?<option value="off" selected="">/);
+    const t = screen(ALL_TRACKED, inventory, game, { items: {}, gold: 0 }, { "2000002": { targets: { ee: 5 } } });
+    expect(t).toContain("Target below the maximum.");
+    expect(t).toMatch(/<option value="5" selected="">\+5<\/option>/);
+    expect(t).toContain("> / +10</span>");
   });
 
   it("Personal Gift: the three trees in the hero's detail, each in or out, its nodes too (sevih, 18/12)", () => {

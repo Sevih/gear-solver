@@ -120,6 +120,23 @@ describe("the stock, hero by hero", () => {
     expect(left(800, { any: 1, vow: 1 })).toEqual([0, 1, 1, 1]);
   });
 
+  it("an axis aimed below its maximum costs only the way to the target (sevih, 18/12)", () => {
+    const at = (c: Character, targets: Record<string, number>, ee = 4) => {
+      const rows = heroProgressRows({
+        characters: [c], presets: [], gear: [{ uid: "g1", itemId: c.charId, slot: "exclusive", enhanceLevel: ee }],
+      } as unknown as Inventory, game, {}, { [String(c.charId)]: { targets } });
+      return Object.fromEntries(Object.entries(payHeroes(rows, game, growth, pool()).get(c.uid)!.axes).map(([k, v]) => [k, v!.map((l) => `${l.id ?? l.kind} ${l.need}`)]));
+    };
+    const low = char("a", 1, { exp: EXP[100]!, levelMaxStep: 0, trustExp: TRUST[10]!, stars: 3, skills: { first: 2, second: 1, ultimate: 3, chainPassive: 1 } });
+    expect(at(low, { level: 105, affinity: 50, skills: 3, ee: 6, transcend: 6 })).toEqual({
+      level: [`xp ${EXP[105]! - EXP[100]!}`, "fire 10", "gold 100"],
+      skills: ["book 13", "gold 50"],
+      affinity: [`affinity ${TRUST[50]! - TRUST[10]!}`],
+      transcend: ["pieces 150", "gold 5"],
+      ee: ["hammer 2", "gold 2"],
+    });
+  });
+
   it("an axis left out of the maximum costs nothing (sevih, 18/12)", () => {
     const rows = heroProgressRows({ characters: [char("a", 1)], presets: [], gear: [{ uid: "g1", itemId: 1, slot: "exclusive", enhanceLevel: 4 }] } as unknown as Inventory, game, {}, { "1": { axes: ["ee"] } });
     const cost = payHeroes(rows, game, growth, pool({ hammer: 99 })).get("a")!;

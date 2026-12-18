@@ -2,7 +2,7 @@
 // Personal Gift trees or nodes. Everything counts by default.
 import { describe, expect, it } from "vitest";
 import {
-  HERO_GOALS_CODEC, NO_GOALS, giftExcluded, isAxisExcluded, isHeroGoal, normalizeHeroGoals, setAxisExcluded, setGiftExcluded,
+  HERO_GOALS_CODEC, NO_GOALS, axisTarget, giftExcluded, isAxisExcluded, isHeroGoal, normalizeHeroGoals, setAxisExcluded, setAxisTarget, setGiftExcluded,
 } from "../src/lib/storage/heroGoals.js";
 import { STORAGE_KEYS } from "../src/lib/storage/keys.js";
 
@@ -36,6 +36,16 @@ describe("heroGoals", () => {
     expect(isHeroGoal({ axes: "ee" })).toBe(false);
     expect(HERO_GOALS_CODEC.deserialize('{"1":{"axes":["ee"]}}')).toEqual({ "1": { axes: ["ee"] } });
     expect(() => HERO_GOALS_CODEC.deserialize("[]")).toThrow();
+  });
+
+  it("a target below the maximum; setting one counts the axis again, leaving it out drops it", () => {
+    const t = setAxisTarget(setAxisExcluded(NO_GOALS, 7, "level", true), 7, "level", 100);
+    expect(t).toEqual({ "7": { targets: { level: 100 } } });
+    expect(axisTarget(t, "7", "level")).toBe(100);
+    expect(setAxisExcluded(t, 7, "level", true)).toEqual({ "7": { axes: ["level"] } });
+    expect(setAxisTarget(t, 7, "level", null)).toEqual({});
+    expect(normalizeHeroGoals({ "7": { axes: ["ee"], targets: { ee: 5, level: 100, bad: 1.5, neg: -2 } } }))
+      .toEqual({ "7": { axes: ["ee"], targets: { level: 100 } } });
   });
 
   it("goes with the backup", () => {

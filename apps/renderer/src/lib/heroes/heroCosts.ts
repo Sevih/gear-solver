@@ -31,7 +31,8 @@ export interface HeroCost {
   status: "maxed" | "ready" | "short" | "unknown";
 }
 
-/** The cost of one axis up to its maximum; null when the tables don't have it. */
+/** The cost of one axis up to its aim (the maximum, or the player's target);
+ *  null when the tables don't have it. */
 function axisNeeds(row: HeroProgressRow, axis: HeroProgressRow["axes"][number], game: GameData, growth: HeroGrowthTable): CostLine[] | null {
   const id = String(row.char.charId);
   const def = game.characters[id];
@@ -42,18 +43,20 @@ function axisNeeds(row: HeroProgressRow, axis: HeroProgressRow["axes"][number], 
     for (const it of step.items ?? []) items[it.id] = (items[it.id] ?? 0) + it.count;
   };
   const first: CostLine[] = [];
+  const aim = axis.aim ?? Number.POSITIVE_INFINITY;
   switch (axis.id) {
     case "level": {
       const steps = growth.limitBreak[`${def?.star}_${def?.element}`];
-      const top = game.expCharacter[GOAL.level];
+      const top = game.expCharacter[Math.min(aim, GOAL.level)];
       if (!steps || top == null) return null;
       first.push({ kind: "xp", need: Math.max(0, top - row.char.exp) });
-      // The capture says which limit breaks are paid, whatever the level.
-      for (const s of steps) if (s.step > row.char.levelMaxStep) pay({ gold: s.gold, items: [{ id: s.itemId, count: s.count }] });
+      // The capture says which limit breaks are paid, whatever the level; one
+      // is needed when the aim passes the level it starts from.
+      for (const s of steps) if (s.step > row.char.levelMaxStep && s.fromLevel < aim) pay({ gold: s.gold, items: [{ id: s.itemId, count: s.count }] });
       break;
     }
     case "affinity": {
-      const top = game.trustCharacter[GOAL.affinity];
+      const top = game.trustCharacter[Math.min(aim, GOAL.affinity)];
       if (top == null) return null;
       first.push({ kind: "affinity", need: Math.max(0, top - row.char.trustExp) });
       break;
@@ -61,13 +64,13 @@ function axisNeeds(row: HeroProgressRow, axis: HeroProgressRow["axes"][number], 
     case "skills": {
       const steps = growth.skillUpgrade[String(def?.star)];
       if (!steps) return null;
-      for (const from of axis.levels) for (const s of steps) if (s.level > from) pay(s);
+      for (const from of axis.levels) for (const s of steps) if (s.level > from && s.level <= aim) pay(s);
       break;
     }
     case "fusion": {
       const steps = growth.fusion.find((f) => f.baseId === id)?.levels;
       if (!steps) return null;
-      for (const s of steps) if (s.level > axis.levels[0]!) pay(s);
+      for (const s of steps) if (s.level > axis.levels[0]! && s.level <= aim) pay(s);
       break;
     }
     case "transcend": {
@@ -75,7 +78,7 @@ function axisNeeds(row: HeroProgressRow, axis: HeroProgressRow["axes"][number], 
       if (!steps) return null;
       let pieces = 0;
       // Strictly above the star held: the first step is the recruitment price.
-      for (const s of steps) if (s.star > axis.levels[0]!) { pieces += s.pieces; pay(s); }
+      for (const s of steps) if (s.star > axis.levels[0]! && s.star <= aim) { pieces += s.pieces; pay(s); }
       first.push({ kind: "pieces", need: pieces });
       break;
     }
@@ -87,7 +90,7 @@ function axisNeeds(row: HeroProgressRow, axis: HeroProgressRow["axes"][number], 
       break;
     }
     default:
-      for (const s of growth.ee) if (s.level > axis.levels[0]!) pay(s);
+      for (const s of growth.ee) if (s.level > axis.levels[0]! && s.level <= aim) pay(s);
   }
   return [...first, ...Object.entries(items).map(([item, need]): CostLine => ({ kind: "item", id: item, need })), { kind: "gold" as const, need: gold }]
     .filter((l) => l.need > 0);

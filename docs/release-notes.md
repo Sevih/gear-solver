@@ -24,8 +24,9 @@
   every cost in stock). Dim green: maxed. Grey: stock short. Struck through: left out.
 - **Personal Gift in Progress**: the three trees, each node to its last level, with what it costs (Tokens of
   Potential and gold). In a hero's detail, leave a whole tree or single nodes out.
-- **Leave a step out of the maximum**: in a hero's detail, untick **Aim for max** on any line (level, skills, affinity,
-  transcendence, either Exclusive Equipment). It stays shown but counts no cost and no icon. Saved with your backup.
+- **Aim below the maximum, or leave a step out**: in a hero's detail, each line has an **Aim for** list: Max, a lower
+  target (level 100, affinity 50, a transcendence star…), or Not counted. Costs and icons follow your choice. Saved
+  with your backup.
 - **Less XP and affinity wasted**: the XP items and presents counted for a hero are the mix that goes the least past
   what they need, smaller items filling in instead of one big item too many.
 - **Choose the heroes to follow** in Settings › Heroes: by rarity (1★, 2★, 3★), then hero by hero.

@@ -8,6 +8,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Heroes › Progress : cibles sous le max (2026-12-18)
+- ✅ sevih (10:42) : « ok pour les intermédiaires ». Dans le détail du héros, la case « Aim for max » devient une liste
+  « Max / valeur / Not counted » sur chaque axe sauf le Personal Gift (réglé par arbre et par nœud).
+- Crans : niveau 50 à 100 par 10, puis 105, 110, 115 ; une valeur pour les 4 skills (2 à 4) ; Core Fusion 1 à 4 ;
+  affinité 10 à 90 ; transcendance aux crans du jeu (`TransStar`, affichés en étoiles) ; EE +1 à +9. Seuls les crans
+  au-dessus du niveau tenu sont proposés.
+- `gs.heroes.goals` : champ `targets` (par axe) à côté de `axes` ; un axe n'est jamais à la fois exclu et visé. L'axe
+  porte `aim` (cible brute) et `max` (le max affiché, « +0 → +5 / +10 ») ; coûts, marques et « to raise » vont jusqu'à
+  la cible (XP et affinité jusqu'au palier visé, percées dont le niveau de départ est sous la cible).
+- Tests : `heroGoals.test.ts`, `heroCosts.test.ts`, `heroesScreen.test.ts`.
+
 ### 🎁 Heroes › Progress : axe Personal Gift (2026-12-18)
 - ✅ sevih (10:33) : le maximum par défaut = les 3 arbres à fond (75 niveaux, 900 tokens, 4,5 M d'or) ; « on doit
   pouvoir dire quelque part j'exclus tel arbre ou tel node ».
