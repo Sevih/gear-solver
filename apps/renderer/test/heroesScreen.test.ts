@@ -93,6 +93,8 @@ describe("HeroesScreen", () => {
     expect(screen(ALL_TRACKED)).not.toContain("Not counted");
     const h = screen(ALL_TRACKED, inventory, game, { items: {}, gold: 0 }, { "2000002": { axes: ["ee"] } });
     expect(h).toContain("Not counted: no icon, no cost.");
+    expect(h).toContain('data-mark="excluded"');
+    expect(screen(ALL_TRACKED)).not.toContain('data-mark="excluded"');
     expect(h).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*>Aim for max/);
   });
 

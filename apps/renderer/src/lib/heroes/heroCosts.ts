@@ -226,6 +226,47 @@ export function payableAxes(row: HeroProgressRow, cost: HeroCost | null | undefi
   return row.left.filter((a) => cost?.axes[a.id]?.every((l) => l.short === 0));
 }
 
+/** The fixed marks under a hero in Progress (sevih chose board B, 18/12), in
+ *  this order: the Core Fusion shares the skills' place, both EE one place. */
+export type MarkSlot = "level" | "skills" | "affinity" | "ee" | "transcend";
+export const MARK_SLOTS: readonly MarkSlot[] = ["level", "skills", "affinity", "ee", "transcend"];
+const SLOT_OF: Record<AxisId, MarkSlot> = {
+  level: "level", skills: "skills", fusion: "skills", affinity: "affinity", ee: "ee", eeFusion: "ee", transcend: "transcend",
+};
+
+/** `pay`: the stock takes it to the maximum now; `near`: every line at least
+ *  80 % covered (`NEAR`); `max`: done; `short`: the stock lacks more;
+ *  `unknown`: a stock not read or a cost not in the tables; `excluded`: left
+ *  out by the player (`heroGoals.ts`). */
+export type MarkState = "pay" | "near" | "max" | "short" | "unknown" | "excluded";
+export const NEAR = 0.8;
+
+export interface AxisMark { slot: MarkSlot; state: MarkState; axes: HeroProgressRow["axes"] }
+
+function stateOf(a: HeroProgressRow["axes"][number], cost: HeroCost | null | undefined): MarkState {
+  if (a.excluded) return "excluded";
+  if (a.done >= 1) return "max";
+  const lines = cost?.axes[a.id];
+  if (!lines || lines.some((l) => l.short == null)) return "unknown";
+  if (lines.every((l) => l.short === 0)) return "pay";
+  return lines.every((l) => l.need <= 0 || (l.need - l.short!) / l.need >= NEAR) ? "near" : "short";
+}
+
+/** Rank of a state when two axes share a place (both EE): the one further
+ *  from done shows. */
+const WORST: readonly MarkState[] = ["short", "unknown", "near", "pay", "max"];
+
+/** One mark per place the hero has, in `MARK_SLOTS` order. */
+export function axisMarks(row: HeroProgressRow, cost: HeroCost | null | undefined): AxisMark[] {
+  return MARK_SLOTS.flatMap((slot): AxisMark[] => {
+    const axes = row.axes.filter((a) => SLOT_OF[a.id] === slot);
+    if (axes.length === 0) return [];
+    const states: readonly MarkState[] = axes.map((a) => stateOf(a, cost)).filter((st) => st !== "excluded");
+    const state = states.length === 0 ? "excluded" : WORST.find((w) => states.includes(w))!;
+    return [{ slot, state, axes }];
+  });
+}
+
 export interface FarmRow {
   kind: CostKind | "memory";
   /** The item to name and draw; null for gold and the hero pieces. */

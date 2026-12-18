@@ -19,6 +19,9 @@
 - **What is left to farm**: the cost of each step, and one list of what you need, have and miss, for your preset heroes
   or for every hero you follow. Your stock goes to the heroes in the list's order. Selection chests are counted;
   for the random ones, only what they always give (like gold) is.
+- **Marks under each hero**: one small icon per step (level, skills, affinity, Exclusive Equipment, transcendence),
+  always in the same place. Green: your stock maxes it now. Dashed amber: almost (at least 80 % of every cost in
+  stock). Dim green: maxed. Grey: stock short. Struck through: left out.
 - **Leave a step out of the maximum**: in a hero's detail, untick **Aim for max** on any line (level, skills, affinity,
   transcendence, either Exclusive Equipment). It stays shown but counts no cost and no icon. Saved with your backup.
 - **Less XP and affinity wasted**: the XP items and presents counted for a hero are the mix that goes the least past

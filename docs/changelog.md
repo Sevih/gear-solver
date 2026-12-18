@@ -8,6 +8,15 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Heroes › Progress : marques fixes sous chaque héros, planche B (2026-12-18)
+- ✅ sevih (10:41) : « le B ». Sous chaque portrait, un picto par axe, toujours à la même place : niveau, skills (ou Core
+  Fusion), affinité (cœur), EE (les deux d'un héros fusionné en un seul picto, le plus loin du max l'emporte),
+  transcendance. Le Personal Gift prendra sa place après l'affinité avec son axe.
+- États (`axisMarks`, `heroCosts.ts`) : vert plein = le stock le monte au max maintenant (héros d'avant servis
+  d'abord) ; pointillé jaune = presque, chaque ligne du coût couverte à 80 % au moins (`NEAR`) ; vert éteint = au max ;
+  gris = stock court, ou stock/coût inconnu ; barré = axe exclu dans le détail.
+- Remplace les icônes d'objets « payable » de la veille. Tests : `axisMarks.test.ts` (3), `heroesScreen.test.ts`.
+
 ### 🎯 Heroes › Progress : exclure un axe du max, héros par héros (2026-12-18)
 - ✅ sevih (10:33) : « il faut prévoir un endroit pour dire que tel ou tel EE je ne veux pas le max » ; (10:37) « autant
   mettre des réglages pour tout ».
