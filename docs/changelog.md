@@ -8,6 +8,22 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎁 Heroes › Progress : XP et affinité payées au plus juste (2026-12-18)
+- ✅ sevih (09:55) : « minimiser la perte d'affinity exemple si 10 cadeau max sont "trop" on test avec 9 + N max-1 […]
+  histoire de utiliser le strict necessaire et de ne rien perdre ».
+- `takePoints` prenait les plus gros d'abord puis un petit objet entier pour le reste : 1 500 × 3 pour 4 200. Il prend
+  maintenant la plus petite somme qui couvre le besoin (`lib/heroes/leastOver.ts`) : sommes atteignables marquées
+  dans un bitset, une sorte d'objet à la fois, en unités du PGCD des valeurs (50 dans le jeu), jamais au-delà de
+  besoin + la plus grosse valeur ; quantités bornées par lots 1, 2, 4… ; relecture des plus grosses aux plus petites,
+  chacune en prenant autant que la somme le permet (à coût égal, les gros partent, les petits restent).
+- Mêmes règles qu'avant : cadeaux réservés au héros d'abord (R-195), bonus du préféré, coffres au choix en jokers,
+  stock servi dans l'ordre de la liste. Un coffre au choix qui offre deux des objets compte pour chacun : ce qu'il ne
+  peut pas donner est recherché sur le stock restant. L'XP passe par la même fonction, même traitement.
+- Capture du 17/12 : chaque héros seul face au stock entier, gaspillage 9 356 → 1 356 points d'XP (79 héros payés) et
+  100 → 50 d'affinité (38) ; servi dans l'ordre de la liste, le stock s'épuise avant la fin, XP 2 210 → 260, affinité
+  inchangée. 19 ms pour les 126 héros.
+- Tests : `leastOver.test.ts` (6, dont 400 tirages comparés à la recherche exhaustive), `heroCosts.test.ts` (+2).
+
 ### 💎 Optimizer : le placement des gemmes au moindre coût, emplacements vides compris (2026-12-17)
 - ✅ R-207 : quand le résultat laissait des emplacements vides, une nouvelle gemme pouvait aller au talisman et en faire
   retirer une autre alors que l'EE avait de la place (20 000 gold au lieu de 2 000 sur le cas de la revue).

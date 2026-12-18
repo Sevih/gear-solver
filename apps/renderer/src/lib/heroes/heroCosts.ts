@@ -9,6 +9,7 @@
  */
 import type { AccountStock, ChestDef, ChestLine, GameData, HeroGrowthTable } from "@gear-solver/core";
 import { GOAL, type AxisId, type HeroProgressRow } from "./heroProgress.js";
+import { leastOver } from "./leastOver.js";
 
 /** `xp` and `affinity` are paid in points, `pieces` in the hero's own pieces. */
 export type CostKind = "item" | "xp" | "affinity" | "gold" | "pieces";
@@ -141,20 +142,20 @@ export class StockPool {
     return rest;
   }
 
-  /** Pays `need` points with whole items, the biggest first, then one small
-   *  item for the remainder; returns the points missing. */
+  /** Pays `need` points with whole items, the fewest points past it
+   *  (`leastOver`); returns the points missing. A selection chest offering two
+   *  of the units counts for each: what it can't give is sought again. */
   takePoints(need: number, units: ReadonlyArray<{ id: string; value: number }>): number {
     let rest = need;
-    const sorted = units.filter((u) => u.value > 0).sort((a, b) => b.value - a.value);
-    for (const u of sorted) {
-      const n = Math.min(Math.floor(rest / u.value), this.have(u.id));
-      if (n > 0) { this.take(u.id, n); rest -= n * u.value; }
+    while (rest > 0) {
+      const held = units.filter((u) => u.value > 0).map((u) => ({ ...u, count: this.have(u.id) }));
+      const plan = leastOver(rest, held);
+      let paid = 0;
+      plan.forEach((n, i) => { if (n > 0) paid += (n - this.take(held[i]!.id, n)) * held[i]!.value; });
+      if (paid === 0) break;
+      rest -= paid;
     }
-    if (rest <= 0) return 0;
-    const last = sorted.reverse().find((u) => this.have(u.id) > 0);
-    if (!last) return rest;
-    this.take(last.id, 1);
-    return Math.max(0, rest - last.value);
+    return Math.max(0, rest);
   }
 
   takeGold(n: number): number | null {

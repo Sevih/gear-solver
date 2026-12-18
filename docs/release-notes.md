@@ -19,6 +19,8 @@
 - **What is left to farm**: the cost of each step, and one list of what you need, have and miss, for your preset heroes
   or for every hero you follow. Your stock goes to the heroes in the list's order. Selection chests are counted;
   for the random ones, only what they always give (like gold) is.
+- **Less XP and affinity wasted**: the XP items and presents counted for a hero are the mix that goes the least past
+  what they need, smaller items filling in instead of one big item too many.
 - **Choose the heroes to follow** in Settings › Heroes: by rarity (1★, 2★, 3★), then hero by hero.
 
 ### Presets

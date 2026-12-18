@@ -177,13 +177,22 @@ describe("StockPool", () => {
     expect([...p.drawn]).toEqual([["lucky", 3]]);
   });
 
-  it("pays points with whole items: the big ones, then one small for the remainder", () => {
+  it("pays points with whole items, the fewest wasted (sevih, 18/12)", () => {
     const units = growth.xpFood.map((f) => ({ id: f.id, value: f.xp }));
     const p = pool({ steak: 3, snack: 5 });
     expect(p.takePoints(1040, units)).toBe(0);
     expect([p.take("steak", 9), p.take("snack", 9)]).toEqual([8, 6]);
     expect(pool({ steak: 1 }).takePoints(100, units)).toBe(0);
     expect(pool({ snack: 1 }).takePoints(100, units)).toBe(70);
+    // 990: the big ones first would pay 500 + 17 × 30 = 1 010; 33 × 30 is exact.
+    const q = pool({ steak: 2, snack: 40 });
+    expect(q.takePoints(990, units)).toBe(0);
+    expect([q.take("steak", 9), q.take("snack", 99)]).toEqual([7, 92]);
+  });
+
+  it("a selection chest offering two of the units is given once", () => {
+    const p = new StockPool({ items: { pick: 1 }, gold: 0 }, { pick: { mode: "choice", items: [{ id: "a", min: 1, max: 1 }, { id: "b", min: 1, max: 1 }] } });
+    expect(p.takePoints(400, [{ id: "a", value: 100 }, { id: "b", value: 300 }])).toBe(300);
   });
 });
 
