@@ -16,6 +16,8 @@ import { GearGrid } from "../../design/GearGrid.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { SLOT_BY, toEngineSlot } from "../../design/tokens.js";
 import { cx } from "../../design/cx.js";
+import { RuleHelp } from "../../design/RuleHelp.js";
+import { PRESET_KEPT_NOTE } from "../../lib/presets/optimize.js";
 import {
   evaluateOutfitFor, evaluatePresetFor, outfitPiecesFor, presetPiecesFor, type PresetEval, type PresetEvalContext,
 } from "../../lib/presets/evaluate.js";
@@ -172,6 +174,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
           <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
           <span className="rounded-md border border-white/12 px-2 py-0.5 text-[11px] text-zinc-300">Rule: {pickRuleLabel(o.rule)}</span>
           {solvedOnKept(o) && <KeptTag />}
+          <span className="self-center"><RuleHelp {...reoptimizeRuleNote(solvedOnKept(o))} /></span>
         </div>
         {h && (
           <div className="shrink-0" data-reoptimize-portrait="">
@@ -207,6 +210,18 @@ const solvedOnKept = (o: ReoptimizeOutcome): boolean => o.kept === true && !o.bl
 
 /** A preset solved with the filters the user last used on it, not with its
  *  outfit and the reco of today (R-200). */
+/** The (?) of a step: the rule it was solved under (sevih 18/12). */
+function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] } {
+  return {
+    title: kept ? PRESET_KEPT_NOTE.rule : "same rules applied",
+    details: [
+      ...(kept ? PRESET_KEPT_NOTE.details : ["Same weapon / accessory / talisman effects required; substats and sets from the preset and outerpedia's reco, as Optimize preset →."]),
+      "Pieces of the presets applied before it in this pass are left out, and those the Worklist reserves for other heroes.",
+      "Presets come in the Re-optimize order (Presets tab).",
+    ],
+  };
+}
+
 function KeptTag() {
   return (
     <span

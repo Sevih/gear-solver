@@ -36,7 +36,7 @@ export function RightSidebar({
   canSave,
   onSaveBuild,
   onSaveLocalPreset,
-  canGetPreset, onGetPreset, recoBusy, recoStatus, presetStatus = null,
+  canGetPreset, onGetPreset, recoBusy, recoStatus,
   savedBuilds, onRestoreBuild, onRemoveBuild,
   presets, onLoadPreset, onRemovePreset,
 }: {
@@ -50,9 +50,6 @@ export function RightSidebar({
   recoBusy: boolean;
   /** Inline result of the last Get-preset attempt (error / none / warnings). */
   recoStatus: { tone: "ok" | "warn" | "error"; text: string } | null;
-  /** The in-game preset being optimized and what it keeps out of the pool
-   *  ("Optimize preset →"), null otherwise. */
-  presetStatus?: string | null;
   savedBuilds: ReadonlyArray<SavedBuild>;
   onRestoreBuild: (b: SavedBuild) => void;
   onRemoveBuild: (id: string) => void;
@@ -70,7 +67,7 @@ export function RightSidebar({
           <ActionButton disabled={!canSave} onClick={onSaveBuild}>Save build + filter set</ActionButton>
           {onSaveLocalPreset && <SaveLocalPreset canSave={canSave} onSave={onSaveLocalPreset} />}
         </div>
-        <RecoStatusLines recoStatus={recoStatus} presetStatus={presetStatus} />
+        <RecoStatusLines recoStatus={recoStatus} />
       </Panel>
 
       <Panel foldId="saved" title="Saved builds" hint="Click a build to load it into the table + bottom band. The trash icon removes it permanently." width="w-full">
@@ -112,13 +109,12 @@ export function RightSidebar({
   );
 }
 
-/** The last Load reco's result and the « Optimize preset → » note, under the
- *  Library's buttons — and under the Optimizer's toolbar while the Library is
+/** The last Load reco's result (the preset's rule is in the line above the
+ *  results, `optimizerHeadline.ts`), under the Library's buttons — and under the Optimizer's toolbar while the Library is
  *  folded or the column hidden (R-154), since Load reco also runs from the
  *  priority banner and the Chaos panel. */
-export function RecoStatusLines({ recoStatus, presetStatus }: {
+export function RecoStatusLines({ recoStatus }: {
   recoStatus: { tone: "ok" | "warn" | "error"; text: string } | null;
-  presetStatus?: string | null;
 }) {
   return (
     <>
@@ -131,9 +127,6 @@ export function RecoStatusLines({ recoStatus, presetStatus }: {
         )}>
           {recoStatus.text}
         </div>
-      )}
-      {presetStatus && (
-        <div data-preset-status="" className="mt-1.5 text-[10px] leading-snug text-cyan-200/80 first:mt-0">{presetStatus}</div>
       )}
     </>
   );

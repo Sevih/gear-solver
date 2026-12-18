@@ -38,7 +38,9 @@ import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { worklistChangesFor } from "../../lib/worklist/changes.js";
 import { cloneFilters, filtersForHero, withHeroFilters, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
-import type { BuilderPatch } from "../../lib/presets/optimize.js";
+import { PRESET_KEPT_NOTE, setPlanLabel, type BuilderPatch } from "../../lib/presets/optimize.js";
+import { heroRuleNote, presetHead, PRESET_RANK_DETAIL, type RuleNote } from "../../lib/optimizerHeadline.js";
+import { RuleHelp } from "../../design/RuleHelp.js";
 import { talismanBuffsNotice, talismanMainsNotice, type TeamContext } from "../../lib/teams/teamContext.js";
 import { teamBuildOf, type TeamBuild } from "../../lib/teams/teams.js";
 import { priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
@@ -592,6 +594,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // the current filters (mergePreset). Multiple named builds → a small picker.
   const [recoBusy, setRecoBusy] = useState(false);
   const [recoStatus, setRecoStatus] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null);
+  // The rule of the preset « Optimize preset → » opened, for the line above
+  // the results; null for its kept filters or the hero alone.
+  const [presetNote, setPresetNote] = useState<RuleNote | null>(null);
   const [recoPicker, setRecoPicker] = useState<StructuredCharacterReco | null>(null);
   // Stable — the picker's Escape listener is keyed on `onClose`.
   const closeRecoPicker = useCallback(() => setRecoPicker(null), []);
@@ -620,7 +625,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       pendingPatchRef.current = pending;
       // Same hero: the hero-change effect below won't say where they come from.
       if (selectedUidRef.current === initialHeroUid) {
-        setRecoStatus(pending ? { tone: "ok", text: pending.note } : null);
+        setPresetNote(pending?.note ?? null);
+        setRecoStatus(null);
         setRecoPicker(null);
       }
       // Already on that preset: its live filters stay, unless started over.
@@ -642,18 +648,31 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     if (recoHeroRef.current === selectedUid) return;
     recoHeroRef.current = selectedUid;
     const pending = pendingPatchRef.current;
-    setRecoStatus(pending && pending.uid === selectedUid ? { tone: "ok", text: pending.note } : null);
+    setPresetNote(pending && pending.uid === selectedUid ? pending.note : null);
+    setRecoStatus(null);
     setRecoPicker(null);
     setTargetPreset((t) => (t && t.uid === selectedUid ? t : null));
   }, [selectedUid]);
   // Names of the in-game presets, for the target's status line and the
   // result cards' "from preset ‹name›".
   const presetNames = useMemo(() => new Map((inventory?.presets ?? []).map((p) => [p.num, p.name || `#${p.num}`])), [inventory]);
-  const presetStatus = useMemo(() => {
-    if (targetPresetNum == null) return null;
-    const rank = presetHolds?.rank[String(targetPresetNum)];
-    return `Optimizing preset ${presetNames.get(targetPresetNum) ?? `#${targetPresetNum}`} (${rank != null ? `rank ${rank}` : "unranked"}) — pieces of higher-ranked presets excluded`;
-  }, [targetPresetNum, presetHolds, presetNames]);
+  // The one line above the results (sevih 18/12): what is optimized, the
+  // rule in a few words, the detail in its (?). A team member's is the team
+  // banner's.
+  const headline = useMemo(() => {
+    if (!selected || teamActive) return null;
+    if (targetPresetNum != null) {
+      const preset = inventory?.presets?.find((p) => p.num === targetPresetNum);
+      const note = presetNote ?? PRESET_KEPT_NOTE;
+      return {
+        head: presetHead(preset?.name ? `#${targetPresetNum} ${preset.name}` : `#${targetPresetNum}`, presetHolds?.rank[String(targetPresetNum)]),
+        rule: note.rule,
+        details: [...note.details, PRESET_RANK_DETAIL],
+      };
+    }
+    const note = heroRuleNote(filters.options.equippedScope ?? "lower", filters.setPlans.map((p) => setPlanLabel(p, game?.sets)));
+    return { head: `Optimizing ${displayNameOf(selected, effectiveCharacter(selected, game?.characters).def)}`, ...note };
+  }, [selected, teamActive, targetPresetNum, inventory, presetNote, presetHolds, filters.options.equippedScope, filters.setPlans, game]);
   const presetsOf = useCallback(
     (uid: string) => presetHoldersOf(presetHolds, uid, targetPresetNum).map((n) => presetNames.get(n) ?? `#${n}`),
     [presetHolds, targetPresetNum, presetNames],
@@ -1016,21 +1035,22 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden p-2 pb-9">
       {teamActive && (
         <div className="flex shrink-0 items-center gap-3 rounded-lg border border-violet-400/35 bg-violet-500/10 px-3 py-1.5 text-[11.5px] text-violet-100">
-          <span>
-            <span className="font-semibold">Team: {teamActive.teamName}</span>
-            {" · "}{selected ? displayNameOf(selected, effectiveCharacter(selected, game?.characters).def) : teamActive.heroUid} ({teamActive.position}/{teamActive.size})
+          <span className="flex items-center gap-1.5" data-team-headline="">
+            <span>
+              <span className="font-semibold">Team {teamActive.teamName}</span>
+              {` · member ${teamActive.position} of ${teamActive.size}: `}{selected ? displayNameOf(selected, effectiveCharacter(selected, game?.characters).def) : teamActive.heroUid}
+            </span>
+            <span className="text-violet-200/70">— team rules</span>
+            <RuleHelp
+              title="team rules"
+              details={[
+                "Filters kept for this team only.",
+                "Pieces: any (All), but the never-use ones and the builds of the members placed before.",
+                ...(teamTalismanNotice ? [`${teamTalismanNotice}: a Talisman's main stat applies to the whole team and doesn't stack, so this member's Talisman pool leaves out the ones the members before bring.`] : []),
+                ...(teamBuffsNotice ? [`${teamBuffsNotice}: counted in this member's stats, bounds and Score, not in CP (a Talisman main applies to the whole team and doesn't stack: the strongest of each).`] : []),
+              ]}
+            />
           </span>
-          <span className="text-violet-200/70">Filters kept for this team only · any piece but the never-use ones and the builds of the members before</span>
-          {teamTalismanNotice && (
-            <span className="text-violet-50" title="A Talisman's main stat applies to the whole team and doesn't stack: this member's Talisman pool leaves out the main stats the members before already bring (their filters are untouched)">
-              {teamTalismanNotice}
-            </span>
-          )}
-          {teamBuffsNotice && (
-            <span className="text-violet-50" title="A Talisman's main stat applies to the whole team and doesn't stack: this member's stats, bounds and Score count the main stats of the other members' Talismans, the strongest of each, over their own Talisman's (not the CP — the in-game Combat Power doesn't count them)">
-              {teamBuffsNotice}
-            </span>
-          )}
           <button
             type="button"
             onClick={onBackToTeams}
@@ -1074,9 +1094,16 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       {/* Load reco runs from the priority banner and the Chaos panel too: with
        *  the Library folded or the column hidden, its result shows here
        *  rather than nowhere — the panel stays as sevih left it (R-154). */}
-      {(sideHidden || sideFolds.library === true) && (recoStatus || presetStatus) && (
+      {headline && (
+        <div className="flex shrink-0 items-center gap-1.5 px-1 text-[11.5px] text-white/80" data-optimizer-headline="">
+          <span className="font-semibold text-white">{headline.head}</span>
+          <span className="text-white/60">— {headline.rule}</span>
+          <RuleHelp title={headline.rule} details={headline.details} />
+        </div>
+      )}
+      {(sideHidden || sideFolds.library === true) && recoStatus && (
         <div className="shrink-0 rounded-lg border border-white/8 bg-bg-elev-2 px-3 py-1.5" data-reco-status-out="">
-          <RecoStatusLines recoStatus={recoStatus} presetStatus={presetStatus} />
+          <RecoStatusLines recoStatus={recoStatus} />
         </div>
       )}
       {cartesianEstimate > CARTESIAN_WARN && (
@@ -1281,7 +1308,6 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
             onGetPreset={() => void getPreset()}
             recoBusy={recoBusy}
             recoStatus={recoStatus}
-            presetStatus={presetStatus}
             savedBuilds={savedBuildsForHero}
             onRestoreBuild={restoreBuild}
             onRemoveBuild={removeBuildById}

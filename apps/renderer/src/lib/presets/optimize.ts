@@ -17,14 +17,16 @@ import { setTiersOf } from "../solver/setPlans.js";
 import type { SetPlan } from "../solver/types.js";
 import { STAT_TO_PRIORITY } from "../statRegistry.js";
 import { translateRecoBuild, type RecoFilterPatch, type ResolveEffectKeys, type StructuredCharacterReco } from "../reco/translateReco.js";
+import type { RuleNote } from "../optimizerHeadline.js";
 
 /** What "Optimize preset →" hands the Builder with the reference hero. */
 export interface BuilderPatch {
   /** Filters laid over the hero's own (`mergePreset`); null = the ones kept
    *  for this preset (`presetFilters.ts`), as they are. */
   patch: RecoFilterPatch | null;
-  /** The status line saying where the filters come from. */
-  note: string;
+  /** The rule the preset is optimized under and its detail, for the line
+   *  above the results and its (?) (`optimizerHeadline.ts`). */
+  note: RuleNote;
   /** The preset optimized: the solver's target, until the user switches heroes. */
   preset: Pick<Preset, "num" | "presetType">;
 }
@@ -218,17 +220,25 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
   };
 }
 
-/** The Builder's status line when the preset opens on its kept filters. */
-export function presetKeptNote(preset: { num: number; name: string }): string {
-  return `Optimizing preset #${preset.num} ${preset.name || "Unnamed preset"} — with the filters and priority you last used on it.`;
-}
+/** The rule when the preset opens on its kept filters. */
+export const PRESET_KEPT_NOTE: RuleNote = {
+  rule: "your last filters",
+  details: ["The filters and priority you last used on this preset."],
+};
 
-/** The Builder's status line after "Optimize preset →". */
-export function presetOptimizeNote(preset: { num: number; name: string }, r: PresetOptimize, sets?: GameData["sets"]): string {
+/** The rule after "Optimize preset →": the same effects, the substats and
+ *  sets read from the preset (and the reco), one detail each. */
+export function presetOptimizeNote(r: PresetOptimize, sets?: GameData["sets"]): RuleNote {
   const n = Object.keys(r.patch.priority).length;
   const source = r.build ? `from the preset + outerpedia's "${r.build}" reco` : "from the preset";
-  const head = `Optimizing preset #${preset.num} ${preset.name || "Unnamed preset"} — same weapon / accessory / talisman effects required, ${n} priority substat${n === 1 ? "" : "s"} ${source}.`;
   const plans = r.patch.setPlans;
-  const setsNote = plans.length > 0 ? `Sets: ${plans.map((p) => setPlanLabel(p, sets)).join(" or ")}.` : "Sets open.";
-  return [head, setsNote, ...r.notes].join(" ");
+  return {
+    rule: "same rules applied",
+    details: [
+      "Same weapon / accessory / talisman effects required.",
+      `${n} priority substat${n === 1 ? "" : "s"}, ${source}.`,
+      plans.length > 0 ? `Sets: ${plans.map((p) => setPlanLabel(p, sets)).join(" or ")}.` : "Sets open.",
+      ...r.notes,
+    ],
+  };
 }

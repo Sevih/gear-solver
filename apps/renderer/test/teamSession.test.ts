@@ -17,6 +17,7 @@ import type { SolverFilters } from "../src/lib/solver/builderFilters.js";
 import type { HeroFiltersMap } from "../src/lib/storage/heroFilters.js";
 import { loadPresetFilters, persistPresetFilters, presetFiltersKey } from "../src/lib/storage/presetFilters.js";
 import type { TeamContext } from "../src/lib/teams/teamContext.js";
+import { RuleHelp } from "../src/design/RuleHelp.js";
 
 const runtime = vi.hoisted(() => {
   type Slot = { value?: unknown; deps?: unknown[]; set?: (next: unknown) => void };
@@ -184,17 +185,8 @@ const find = <P>(tree: unknown, type: unknown) => {
   for (const el of walk(tree)) if (el.type === type) return el.props as P;
   throw new Error("element not found");
 };
-/** The tree's text (its string and number children, in order). */
-const textOf = (tree: unknown): string => {
-  const out: string[] = [];
-  const visit = (n: unknown) => {
-    if (typeof n === "string" || typeof n === "number") out.push(String(n));
-    else if (Array.isArray(n)) n.forEach(visit);
-    else if (n && typeof n === "object" && "props" in n) visit((n as ReactElement<{ children?: unknown }>).props.children);
-  };
-  visit(tree);
-  return out.join("");
-};
+/** The team banner's (?) detail (`RuleHelp`), one string. */
+const helpOf = (tree: unknown): string => find<{ details: string[] }>(tree, RuleHelp).details.join(" ");
 type ToolbarProps = Parameters<typeof BuilderToolbar>[0];
 type TableProps = Parameters<typeof ResultsTable>[0];
 
@@ -217,7 +209,7 @@ describe("Optimizer in team context", () => {
   it("the earlier members' Talisman mains (G143): out of the solve, named in the banner, not in the member's filters", () => {
     const { render, calls } = harness({ ...teamCtx, talismanMains: new Map([["atkPct", "h2"]]) });
     const tree = render();
-    expect(textOf(tree)).toContain("Talisman main stat taken by h2: ATK%");
+    expect(helpOf(tree)).toContain("Talisman main stat taken by h2: ATK%");
     const toolbar = find<ToolbarProps>(tree, BuilderToolbar);
     expect(toolbar.filters.mainExcludes).toEqual({});
     toolbar.onSolve("cp");
@@ -228,7 +220,7 @@ describe("Optimizer in team context", () => {
     // None reserved: no line, no field.
     const plain = harness(teamCtx);
     const t2 = plain.render();
-    expect(textOf(t2)).not.toContain("Talisman main stat taken");
+    expect(helpOf(t2)).not.toContain("Talisman main stat taken");
     find<ToolbarProps>(t2, BuilderToolbar).onSolve("cp");
     expect(orch.state.solves.at(-1)).not.toHaveProperty("reservedTalismanMains");
   });
@@ -236,7 +228,7 @@ describe("Optimizer in team context", () => {
   it("the other members' Talisman mains (G144): in the solve, named in the banner, not in the member's filters", () => {
     const { render, calls } = harness({ ...teamCtx, talismanBuffs: [{ stat: "atkPct", value: 15, percent: true, fromBuff: true, heroUid: "h2" }] });
     const tree = render();
-    expect(textOf(tree)).toContain("Team talismans: ATK% +15% (h2)");
+    expect(helpOf(tree)).toContain("Team talismans: ATK% +15% (h2)");
     find<ToolbarProps>(tree, BuilderToolbar).onSolve("cp");
     const req = orch.state.solves[0]!;
     expect(req.teamTalismanBuffs).toEqual([{ stat: "atkPct", value: 15, percent: true, fromBuff: true }]);
@@ -244,7 +236,7 @@ describe("Optimizer in team context", () => {
     // None: no line, no field.
     const plain = harness(teamCtx);
     const t2 = plain.render();
-    expect(textOf(t2)).not.toContain("Team talismans");
+    expect(helpOf(t2)).not.toContain("Team talismans");
     find<ToolbarProps>(t2, BuilderToolbar).onSolve("cp");
     expect(orch.state.solves.at(-1)).not.toHaveProperty("teamTalismanBuffs");
   });
@@ -350,8 +342,8 @@ describe("Optimizer on a preset: filters of its own (sevih, 17/12)", () => {
     };
     return {
       stores, open, draw,
-      fresh: (preset = Y, hero = "h1") => open(hero, { patch, note: "fresh", preset }),
-      kept: (preset = Y, hero = "h1") => open(hero, { patch: null, note: "kept", preset }),
+      fresh: (preset = Y, hero = "h1") => open(hero, { patch, note: { rule: "fresh", details: [] }, preset }),
+      kept: (preset = Y, hero = "h1") => open(hero, { patch: null, note: { rule: "kept", details: [] }, preset }),
       tune(priority: number, topPct: number) {
         const t = draw();
         t.dispatch({ type: "setPriority", stat: "atk", value: priority });

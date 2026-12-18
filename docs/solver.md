@@ -528,7 +528,7 @@ car ils dépendent du loadout équipé / d'un calcul coûteux non disponible à 
   « Optimize preset → » ne prend pas les pièces d'un preset de rang égal ou meilleur. Les pièces
   seulement : les gemmes du Talisman d'un preset mieux classé restent dans le gem pool (un preset retient
   des pièces, pas des gemmes ; elles se changent librement). L'Optimizer le dit
-  dans la Library (« Optimizing preset ‹nom› (rank N) — … », perdu au changement de héros) et les gear
+  dans la ligne au-dessus des résultats (« Optimizing preset ‹nom› (rank N) — … », son (?) ; perdue au changement de héros) et les gear
   cards nomment le preset d'où vient une pièce (« preset ‹nom› » sous leur Never use).
 - **Keep current** (`keepCurrent`, `setOption`) — verrouille les slots déjà équipés à leur pièce actuelle (les
   gemmes restent réallouées).
@@ -651,8 +651,6 @@ panneau Chaos), sans rouvrir le panneau (R-154).
     restauration) **et** du jeu de filtres qui l'a produit sous le même nom (`lib/storage/filterPresets.ts`).
   - **Save as local preset…** — champ inline (12 caractères, `LOCAL_PRESET_NAME_MAX`) : les 7 pièces du build,
     sans l'EE, deviennent un preset local (`lib/storage/localPresets.ts`), le héros en référence.
-  - Ligne de statut d'« Optimize preset → » (`presetStatus` : « Optimizing preset ‹nom› (rank N) — pieces of
-    higher-ranked presets excluded »).
   - **Saved builds** — clic = `restoreBuild` (le build revient dans le tableau et sur les cartes ; une solve encore
     en cours est d'abord annulée, ses résultats ne peuvent plus le remplacer) ; ✕ le supprime.
   - **Filter sets** — clic = `loadPreset` du jeu nommé ; ✕ le supprime.
@@ -916,10 +914,18 @@ l'Optimizer, la ligne de la référence montre ces cases (« Sets to require »,
 en a au moins une ; un changement de référence ou de tenue (nouveau snapshot) la ferme (`pendingSetChoice`). Les plans cochés vont dans `setPlans` (OU, `withSetChoices`) ; aucun coché →
 `setPlans: []` → un plan vide, sets ouverts. Sans reco (404, erreur, hors ligne) : la tenue seule. L'Optimizer
 reçoit le patch avec `initialHeroUid` (`initialPatch`) et le fusionne après avoir chargé les
-filtres du héros — jamais sur ceux du héros sortant ; la ligne de statut dit « Optimizing preset #<num>
-<name> — same weapon / accessory / talisman effects required, N priority substats from the preset +
-outerpedia's "<build>" reco. Sets: ‹plan› or ‹plan›. » (ou « from the preset », « Sets open. », suivi des
-notes).
+filtres du héros — jamais sur ceux du héros sortant ; la ligne au-dessus des résultats dit « Optimizing preset #<num> <name> (rank N) —
+same rules applied » et son (?) le détail (`presetOptimizeNote`, une ligne chacun) : mêmes effets d'arme,
+d'accessoire et de talisman requis ; N sous-stats prioritaires « from the preset + outerpedia's "<build>"
+reco » (ou « from the preset ») ; « Sets: ‹plan› or ‹plan›. » ou « Sets open. » ; les notes ; les pièces des
+presets mieux classés écartées.
+
+**Ligne au-dessus des résultats (sevih, 18/12).** Une ligne courte, le détail dans son (?) (`RuleHelp`,
+`lib/optimizerHeadline.ts`) : le héros seul (« Optimizing ‹héros› — your filters » : ses filtres, la portée des
+pièces, les sets), un preset (« — same rules applied » après « Optimize preset → », « — your last filters » sur
+ses filtres gardés, `PRESET_KEPT_NOTE`), un membre d'équipe (le bandeau violet : « Team ‹nom› · member p of n:
+‹héros› — team rules », le (?) portant la portée All, les mains de Talisman pris et les buffs de Talisman
+comptés), une étape de Re-optimize presets (le (?) après sa règle).
 
 **Priorité.** `priorityOf` (`lib/heroPriority/weights.ts`, la même source que l'Optimizer) lit, dans
 l'ordre, la priorité gardée par l'Optimizer pour le héros (`gs.solver.heroFilters`, localStorage, écrite à

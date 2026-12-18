@@ -77,20 +77,20 @@ describe("Panel with a foldId", () => {
     expect(html).toContain("No filter sets for this hero.");
   });
 
-  it("R-154: the reco result and the preset note sit in the Library's body — folded, the Builder shows them under the toolbar", () => {
+  it("R-154: the reco result sits in the Library's body — folded, the Builder shows it under the toolbar; the preset's line is above the results", () => {
     const props = {
       canSave: false, onSaveBuild: () => {}, canGetPreset: true, onGetPreset: () => {}, recoBusy: false,
-      recoStatus: { tone: "error" as const, text: "Reco fetch failed" }, presetStatus: "Optimizing preset #3",
+      recoStatus: { tone: "error" as const, text: "Reco fetch failed" },
       savedBuilds: [], onRestoreBuild: () => {}, onRemoveBuild: () => {}, presets: [], onLoadPreset: () => {}, onRemovePreset: () => {},
     };
     expect(inSide({}, createElement(RightSidebar, props))).toContain("Reco fetch failed");
     const folded = inSide({ library: true }, createElement(RightSidebar, props));
     expect(folded).not.toContain("Reco fetch failed");
-    expect(folded).not.toContain("Optimizing preset #3");
-    const out = renderToStaticMarkup(createElement(RecoStatusLines, { recoStatus: props.recoStatus, presetStatus: props.presetStatus }));
+    const out = renderToStaticMarkup(createElement(RecoStatusLines, { recoStatus: props.recoStatus }));
     expect(out).toMatch(/data-reco-status=""[^>]*text-rose-300\/80[^>]*>Reco fetch failed/);
-    expect(out).toContain(">Optimizing preset #3<");
     const src = readFileSync(new URL("../src/screens/builder/BuilderScreen.tsx", import.meta.url), "utf8");
-    expect(src).toMatch(/\(sideHidden \|\| sideFolds\.library === true\) && \(recoStatus \|\| presetStatus\)[\s\S]{0,200}<RecoStatusLines/);
+    expect(src).toMatch(/\(sideHidden \|\| sideFolds\.library === true\) && recoStatus[\s\S]{0,200}<RecoStatusLines/);
+    // The one line above the results (sevih 18/12), sidebar open or folded.
+    expect(src).toMatch(/\{headline && \([\s\S]{0,200}data-optimizer-headline[\s\S]{0,400}<RuleHelp title=\{headline\.rule\}/);
   });
 });

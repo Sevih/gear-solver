@@ -71,7 +71,7 @@ import {
 import { overcapText } from "../../lib/overcap.js";
 import { bestEeGemsFor } from "../../lib/presets/eeGems.js";
 import { presetWorklistFor } from "../../lib/presets/presetWorklist.js";
-import { pendingSetChoice, presetKeptNote, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type BuilderPatch, type PendingSetChoice, type PresetOptimize } from "../../lib/presets/optimize.js";
+import { pendingSetChoice, PRESET_KEPT_NOTE, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type BuilderPatch, type PendingSetChoice, type PresetOptimize } from "../../lib/presets/optimize.js";
 import { presetQuality, presetRolls, type PresetRoll } from "../../lib/presets/presetQuality.js";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialCardCommand, type CardChoices, type CardOpenCommand } from "../../lib/presets/cardOpen.js";
 import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
@@ -156,7 +156,7 @@ interface PresetsScreenProps {
   onOptimize?: (heroUid: string) => void;
   /** Open the Builder on a preset's reference hero with filters overlaid, the
    *  status line to show and the preset optimized ("Optimize preset →"). */
-  onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: string, preset: BuilderPatch["preset"]) => void;
+  onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: BuilderPatch["note"], preset: BuilderPatch["preset"]) => void;
 }
 
 /** How a hero line is scored — the hover text of the loss threshold. */
@@ -496,7 +496,7 @@ function PresetCard({
   onChoose: (open: boolean) => void;
   worklist: WorklistHook;
   onOptimize?: (heroUid: string) => void;
-  onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: string, preset: BuilderPatch["preset"]) => void;
+  onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: BuilderPatch["note"], preset: BuilderPatch["preset"]) => void;
   presetFilters?: PresetFiltersMap;
   /** This preset's own rule for « Re-optimize presets » (null = the class
    *  default of its reference hero) and its setter; absent on a local card. */
@@ -846,7 +846,7 @@ function HeroLine({
   lossWarnPct: number;
   worklist: WorklistHook;
   onOptimize?: (heroUid: string) => void;
-  onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: string, preset: BuilderPatch["preset"]) => void;
+  onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: BuilderPatch["note"], preset: BuilderPatch["preset"]) => void;
   /** The Optimizer filters kept for this hero on this preset. */
   kept?: SolverFilters;
   reference?: boolean;
@@ -898,11 +898,11 @@ function HeroLine({
   };
   const sendOptimize = (result: PresetOptimize) => {
     setPending(null);
-    onOptimizePreset?.(uid, result.patch, presetOptimizeNote(row.preset, result, ctx.game?.sets), row.preset);
+    onOptimizePreset?.(uid, result.patch, presetOptimizeNote(result, ctx.game?.sets), row.preset);
   };
   const openKept = () => {
     setPending(null);
-    onOptimizePreset?.(uid, null, presetKeptNote(row.preset), row.preset);
+    onOptimizePreset?.(uid, null, PRESET_KEPT_NOTE, row.preset);
   };
   const fromSaved = !keptPriority && ctx.heroes.get(uid)?.prioritySource === "saved";
   const gemNames = eeGems?.ee.filter((id) => id).map((id) => worklistGem(id, ctx.game).name) ?? [];

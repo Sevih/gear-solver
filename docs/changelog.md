@@ -8,6 +8,18 @@
 
 ## Items de backlog clôturés (index)
 
+### 💬 Optimizer : une ligne au-dessus des résultats, le détail dans le (?) (sevih, 18/12) (2026-12-18)
+
+- ✅ **Une ligne, une règle.** « Optimizing ‹héros› — your filters », « Optimizing preset #18 Tank Hp (rank 21) —
+  same rules applied » ou « — your last filters », « Team ‹nom› · member 2 of 4: ‹héros› — team rules ». Le
+  détail (effets requis, sous-stats et leur source, sets, notes, pièces des presets mieux classés, portée, mains
+  et buffs de Talisman de l'équipe) passe dans un (?) au survol ou au focus (`RuleHelp`,
+  `lib/optimizerHeadline.ts`). La note de preset devient structurée (`RuleNote` : règle et détails,
+  `presetOptimizeNote`, `PRESET_KEPT_NOTE`) ; elle quitte la Library, qui ne garde que le résultat de Load reco.
+  Re-optimize presets a le même (?) après la règle de chaque étape.
+- Tests : `optimizerHeadline` (nouveau), `presetOptimize` (note structurée), `teamSession` (détail lu dans le
+  (?)), `sidePanels` (R-154 : la ligne au-dessus des résultats, Load reco seul dans la Library).
+
 ### 🩸 Optimizer : colonnes « @50% » à la place de « Simulate 50% HP » (choix A de sevih, 18/12) (2026-12-18)
 
 - ✅ **Le Score et le tri sur les stats normales.** Le réglage Settings › Solver « Simulate 50% HP » disparaît

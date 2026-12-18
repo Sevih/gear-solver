@@ -148,16 +148,24 @@ describe("presetOptimizePatch — mains and sets", () => {
 });
 
 describe("presetOptimizeNote", () => {
-  it("says where the substats come from, with the reco or without", () => {
+  it("the rule in a few words, the detail one line each: where the substats come from, with the reco or without", () => {
     const pieces = outfit([["pen"], ["pen"]]);
     const withReco = presetOptimizePatch({ pieces, reco: reco({ Burst: { SubstatPrio: [["critDmg"]] } }), game: GAME, talismanFamily: FAMILY });
-    expect(presetOptimizeNote({ num: 3, name: "Nuke" }, withReco)).toBe(
-      'Optimizing preset #3 Nuke — same weapon / accessory / talisman effects required, 2 priority substats from the preset + outerpedia\'s "Burst" reco. Sets open.',
-    );
+    expect(presetOptimizeNote(withReco)).toEqual({
+      rule: "same rules applied",
+      details: [
+        "Same weapon / accessory / talisman effects required.",
+        '2 priority substats, from the preset + outerpedia\'s "Burst" reco.',
+        "Sets open.",
+      ],
+    });
     const without = presetOptimizePatch({ pieces, reco: null, game: GAME, talismanFamily: FAMILY });
-    expect(presetOptimizeNote({ num: 3, name: "Nuke" }, without)).toBe(
-      "Optimizing preset #3 Nuke — same weapon / accessory / talisman effects required, 1 priority substat from the preset. Sets open. No outerpedia reco: substats from the preset only.",
-    );
+    expect(presetOptimizeNote(without).details).toEqual([
+      "Same weapon / accessory / talisman effects required.",
+      "1 priority substat, from the preset.",
+      "Sets open.",
+      "No outerpedia reco: substats from the preset only.",
+    ]);
   });
 });
 
@@ -252,7 +260,7 @@ describe("presetOptimizePatch — set choice", () => {
 
   it("says the sets in the status line, by name", () => {
     const r = presetOptimizePatch({ pieces: setOutfit(["a", "a", "a", "a"]), reco: recoSets([{ setId: "s", count: 2 }, { setId: "c", count: 2 }]), game: GAME, talismanFamily: FAMILY });
-    expect(presetOptimizeNote({ num: 1, name: "X" }, withSetChoices(r, [true, true]), SETS)).toContain("Sets: Attack 4pc or Speed 2pc + Crit 2pc.");
+    expect(presetOptimizeNote(withSetChoices(r, [true, true]), SETS).details).toContain("Sets: Attack 4pc or Speed 2pc + Crit 2pc.");
     expect(setPlanLabel([{ setId: "9", count: 2 }], undefined)).toBe("Set 9 2pc");
   });
 });

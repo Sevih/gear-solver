@@ -39,6 +39,9 @@
   turns amber while the two orders differ.
 
 ### Optimizer
+- **One line above the results**: what you are optimizing and under which rule, e.g. *Optimizing preset #18 Tank Hp
+  (rank 21) — same rules applied*. The detail (effects required, substats and where they come from, sets, pieces
+  left out) is in the **(?)** next to it. The same for a hero alone, a team member and each Re-optimize presets step.
 - **ATK @50%, DEF @50%, SPD @50%**: Revenge, Patience and Swiftness grow with the hero's missing HP. When a result
   carries one of them, a new column next to its stat shows that stat with the hero at 50% HP. The Score, the sort,
   the filters and CP now always read the normal stats, as the game's stat sheet does. The **Simulate 50% HP**
