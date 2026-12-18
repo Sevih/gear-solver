@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔁 Optimizer : résultats réévalués quand le jeu bouge (2026-12-18)
+- ✅ sevih (11:20) : « b. ». Les lignes affichées gardaient stats, Score et CP du solve (seules pièces et `upg` étaient
+  relues). Quand l'inventaire change (suivi Steam), chaque ligne est réévaluée par le moteur (`reevaluateBuilds` :
+  même précalcul que le solve, pièces des lignes épinglées, une recherche par ligne), retriée ; une ligne qui a perdu
+  une pièce part. Bandeau « Gear changed in game… » + « Solve again for new candidates ». Pas de solve automatique.
+
 ### 🛰️ Capture : plugin 0.6.0, le compte suivi en direct (2026-12-18)
 - ✅ sevih (10:38) : « oui pour le plugin ». Le journal du plugin prend les gestes de héros (niveau, limite, compétences,
   transcendance, affinité, pièces transformées), `/gift/enchant` avec sa requête (le niveau n'est que là), l'enchantement
