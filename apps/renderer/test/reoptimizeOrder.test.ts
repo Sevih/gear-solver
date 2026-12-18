@@ -1,5 +1,5 @@
 /**
- * « Re-optimize order » (P1 + P3, sevih 16/12): the preset ranks in a panel
+ * « Re-optimize order » (sevih 16/12): the preset ranks in a panel
  * of their own — rows (`reoptimizeOrderRows`), drag (`rankAfterDrop`) and
  * arrow keys (`rankAfterStep`), and the panel's markup.
  */

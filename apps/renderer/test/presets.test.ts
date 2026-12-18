@@ -186,7 +186,7 @@ describe("filterPresets", () => {
   const CARDS = [card(1, ["CCT_MAGE"]), card(2, []), card(3, ["CCT_ATTACKER"]), card(4, ["CCT_PRIEST"], true), card(5, ["CCT_MAGE", "CCT_RANGER"])];
   const nums = (cards: ReturnType<typeof card>[]) => cards.map((c) => c.row.preset.num);
 
-  it("no filter: everything, in the game's order (P1: the only order shown)", () => {
+  it("no filter: everything, in the game's order (the only order shown)", () => {
     expect(nums(filterPresets(CARDS, new Set()))).toEqual([1, 2, 3, 4, 5]);
   });
   it("a filter keeps the cards with one of the classes, never an empty or unknown one, in the game's order", () => {

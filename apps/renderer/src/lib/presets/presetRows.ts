@@ -245,7 +245,7 @@ function distinct(values: Array<string | null>): string[] {
 }
 
 /** The cards the Presets tab shows, given its class filter, in the order of
- *  `items` (the game's: one order shown, P1). A card stays when one of its
+ *  `items` (the game's: one order shown). A card stays when one of its
  *  classes is selected; an empty card or one of unknown class is hidden as
  *  soon as a class is. */
 export function filterPresets<T extends { row: PresetRow; classes: readonly string[] }>(

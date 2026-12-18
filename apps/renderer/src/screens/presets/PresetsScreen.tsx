@@ -19,7 +19,7 @@
  * own EE, dimmed. On a wide window an
  * open card puts the pieces left of the hero lines.
  *
- * Cards come in the in-game editor's order (`presetRows`), always (P1, sevih
+ * Cards come in the in-game editor's order (`presetRows`), always (sevih
  * 16/12: one order shown, the game's); the class chips filter them
  * (`presetClasses`, `filterPresets`). "Expand all" / "Collapse all" open or close every card,
  * in-game and local, filtered or not; a card toggled by hand since keeps its
@@ -27,7 +27,7 @@
  * hand are view state: they survive a tab switch (sessionStorage,
  * `gs.presets.classFilter` / `.forced` / `.open`), not a relaunch.
  * The preset ranks — the order presets are processed in, not shown on the
- * cards — are edited in the « Re-optimize order » panel (P3: ⠿ drag, arrow
+ * cards — are edited in the « Re-optimize order » panel (⠿ drag, arrow
  * keys; `ReoptimizeOrderPanel`), unless they follow the order shown (default). App owns them (`gs.presets.rank`) and the
  * solver reads them through `presetHolds`: "Optimize preset →" never takes
  * the pieces of a better-ranked preset (no lock any more: sevih, 16/12 17:23). A
@@ -195,7 +195,7 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
   }), []);
   // View state, kept for the session (a tab switch remounts the screen).
   const [classFilter, setClassFilter] = useSessionState<Set<string>>("gs.presets.classFilter", () => new Set(), CLASS_FILTER_CODEC);
-  // « Re-optimize order » panel, open or closed (P3).
+  // « Re-optimize order » panel, open or closed.
   const [orderOpen, setOrderOpen] = useState(false);
   // "Expand all" / "Collapse all": the last command, every card (in-game and
   // local, filtered or not) — a card opened or closed by hand since keeps it
@@ -537,7 +537,7 @@ function PresetCard({
       className="relative flex flex-col gap-2.5 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5"
     >
       <header className="flex flex-wrap items-center gap-2">
-        {/* No rank on the card: it lives in « Re-optimize order » (P1). */}
+        {/* No rank on the card: it lives in « Re-optimize order ». */}
         {local && (
           <span className="shrink-0 rounded border border-cyan-400/40 bg-cyan-500/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200" title="Kept in GS only — not an in-game preset">Local</span>
         )}

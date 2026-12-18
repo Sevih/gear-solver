@@ -1,5 +1,5 @@
 /**
- * « Re-optimize order » (P1 + P3, sevih 16/12): the preset ranks, edited in a
+ * « Re-optimize order » (sevih 16/12): the preset ranks, edited in a
  * panel of their own. The cards keep the game's order; the rank is only the
  * order the presets are processed in — « Re-optimize presets » after the hero
  * ranks, and « Optimize preset → » never taking a piece from a preset above.

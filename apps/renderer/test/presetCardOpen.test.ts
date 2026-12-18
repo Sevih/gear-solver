@@ -173,7 +173,7 @@ describe("PresetsScreen, Expand all", () => {
     expect(html).toContain('<option value="ehps" class="bg-zinc-900" selected="">EHP × SPD</option>');
   });
 
-  it("P1 + P3: no sort and no rank on the cards; « Re-optimize order » opens the order panel", () => {
+  it("no sort and no rank on the cards; « Re-optimize order » opens the order panel", () => {
     const html = render();
     expect(html).not.toContain('aria-label="Sort presets"');
     expect(html).not.toContain("Rank — 1 = highest");
