@@ -14,6 +14,7 @@ import {
 } from "../../lib/solver/target.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
 import { Panel } from "./Panel.js";
+import { SOLVER_RATINGS } from "./statColumns.js";
 
 const CLASS_LABEL: Record<string, string> = {
   CCT_ATTACKER: "Striker", CCT_DEFENDER: "Defender", CCT_RANGER: "Ranger", CCT_MAGE: "Mage", CCT_PRIEST: "Healer",
@@ -24,6 +25,9 @@ const kindLabel = (k: { element?: string; class?: string }): string => {
 };
 const signed = (pct: number): string => `${pct < 0 ? "−" : "+"}${Math.round(Math.abs(pct) * 10) / 10}%`;
 const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: "CHD", chc: "CHC", def: "boss DEF" };
+
+/** The ratings counted against the target. */
+const DAMAGE_RATINGS = new Set(["dmg", "dmgs", "mcd", "mcds", "dmgh"]);
 
 type Targets = Pick<GameData, "bossTargets" | "teamBosses">;
 
@@ -45,7 +49,7 @@ export function targetLabel(game: Targets | null | undefined, choice: TargetChoi
   return `${bossLabel(boss, list.mode)} · ${buff ? `EX ${kindLabel(buff)} ${signed(buff.value / 10)}` : "no EX Buff"}`;
 }
 
-export function TargetPanel({ picked, ofTeam, hero, team, game, dispatch }: {
+export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = {}, dispatch }: {
   /** `SolverFilters.target`. */
   picked: TargetChoice | null | undefined;
   /** The target of the team's place, if any. */
@@ -54,6 +58,8 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, dispatch }: {
   /** The team's members, null outside one. */
   team: readonly TargetHero[] | null;
   game?: Targets | null;
+  /** `SolverFilters.ratingFilters`, for the minimums the target changes the meaning of. */
+  ratingFilters?: Readonly<Record<string, { min?: number } | undefined>>;
   dispatch: Dispatch<SolverAction>;
 }) {
   const table = targetMode(game);
@@ -62,6 +68,7 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, dispatch }: {
   const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
   const boss = choice ? table?.bosses[choice.boss] : undefined;
   const ex = table && choice ? exOf(table, choice) : null;
+  const mins = SOLVER_RATINGS.filter((r) => DAMAGE_RATINGS.has(r.key) && ratingFilters[r.key]?.min != null).map((r) => r.label);
   const numbers = game && choice && hero ? resolveTarget(game, choice, hero, team) : null;
   return (
     <Panel
@@ -108,6 +115,11 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, dispatch }: {
                 </div>
               </Section>
               {hero && <Conditions choice={choice} hero={hero} team={team} game={game!} set={set} />}
+              {mins.length > 0 && (
+                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-mins="">
+                  {`Your minimum on ${mins.join(", ")} (Ratings) is now compared with the damage against this boss, usually much lower: one set before may leave no build.`}
+                </div>
+              )}
               {numbers && (
                 <div className="font-mono text-[10.5px] tabular-nums text-white/65" data-target-numbers="">
                   {`DEF ${Math.round(numbers.def)} · damage rate ${signed(numbers.rate * 100)} · final ×${Math.round(numbers.final * 100) / 100}`}
@@ -132,13 +144,14 @@ function Conditions({ choice, hero, team, game, set }: {
   return (
     <Section title="In this fight">
       <div className="space-y-1">
-        {rows.map(({ passives, declared, times }) => {
+        {rows.map(({ passives, declared, times, members }) => {
           const p = passives[0];
           const value = passives.map((q) => `${signed(q.value / 10)} ${EFFECT[q.effect]}`).join(", ");
           const max = maxTimes(p);
           const need = p.team ? `exactly ${p.team.count} ${kindLabel(p.team)}${p.team.count > 1 ? "s" : ""} in the team` : null;
           const what = [p.state?.en, need, p.per && (p.per === "hero_buffs" ? "per buff on the hero" : "per debuff on the hero"), p.stacks && "per stack"].filter(Boolean).join(", ") || "always";
-          const text = <><span className="text-white">{value}</span> <span className="text-white/65">{what}</span></>;
+          const why = members != null && p.team ? ` — this team has ${members || "none"}` : "";
+          const text = <><span className="text-white">{value}</span> <span className="text-white/65">{what}{why}</span></>;
           if (!declared) {
             return (
               <div key={p.id} className={cx("flex items-center gap-2 text-[11px]", times === 0 && "opacity-50")}>
@@ -149,12 +162,12 @@ function Conditions({ choice, hero, team, game, set }: {
           }
           const put = (n: number) => set(withCondition(table, choice, p.id, n));
           return (
-            <label key={p.id} className="flex cursor-pointer items-center gap-2 text-[11px]">
+            <label key={p.id} className={cx("flex items-center gap-2 text-[11px]", why ? "opacity-50" : "cursor-pointer")}>
               <span className="flex w-12 justify-center">
                 {max === 1
                   ? <input type="checkbox" checked={(choice.on?.[p.id] ?? 0) > 0} onChange={(e) => put(e.target.checked ? 1 : 0)} className="accent-cyan-400" />
                   : <input
-                      type="number" min={0} max={max} value={choice.on?.[p.id] ?? 0}
+                      type="number" min={0} max={max} value={why ? 0 : choice.on?.[p.id] ?? 0} disabled={!!why}
                       onChange={(e) => put(Math.max(0, Math.min(max, Math.floor(Number(e.target.value) || 0))))}
                       className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
                     />}

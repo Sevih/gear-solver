@@ -220,6 +220,30 @@ describe("TargetPanel", () => {
     expect(html({ game: {} })).toContain("The bosses arrive with the game data.");
   });
 
+  it("a count the known team rules out can't be typed, and says why (R-256)", () => {
+    const h = hero("CET_EARTH"), mage = { element: "CET_DARK", cls: "CCT_MAGE" };
+    const input = (team: Parameters<typeof TargetPanel>[0]["team"]) => {
+      const out = html({ picked: choice(HARSHNA, { on: { mages: 4 } }), team });
+      return { field: out.match(/<input[^>]*type="number"[^>]*>/)![0], out };
+    };
+    const ruledOut = input([h, mage, mage]);
+    expect(ruledOut.field).toContain("disabled");
+    expect(ruledOut.field).toContain('value="0"');
+    expect(ruledOut.out).toContain("exactly 1 Mage in the team, per stack — this team has 2");
+    expect(input([h]).out).toContain("per stack — this team has none");
+    for (const ok of [input([h, mage]), input(null)]) {
+      expect(ok.field).not.toContain("disabled");
+      expect(ok.field).toContain('value="4"');
+    }
+  });
+
+  it("warns that a minimum on a damage rating now reads the damage against the boss", () => {
+    const mins = { dmg: { min: 90000 }, ehp: { min: 1 } };
+    expect(html({ picked: choice(HARSHNA), ratingFilters: mins })).toContain("Your minimum on Dmg (Ratings)");
+    expect(html({ ratingFilters: mins })).not.toContain("Your minimum on");
+    expect(html({ picked: choice(HARSHNA), ratingFilters: { ehp: { min: 1 }, dmg: {} } })).not.toContain("Your minimum on");
+  });
+
   it("shows the picked boss's EX Buffs, conditions and numbers", () => {
     const out = html({ picked: choice(HARSHNA) });
     expect(out).toContain("Earth ★");

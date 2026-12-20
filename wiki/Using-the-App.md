@@ -178,7 +178,8 @@ until you change them (**Clear** puts every weight back to 0).
   Ultimate one, DMG against the boss's element), marked **+15** on the damage. Under **In this
   fight**, tick what applies (boss enraged, broken, a debuff on it…). In a team, the conditions on its
   members are checked for you, and a team placed at a boss gives it to its members. The results come
-  sorted by damage, and say which boss they are counted against. Stats, CP, Score and EHP don't
+  sorted by damage, and say which boss they are counted against. A minimum on a damage rating is
+  compared with those numbers, usually much lower: lower an old one, or it may leave no build. Stats, CP, Score and EHP don't
   change, and damage taken isn't counted. Use the numbers to compare builds: they haven't all been
   checked in battle.
 
@@ -235,7 +236,8 @@ is how many rules it holds. Esc or a click outside closes it.
   for DS DMG+ (or vs Fire DMG+, DMG-…) means building for that content, so the value of the
   passive each piece carries goes into **DMG UP%** (weapon, accessory) or **DMG RED%** (armor) —
   and into the ratings and stat filters. The cell then shows a small cyan **+15**; hover it for
-  the passives counted.
+  the passives counted. With a **Target**, the passives that work on the boss count in its damage
+  instead of **DMG UP%**, and one against another element still picks the pieces but adds nothing.
 - **Chaos** — the Chaos Reactor and Module the solve puts on the hero, for the hero's class (named
   in the title), as two lists: **Reactor lines** (ATK%, C.DMG, DMG+ vs element…) and **Module
   effects** (the effects of the class, in the game's words). Tick what you want and drag the ⠿

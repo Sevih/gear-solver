@@ -77,6 +77,9 @@ function elementRate(hero: string | null | undefined, boss: string): number {
 const isOf = (h: TargetHero, p: { element?: string; class?: string }) =>
   (!p.element || p.element === h.element) && (!p.class || p.class === h.cls);
 
+/** How many of `team` a passive's team condition asks for. */
+const membersOf = (team: readonly TargetHero[], need: NonNullable<TargetPassive["team"]>) => team.filter((m) => isOf(m, need)).length;
+
 /** Whether the player has to say if `p` is in force: a state of the fight, a
  *  number, or a team we don't know. */
 export function isDeclared(p: TargetPassive, teamKnown: boolean): boolean {
@@ -95,7 +98,7 @@ function timesOf(
 ): number {
   if (!isOf(hero, p)) return 0;
   const { team: need, unless } = p;
-  if (need && team && team.filter((m) => isOf(m, need)).length !== need.count) return 0;
+  if (need && team && membersOf(team, need) !== need.count) return 0;
   if (unless) {
     const other = boss.passives?.find((q) => q.id === unless);
     if (other && timesOf(other, boss, hero, team, on) > 0) return 0;
@@ -106,17 +109,24 @@ function timesOf(
 
 /** The passives of `choice`'s boss that can concern `hero`: whether the player
  *  has to say if each is in force, and how many times it is. Those of one state
- *  of the fight (« Boss enraged ») go together, as one entry. */
+ *  of the fight (« Boss enraged ») go together, as one entry. `members`: how many
+ *  of the members it asks for the known team has, when that rules it out. */
 export function passivesFor(
   table: BossTargetMode, choice: TargetChoice, hero: TargetHero, team: readonly TargetHero[] | null,
-): Array<{ passives: [TargetPassive, ...TargetPassive[]]; declared: boolean; times: number }> {
+): Array<{ passives: [TargetPassive, ...TargetPassive[]]; declared: boolean; times: number; members?: number }> {
   const boss = table.bosses[choice.boss];
   const rows: ReturnType<typeof passivesFor> = [];
   for (const p of boss?.passives ?? []) {
     if (!isOf(hero, p)) continue;
     const same = p.state && rows.find((r) => r.passives[0].state?.en === p.state!.en);
     if (same) same.passives.push(p);
-    else rows.push({ passives: [p], declared: isDeclared(p, !!team), times: timesOf(p, boss!, hero, team, choice.on ?? {}) });
+    else {
+      const members = p.team && team ? membersOf(team, p.team) : null;
+      rows.push({
+        passives: [p], declared: isDeclared(p, !!team), times: timesOf(p, boss!, hero, team, choice.on ?? {}),
+        ...(members != null && members !== p.team!.count ? { members } : {}),
+      });
+    }
   }
   return rows;
 }

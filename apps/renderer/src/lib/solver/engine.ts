@@ -782,9 +782,10 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // filters and the prune ranking below. The piece is cloned (`main` entry
   // `combatOnly: false`), never mutated; excluded, off and unconditional
   // families are left alone. Runs in every mode, "Only maxed" included: the
-  // passive is a real roll, not a projection.
+  // passive is a real roll, not a projection. With a target, one against another
+  // element than the boss's only picks the pieces.
   for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const) {
-    const required = emptySlots.has(slot) ? null : requiredFamiliesOf(filters.passivePicks, passiveGroupOf(slot));
+    const required = emptySlots.has(slot) ? null : requiredFamiliesOf(filters.passivePicks, passiveGroupOf(slot), target?.element);
     if (required) pools[slot] = pools[slot].map((p) => withRequestedPassiveCounted(p, required));
   }
 

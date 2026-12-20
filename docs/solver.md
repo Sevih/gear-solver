@@ -430,7 +430,10 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   (`withTargetCounted`, sur un clone), lus par les notes de dégâts seules : DMG UP%, CP, Score et bornes de stats
   inchangés. Les dégâts contre les boss des passifs d'équipe (`dmg_boss`) aussi.
 - Avec une cible choisie à la main, la deuxième recherche vise les dégâts (sauf « Pick » explicite), et le tableau
-  s'ouvre trié dessus (`ReforgeContext.target` / `sortBy`). Un min sur Dmg se compare à la note contre le boss.
+  s'ouvre trié dessus (`ReforgeContext.target` / `sortBy`). Un min sur une note de dégâts se compare à la note contre le boss
+  (une ligne du panneau le dit quand il y en a un).
+- Un passif +15 exigé contre un autre élément que le boss choisit toujours les pièces, mais ne compte plus (R-255) ;
+  un champ de piles que l'équipe rend impossible est désactivé, avec la raison (R-256).
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo.
 
 ### Popovers de filtres (`BuilderToolbar.tsx`, `PopoverButton`)

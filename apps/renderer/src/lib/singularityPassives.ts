@@ -77,15 +77,23 @@ export interface CountedPassive {
  *  state only. */
 export type PassivePickStates = Record<string, Record<string, { state: string; minGrade?: string }> | undefined>;
 
-/** The required families of a group (`passivePicks[group]`), or null without
- *  any. Shared by the engine (pool step) and the results table (marker). */
+/** The required families of a group (`passivePicks[group]`) that count on the
+ *  sheet, or null without any. Shared by the engine (pool step) and the results
+ *  table (marker). `against`: the element (`CET_*`) of the target's boss, when
+ *  there is one — a « vs ‹other element› » passive does nothing there: it still
+ *  picks the pieces, and counts nothing. */
 export function requiredFamiliesOf(
   picks: PassivePickStates | null | undefined,
   group: PassiveGroup | null,
+  against?: string | null,
 ): Set<string> | null {
   if (!group) return null;
   const out = new Set<string>();
-  for (const [family, p] of Object.entries(picks?.[group] ?? {})) if (p?.state === "required") out.add(family);
+  for (const [family, p] of Object.entries(picks?.[group] ?? {})) {
+    if (p?.state !== "required") continue;
+    const element = against ? elementOfFamily(family) : null;
+    if (!element || against === `CET_${element.toUpperCase()}`) out.add(family);
+  }
   return out.size > 0 ? out : null;
 }
 
@@ -112,16 +120,17 @@ export function withRequestedPassiveCounted(piece: GearPiece, required: Readonly
 
 /** The requested passives a build's pieces carry (`countedPassiveOf` per
  *  piece, in piece order) — what the engine counted on its sheet, for the
- *  results table's "+15" marker. */
+ *  results table's "+15" marker. `against`: see `requiredFamiliesOf`. */
 export function countedPassivesOfBuild(
   pieces: ReadonlyArray<GearPiece | undefined>,
   picks: PassivePickStates | null | undefined,
+  against?: string | null,
 ): CountedPassive[] {
   const out: CountedPassive[] = [];
   if (!picks) return out;
   for (const piece of pieces) {
     if (!piece) continue;
-    const counted = countedPassiveOf(piece, requiredFamiliesOf(picks, passiveGroupOf(piece.slot)));
+    const counted = countedPassiveOf(piece, requiredFamiliesOf(picks, passiveGroupOf(piece.slot), against));
     if (counted) out.push(counted);
   }
   return out;
@@ -193,11 +202,16 @@ export interface PassiveMatrixRow {
 
 const ROW_LABELS: Record<string, string> = { target: "All targets", ds: "In Singularity", dsult: "Singularity Ult" };
 
+/** The element of a « vs ‹element› » family, lower case; null otherwise. */
+function elementOfFamily(family: string): string | null {
+  return family.match(/\bvs (Earth|Water|Fire|Light|Dark)$/i)?.[1]!.toLowerCase() ?? null;
+}
+
 /** The kind of line a family sits on (`PassiveMatrixRow.key`): its element,
  *  "target", "ds", "dsult", else the family itself (its own line). */
 export function passiveRowKey(family: string): string {
-  const el = family.match(/\bvs (Earth|Water|Fire|Light|Dark)$/i);
-  if (el) return el[1]!.toLowerCase();
+  const el = elementOfFamily(family);
+  if (el) return el;
   if (/(to target|from targets)$/i.test(family)) return "target";
   if (/Dimensional Singularity/i.test(family)) return /Ultimate/i.test(family) ? "dsult" : "ds";
   return family;

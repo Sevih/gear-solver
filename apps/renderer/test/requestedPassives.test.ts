@@ -156,6 +156,28 @@ describe("a target — its +15 passives counted without being asked for", () => 
     expect(sheet(both, both.pools.weapon)).toEqual(s);
   });
 
+  it("one asked for against another element picks the pieces and counts nothing (R-255)", () => {
+    const idOf = (family: string) => Object.entries(GAME.singularityOptions).find(([, o]) => o.name?.trim() === family)![0];
+    const vsFire = piece("vf", "weapon", idOf("DMG Increase vs Fire")), other = dsA(), helm = piece("h", "helmet", "310023");
+    const picks: SolveFilters["passivePicks"] = {
+      weapon: { "DMG Increase vs Fire": { state: "required", minGrade: "C" } }, armor: { [VS_FIRE_RED]: { state: "required", minGrade: "C" } },
+    };
+    const bare = run([vsFire]), ctx = run([vsFire, other, helm], picks);
+    expect(ctx.pools.weapon.map((g) => g.uid)).toEqual(["vf"]);
+    expect(sheet(ctx, ctx.pools.weapon)).toEqual(sheet(bare, bare.pools.weapon));
+    expect(sheet(ctx, ctx.pools.helmet).dmgReduce).toBe(sheet(bare, []).dmgReduce);
+    // Without a target it counts, as before; and against its own element too, once.
+    const plain = precompute([vsFire], picks);
+    expect(sheet(plain, plain.pools.weapon).dmgUp).toBeGreaterThan(sheet(bare, bare.pools.weapon).dmgUp);
+    const vsWater = piece("vw", "weapon", idOf("DMG Increase vs Water"));
+    const own = run([vsWater], { weapon: { "DMG Increase vs Water": { state: "required", minGrade: "C" } } });
+    expect(sheet(own, own.pools.weapon)).toMatchObject({ vsDmg: vsWater.main[0]!.value, dmgUp: sheet(bare, bare.pools.weapon).dmgUp });
+    // The results table's marker says the same.
+    expect(countedPassivesOfBuild([vsFire, helm], picks, "CET_WATER")).toEqual([]);
+    expect(countedPassivesOfBuild([vsFire, helm], picks, "CET_FIRE").length).toBe(2);
+    expect(countedPassivesOfBuild([vsFire, helm], picks).length).toBe(2);
+  });
+
   it("without the data, or without a target: the pieces as captured", () => {
     const w = dsA(), base = precomputeRequest([w], undefined);
     const ctx = precomputeContext({ ...base, filters: { ...base.filters, target: { mode: "dimensional-singularity", boss: "b" } } });

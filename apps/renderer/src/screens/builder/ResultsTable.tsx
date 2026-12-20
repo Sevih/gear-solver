@@ -334,7 +334,7 @@ export function ResultsTable({
       const pieces = b.pieceUids.map((uid) => pieceByUid.get(uid));
       // Those in force against the target count in the damage ratings only.
       const vs = against ? passivesAgainst(pieces, against) : [];
-      const list = [...vs, ...countedPassivesOfBuild(pieces, reforge.passivePicks).filter((c) => !vs.some((v) => v.family === c.family))];
+      const list = [...vs, ...countedPassivesOfBuild(pieces, reforge.passivePicks, against).filter((c) => !vs.some((v) => v.family === c.family))];
       if (list.length === 0) continue;
       const byStat: CountedPassivesByStat = {};
       for (const c of list) (byStat[c.stat] ??= []).push(c);

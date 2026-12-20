@@ -255,7 +255,7 @@ export function BuilderToolbar({
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} dispatch={dispatch} />
         </PopoverButton>
         {targetMode(game) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
-          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={selectedMeta} team={teamMembers} game={game} dispatch={dispatch} />
+          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={selectedMeta} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
         </PopoverButton>}
         {target && <span className="text-[11px] text-cyan-200/90" data-target-label="">{target}</span>}
         <button

@@ -16,6 +16,8 @@
 - ✅ **Comment.** `lib/solver/target.ts` (détail : solver.md § Target) et `boss-targets.json` (datagen, facultatif : sans
   lui, pas de bouton ; une app plus ancienne ne le demande pas). Passifs +15 en vigueur dans `vsDmg` / `vsUltDmg`, hors
   DMG UP% et CP. « Damage / +1% » et la comparaison avec l'équipement lisent la cible.
+- ✅ R-255 : un passif +15 exigé contre un autre élément que le boss choisit les pièces sans compter (DMG+ et DMG-). R-256 :
+  piles désactivées quand l'équipe les exclut, avec la raison. Un minimum sur une note de dégâts est signalé.
 - ⚠️ **Pas encore confirmé en jeu** : sevih filme des combats d'entraînement. Une correction reste dans `target.ts` et la
   table. Ksai : +50 % aux Defenders selon la table, aux Strikers selon le texte du jeu.
 - Tests : `target` (nouveau, valeurs posées à la main). Hors dépôt : 6 750 cas comparés au calculateur du site (15 boss,

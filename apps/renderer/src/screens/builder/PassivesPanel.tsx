@@ -39,7 +39,7 @@ export function PassivesPanel({
   return (
     <Panel
       title="+15 passives"
-      hint="Every passive a +15 piece can roll (a piece below +15 has none). Click to cycle off → required → excluded. A required one keeps only the pieces carrying it at the chosen grade or better (several in a group = any of them), so a piece without a passive is dropped; an excluded one drops it at any grade. The letter after a required one is its minimum grade: left click one up, right click one down. Grey: you don't own a piece with it."
+      hint="Every passive a +15 piece can roll (a piece below +15 has none). Click to cycle off → required → excluded. A required one keeps only the pieces carrying it at the chosen grade or better (several in a group = any of them), so a piece without a passive is dropped; an excluded one drops it at any grade. The letter after a required one is its minimum grade: left click one up, right click one down. Grey: you don't own a piece with it. With a Target, one against another element than the boss's still picks the pieces but adds no damage."
       width="w-[30rem]"
     >
       {rows.length === 0 ? (
