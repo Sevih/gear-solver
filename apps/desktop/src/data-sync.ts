@@ -59,7 +59,7 @@ import optionalSolverFiles from "./solver-files-optional.json" with { type: "jso
 /** Repo-relative dir holding the solver artifacts. */
 const SOLVER_DIR = "data/generated/solver";
 
-/** The 24 derived tables — the set outerpedia's solver generator emits
+/** The derived tables — the set outerpedia's solver generator emits
  *  (and the committed `data/derived/` tree mirrors), the optional ones
  *  included ahead of their publication (see OPTIONAL_SOLVER_FILES). All but two feed the
  *  engine: `stat-keys.json` (`ST_*` / `OAT_*` → contract stat key, % nature,

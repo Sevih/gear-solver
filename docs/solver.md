@@ -434,7 +434,19 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   (une ligne du panneau le dit quand il y en a un).
 - Un passif +15 exigé contre un autre élément que le boss choisit toujours les pièces, mais ne compte plus (R-255) ;
   un champ de piles que l'équipe rend impossible est désactivé, avec la raison (R-256).
-- Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo.
+- **Stats de combat** (`FinalStats.fight`, calculées seulement quand `ScalingMap.fight` est là) : la fiche, plus l'affinité
+  (`CharacterDef.trust`, un plat que les taux de buff du héros multiplient) et les Astral Prisms du mode (`GearPiece.prisms`,
+  `BT_STAT_SINGULARITY`). Lues par les notes de dégâts seules ; fiche, CP, Score, bornes et EHP inchangés.
+- **Taux de dégâts du compte** (`damage-nodes.json`, `heroFightOf`) : nœuds de Geas et de Personal Gift, selon l'élément,
+  l'avantage et le break (case « Boss broken »). Geas inconnues = au maximum, comme sur la fiche ; cadeau inconnu = rien.
+- **Ce que l'attaque porte elle-même** (`lib/launchBonus.ts`) : PEN (`kitPen`, `eePen`) et dégâts (`kitDmg`, `eeDmg`), par
+  compétence et par burst, compté aussi sans cible contre l'ennemi de référence (un boss sans élément). Une moyenne de
+  tour fait la moyenne des coups, pas un coup à la PEN moyenne.
+- Champ ou table absents : rien de compté.
+- Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, états du combat que le kit demande
+  (`state`), buffs et débuffs en cours.
+- Mesuré en jeu (20/12) : 10 coups de Caren (DEF) et 4 de Saeran, tous à 1 point près une
+  fois les cumuls du combat saisis et, pour Caren, la DEF et la réduction de son rang.
 
 ### Popovers de filtres (`BuilderToolbar.tsx`, `PopoverButton`)
 

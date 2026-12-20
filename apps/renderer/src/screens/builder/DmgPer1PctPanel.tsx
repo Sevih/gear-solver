@@ -6,6 +6,7 @@ import { StatIcon } from "../../design/EquipmentIcon.js";
 import { cx } from "../../design/cx.js";
 import { dmgTickGains, type DmgTickCandidate } from "../../lib/dmgValue.js";
 import type { FinalStats } from "../../lib/composeBuild.js";
+import { launchOf } from "../../lib/launchBonus.js";
 import type { SelectedComposition } from "./composition.js";
 import { Panel } from "./Panel.js";
 
@@ -42,7 +43,7 @@ function dmgPer1PctGains(comp: SelectedComposition): ReturnType<typeof dmgTickGa
   // CHD is dead for no-crit heroes — drop it (it would just read +0.00%).
   if (!noCrit) candidates.push({ key: "chd", label: "CHD", field: "critDmg", delta: 1 });
   candidates.push({ key: "dmgUp", label: "DMG UP%", field: "dmgUp", delta: 1 });
-  return dmgTickGains(atCap, dmgStat, dmgSec, candidates, comp.target);
+  return dmgTickGains(atCap, dmgStat, dmgSec, candidates, comp.target, launchOf(comp.launchBuffs, comp.profile, comp.target));
 }
 
 /** Expected-damage gain from **+1%** of each relevant stat for the picked hero,

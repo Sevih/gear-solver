@@ -13,7 +13,7 @@
  * React). The worker thin-wraps these and translates progress callbacks
  * into postMessage events.
  */
-import { launchPenOf, launchPensOf, type LaunchPen } from "../launchPen.js";
+import { launchOf, launchBuffsOf, type Launch } from "../launchBonus.js";
 import type { GameData, GearPiece, ReforgeCeiling, RolledStat } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, DEFAULT_RULES, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, pieceSetLevel, projectMainToCeiling, resolveStat, type GameRules } from "@gear-solver/core";
 import {
@@ -324,9 +324,9 @@ export interface PrecomputedSolveContext {
   /** The boss the offensive ratings score against (`solver/target.ts`), null
    *  (or absent) for the reference enemy. Constant per solve. */
   target?: DamageTarget | null;
-  /** PEN of the hero's own attacks (`launchPenOf`: kit, EE worn), for `target`;
+  /** PEN and damage of the hero's own attacks (`launchOf`: kit, EE worn), for `target`;
    *  absent for none. Constant per solve. */
-  pen?: LaunchPen;
+  launch?: Launch;
   /** Set requirements as an OR-list of AND-plans. Used for branch-and-prune
    *  in the armor cartesian (feasible = at least one plan still reachable). */
   setPlans: SetPlan[];
@@ -450,7 +450,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const wornChaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
   const heroClass = meta.cls ?? null;
   const dmgSec = dmgRatesOf(meta, hero.stars, ee);
-  const pen = launchPenOf(launchPensOf(meta, hero.stars, ee), meta, target);
+  const launch = launchOf(launchBuffsOf(meta, hero.stars, ee), meta, target);
   const excludedSet = new Set(filters.excludedHeroes);
 
   // Set requirements arrive already expanded into explicit plans (the UI /
@@ -897,7 +897,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
           let v = memo.get(p);
           if (v === undefined) {
             const fs = computeFinalStats(composed.noGearStats, composed.scaling, others.concat(p), game, refGems);
-            v = computeCheapRatings(fs, meta.dmgStat ?? "atk", dmgSec, meta.noCrit ?? false, 1, 1, target, pen)[column];
+            v = computeCheapRatings(fs, meta.dmgStat ?? "atk", dmgSec, meta.noCrit ?? false, 1, 1, target, launch)[column];
             memo.set(p, v);
           }
           return v;
@@ -1124,7 +1124,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const scoredGems = scoreGemPool(gemPool, gemPriority, game, {
     fillGain: gemDmgGains(
       composed.noGearStats, composed.scaling, inv.gear.filter((g) => g.equippedBy === heroUid), game,
-      dmgStat, dmgSec, noCrit, target, pen,
+      dmgStat, dmgSec, noCrit, target, launch,
     ),
     noFill: new Set(Object.entries(filters.statFilters).filter(([, b]) => b?.max != null).map(([k]) => k)),
   });
@@ -1171,7 +1171,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     skillFactor: dmgSkillFactor(meta.bestSkill),
     turnFactor: turnSkillFactor(meta.rotation, meta.bestSkill),
     target,
-    pen,
+    launch,
     setPlans,
     excludedSets,
     allowBrokenSets,
@@ -1642,14 +1642,14 @@ export function gemDmgGains(
   dmgSec: readonly DmgRate[] | undefined,
   noCrit: boolean,
   target: DamageTarget | null = null,
-  pen?: LaunchPen,
+  launch?: Launch,
 ): (stat: string, value: number, percent: boolean) => number {
   let dmg0: number | null = null;
   return (stat, value, percent) => {
-    dmg0 ??= computeCheapRatings(computeFinalStats(baseline, scaling, equipped, game), dmgStat, dmgSec, noCrit, 1, 1, target, pen).dmg;
+    dmg0 ??= computeCheapRatings(computeFinalStats(baseline, scaling, equipped, game), dmgStat, dmgSec, noCrit, 1, 1, target, launch).dmg;
     if (dmg0 <= 0) return 0;
     const stats = computeFinalStatsPlusRoll(baseline, scaling, equipped, game, { stat, value, percent });
-    return (computeCheapRatings(stats, dmgStat, dmgSec, noCrit, 1, 1, target, pen).dmg - dmg0) / dmg0;
+    return (computeCheapRatings(stats, dmgStat, dmgSec, noCrit, 1, 1, target, launch).dmg - dmg0) / dmg0;
   };
 }
 
@@ -2009,7 +2009,7 @@ export async function solveChunk(
   options: SolveChunkOptions = {},
 ): Promise<SolveChunkResult> {
   const { req, pools, baseline, scaling, ee, chaos, gemDeltaByTalismanSlots, gemAllocByTalismanSlots,
-          scoredGems, setPlans, allowBrokenSets, skills, starMeta, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, pen: launchPen } = ctx;
+          scoredGems, setPlans, allowBrokenSets, skills, starMeta, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launch } = ctx;
   const { mode, filters, game } = req;
   const rules = gameRulesOf(game);
   // EE gem-slot count is constant per solve (same EE piece across every combo).
@@ -2519,7 +2519,7 @@ export async function solveChunk(
                 // real ratings for the top-N only. `passesRatingSpecs` only ever
                 // reads `score` here when deferred (the defer flag guarantees no
                 // rating-keyed spec), so the zero placeholder is never inspected.
-                const ratings = deferRatings ? PLACEHOLDER_RATINGS : computeCheapRatings(fs, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launchPen);
+                const ratings = deferRatings ? PLACEHOLDER_RATINGS : computeCheapRatings(fs, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launch);
                 const score = computeScore(fs, filters.priority);
 
                 if (!passesRatingSpecs(ratings, score, ratingFilterSpecs)) continue;
@@ -2697,7 +2697,7 @@ export function collapseTalismanVariants(builds: SolveBuild[], k: number): Solve
  *    re-check is likewise a no-op (the recall hazard of an a-posteriori CP/upg
  *    filter is handled by enforcing both in `solveChunk`, not here). */
 export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: SolveMode): SolveBuild[] {
-  const { req, ee, skills, starMeta, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, pen: launchPen } = ctx;
+  const { req, ee, skills, starMeta, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launch } = ctx;
   const byUid = new Map<string, GearPiece>();
   for (const g of req.inventory.gear) byUid.set(g.uid, g);
   // SOLVE CP deferred the cheap ratings (heap orders by CP, ratings only feed
@@ -2748,7 +2748,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
       if (uid && !equippedUids.has(uid)) upg++;
     }
     if (upgFilter && !inMinMax(upg, upgFilter)) continue;
-    const ratings = ratingsDeferred ? computeCheapRatings(b.finalStats, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launchPen) : b.ratings;
+    const ratings = ratingsDeferred ? computeCheapRatings(b.finalStats, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launch) : b.ratings;
     const alts = alternativesOfBuild(b.pieceUids, ctx.alternatives ?? {});
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.

@@ -8,6 +8,19 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Target : les dégâts du combat, mesurés en jeu (sevih, 20/12) (2026-12-20)
+
+- ✅ **Quoi.** Les notes contre un boss comptent maintenant les Geas et le Personal Gift de dégâts, l'affinité, les Astral
+  Prisms de Dimensional Singularity, et la PEN et les dégâts que les attaques portent elles-mêmes (kit et EE ; ces deux
+  derniers aussi sans cible). Détail : solver.md § Target.
+- ✅ **Pourquoi.** Deux combats de Caren filmés par sevih : Target était 15 % trop bas contre Belial, 8 % contre Harshna.
+  Saeran seule contre Urd : 5 à 12 %. Après : 14 coups sur 14 à 1 point près.
+- Données facultatives attendues de datagen : `damage-nodes.json`, et dans `characters.json` `trust`, `kitPen`, `eePen`,
+  `kitDmg`, `eeDmg`. Sans elles, rien ne change.
+- Effet sans cible : la PEN et les dégâts propres à l'attaque baissent la valeur de la PEN et du DMG+ de l'équipement chez
+  les héros qui en ont déjà.
+- Tests : `fightStats`, `launchBonus` (nouveaux).
+
 ### 🎯 Optimizer : Target, un boss de Dimensional Singularity et son EX (sevih, 20/12) (2026-12-20)
 
 - ✅ **Quoi.** Bouton « Target » (ligne 2) : boss, EX Buff, conditions du combat. Les notes de dégâts se comptent contre

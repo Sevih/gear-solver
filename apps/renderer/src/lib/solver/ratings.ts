@@ -25,7 +25,7 @@
  * implicitly assumed non-crits did zero damage, ranking a CHD=300 / CHC=0
  * build as "dmg = 0" instead of `ATK × 1.0`. PEN was ignored entirely.
  */
-import type { LaunchPen } from "../launchPen.js";
+import type { Launch } from "../launchBonus.js";
 import type { FinalStats } from "../composeBuild.js";
 import type { DmgRate } from "../dmgRate.js";
 import type { DamageTarget } from "./target.js";
@@ -79,10 +79,10 @@ const RATE_BONUS_CAP = 1000;
 /** What PEN makes of a hit on `def`, 1 = no PEN on the reference enemy. */
 const penMultOf = (def: number, pen: number): number => (TARGET_DEF + 1000) / (def * (1 - Math.min(pen, 100) / 100) + 1000);
 
-/** The same over a turn: each skill hits with its own PEN. */
-function turnPenMult(def: number, pen: number, launch: LaunchPen): number {
+/** PEN × damage rate over a turn: each skill hits with its own. */
+function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number) => number): number {
   let m = 0;
-  for (const t of launch.turn) m += t.share * penMultOf(def, pen + t.pen);
+  for (const t of launch.turn) m += t.share * penMultOf(def, pen + t.pen) * rateOf(t.dmg);
   return m;
 }
 
@@ -129,7 +129,7 @@ function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn",
  *  `target`: the offensive ratings score against that boss instead of the
  *  reference enemy (`targetRatings`).
  *
- *  `pen`: the PEN the hero's attacks add to the sheet's (`launchPenOf`, for the
+ *  `launch`: the PEN and damage the hero's attacks carry (`launchOf`, for the
  *  same target): the best skill's on the per-hit ratings and `dmgh`, the
  *  rotation's on the per-turn ones. */
 export function computeCheapRatings(
@@ -140,7 +140,7 @@ export function computeCheapRatings(
   skillFactor = 1,
   turnFactor = skillFactor,
   target?: DamageTarget | null,
-  pen?: LaunchPen,
+  launch?: Launch,
 ): CheapRatings {
   const hps = s.hp * s.spd;
   // EHP — combines DEF mitigation with the defender's DMGReduceRate
@@ -151,7 +151,7 @@ export function computeCheapRatings(
   const dmgRedTaken = Math.max(DR_FLOOR, 1 - s.dmgReduce / 100);
   const ehp = s.hp * (1 + s.def / 1000) / dmgRedTaken;
   const ehps = ehp * s.spd;
-  if (target) return { hps, ehp, ehps, ...targetRatings(s, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, pen) };
+  if (target) return { hps, ehp, ehps, ...targetRatings(s, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launch) };
   // CRC capped at 100% in-game — overflow is wasted. dmgUp (attacker's
   // DMGBoost) folds into the DR rate per §3.2 — dmgRed is the *defender's*
   // stat, so it doesn't reduce a build's own offensive output, only its
@@ -168,31 +168,32 @@ export function computeCheapRatings(
   const expected = 1 + pCrit * (chdMult - 1) + dmgUpMod;
   const hitBonus = dmgSec ? rateBonus(s, dmgSec, "hit") : 0;
   const turnBonus = dmgSec ? rateBonus(s, dmgSec, "turn") : 0;
-  const drFactor = Math.max(DR_FLOOR, expected + hitBonus);
-  const drTurn = Math.max(DR_FLOOR, expected + turnBonus);
+  const ownDmg = launch ? launch.dmg : 0;
+  const drFactor = Math.max(DR_FLOOR, expected + hitBonus + ownDmg);
   // Same but assuming 100% CHC (the "I have raid crit buffs" comparison).
   // A no-crit hero has no crit ceiling to reach, so its "max crit" hit is just
   // the non-crit hit (== drFactor) — never a phantom CHD-scaled number.
-  const mcdFactor = noCrit ? drFactor : Math.max(DR_FLOOR, chdMult + dmgUpMod + hitBonus);
-  const mcdTurn = noCrit ? drTurn : Math.max(DR_FLOOR, chdMult + dmgUpMod + turnBonus);
+  const mcdFactor = noCrit ? drFactor : Math.max(DR_FLOOR, chdMult + dmgUpMod + hitBonus + ownDmg);
   // Penetration multiplier vs the TARGET_DEF enemy. PPR caps at 100% per
   // §1.2: `min(PPR, 1000)`; we model PEN past 100% as "no extra credit"
   // (the flat PiercePower stat is rare on builds and ignored here).
-  const penMult = penMultOf(TARGET_DEF, s.pen + (pen ? pen.hit : 0));
+  const penMult = penMultOf(TARGET_DEF, s.pen + (launch ? launch.pen : 0));
   // Offensive ratings scale off the hero's actual damage stat (ATK by default;
   // DEF / HP for the off-ATK exceptions). `dmgh` keeps using HP as a fixed
   // HP-scaling reference.
   const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
   const dmgBase = stat * penMult;
-  const turnBase = pen ? stat * turnPenMult(TARGET_DEF, s.pen, pen) : dmgBase;
+  const perTurn = (rate: number) => (launch
+    ? stat * turnRate(TARGET_DEF, s.pen, launch, (own) => Math.max(DR_FLOOR, rate + turnBonus + own))
+    : dmgBase * Math.max(DR_FLOOR, rate + turnBonus));
   // Skill factors LAST: per-hero constants on top of the build-trait product
   // (base × crit/dmgUp rate × PEN) — the per-hit columns become "the hero's
   // strongest hit", the per-turn ones its cooldown rotation; the ranking stays
   // exactly the 100 %-factor one.
   const dmg = dmgBase * drFactor * skillFactor;
-  const dmgs = turnBase * drTurn * turnFactor * s.spd;
+  const dmgs = perTurn(expected) * turnFactor * s.spd;
   const mcd = dmgBase * mcdFactor * skillFactor;
-  const mcds = turnBase * mcdTurn * turnFactor * s.spd;
+  const mcds = perTurn(noCrit ? expected : chdMult + dmgUpMod) * turnFactor * s.spd;
   const dmgh = s.hp * drFactor * penMult;
   return { hps, ehp, ehps, dmg, dmgs, mcd, mcds, dmgh };
 }
@@ -204,28 +205,30 @@ export function computeCheapRatings(
  *  boss's reduction makes the common case. */
 function targetRatings(
   sheet: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
-  skillFactor: number, turnFactor: number, target: DamageTarget, pen: LaunchPen | undefined,
+  skillFactor: number, turnFactor: number, target: DamageTarget, launch: Launch | undefined,
 ): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
   const s: FinalStats = sheet.fight ? { ...sheet, ...sheet.fight } : sheet;
   const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + target.critRate, 100));
   const pCrit = noCrit ? 0 : chc / 100;
   const ult = (s.vsUltDmg ?? 0) / 100;
   const common = (s.dmgUp + (s.vsDmg ?? 0)) / 100 + target.rate;
-  const hit = common + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0);
+  const hit = common + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg : 0);
   const turn = common + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
   const normal = (bonus: number) => Math.max(DR_FLOOR, 1 + bonus);
   const crit = (bonus: number) => Math.max(DR_FLOOR, s.critDmg / 100 + target.critDmg + bonus);
   const mean = (bonus: number) => pCrit * crit(bonus) + (1 - pCrit) * normal(bonus);
   const best = noCrit ? normal : crit;
-  const mult = target.final * penMultOf(target.def, s.pen + (pen ? pen.hit : 0));
+  const mult = target.final * penMultOf(target.def, s.pen + (launch ? launch.pen : 0));
   const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
   const base = stat * mult;
-  const turnBase = pen ? stat * target.final * turnPenMult(target.def, s.pen, pen) : base;
+  const perTurn = (rateOf: (bonus: number) => number) => (launch
+    ? stat * target.final * turnRate(target.def, s.pen, launch, (own) => rateOf(turn + own))
+    : base * rateOf(turn));
   return {
     dmg: base * mean(hit) * skillFactor,
-    dmgs: turnBase * mean(turn) * turnFactor * s.spd,
+    dmgs: perTurn(mean) * turnFactor * s.spd,
     mcd: base * best(hit) * skillFactor,
-    mcds: turnBase * best(turn) * turnFactor * s.spd,
+    mcds: perTurn(best) * turnFactor * s.spd,
     dmgh: s.hp * mean(hit) * mult,
   };
 }

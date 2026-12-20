@@ -16,9 +16,9 @@
  *
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
-import { launchPenOf, launchPensOf, type LaunchPen } from "../launchPen.js";
+import { launchOf, launchBuffsOf, type Launch, type LaunchBuffs } from "../launchBonus.js";
 import { heroFightOf, inFight, withTargetCounted, type DamageTarget, type TargetHeroDef } from "../solver/target.js";
-import type { Character, CharacterDef, GameData, GearPiece, Inventory, LaunchPenBonus, UserGeasLevels } from "@gear-solver/core";
+import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
 import { computeCheapRatings, computeScore, type CheapRatings } from "../solver/ratings.js";
@@ -54,9 +54,9 @@ export interface HeroBase {
   /** The boss the damage ratings score against (`scoredContext`). */
   target?: DamageTarget;
   /** PEN of the hero's attacks: the buffs they have, and what those bring
-   *  against `target` (`launchPenOf`). */
-  launchPens?: readonly LaunchPenBonus[];
-  pen?: LaunchPen;
+   *  against `target` (`launchOf`). */
+  launchBuffs?: LaunchBuffs;
+  launch?: Launch;
 }
 
 export interface PresetEvalContext {
@@ -122,7 +122,7 @@ export interface BestKnown extends PresetEval {
 function rate(hero: HeroBase, { finalStats, pieces }: Composed): PresetEval {
   return {
     finalStats,
-    ratings: computeCheapRatings(finalStats, hero.dmgStat, hero.dmgSec, hero.noCrit, hero.skillFactor, hero.turnFactor, hero.target, hero.pen),
+    ratings: computeCheapRatings(finalStats, hero.dmgStat, hero.dmgSec, hero.noCrit, hero.skillFactor, hero.turnFactor, hero.target, hero.launch),
     score: hero.priority ? computeScore(finalStats, scorePriority(hero.priority, hero.noCrit)) : null,
     cp: hero.cp
       ? calcBattlePower({
@@ -377,7 +377,7 @@ function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLe
     ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
   });
   const skill = dmgSkillInfo(meta.bestSkill, meta.rotation);
-  const launchPens = launchPensOf(meta, c.stars, ee);
+  const launchBuffs = launchBuffsOf(meta, c.stars, ee);
   return {
     uid: c.uid,
     baseline: composed.noGearStats,
@@ -388,8 +388,8 @@ function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLe
     skillFactor: skill.factor,
     turnFactor: skill.turn.factor,
     profile: { element: meta.element, cls: meta.cls, bestSkill: meta.bestSkill, rotation: meta.rotation, ...heroFightOf(game, c, meta, userGeasLevels) },
-    launchPens,
-    pen: launchPenOf(launchPens, meta),
+    launchBuffs,
+    launch: launchOf(launchBuffs, meta),
     ...cpTermsOf(c, meta),
   };
 }

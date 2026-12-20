@@ -14,6 +14,7 @@ import type { DamageTarget } from "./solver/target.js";
 import { computeCheapRatings } from "./solver/ratings.js";
 import type { FinalStats } from "./composeBuild.js";
 import type { DmgRate } from "./dmgRate.js";
+import type { Launch } from "./launchBonus.js";
 
 export interface DmgTickCandidate {
   key: string;
@@ -37,14 +38,15 @@ export function dmgTickGains(
   dmgSec: readonly DmgRate[] | undefined,
   candidates: ReadonlyArray<DmgTickCandidate>,
   target?: DamageTarget | null,
+  launch?: Launch,
 ): DmgTickGain[] {
-  const base = computeCheapRatings(current, dmgStat, dmgSec, false, 1, 1, target).dmg;
+  const base = computeCheapRatings(current, dmgStat, dmgSec, false, 1, 1, target, launch).dmg;
   if (base <= 0) return [];
   return candidates
     .map((c) => {
       const plus = <T extends object>(s: T): T => ({ ...s, ...(c.field in s ? { [c.field]: (s[c.field as keyof T] as number) + c.delta } : {}) });
       const perturbed: FinalStats = { ...plus(current), ...(current.fight ? { fight: plus(current.fight) } : {}) };
-      const dmg = computeCheapRatings(perturbed, dmgStat, dmgSec, false, 1, 1, target).dmg;
+      const dmg = computeCheapRatings(perturbed, dmgStat, dmgSec, false, 1, 1, target, launch).dmg;
       return { key: c.key, label: c.label, gainPct: ((dmg - base) / base) * 100 };
     })
     .sort((a, b) => b.gainPct - a.gainPct);

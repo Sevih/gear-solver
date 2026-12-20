@@ -542,18 +542,20 @@ export interface StatDamageBonus {
 /** An attack, each burst apart. */
 export type LaunchSkill = "S1" | "S2" | "S3" | "B1" | "B2" | "B3";
 
-/** One buff that gives PEN to the attack being launched (`lib/launchPen.ts`). */
-export interface LaunchPenBonus {
+/** One buff that gives PEN, or damage, to the attack being launched
+ *  (`lib/launchBonus.ts`). */
+export interface LaunchBonus {
   /** Two entries of one `id` don't add up. */
   id: string;
-  /** ‰ added to the sheet's PEN, 1000 at most in all; skills at max level. */
+  /** ‰ added to the sheet's PEN (1000 at most in all) or to the damage rate;
+   *  skills at max level. */
   value: number;
   /** The attacks it applies to; absent = all. */
   skills?: LaunchSkill[];
   /** It is the game's Increased Penetration effect: two of them don't add up. */
   shared?: boolean;
   /** What the enemy must be. `weak`: the hero has the element advantage. */
-  target?: { boss?: boolean; element?: string; class?: string; weak?: boolean; singularity?: boolean };
+  target?: { boss?: boolean; element?: string; class?: string; weak?: boolean; singularity?: boolean; broken?: boolean };
   /** A state of the fight the player would have to say. */
   state?: { en: string };
 }
@@ -600,9 +602,14 @@ export interface CharacterDef {
   trust?: { stat: "atk" | "def" | "hp"; steps: Array<[level: number, value: number]> };
   /** PEN the hero's attacks have on their own, the sheet's apart; `minStars` as
    *  in `kitDmgSec`. Absent = none, or a cache older than the field. */
-  kitPen?: Array<LaunchPenBonus & { minStars?: number }>;
+  kitPen?: Array<LaunchBonus & { minStars?: number }>;
   /** The same, from the EE worn (`levelThreshold` as in `eeDmgSec`). */
-  eePen?: Array<LaunchPenBonus & { levelThreshold: number }>;
+  eePen?: Array<LaunchBonus & { levelThreshold: number }>;
+  /** Damage the hero's attacks add to their own rate, beside DMG+, and the same
+   *  from their EE. What the stats decide is in `kitDmgSec`, what the team gets in
+   *  `teamPassives`. */
+  kitDmg?: Array<LaunchBonus & { minStars?: number }>;
+  eeDmg?: Array<LaunchBonus & { levelThreshold: number }>;
   /** What the hero gives their team for the whole fight (`lib/teams/teamPassives.ts`);
    *  absent = nothing, or a cache older than the field. */
   teamPassives?: TeamPassive[];
@@ -668,10 +675,8 @@ export type TrustExpCurve = number[];
 /** Per-tier Trust buff — flat add to ATK / DEF / HP. `TrustBuffTemplet` emits
  *  these in declared order (5×ATK, 5×DEF, 5×HP); the game rule for which tier
  *  unlocks at which Trust level is "every 20 levels = +1 tier" (max 5 at Lv
- *  100). Currently NOT applied anywhere: in-game Trust is invisible on the
- *  character sheet AND not folded into the displayed sheet ATK, so the
- *  no-gear / displayed-combat composer ignores it. Wire it only if Outerplane
- *  ever exposes Trust on the character sheet. */
+ *  100). Not read: in-game Trust never shows on the character sheet, and a
+ *  hero only gets the one stat of `CharacterDef.trust`, counted in a fight. */
 export interface TrustBuffEntry {
   tier: number;
   buffId: string;

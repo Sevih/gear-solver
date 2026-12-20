@@ -58,6 +58,9 @@ outerpedia datagen (solver generator)
   `exBuffs[id] { value, element?, class? }`, `bosses[id] { element, tiers.SSS / tiers.EX { def, dmgRed, offElement?, exBuff? },
   passives[] { id, effect: dmg / crit_dmg / chc / def, value, class?, element?, team?, state?, stacks?, per?, unless? } }`, all in
   ‰; `dmgRed` includes the rank's, `team.count` is exact and counts the hero. Absent, there is no Target button.
+- **`damage-nodes.json`** (optional) — the damage of the Geas and Personal Gift nodes, off the sheet, read against a
+  Target: `geas` / `personalGift` `[node] { values[] (‰ by level, from 1), hero? { element?, class? }, when?: advantage /
+  boss / break }`. Absent, it isn't counted.
 - **`hero-growth.json`** (optional) — what raising a hero costs, for Heroes › Progress: `limitBreak` by
   `<star>_<element>`, `skillUpgrade` by base star (one skill), `ee`, `transcend` (`overrides[id] ?? byStar[star]`),
   `fusion`, `xpFood`, `gifts` (matched to a hero's `gift`, `preferredGiftBonus`). Absent, no cost is shown.

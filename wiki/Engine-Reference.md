@@ -447,6 +447,17 @@ sheet shows them, CHC in ‰. `dmgRatesOf` lists the buffs a hero has: the kit's
 to some `skills` counts in `dmg`/`mcd` when the best skill is one of them, and in `dmgs`/`mcds` for
 their share of the rotation's damage (`rotation.factors`, by casts when absent).
 
+**What an attack carries on its own** (`lib/launchBonus.ts`) — kit and EE buffs the game puts on when
+the attack starts: PEN (`kitPen`, `eePen`), added to the sheet's and capped at 100% in all, and damage
+(`kitDmg`, `eeDmg`), added to the rate beside DMG+. Each applies to the attacks it names (S1 to S3, or a
+burst) and to the enemy it asks for; the reference enemy is a boss with no element. The best skill's go
+to `dmg`/`mcd`/`dmgh`; in `dmgs`/`mcds` each skill of the rotation hits with its own.
+
+**Against a Target** (`lib/solver/target.ts`) the same ratings read the boss's DEF and reductions, the
+EX Buff, the element, the damage of the Geas and Personal Gift (`damage-nodes.json`), and the fight's
+stats (`FinalStats.fight`): the sheet's, the affinity (`trust`, a flat the hero's buff rates multiply)
+and the Astral Prisms of the mode.
+
 **Defensive side** (`ehp`) — `dmgRed` is a **defender** stat (`rate -=
 defender.DMGReduceRate` §3.2), not attacker. It reduces the damage MY build
 TAKES, not the damage it DEALS:

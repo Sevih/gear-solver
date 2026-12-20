@@ -60,6 +60,7 @@ export interface DamageTarget {
   ultTurn: number;
   /** `CET_*`: the « vs ‹element› » lines that count. */
   element: string;
+  broken: boolean;
   /** Added to the hero's stats in the fight (`ScalingMap.fight`). */
   affinity: FightFlats;
 }
@@ -219,6 +220,7 @@ export function resolveTarget(
     ultHit: ult.hit,
     ultTurn: ult.turn,
     element: boss.element,
+    broken,
     affinity: hero.affinity ?? {},
   };
 }

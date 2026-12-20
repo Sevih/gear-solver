@@ -54,7 +54,7 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   const outfitUids = new Set([...presetUids, ee.uid]);
   const outfit = ctx.inventory.gear.filter((g) => outfitUids.has(g.uid));
   const scored = scoreGemPool(pool, hero.priority, game, {
-    fillGain: gemDmgGains(hero.baseline, hero.scaling, outfit, game, hero.dmgStat, hero.dmgSec, hero.noCrit, null, hero.pen),
+    fillGain: gemDmgGains(hero.baseline, hero.scaling, outfit, game, hero.dmgStat, hero.dmgSec, hero.noCrit, null, hero.launch),
   });
   // CHC before the EE gems — a crit gem past the cap is wasted (score caps at 100).
   const bare = computeFinalStats(hero.baseline, hero.scaling, outfit, game, eeGemOverride(outfit, [], game));

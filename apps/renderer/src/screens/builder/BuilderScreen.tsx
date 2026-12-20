@@ -13,7 +13,7 @@
  *   └────────────────────────────────────────────────────┘
  *
  */
-import { launchPenOf, launchPensOf } from "../../lib/launchPen.js";
+import { launchOf, launchBuffsOf } from "../../lib/launchBonus.js";
 import { heroFightOf, inFight, resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
@@ -927,7 +927,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const prisms = (k: string) => equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
     const amp = (k: "atk" | "def" | "hp") => 1 + ((composed.scaling[k]?.buffPct ?? 0) + prisms(`vs${k[0]!.toUpperCase()}${k.slice(1)}Pct`)) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchPens: launchPensOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile };
+    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchBuffs: launchBuffsOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile };
   }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive]);
 
   /** The Compare panel's two sides: the pinned build, and the selected one or
@@ -951,7 +951,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       const side: CompareSide = {
         pieceUids: loadoutUidsOf(selectedUid, pieceByUid),
         finalStats: current,
-        ratings: computeCheapRatings(current, c.dmgStat, c.dmgSec, c.noCrit, c.dmgSkill.factor, c.dmgSkill.turn.factor, target, launchPenOf(c.launchPens, c.profile, target)),
+        ratings: computeCheapRatings(current, c.dmgStat, c.dmgSec, c.noCrit, c.dmgSkill.factor, c.dmgSkill.turn.factor, target, launchOf(c.launchBuffs, c.profile, target)),
         score: computeScore(current, resultsReforge.priority),
         cp: c.currentCp,
       };

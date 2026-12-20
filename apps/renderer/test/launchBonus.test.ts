@@ -1,10 +1,10 @@
 /// <reference types="node" />
-// The PEN a hero's attacks carry on their own (`kitPen`, `eePen`): which buffs
-// count, how they add up, and what they make of the damage ratings. Kits as
+// The PEN and damage a hero's attacks carry on their own (`kitPen`, `eePen`,
+// `kitDmg`, `eeDmg`): which buffs count, how they add up, and what they make of the damage ratings. Kits as
 // outerpedia's tables have them, expected values worked out by hand.
 import { describe, expect, it } from "vitest";
-import type { CharacterDef, GameData, GearPiece, Inventory, LaunchPenBonus } from "@gear-solver/core";
-import { launchPenOf, launchPensOf } from "../src/lib/launchPen.js";
+import type { CharacterDef, GameData, GearPiece, Inventory, LaunchBonus } from "@gear-solver/core";
+import { launchOf, launchBuffsOf } from "../src/lib/launchBonus.js";
 import { heroBases } from "../src/lib/presets/evaluate.js";
 import { scoredContext } from "../src/lib/presets/reoptimize.js";
 import { gemDmgGains, precomputeContext } from "../src/lib/solver/engine.js";
@@ -13,23 +13,24 @@ import type { DamageTarget } from "../src/lib/solver/target.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const sheet = { atk: 1000, def: 500, hp: 8000, spd: 100, critRate: 0, critDmg: 200, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
-const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0, affinity: {} }) satisfies DamageTarget;
+const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0, broken: false, affinity: {} }) satisfies DamageTarget;
 const S = (slot: "S1" | "S2" | "S3", burst?: 1 | 2 | 3) => ({ slot, factor: 1000, ...(burst ? { burst } : {}) });
-const hitOf = (pens: LaunchPenBonus[], bestSkill: CharacterDef["bestSkill"], target?: DamageTarget | null, element = "CET_FIRE") =>
-  launchPenOf(pens, { element, cls: "CCT_ATTACKER", bestSkill }, target)?.hit ?? 0;
+const penOnly = (pen: LaunchBonus[]) => ({ pen, dmg: [] });
+const hitOf = (pens: LaunchBonus[], bestSkill: CharacterDef["bestSkill"], target?: DamageTarget | null, element = "CET_FIRE") =>
+  launchOf(penOnly(pens), { element, cls: "CCT_ATTACKER", bestSkill }, target)?.pen ?? 0;
 
-describe("launchPensOf: the buffs the hero has", () => {
+describe("launchBuffsOf: the buffs the hero has", () => {
   it("by stars, and by the EE worn", () => {
     const kitPen = [{ id: "t", value: 300, minStars: 6 }, { id: "k", value: 100 }];
-    expect([5, 6, 9].map((stars) => launchPensOf({ kitPen }, stars, null).length)).toEqual([1, 2, 2]);
+    expect([5, 6, 9].map((stars) => launchBuffsOf({ kitPen }, stars, null).pen.length)).toEqual([1, 2, 2]);
     // Aer: one line from +0, one at +10.
     const eePen = [{ id: "a", value: 200, levelThreshold: 1 }, { id: "b", value: 200, levelThreshold: 10 }];
-    expect([null, { enhanceLevel: 0 }, { enhanceLevel: 9 }, { enhanceLevel: 10 }].map((ee) => launchPensOf({ eePen }, 6, ee).length)).toEqual([0, 1, 1, 2]);
-    expect(launchPensOf({}, 9, { enhanceLevel: 10 })).toEqual([]);
+    expect([null, { enhanceLevel: 0 }, { enhanceLevel: 9 }, { enhanceLevel: 10 }].map((ee) => launchBuffsOf({ eePen }, 6, ee).pen.length)).toEqual([0, 1, 1, 2]);
+    expect(launchBuffsOf({}, 9, { enhanceLevel: 10 })).toEqual({ pen: [], dmg: [] });
   });
 });
 
-describe("launchPenOf: what they bring", () => {
+describe("launchOf: what they bring", () => {
   it("one buff counts once, two buffs add up, two Increased Penetration don't", () => {
     expect(hitOf([{ id: "a", value: 300 }, { id: "a", value: 500 }], S("S1"))).toBe(50);
     expect(hitOf([{ id: "a", value: 300 }, { id: "b", value: 500 }], S("S1"))).toBe(80);
@@ -39,7 +40,7 @@ describe("launchPenOf: what they bring", () => {
   });
 
   it("on the attacks it names: a burst isn't its base skill", () => {
-    const b3: LaunchPenBonus[] = [{ id: "u", value: 300, skills: ["B3"] }];
+    const b3: LaunchBonus[] = [{ id: "u", value: 300, skills: ["B3"] }];
     expect([S("S2", 3), S("S2", 2), S("S2")].map((s) => hitOf(b3, s))).toEqual([30, 0, 0]);
     expect(hitOf([{ id: "s", value: 300, skills: ["S2"] }], S("S2", 3))).toBe(0);
     // No best skill in the data: only what every attack has.
@@ -49,7 +50,7 @@ describe("launchPenOf: what they bring", () => {
 
   it("the enemy it asks for, with a target and against the reference enemy", () => {
     const fire = boss("CET_FIRE"), earth = boss("CET_EARTH");
-    const of = (target: LaunchPenBonus["target"]) => [undefined, fire, earth].map((t) => hitOf([{ id: "x", value: 300, target }], S("S1"), t));
+    const of = (target: LaunchBonus["target"]) => [undefined, fire, earth].map((t) => hitOf([{ id: "x", value: 300, target }], S("S1"), t));
     expect(of({ boss: true })).toEqual([30, 30, 30]);
     expect(of({ boss: false })).toEqual([0, 0, 0]);
     expect(of({ element: "CET_FIRE" })).toEqual([0, 30, 0]);
@@ -62,18 +63,18 @@ describe("launchPenOf: what they bring", () => {
 
   it("a turn: each skill of the rotation with its own", () => {
     const rotation = { factorPerTurn: 1000, cycle: 4, uses: { S1: 3, S2: 0, S3: 1 }, factors: { S1: 500, S2: 0, S3: 2500 } };
-    const pens: LaunchPenBonus[] = [{ id: "s", value: 500, skills: ["S3"] }, { id: "b", value: 300, skills: ["B1", "B2", "B3"] }];
-    expect(launchPenOf(pens, { element: null, cls: null, bestSkill: S("S1", 3), rotation }))
-      .toEqual({ hit: 30, turn: [{ share: 0.375, pen: 0 }, { share: 0.625, pen: 50 }] });
+    const pens: LaunchBonus[] = [{ id: "s", value: 500, skills: ["S3"] }, { id: "b", value: 300, skills: ["B1", "B2", "B3"] }];
+    expect(launchOf(penOnly(pens), { element: null, cls: null, bestSkill: S("S1", 3), rotation }))
+      .toEqual({ pen: 30, dmg: 0, turn: [{ share: 0.375, pen: 0, dmg: 0 }, { share: 0.625, pen: 50, dmg: 0 }] });
     // No rotation: the per-turn ratings use the best skill too.
-    expect(launchPenOf(pens, { element: null, cls: null, bestSkill: S("S3") })).toEqual({ hit: 50, turn: [{ share: 1, pen: 50 }] });
+    expect(launchOf(penOnly(pens), { element: null, cls: null, bestSkill: S("S3") })).toEqual({ pen: 50, dmg: 0, turn: [{ share: 1, pen: 50, dmg: 0 }] });
     // Nothing on either hit: nothing at all.
-    expect(launchPenOf([pens[1]!], { element: null, cls: null, bestSkill: S("S3"), rotation })).toBeUndefined();
+    expect(launchOf(penOnly([pens[1]!]), { element: null, cls: null, bestSkill: S("S3"), rotation })).toBeUndefined();
   });
 });
 
 describe("in the ratings", () => {
-  const pen = { hit: 50, turn: [{ share: 0.5, pen: 0 }, { share: 0.5, pen: 100 }] };
+  const pen = { pen: 50, dmg: 0, turn: [{ share: 0.5, pen: 0, dmg: 0 }, { share: 0.5, pen: 100, dmg: 0 }] };
 
   it("adds to the sheet's PEN, 100 % at most", () => {
     const r = computeCheapRatings(sheet, "atk", undefined, false, 1, 1, null, pen);
@@ -101,6 +102,36 @@ describe("in the ratings", () => {
   });
 });
 
+describe("damage of their own", () => {
+  // Saeran: +50 % against a boss from his transcendence, +30 % and +50 % on his bursts.
+  const buffs = launchBuffsOf({ kitDmg: [
+    { id: "t", value: 500, minStars: 8, target: { boss: true } }, { id: "u1", value: 300, skills: ["B1"] }, { id: "u2", value: 500, skills: ["B2", "B3"] },
+  ] }, 9, null);
+  const of = (slot: "S1" | "S3", burst?: 1 | 2 | 3) => launchOf(buffs, { element: "CET_DARK", cls: "CCT_RANGER", bestSkill: S(slot, burst) })?.dmg;
+
+  it("adds up, by attack", () => {
+    expect([of("S1"), of("S3"), of("S1", 1), of("S1", 2)]).toEqual([0.5, 0.5, 0.8, 1]);
+  });
+
+  it("goes to the rate beside DMG+, not on top of it", () => {
+    const up = { pen: 0, dmg: 0.5, turn: [{ share: 0.5, pen: 0, dmg: 0 }, { share: 0.5, pen: 0, dmg: 1 }] };
+    const s = { ...sheet, dmgUp: 100 };
+    for (const t of [null, boss("CET_FIRE")]) {
+      const at = (l?: typeof up) => computeCheapRatings(s, "atk", undefined, false, 1, 1, t, l);
+      expect(at(up).dmg / at().dmg).toBeCloseTo(2.5 / 2);
+      expect(at(up).mcd / at().mcd).toBeCloseTo(3.5 / 3);
+      expect(at(up).dmgs / at().dmgs).toBeCloseTo((2 + 3) / 2 / 2);
+      expect(at(up).mcds / at().mcds).toBeCloseTo((3 + 4) / 2 / 3);
+    }
+  });
+
+  it("on a broken boss only when it is said to be", () => {
+    const b = { pen: [], dmg: [{ id: "b", value: 500, target: { broken: true } }] };
+    const at = (t?: DamageTarget) => launchOf(b, { element: null, cls: null, bestSkill: S("S1") }, t)?.dmg ?? 0;
+    expect([at(), at(boss("CET_FIRE")), at({ ...boss("CET_FIRE"), broken: true })]).toEqual([0, 0, 0.5]);
+  });
+});
+
 describe("read where the hero is", () => {
   const charId = String(INV.characters[0]!.charId);
   const own = GAME.characters[charId]!;
@@ -115,7 +146,7 @@ describe("read where the hero is", () => {
   const solve = (inventory: Inventory, extra: object = {}, emptySlots: string[] = []) => precomputeContext({
     type: "solve", solveId: 1, mode: "score", heroUid: "H", game: withBoss, inventory, userGeasLevels: null, userCodexLevel: null, heroPriority: {},
     userSkills: SKILLS, topK: 5, chunkIndex: 0, chunkCount: 1, filters: { ...FILTERS, ...extra, options: { ...FILTERS.options, emptySlots } },
-  } as Parameters<typeof precomputeContext>[0]).pen?.hit;
+  } as Parameters<typeof precomputeContext>[0]).launch?.pen;
 
   it("the solver: the EE worn, the target of the solve", () => {
     expect(solve(withEe)).toBe(30);
@@ -126,14 +157,14 @@ describe("read where the hero is", () => {
 
   it("the presets: the same, with and without a target", () => {
     const heroes = heroBases(withEe, withBoss, null, null, () => null);
-    expect(heroes.get("H")!.pen?.hit).toBe(30);
+    expect(heroes.get("H")!.launch?.pen).toBe(30);
     const ctx = { inventory: withEe, game: withBoss, heroes, savedBuilds: {} } as unknown as Parameters<typeof scoredContext>[0];
-    expect(scoredContext(ctx, "H", {}, target).heroes.get("H")!.pen?.hit).toBe(50);
+    expect(scoredContext(ctx, "H", {}, target).heroes.get("H")!.launch?.pen).toBe(50);
   });
 
   it("the gems: a PEN gem on a hero already at 100 % is worth nothing", () => {
     const base = heroBases(INV, GAME, null, null, () => null).get("H")!;
-    const gain = (hit: number) => gemDmgGains(base.baseline, base.scaling, [], GAME, "atk", undefined, false, null, { hit, turn: [{ share: 1, pen: hit }] })("pen", 5, false);
+    const gain = (hit: number) => gemDmgGains(base.baseline, base.scaling, [], GAME, "atk", undefined, false, null, { pen: hit, dmg: 0, turn: [{ share: 1, pen: hit, dmg: 0 }] })("pen", 5, false);
     expect(gain(0)).toBeGreaterThan(0);
     expect(gain(100)).toBe(0);
   });
