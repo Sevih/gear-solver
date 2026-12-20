@@ -937,8 +937,19 @@ export interface DamageNode {
   when?: "advantage" | "boss" | "break";
 }
 
+/** A Geas node that puts a buff on its hero when an attack starts: the game's
+ *  « per buff on the team » counts it. */
+export interface LaunchNode {
+  /** The buff, without its level: the same one counts once. */
+  buff: string;
+  /** The heroes it applies to; absent = all. */
+  hero?: { element?: string; class?: string };
+  /** Only with the element advantage. */
+  when?: "advantage";
+}
+
 /** `damage-nodes.json`, by node id. */
-export interface DamageNodesTable { geas: Record<string, DamageNode>; personalGift: Record<string, DamageNode> }
+export interface DamageNodesTable { geas: Record<string, DamageNode>; personalGift: Record<string, DamageNode>; launch?: Record<string, LaunchNode> }
 
 /** One buff of a weapon's or accessory's unique effect (`gear-effects.json`). */
 export interface GearEffect {

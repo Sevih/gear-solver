@@ -211,7 +211,9 @@ Target; `per: "missing_ally"` makes `value` count once per ally missing, a numbe
 `team_buffs`, `target_buffs` or `target_debuffs` once per buff or debuff, a number given there, plus for the target the boss's
 `buffs` (`boss-targets.json`) and the debuffs the attack puts on itself (`ownDebuffs` `{ S1…B3: type[] }` on the hero, and in
 `form`), but for the types the boss is `immune` to;
-`cap` bounds what such an entry adds, in ‰;
+`cap` bounds what such an entry adds, in ‰; « per buff on the team » also counts the buffs put on when the attack starts:
+the build's +15 bonuses that work against the boss, and the Quirks of `damage-nodes.json` `launch` (by Gift id: `buff`, `hero?`,
+`when?: advantage`) the account has taken;
 `minFusion` is the Core Fusion level it needs. An entry with a field or a condition the app doesn't know is left out. `advantage` and `eeAdvantage` (same shape, no
 `value`) are the attacks that always have the element advantage. `trust` `{ stat, steps: [level,
 value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the

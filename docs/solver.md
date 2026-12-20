@@ -476,7 +476,10 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   lancement, que le jeu compte sans infobulle : les bonus +15 de l'arme et de l'accessoire du build qui jouent contre le boss
   (celui d'Ultimate de DS au S3 seulement ; un même buff porté deux fois compte une fois). Ils dépendent du build : lignes
   `vsSelf*` de `launchBuffLines` (`target.ts`), compte `FinalStats.vsSelfBuffs` / `vsSelfUltBuffs`, appliqué par
-  `selfBuffRate` dans les notes. Pas compté : le quirk d'Awakening en avantage d'élément (absent de la capture), dit dans la bulle. Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
+  `selfBuffRate` dans les notes. Et les quirks pris (`geas`, GiftList de la capture) qui posent un buff au lancement
+  (`DamageNodesTable.launch`, par GiftID : `buff`, `hero`, `when: "advantage"`) : `HeroFight.launch`, compté par
+  `DamageTarget.launch` (`always` ; `forced` seulement sur une attaque à avantage forcé), un même buff une fois. Mesuré : les sept
+  coups de H. Dianne du site (Harshna et VI=E-11-A) exacts à 0,007 % près ; sans le quirk, son S3 contre VI=E-11-A tombe à −1,3 %. Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
   aucun écart. Une autre valeur de `per` écarte l'entrée ; un passif d'équipe qui porte `per` n'est pas compté.
 - **Effets uniques des armes et accessoires** (`gear-effects.json`, par `setId`, valeur à la percée de la pièce ;
   `lib/solver/gearEffects.ts`, lignes ajoutées par `withTargetCounted`, contre une cible seulement) :

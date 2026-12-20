@@ -10,7 +10,7 @@ import { heroBases } from "../src/lib/presets/evaluate.js";
 import { scoredContext } from "../src/lib/presets/reoptimize.js";
 import { gemDmgGains, precomputeContext } from "../src/lib/solver/engine.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
-import { againstBoss, inFight, resolveTarget, withCount, withStates, withTargetCounted, type DamageTarget } from "../src/lib/solver/target.js";
+import { againstBoss, heroFightOf, inFight, resolveTarget, withCount, withStates, withTargetCounted, type DamageTarget } from "../src/lib/solver/target.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const sheet = { atk: 1000, def: 500, hp: 8000, spd: 100, critRate: 0, critDmg: 200, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
@@ -352,5 +352,30 @@ describe("per buff on the team: the +15 buffs the weapon and the accessory put o
     const sheet = { atk: 1000, hp: 1, def: 1, spd: 100, critRate: 0, critDmg: 150, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
     const at = (n: number) => computeCheapRatings({ ...sheet, ...(n ? { vsSelfBuffs: n } : {}) } as never, "atk", undefined, false, 1, 1, t, launch).dmg;
     expect(at(2) / at(0)).toBeCloseTo(1.4 / 1.2);
+  });
+});
+
+describe("per buff on the team: the Quirks that put one on when the attack starts", () => {
+  const DS = "dimensional-singularity";
+  const launch = { 53: { buff: "Awakening_Element_Normal_ACCURACY", hero: { element: "CET_FIRE" }, when: "advantage" as const }, 54: { buff: "Q", hero: { element: "CET_FIRE" } }, 55: { buff: "Q" }, 60: { buff: "X", hero: { element: "CET_WATER" } }, 61: { buff: "Y", odd: 1 } };
+  const game = {
+    damageNodes: { geas: {}, personalGift: {}, launch },
+    bossTargets: { modes: { [DS]: { bosses: { earth: { element: "CET_EARTH", tiers: { SSS: { def: 1000, dmgRed: 0 } } }, water: { element: "CET_WATER", tiers: { SSS: { def: 1000, dmgRed: 0 } } } } } } },
+  } as unknown as GameData;
+  const dianne = { cls: "CCT_RANGER", element: "CET_FIRE" } as CharacterDef;
+  const fight = (geas: Record<string, number> | null) => heroFightOf(game, { trustExp: 0, stars: 6 } as never, dianne, geas);
+  it("those taken, of the hero's element, whose fields we read; the same buff once", () => {
+    expect(fight({ 53: 2, 54: 1, 55: 1, 60: 1, 61: 1 }).launch).toEqual([{ buff: "Awakening_Element_Normal_ACCURACY", when: "advantage" }, { buff: "Q" }, { buff: "Q" }]);
+    expect(fight({ 54: 0 }).launch).toBeUndefined();
+    // Levels unknown: at their maximum, like the sheet.
+    expect(fight(null).launch).toHaveLength(3);
+  });
+  it("with the element advantage only; on an attack that always has it, too", () => {
+    const hero = { element: "CET_FIRE", cls: "CCT_RANGER", bestSkill: { slot: "S3" as const, factor: 1000 }, ...fight({ 53: 2, 54: 1, 55: 1 }) };
+    const at = (boss: string) => resolveTarget(game, { mode: DS, boss, ex: null, on: { [countKeys.team_buffs]: 2 } }, hero)!;
+    expect([at("earth").launch, at("water").launch]).toEqual([{ always: 2, forced: 0 }, { always: 1, forced: 1 }]);
+    const buffs = launchBuffsOf({ kitDmg: [{ id: "d", value: 100, skills: ["S3"], per: "team_buffs" }] } as never, 9, null);
+    expect(launchOf(buffs, hero, at("earth"))!.dmg).toBeCloseTo(0.4);
+    expect(launchOf(buffs, hero, at("water"))!.dmg).toBeCloseTo(0.3);
   });
 });

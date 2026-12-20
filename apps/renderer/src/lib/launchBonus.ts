@@ -157,12 +157,14 @@ export function countsOf(buffs: LaunchBuffs): FightCount[] {
 }
 
 /** How many times `b` counts on `skill` against `target`: 1 but for a count. */
-const timesOf = (b: Pick<LaunchBonus, "id" | "per" | "max">, target: DamageTarget | null | undefined, skill: LaunchSkill | null, own: LaunchBuffs["ownDebuffs"]): number => {
+const timesOf = (b: Pick<LaunchBonus, "id" | "per" | "max">, target: DamageTarget | null | undefined, skill: LaunchSkill | null, own: LaunchBuffs["ownDebuffs"], forced = false): number => {
   if (!b.per) return 1;
   if (b.per === "missing_enemy") return target?.enemies ? Math.max(0, WAVE - target.enemies) : 0;
   if (isCount(b.per)) {
     const said = Math.max(0, Math.min(MOST_COUNT, Math.floor(target?.on[countKeys[b.per]] ?? 0)));
     if (b.per === "target_buffs") return said + (target?.buffs ?? 0);
+    // The Geas buffs put on at launch (the +15 ones depend on the build: `Bonus.self`).
+    if (b.per === "team_buffs") return said + (target?.launch ? target.launch.always + (forced ? target.launch.forced : 0) : 0);
     if (b.per !== "target_debuffs") return said;
     const put = (skill && own?.[skill]) || [];
     return said + (Array.isArray(put) ? put.filter((t) => !target?.immune?.includes(t)).length : 0);
@@ -211,7 +213,7 @@ export function launchOf(
   const on = (skill: LaunchSkill | null): Bonus => {
     const forced = !!target?.forced && buffs.advantage.some((b) => servesOn(b, skill) && applies(b, hero, target));
     const sum = (list: readonly LaunchBonus[]) => sumOn(skill, list.flatMap((b) => {
-      const n = applies(b, hero, target, forced) ? timesOf(b, target, skill, buffs.ownDebuffs) : 0;
+      const n = applies(b, hero, target, forced) ? timesOf(b, target, skill, buffs.ownDebuffs, forced) : 0;
       const value = b.cap != null ? Math.min(b.value * n, b.cap) : b.value * n;
       return n === 0 ? [] : [value === b.value ? b : { ...b, value }];
     }));
@@ -221,7 +223,7 @@ export function launchOf(
     const team = new Map<string, readonly [number, number]>();
     if (target) for (const b of buffs.dmg) {
       if (b.per !== "team_buffs" || !servesOn(b, skill) || !applies(b, hero, target)) continue;
-      const room = b.cap != null ? Math.max(0, b.cap - b.value * timesOf(b, target, skill, buffs.ownDebuffs)) / 1000 : Infinity;
+      const room = b.cap != null ? Math.max(0, b.cap - b.value * timesOf(b, target, skill, buffs.ownDebuffs, forced)) / 1000 : Infinity;
       if (b.value > (team.get(b.id)?.[0] ?? -Infinity) * 1000) team.set(b.id, [b.value / 1000, room]);
     }
     return {

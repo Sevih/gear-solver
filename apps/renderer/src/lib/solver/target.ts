@@ -64,6 +64,10 @@ export interface DamageTarget {
   buffs?: number;
   /** What it is immune to (`BossTarget.immune`). */
   immune?: readonly string[];
+  /** The buffs the hero's Geas put on when an attack starts: always, and those
+   *  with the element advantage the hero lacks against this boss (they count
+   *  on an attack that always has it). */
+  launch?: { always: number; forced: number };
   /** Added to the rate of every hit. */
   rate: number;
   /** Added to a critical hit's only. */
@@ -124,6 +128,16 @@ export interface HeroFight {
   twice?: FightBonus;
   /** The hero has a combat form (`CharacterDef.form`). */
   transforms?: true;
+  /** The buffs its Geas put on when an attack starts (`DamageNodesTable.launch`). */
+  launch?: ReadonlyArray<{ buff: string; when?: "advantage" }>;
+}
+
+/** `launchCounts`: the distinct buffs, by whether the element advantage puts them on. */
+function launchCounts(list: NonNullable<HeroFight["launch"]>, hero: string | null | undefined, boss: string): { always: number; forced: number } {
+  const edge = hasAdvantage(hero, boss);
+  const always = new Set(list.filter((q) => !q.when || edge).map((q) => q.buff));
+  const forced = new Set(list.filter((q) => q.when && !edge && !always.has(q.buff)).map((q) => q.buff));
+  return { always: always.size, forced: forced.size };
 }
 
 /** `HeroFight` of `c`. `geas`: the account's levels; null = unknown, at their
@@ -143,6 +157,11 @@ export function heroFightOf(
   };
   read(game.damageNodes?.geas, geas);
   read(game.damageNodes?.personalGift, c.personalGift ?? {});
+  // A node taken (or unknown: at its maximum, like the sheet) whose fields we read.
+  const launch = Object.entries(game.damageNodes?.launch ?? {}).flatMap(([id, n]) =>
+    Object.keys(n).every((k) => k === "buff" || k === "hero" || k === "when") && (n.when === undefined || n.when === "advantage")
+    && (!n.hero || isOf({ element: def.element, cls: def.cls }, n.hero)) && (!geas || (geas[id] ?? 0) > 0)
+      ? [{ buff: n.buff, ...(n.when ? { when: n.when } : {}) }] : []);
   const { trust } = def;
   const level = trust ? trustExpToLevel(game.trustCharacter, c.trustExp) : 0;
   const flat = trust ? trust.steps.reduce((n, [at, v]) => n + (at <= level ? v : 0), 0) : 0;
@@ -150,6 +169,7 @@ export function heroFightOf(
     affinity: trust && flat ? { [trust.stat]: flat } : {}, nodes,
     ...(def.giftInfusion ? { infusion: { value: def.giftInfusion, today: c.giftDay === gameDayOf(Date.now()) }, twice: ownTeamBonus(def, c) } : {}),
     ...(def.form ? { transforms: true as const } : {}),
+    ...(launch.length ? { launch } : {}),
   };
 }
 
@@ -293,6 +313,7 @@ export function resolveTarget(
     }),
     affinity: hero.affinity ?? {},
     ...(twiceCounted(choice, hero) ? { twice: hero.twice ?? {} } : {}),
+    ...(hero.launch?.length ? { launch: launchCounts(hero.launch, hero.element, boss.element) } : {}),
     ...(game.gearEffects ? { gear: { table: game.gearEffects } } : {}),
   };
 }
