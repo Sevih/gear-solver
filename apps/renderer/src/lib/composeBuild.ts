@@ -575,7 +575,7 @@ const BUCKET_STATS = [
   "dmgUp", "dmgReduce", "pen", "critDmgReduce", "atkPct", "defPct", "hpPct", "spdRate",
   "vsDmg", "vsUltDmg", "vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg", "vsCritRate", "vsCritDmg", "vsPen", "vsNoCritHit", "vsNoCritTurn", "vsEffPct", "vsSpdRate", "vsNamedAtk", "vsNamedDef", "vsNamedEff", "vsNamedSpd", "vsNamedChc", "vsNamedChd", "vsNamedPen", "vsMarked", "vsTargetDef",
   "vsNamedAtkAcc", "vsNamedDefAcc", "vsNamedEffAcc", "vsNamedSpdAcc", "vsNamedChcAcc", "vsNamedChdAcc", "vsNamedPenAcc", "vsMarkedAcc", "vsTargetDefAcc",
-  "vsSelfW", "vsSelfA", "vsSelfId", "vsSelfUltW", "vsSelfUltA", "vsSelfUltId", "vsAtkPct", "vsDefPct", "vsHpPct", "vsSpd",
+  "vsSelfBuffs", "vsSelfUltBuffs", "vsAtkPct", "vsDefPct", "vsHpPct", "vsSpd",
 ] as const;
 const NS = BUCKET_STATS.length;
 /** From a named effect's slot to the accessory's (`<bucket>Acc`, nine places on). */
@@ -658,10 +658,7 @@ const BP_FIGHT = ([["vsDmg", null], ["vsCritRate", "vsNamedChc"], ["vsCritDmg", 
   .map(([k, n]) => [k, slot(CAT_BUFF_PCT, k), n, n ? slot(CAT_BUFF_PCT, n) : -1] as const);
 const BP_NOCRIT = (["vsNoCritHit", "vsNoCritTurn"] as const).map((k) => [k, slot(CAT_BUFF_PCT, k)] as const);
 const BP_TARGET = (["vsMarked", "vsTargetDef"] as const).map((k) => [k, slot(CAT_BUFF_PCT, k)] as const);
-const BP_SELF = {
-  w: slot(CAT_BUFF_PCT, "vsSelfW"), a: slot(CAT_BUFF_PCT, "vsSelfA"), id: slot(CAT_BUFF_PCT, "vsSelfId"),
-  uw: slot(CAT_BUFF_PCT, "vsSelfUltW"), ua: slot(CAT_BUFF_PCT, "vsSelfUltA"), uid: slot(CAT_BUFF_PCT, "vsSelfUltId"),
-};
+const BP_SELF = { all: slot(CAT_BUFF_PCT, "vsSelfBuffs"), ult: slot(CAT_BUFF_PCT, "vsSelfUltBuffs") };
 const BP_VSEFF = slot(CAT_BUFF_PCT, "vsEffPct"), BP_VSSPDRATE = slot(CAT_BUFF_PCT, "vsSpdRate");
 const BP_NAMED = { atk: slot(CAT_BUFF_PCT, "vsNamedAtk"), def: slot(CAT_BUFF_PCT, "vsNamedDef"), eff: slot(CAT_BUFF_PCT, "vsNamedEff"), spd: slot(CAT_BUFF_PCT, "vsNamedSpd") };
 const BP_MODULE = (["vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg"] as const).map((k) => [k, slot(CAT_BUFF_PCT, k)] as const);
@@ -718,11 +715,8 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
   for (const [k, i, n, j] of BP_FIGHT) { const v = b[i]! + (plus[k] ?? 0) + (n ? named(n, j) : 0); if (v) out[k] = round1(v); }
   for (const [k, i] of BP_NOCRIT) if (b[i]) out[k] = b[i]!;
   for (const [k, i] of BP_TARGET) { const v = named(k, i); if (v) out[k] = v; }
-  // Two buffs, unless the weapon's and the accessory's are the same one.
-  const selfOf = (w: number, a: number, id: number) => b[w]! + b[a]! - (b[w] && b[a] && !b[id] ? 1 : 0);
-  const self = selfOf(BP_SELF.w, BP_SELF.a, BP_SELF.id), selfUlt = selfOf(BP_SELF.uw, BP_SELF.ua, BP_SELF.uid);
-  if (self) out.vsSelfBuffs = self;
-  if (selfUlt) out.vsSelfUltBuffs = selfUlt;
+  if (b[BP_SELF.all]) out.vsSelfBuffs = b[BP_SELF.all]!;
+  if (b[BP_SELF.ult]) out.vsSelfUltBuffs = b[BP_SELF.ult]!;
   if (b[BP_VSULT]) out.vsUltDmg = round1(b[BP_VSULT]!);
   for (const [k, i] of BP_MODULE) if (b[i]) out[k] = b[i]!;
   // In a fight the affinity is one more flat buff and a prism one more buff

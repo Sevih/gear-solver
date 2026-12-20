@@ -474,8 +474,8 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   auxquels le boss est immunisé (`BossTarget.immune`). Target dit combien de buffs du boss sont déjà comptés. `cap` borne ce que
   l'entrée ajoute (familles plafonnées du jeu). **Par buff de l'équipe** : s'y ajoutent les buffs que le héros se pose au
   lancement, que le jeu compte sans infobulle : les bonus +15 de l'arme et de l'accessoire du build qui jouent contre le boss
-  (celui d'Ultimate de DS au S3 seulement ; un même buff porté deux fois compte une fois). Ils dépendent du build : lignes
-  `vsSelf*` de `launchBuffLines` (`target.ts`), compte `FinalStats.vsSelfBuffs` / `vsSelfUltBuffs`, appliqué par
+  (celui d'Ultimate de DS au S3 seulement ; un même buff porté deux fois compte deux fois, il se cumule, R-274). Ils dépendent
+  du build : une ligne par pièce de `launchBuffLines` (`target.ts`), compte `FinalStats.vsSelfBuffs` / `vsSelfUltBuffs`, appliqué par
   `selfBuffRate` dans les notes. Et les quirks pris (`geas`, GiftList de la capture) qui posent un buff au lancement
   (`DamageNodesTable.launch`, par GiftID : `buff`, `hero`, `when: "advantage"`) : `HeroFight.launch`, compté par
   `DamageTarget.launch` (`always` ; `forced` seulement sur une attaque à avantage forcé), un buff par nœud pris, même quand deux

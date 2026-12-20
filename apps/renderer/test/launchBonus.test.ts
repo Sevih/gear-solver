@@ -327,9 +327,9 @@ describe("per buff on the team: the +15 buffs the weapon and the accessory put o
     const f = computeFinalStats({ spd: 0, chc: 0, chd: 0, pen: 0, dmgInc: 0, dmgRed: 0 } as never, inFight(scaling, t), pieces.map((p) => withTargetCounted(p, t)), null);
     return [f.vsSelfBuffs ?? 0, f.vsSelfUltBuffs ?? 0];
   };
-  it("one per +15 that works against the boss; the same one worn twice counts once", () => {
+  it("one per +15 that works against the boss; the same one worn twice counts twice (R-274)", () => {
     expect(counts(piece("weapon", DS_DMG, 160), piece("accessory", DS_DMG, 130))).toEqual([2, 0]);
-    expect(counts(piece("weapon", DS_DMG, 160), piece("accessory", DS_DMG, 160))).toEqual([1, 0]);
+    expect(counts(piece("weapon", DS_DMG, 160), piece("accessory", DS_DMG, 160))).toEqual([2, 0]);
     expect(counts(piece("weapon", DS_DMG, 160), piece("accessory", ULT, 160))).toEqual([1, 1]);
     expect(counts(piece("accessory", "DMG Increase vs Water", 80))).toEqual([1, 0]);
   });
