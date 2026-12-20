@@ -566,6 +566,10 @@ export interface LaunchBonus {
   state?: { en: string };
 }
 
+/** What a combat form brings in place of the hero's own (`CharacterDef.form`). */
+export const FORM_FIELDS = ["dmgSec", "kitDmgSec", "kitPen", "kitDmg", "advantage", "bestSkill", "rotation", "attackRange"] as const;
+type FormField = (typeof FORM_FIELDS)[number];
+
 export interface CharacterDef {
   name: string | null;
   /** In-game display prefix for limited/alt-class variants (e.g. "Gnosis"
@@ -622,6 +626,10 @@ export interface CharacterDef {
   /** How many enemies each damaging attack hits: `ALL`, `SINGLE`, or a `DOUBLE…`
    *  (two) that is neither for a Chaos Module. */
   attackRange?: Partial<Record<LaunchSkill, string>>;
+  /** The hero transformed in a fight: their kit then. It replaces the hero's own,
+   *  a field it lacks counting as none; stats, element, class, affinity and EE
+   *  stay the hero's. */
+  form?: { id: string } & Partial<Pick<CharacterDef, FormField>>;
   /** The attacks that count as having the element advantage whatever the
    *  enemy's element, from the kit and from the EE. */
   advantage?: Array<Omit<LaunchBonus, "value" | "shared"> & { minStars?: number; minFusion?: number }>;

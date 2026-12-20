@@ -13,15 +13,14 @@
  *   └────────────────────────────────────────────────────┘
  *
  */
-import { launchOf, launchBuffsOf } from "../../lib/launchBonus.js";
-import { heroFightOf, inFight, resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
+import { heroKitOf } from "../../lib/heroKit.js";
+import { launchOf } from "../../lib/launchBonus.js";
+import { heroFightOf, inFight, ratedDef, resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { deadSlotsReason, emptySlotsSetsReason } from "../../lib/solver/emptyReason.js";
-import { dmgRatesOf } from "../../lib/dmgRate.js";
-import { dmgSkillInfo } from "../../lib/dmgSkill.js";
 import { computeFinalStats, computeFinalStatsInTeam, type TeamBuff } from "../../lib/composeBuild.js";
 import { calcBattlePower } from "../../lib/solver/cp.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
@@ -893,8 +892,10 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       userSkillLevels: { first: selected.skills.first, second: selected.skills.second, ultimate: selected.skills.ultimate },
       ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
     });
-    const profile = { ...meta, ...heroFightOf(game, selected, meta, userGeasLevels) };
-    const target = resolveTarget(game, targetInForce(filters.target, teamActive?.target), profile, teamActive?.passives?.roster ?? null);
+    const choice = targetInForce(filters.target, teamActive?.target);
+    const fight = heroFightOf(game, selected, meta, userGeasLevels);
+    const profile = { ...ratedDef(meta, choice), ...fight };
+    const target = resolveTarget(game, choice, profile, teamActive?.passives?.roster ?? null);
     const scaling = inFight(composed.scaling, target);
     const equippedPieces = inventory.gear.filter((g) => g.equippedBy === selected.uid).map((g) => withTargetCounted(g, target));
     // The CP reads the hero's own sheet; in team context the Current column
@@ -923,11 +924,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const sumFlat = (s: { baseValue: number; evoValue: number; awakValue: number }) => s.baseValue + s.evoValue + s.awakValue;
     const baseFlat = { atk: sumFlat(composed.scaling.atk), def: sumFlat(composed.scaling.def), hp: sumFlat(composed.scaling.hp) };
     const dmgStat = meta.dmgStat ?? "atk";
+    const { dmgSec, launchBuffs, dmgSkill } = heroKitOf(meta, selected, ee, choice);
     // The Astral Prisms in force against the target amplify like the hero's own rates.
     const prisms = (k: string) => equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
     const amp = (k: "atk" | "def" | "hp") => 1 + ((composed.scaling[k]?.buffPct ?? 0) + prisms(`vs${k[0]!.toUpperCase()}${k.slice(1)}Pct`)) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchBuffs: launchBuffsOf(meta, selected.stars, ee, selected.fusionLevel), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile };
+    return { current, currentCp, baseFlat, dmgStat, dmgSec, launchBuffs, dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill, sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile, kitAgainst: (c) => heroKitOf(meta, selected, ee, c), fight };
   }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive]);
 
   /** The Compare panel's two sides: the pinned build, and the selected one or
@@ -945,13 +947,15 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       if (!composition) return null;
       const c = composition;
       // Against the boss of the solve, not of a later edit of the filters.
-      const target = game ? resolveTarget(game, resultsReforge.target, c.profile, teamActive?.passives?.roster ?? null) : null;
+      const kit = c.kitAgainst(resultsReforge.target);
+      const profile = { ...kit.def, ...c.fight };
+      const target = game ? resolveTarget(game, resultsReforge.target, profile, teamActive?.passives?.roster ?? null) : null;
       const worn = (inventory?.gear ?? []).filter((g) => g.equippedBy === selectedUid).map((g) => withTargetCounted(g, target));
       const current = computeFinalStatsInTeam(c.sheet.baseline, inFight(c.sheet.scaling, target), worn, game, teamBuffs);
       const side: CompareSide = {
         pieceUids: loadoutUidsOf(selectedUid, pieceByUid),
         finalStats: current,
-        ratings: computeCheapRatings(current, c.dmgStat, c.dmgSec, c.noCrit, c.dmgSkill.factor, c.dmgSkill.turn.factor, target, launchOf(c.launchBuffs, c.profile, target)),
+        ratings: computeCheapRatings(current, c.dmgStat, kit.dmgSec, c.noCrit, kit.dmgSkill.factor, kit.dmgSkill.turn.factor, target, launchOf(kit.launchBuffs, profile, target)),
         score: computeScore(current, resultsReforge.priority),
         cp: c.currentCp,
       };

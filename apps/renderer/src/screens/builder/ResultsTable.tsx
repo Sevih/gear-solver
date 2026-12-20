@@ -546,7 +546,7 @@ export function ResultsTable({
                     // Which skill the column is scaled by (S1/S2/S3, "B1..3" =
                     // burst state) — amber "×1" when the hero has no skill data.
                     <span className={cx("ml-0.5 text-[8px] normal-case tracking-normal", dmgSkill.missing ? "text-amber-300" : "text-white/40")}>
-                      {dmgSkill.missing ? "×1" : dmgSkill.label}
+                      {dmgSkill.missing ? "×1" : dmgSkill.label}{dmgSkill.form ? ` ${dmgSkill.form}` : ""}
                     </span>
                   )}
                 </SortHeader>

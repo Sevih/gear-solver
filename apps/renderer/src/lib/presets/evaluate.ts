@@ -16,14 +16,14 @@
  *
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
-import { launchOf, launchBuffsOf, type Launch, type LaunchBuffs } from "../launchBonus.js";
-import { heroFightOf, inFight, withTargetCounted, type DamageTarget, type TargetHeroDef } from "../solver/target.js";
+import { heroKitOf, type HeroKit } from "../heroKit.js";
+import { launchOf, type Launch, type LaunchBuffs } from "../launchBonus.js";
+import { heroFightOf, inFight, SINGULARITY_MODE, withTargetCounted, type DamageTarget, type HeroFight, type TargetHeroDef } from "../solver/target.js";
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
 import { computeCheapRatings, computeScore, type CheapRatings } from "../solver/ratings.js";
-import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
-import { dmgSkillInfo } from "../dmgSkill.js";
+import type { DmgRate } from "../dmgRate.js";
 import { overcapOf, type Overcap } from "../overcap.js";
 import type { SavedBuildsMap } from "../storage/savedBuilds.js";
 import { effectivePriority, latestSavedBuild, type PriorityPick, type PrioritySource } from "../heroPriority/weights.js";
@@ -57,7 +57,12 @@ export interface HeroBase {
    *  against `target` (`launchOf`). */
   launchBuffs?: LaunchBuffs;
   launch?: Launch;
+  /** The same once transformed, for a hero who can (`CharacterDef.form`). */
+  form?: KitTerms;
 }
+
+/** The part of a hero's damage their kit decides. */
+type KitTerms = Pick<HeroBase, "dmgSec" | "skillFactor" | "turnFactor" | "profile" | "launchBuffs" | "launch">;
 
 export interface PresetEvalContext {
   inventory: Inventory;
@@ -376,21 +381,27 @@ function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLe
     userSkillLevels: { first: c.skills.first, second: c.skills.second, ultimate: c.skills.ultimate },
     ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
   });
-  const skill = dmgSkillInfo(meta.bestSkill, meta.rotation);
-  const launchBuffs = launchBuffsOf(meta, c.stars, ee, c.fusionLevel);
+  const fight = heroFightOf(game, c, meta, userGeasLevels);
   return {
     uid: c.uid,
     baseline: composed.noGearStats,
     scaling: composed.scaling,
     dmgStat: meta.dmgStat ?? "atk",
-    dmgSec: dmgRatesOf(meta, c.stars, ee),
     noCrit: meta.noCrit ?? false,
-    skillFactor: skill.factor,
-    turnFactor: skill.turn.factor,
-    profile: { element: meta.element, cls: meta.cls, bestSkill: meta.bestSkill, rotation: meta.rotation, attackRange: meta.attackRange, ...heroFightOf(game, c, meta, userGeasLevels) },
-    launchBuffs,
-    launch: launchOf(launchBuffs, meta),
+    ...kitTerms(heroKitOf(meta, c, ee, null), fight),
+    ...(meta.form ? { form: kitTerms(heroKitOf(meta, c, ee, TRANSFORMED), fight) } : {}),
     ...cpTermsOf(c, meta),
+  };
+}
+
+const TRANSFORMED = { mode: SINGULARITY_MODE, boss: "", form: true } as const;
+
+/** What the damage ratings of a hero read of `kit`. */
+function kitTerms({ def, dmgSec, launchBuffs, dmgSkill }: HeroKit, fight: HeroFight): KitTerms {
+  return {
+    dmgSec, launchBuffs, skillFactor: dmgSkill.factor, turnFactor: dmgSkill.turn.factor,
+    profile: { element: def.element, cls: def.cls, bestSkill: def.bestSkill, rotation: def.rotation, attackRange: def.attackRange, ...fight },
+    launch: launchOf(launchBuffs, def),
   };
 }
 

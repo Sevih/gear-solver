@@ -60,6 +60,11 @@ const TURN_SCALED_RATINGS = new Set(["dmgs", "mcds"]);
  *  hero and its factor (per-hit columns) or its cooldown rotation (per-turn
  *  columns), or an explicit warning when the data is missing. */
 export function ratingTitle(r: { key: string; formula: string; desc: string }, dmgSkill: DmgSkillInfo | null, withFormula = true): string {
+  const title = ratedTitle(r, dmgSkill, withFormula);
+  return dmgSkill?.form && SKILL_SCALED_RATINGS.has(r.key) ? `${title} Form rated: ${dmgSkill.form} (Target picks it).` : title;
+}
+
+function ratedTitle(r: { key: string; formula: string; desc: string }, dmgSkill: DmgSkillInfo | null, withFormula: boolean): string {
   const base = withFormula ? `${r.formula} — ${r.desc}` : r.desc;
   if (!SKILL_SCALED_RATINGS.has(r.key)) return base;
   if (TURN_SCALED_RATINGS.has(r.key)) {

@@ -38,7 +38,7 @@
   affinity and Astral Prisms count too, and the day's Gift Infusion has its box under
   **Target**, like the states some skills ask for (Rush, a burning enemy…).
   Damage Chaos Modules count too, except fixed damage and Dual Attack damage, and the solver picks the module that does
-  the most against that boss.
+  the most against that boss. Saeran and Demiurge Luna can be rated transformed.
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers
   change for those heroes, and the builds that win can too.

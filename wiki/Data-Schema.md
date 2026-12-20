@@ -209,7 +209,9 @@ Target; `minFusion` is the Core Fusion level it needs. `advantage` and `eeAdvant
 `value`) are the attacks that always have the element advantage. `trust` `{ stat, steps: [level,
 value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the
 day's Gift Infusion adds for this hero. `attackRange` says how many enemies each attack hits (`ALL`,
-`SINGLE`, or two). All are optional. In `chaos-module-options.json`, a combat effect's `skills`, `dualOnly` and `condStat` say which
+`SINGLE`, or two). `form` is the kit of a hero who transforms in a fight: it replaces `dmgSec`, `kitDmgSec`,
+`kitPen`, `kitDmg`, `advantage`, `bestSkill`, `rotation` and `attackRange`, one it lacks counting as none. All
+are optional. In `chaos-module-options.json`, a combat effect's `skills`, `dualOnly` and `condStat` say which
 attacks it works on and which stat it compares; in `boss-targets.json`, `atk` and `eff` are the boss's.
 
 **Stat-driven damage (`characters.json`).** `kitDmgSec` `{ stat, ratio, skills?, minStars? }[]`: the

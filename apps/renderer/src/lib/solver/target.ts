@@ -20,7 +20,7 @@
  */
 import {
   gameDayOf, trustExpToLevel,
-  type BossTarget, type BossTargetMode, type Character, type CharacterDef, type DamageNode, type GameData, type GearPiece, type StatType,
+  FORM_FIELDS, type BossTarget, type BossTargetMode, type Character, type CharacterDef, type DamageNode, type GameData, type GearPiece, type StatType,
   type TargetPassive, type UserGeasLevels,
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
@@ -45,6 +45,8 @@ export interface TargetChoice {
   on?: Record<string, number>;
   /** The hero has the day's Gift Infusion; absent = as the capture of today says. */
   gift?: boolean;
+  /** The hero is rated transformed (`CharacterDef.form`); absent = as they start. */
+  form?: boolean;
 }
 
 /** What the ratings read of a target. Rates as fractions, 1 = +100 %. */
@@ -86,7 +88,16 @@ export function targetMode(game: Pick<GameData, "bossTargets"> | null | undefine
 /** A hero as a target sees them. */
 export interface TargetHero { element?: string | null; cls?: string | null }
 type HeroAttacks = Pick<CharacterDef, "bestSkill" | "rotation" | "attackRange">;
-export type TargetHeroDef = TargetHero & HeroAttacks & Partial<HeroFight>;
+export type TargetHeroDef = TargetHero & HeroAttacks & Pick<CharacterDef, "form"> & Partial<HeroFight>;
+
+/** `def` as `choice` rates it: with the kit of its combat form when asked. */
+export function ratedDef(def: CharacterDef, choice: TargetChoice | null | undefined): CharacterDef {
+  if (!def.form || !choice?.form) return def;
+  const base = { ...def };
+  for (const k of FORM_FIELDS) delete base[k];
+  const { id: _id, ...kit } = def.form;
+  return { ...base, ...kit };
+}
 
 /** What a hero brings to a fight besides the sheet. */
 export interface HeroFight {
@@ -339,7 +350,7 @@ export function sanitizeTarget(v: unknown): TargetChoice | undefined {
   const t = v as Partial<TargetChoice> | null | undefined;
   if (!t || typeof t !== "object" || t.mode !== SINGULARITY_MODE || typeof t.boss !== "string" || !t.boss) return undefined;
   const on = Object.entries(t.on && typeof t.on === "object" ? t.on : {}).filter(([id, n]) => id && Number.isInteger(n) && n > 0);
-  return { mode: SINGULARITY_MODE, boss: t.boss, ...(typeof t.ex === "string" || t.ex === null ? { ex: t.ex } : {}), ...(on.length > 0 ? { on: Object.fromEntries(on) } : {}), ...(typeof t.gift === "boolean" ? { gift: t.gift } : {}) };
+  return { mode: SINGULARITY_MODE, boss: t.boss, ...(typeof t.ex === "string" || t.ex === null ? { ex: t.ex } : {}), ...(on.length > 0 ? { on: Object.fromEntries(on) } : {}), ...(typeof t.gift === "boolean" ? { gift: t.gift } : {}), ...(t.form === true ? { form: true } : {}) };
 }
 
 /** The target a team placed at `place` gives its members. */
@@ -376,8 +387,8 @@ export function withStates(choice: TargetChoice, ids: readonly string[], met: bo
 }
 
 /** `choice` against another boss: what concerns the hero stays (the states
- *  `ids`, the Gift Infusion), what concerned the boss goes. */
+ *  `ids`, the Gift Infusion, the form), what concerned the boss goes. */
 export function againstBoss(choice: TargetChoice | null | undefined, boss: string, ids: readonly string[]): TargetChoice {
-  const next: TargetChoice = { mode: SINGULARITY_MODE, boss, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}) };
+  const next: TargetChoice = { mode: SINGULARITY_MODE, boss, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}), ...(choice?.form ? { form: true } : {}) };
   return withStates(next, ids.filter((id) => choice?.on?.[id]), true);
 }

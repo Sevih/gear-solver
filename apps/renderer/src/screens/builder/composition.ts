@@ -3,7 +3,8 @@
  * panels read.
  */
 import type { LaunchBuffs } from "../../lib/launchBonus.js";
-import type { DamageTarget, TargetHeroDef } from "../../lib/solver/target.js";
+import type { HeroKit } from "../../lib/heroKit.js";
+import type { DamageTarget, HeroFight, TargetChoice, TargetHeroDef } from "../../lib/solver/target.js";
 import type { DmgRate } from "../../lib/dmgRate.js";
 import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
 import type { FinalStats, FinalStatsBaseline, ScalingMap } from "../../lib/composeBuild.js";
@@ -42,6 +43,9 @@ export interface SelectedComposition {
   /** The Optimizer's target as the hero meets it, null without one. `current`
    *  counts the lines in force against it, apart from the sheet (`vsDmg`). */
   target: DamageTarget | null;
-  /** What a target reads of the hero. */
+  /** What a target reads of the hero, and the part that isn't their kit. */
   profile: TargetHeroDef;
+  fight: HeroFight;
+  /** The hero's kit as another target rates it (the one of the solve). */
+  kitAgainst: (choice: TargetChoice | null | undefined) => HeroKit;
 }

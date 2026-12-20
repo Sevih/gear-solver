@@ -42,7 +42,7 @@ import {
   type ScalingMap,
   type TeamBuff,
 } from "../composeBuild.js";
-import { heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
+import { ratedDef, heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
 import { availableChaos, ownerGate, pickChaos } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
@@ -415,7 +415,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   if (!hero) throw new Error(`hero ${heroUid} not found in inventory`);
   // The fused variant when Core Fusion is active — its own base, core passive,
   // dmgStat and best skill.
-  const meta = effectiveCharacter(hero, game.characters).def;
+  const base = effectiveCharacter(hero, game.characters).def;
+  const meta = base && ratedDef(base, filters.target);
   if (!meta?.ingredients || !game.codexCurve) throw new Error("hero missing ingredients/codexCurve");
 
   // The boss the solve builds for: its numbers, and the pieces with the lines

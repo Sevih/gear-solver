@@ -467,8 +467,9 @@ const SLOT_LABEL: Record<string, string> = {
 /** `ctx` with `heroUid` scored on `priority` (when it has one), their damage
  *  against `choice` (when there is one). */
 export function scoredContext(ctx: PresetEvalContext, heroUid: string, priority: Priority, choice?: TargetChoice | null): PresetEvalContext {
-  const hero = ctx.heroes.get(heroUid);
-  if (!hero) return ctx;
+  const own = ctx.heroes.get(heroUid);
+  if (!own) return ctx;
+  const hero = choice?.form && own.form ? { ...own, ...own.form } : own;
   const target = choice && ctx.game && hero.profile ? resolveTarget(ctx.game, choice, hero.profile) : null;
   if (!target && !hasPriority(priority)) return ctx;
   return { ...ctx, heroes: new Map(ctx.heroes).set(heroUid, { ...hero, ...(hasPriority(priority) ? { priority } : {}), ...(target ? { target, launch: hero.launchBuffs && launchOf(hero.launchBuffs, hero.profile!, target) } : {}) }) };

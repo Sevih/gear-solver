@@ -56,6 +56,8 @@ export interface DmgSkillInfo {
   approx: boolean;
   /** The per-turn factor (`dmgs`/`mcds`) — see `turnSkillFactor`. */
   turn: TurnSkillInfo;
+  /** Which form is rated, for a hero who transforms in a fight. */
+  form?: "normal" | "transformed";
 }
 
 /** Multiplier for the offensive ratings — `bestSkill.factor / 1000`, or 1

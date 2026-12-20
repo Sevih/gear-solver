@@ -456,6 +456,8 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - **Dégâts du Chaos Module** (`ChaosEffect.dmg`, contre une cible seulement) : sur les attaques qu'il nomme, sur celles qui touchent
   tous les ennemis ou un seul (`attackRange`), ou si l'ATK / l'Effectiveness du héros atteint celle du boss (`BossTargetTier.atk`,
   `eff`, sans ses hausses temporaires). Jamais comptés, et dit dans le panneau : les dégâts fixes (Ranger) et la Dual Attack.
+- **Forme transformée** (`CharacterDef.form`, Saeran et Luna) : `TargetChoice.form` note le héros avec le kit de la forme
+  (`lib/heroKit.ts`), sinon avec le sien ; jamais un mélange. La forme notée est écrite sur les colonnes de dégâts.
 - Champ ou table absents : rien de compté.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
   qui dépend d'un compte (cumuls, kills).

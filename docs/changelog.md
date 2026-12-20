@@ -16,7 +16,7 @@
 - ✅ **Pourquoi.** Deux combats de Caren filmés par sevih : Target était 15 % trop bas contre Belial, 8 % contre Harshna.
   Saeran seule contre Urd : 5 à 12 %. Après : 17 coups sur 17 (Skadi comprise) à 0,004 % près.
 - Données facultatives attendues de datagen : `damage-nodes.json`, et dans `characters.json` `trust`, `kitPen`, `eePen`,
-  `kitDmg`, `eeDmg`, `advantage`, `giftInfusion`, `attackRange` ; précisions dans les modules et les boss. Sans elles, rien
+  `kitDmg`, `eeDmg`, `advantage`, `giftInfusion`, `attackRange`, `form` ; précisions dans les modules et les boss. Sans elles, rien
   ne change.
 - Effet sans cible : la PEN et les dégâts propres à l'attaque baissent la valeur de la PEN et du DMG+ de l'équipement chez
   les héros qui en ont déjà.
@@ -30,7 +30,8 @@
   réacteur, et entre deux modules de même niveau. La reco garde la main.
 - **Chaos Modules offensifs** : comptés contre un boss (attaque nommée, zone ou une cible, ATK / Effectiveness comparée), et
   choisis par les dégâts avant le niveau. Dégâts fixes (Ranger) et Dual Attack : pas comptés, dit dans Target.
-- Tests : `fightStats`, `launchBonus`, `chaosModuleDamage` (nouveaux), `chaosPick`.
+- **Formes transformées** (Saeran, Luna) : « Form rated » dans Target ; la forme notée est écrite sur les colonnes de dégâts.
+- Tests : `fightStats`, `launchBonus`, `chaosModuleDamage`, `heroForm` (nouveaux), `chaosPick`.
 
 ### 🎯 Optimizer : Target, un boss de Dimensional Singularity et son EX (sevih, 20/12) (2026-12-20)
 

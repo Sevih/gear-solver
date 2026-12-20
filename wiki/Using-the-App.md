@@ -176,7 +176,8 @@ until you change them (**Clear** puts every weight back to 0).
   **Mcd**, **McdS** and **DmgH** are then counted against that boss: its DEF and damage reduction, the
   element, the EX Buff, and the +15 passives that work there (DMG in Dimensional Singularity, its
   Ultimate one, DMG against the boss's element), marked **+15** on the damage. Under **In this
-  fight**, tick what applies (boss enraged, broken, a debuff on it, a state this hero's own skills or EE ask for, the Gift Infusion of the day…). The Chaos Module's damage counts, except fixed damage and
+  fight**, tick what applies (boss enraged, broken, a debuff on it, a state this hero's own skills or EE ask for, the Gift Infusion of the day…). For a hero who transforms, **Form rated** picks which form the damage is
+  counted for; its name is on the damage columns. The Chaos Module's damage counts, except fixed damage and
   Dual Attack damage, as the panel reminds you. In a team, the conditions on its
   members are checked for you, and a team placed at a boss gives it to its members. The results come
   sorted by damage, and say which boss they are counted against. A minimum on a damage rating is

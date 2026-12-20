@@ -47,7 +47,7 @@ export function targetLabel(game: Targets | null | undefined, choice: TargetChoi
   if (!table || !list || !boss) return null;
   const ex = exOf(table, choice);
   const buff = ex != null ? table.exBuffs?.[ex] : undefined;
-  return `${bossLabel(boss, list.mode)} · ${buff ? `EX ${kindLabel(buff)} ${signed(buff.value / 10)}` : "no EX Buff"}`;
+  return `${bossLabel(boss, list.mode)} · ${buff ? `EX ${kindLabel(buff)} ${signed(buff.value / 10)}` : "no EX Buff"}${choice.form ? " · transformed" : ""}`;
 }
 
 export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilters = {}, dispatch }: {
@@ -119,6 +119,18 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
                   ))}
                 </div>
               </Section>
+              {hero?.form && (
+                <Section title="Form rated">
+                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Form rated">
+                    {[false, true].map((form) => (
+                      <Choice key={String(form)} on={!!choice.form === form} onClick={() => { const { form: _was, ...rest } = choice; set(form ? { ...rest, form } : rest); }}>
+                        {form ? "Transformed" : "Normal"}
+                      </Choice>
+                    ))}
+                    <span className="text-[10.5px] text-white/65">The damage is this form&apos;s alone, never a mix of both.</span>
+                  </div>
+                </Section>
+              )}
               {hero && <Conditions choice={choice} hero={hero} states={states} team={team} game={game!} set={set} />}
               {uncounted.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-uncounted="">
