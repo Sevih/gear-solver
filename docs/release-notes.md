@@ -19,6 +19,10 @@
   rank first and could miss the ones that hit hardest. It now searches again with the best pieces for Damage (Strikers,
   Rangers, Mages) or EHP (Defenders), or for the **Pick** of the preset or team member. A solve takes about twice as
   long.
+- **Your in-game teams and saved lineups, in the Teams tab**: the teams of the preparation screen and the lineups you saved
+  in Dimensional Singularity, Pursuit Operation, World Boss and Guild Raid, with the pieces worn back then. Import one to
+  work on it here; nothing changes in the game. Needs the capture plugin updated (Settings › Setup), then the mode's
+  screen opened once in the game.
 - **Gems for what the hero is built for**: the best builds for Damage or EHP now get the gems that raise it, within your
   filters. The best Scores keep the gems of your priorities, so the same pieces can show up twice.
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,

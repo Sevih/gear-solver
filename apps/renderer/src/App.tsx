@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { accountStock, type AccountStock, type GameData, type GearPiece, type Inventory, type UserGeasLevels } from "@gear-solver/core";
+import { useLineups } from "./hooks/useLineups.js";
 import { autoImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, type KeptGameData } from "./data.js";
 import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.js";
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
@@ -168,6 +169,7 @@ export function App() {
   // Floating notices for what changes out of sight (see design/Toast.tsx).
   const { toasts, notify, dismiss: dismissToast } = useToasts();
   const [capStatus, setCapStatus] = useState<CaptureStatus | null>(null);
+  const lineups = useLineups(capStatus?.lineups, game);
   // Steam capture plugin — last `/api/steam/status` poll. Null until the first
   // probe answers (the header shows "checking…" meanwhile). The plugin is the
   // only capture source; without the Steam game, the manual import remains.
@@ -705,6 +707,7 @@ export function App() {
                   presetsPassRunning={reoptimize.pass != null}
                   onBuildTeam={teamBuild.start}
                   onCancelTeamBuild={teamBuild.cancel}
+                  lineups={lineups}
                 />
               </ScreenErrorBoundary>
             </div>

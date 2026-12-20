@@ -4,6 +4,7 @@
  * a plain-text stream of progress lines, terminated by a `__EXIT__:<code>`
  * sentinel line; GET /api/capture/status reports the capture folder.
  */
+import type { LineupFile } from "./lib/teams/gameTeams.js";
 
 export interface CaptureResult {
   exitCode: number;
@@ -55,6 +56,8 @@ export interface CaptureStatus {
   userItemMtime: number | null;
   /** mtime of each imported snapshot, null when absent. */
   mtimes: Record<ImportedSnapshot, number | null>;
+  /** mtime of each saved-lineups file (plugin 0.7.0+), null when absent. */
+  lineups?: Record<LineupFile, number | null>;
 }
 
 export async function getCaptureStatus(): Promise<CaptureStatus | null> {

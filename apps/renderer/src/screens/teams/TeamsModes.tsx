@@ -173,9 +173,9 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
           <HubCard
             color={null}
             art={<span className="font-mono text-[30px] leading-none text-zinc-400">—</span>}
-            kind="Before modes"
+            kind="No boss"
             name="Unsorted"
-            stats={`${plural(unsortedCount, "team")} made before modes · move each to its boss`}
+            stats={`${plural(unsortedCount, "team")} without a boss · move each to its own`}
             live={null}
             onOpen={onOpenUnsorted}
           />

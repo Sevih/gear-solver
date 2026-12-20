@@ -19,6 +19,21 @@
   rotation avec `rotation.factors`, sinon par lancers).
 - Tests : `dmgRate` (nouveau, valeurs posées à la main).
 
+### 👥 Teams : équipes du jeu et lineups sauvegardés, en lecture seule (sevih, 20/12) (2026-12-20)
+
+- ✅ Sous les modes de l'onglet Teams : les 8 équipes de l'écran de préparation (`DeckList`, `Inventory.gameTeams`) avec
+  nom, CP et héros à leur position (0 droite, 1 haut, 2 bas, 3 gauche), et les lineups sauvegardés par contenu et boss
+  (`parseLineups`, core) : dégâts, date, ordre de chaîne, pièces portées, celles parties de l'inventaire ou portées par
+  un autre héros. « Import » en fait une équipe de Gear Solver (deux pour un World Boss), rangée sous son boss, les
+  pièces sauvegardées comme builds (`TeamBuild.fromLineup`). Rien n'est écrit dans le jeu.
+- ✅ **Plugin 0.7.0** : `/user/deckUpdate` journalisé avec sa requête (réponse vide) et replié sur `DeckList` par `Num` ;
+  les quatre réponses de lineups gardées dans `lineups_*.json`, seulement quand elles portent leur liste (hors saison, le
+  World Boss ne la renvoie pas). Les équipes d'autres joueurs restent dans `_unknown/`.
+- Les fichiers de lineups sont relus seuls (`useLineups`), sans réimporter le compte.
+- Nom des boss : `team-bosses.json › lineups` (datagen, facultatif) ; sans lui, « Boss 9 ».
+- Certaines sauvegardes du jeu n'ont qu'une partie des pièces (Singularity : 1 à 10 par héros) : la ligne le dit.
+- Pas encore vu en vrai : lineups World Boss et Guild Raid (formes lues dans le client), `/user/deckUpdate` en jeu.
+
 ### 💎 Optimizer : les gemmes de la règle du héros (sevih, 20/12) (2026-12-20)
 
 - ✅ Les gemmes suivaient la seule priorité : un Min de HP, qui fait poser des gemmes de HP, montrait plus d'EHP que le

@@ -64,6 +64,9 @@ export interface TeamBuild {
   cp: number | null;
   /** Wall-clock ms the build was retained. */
   at: number;
+  /** The pieces of a lineup saved in the game, imported (`gameTeams.ts`), not
+   *  a solve's result. */
+  fromLineup?: true;
 }
 
 export interface TeamMember {

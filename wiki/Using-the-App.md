@@ -554,8 +554,21 @@ first, « Live now » on the current one (Chaos Rift has no rotation); a boss sh
 - **+ Custom mode** (on the hub) adds a mode of your own for a fight the list doesn't have (Arena,
   a tower floor…). Give it bosses (**+ Add boss**), or keep its teams in the mode itself. **Delete
   mode** and a boss's ✕ ask for one more click; their teams go to **Unsorted**.
-- **Unsorted** (on the hub, when it holds any) gathers the teams made before modes, and those
-  whose mode or boss is gone. **Move to…**, in each team's header, puts a team under any boss or
+- **In-game teams** (on the hub, under the modes) shows the teams of the game's preparation screen:
+  name, CP, each hero at their position. **Import** makes a team of the same heroes here, without
+  builds, under **Unsorted**. They come with the game's login; a team you change in the game follows
+  within seconds with the capture plugin 0.7.0 or later (**Settings › Setup** updates it).
+- **Saved lineups** (below) shows the lineups you saved in the game after a fight, by content
+  (**Dimensional Singularity**, **Pursuit Operation**, **World Boss**, **Guild Raid**) and boss: the
+  damage, the heroes at their position with their rank in the chain order, and how many of the
+  pieces they wore are no longer in your inventory or on another hero now. **Show pieces** lists
+  them hero by hero. **Import** makes a team of it under its boss (two for a World Boss; under
+  **Unsorted** for the Pursuit Operation), the saved pieces as the builds. They need the plugin
+  0.7.0 or later, and the content's screen opened once in the game. Some of the game's saves lack a
+  part of the pieces: the line says how many slots. Both blocks are read only: nothing is written to
+  the game.
+- **Unsorted** (on the hub, when it holds any) gathers the teams without a boss: imported from the
+  game, made before modes, or whose mode or boss is gone. **Move to…**, in each team's header, puts a team under any boss or
   custom mode.
 - **Normal / Compact**, next to **+ New team**: Compact shows each team on one line (its heroes,
   « 2/4 built · 1 stale », **Build team** and **+ Worklist**); a click on its name unfolds it

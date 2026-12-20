@@ -29,12 +29,15 @@
  * time, none while the Optimizer solves: the button is greyed out, the reason
  * on hover. Nothing is written to the game.
  *
+ * Under the hub's modes, the game's own teams and saved lineups, read only
+ * (`GameTeams.tsx`).
+ *
  * App owns the team list (`gs.teams`, `lib/storage/teams.ts`) and the
  * Optimizer's team context; this screen owns the custom modes
  * (`gs.teams.modes`, `lib/storage/teamModes.ts`).
  */
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
+import type { Character, GameData, GearPiece, Inventory, Lineup } from "@gear-solver/core";
 import { effectiveCharacter, isChaosSlot } from "@gear-solver/core";
 import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
 import { GearCardBody } from "../../design/GearCard.js";
@@ -65,6 +68,8 @@ import {
 import { teamWorklistFor, type TeamWorklist } from "../../lib/teams/teamWorklist.js";
 import { buildTeamBlockedReason } from "../../lib/teams/buildTeam.js";
 import type { TeamBuildState } from "./useTeamBuild.js";
+import { GameTeams } from "./GameTeams.js";
+import { lineupBossOf, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
 import { BossGrid, Breadcrumb, ModeHub, PlaceArt } from "./TeamsModes.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
@@ -93,6 +98,8 @@ interface TeamsScreenProps {
   presetsPassRunning?: boolean;
   onBuildTeam?: (teamId: string) => void;
   onCancelTeamBuild?: () => void;
+  /** The lineups saved in the game (`hooks/useLineups.ts`). */
+  lineups?: readonly Lineup[];
   /** Wall-clock ms for "Live now" (tests pin it); `Date.now()` by default. */
   now?: number;
 }
@@ -117,7 +124,7 @@ const newId = () => crypto.randomUUID();
 const stampNow = () => Date.now();
 const TEAM_MODES_CODEC = { deserialize: parseTeamModes };
 
-export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, now: nowProp }: TeamsScreenProps) {
+export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, lineups = [], now: nowProp }: TeamsScreenProps) {
   const [draftName, setDraftName] = useState("");
   // "Live now" is read at mount (a tab reopened reads it again).
   const [mountedAt] = useState(stampNow);
@@ -183,6 +190,17 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   };
   const edit = (id: string, update: (t: Team) => Team | null) => onTeamsChange((ts) => updateTeam(ts, id, update));
 
+  // The game's teams and lineups as new teams here, then the list they land in.
+  const importTeams = (made: Team[]) => {
+    const place = made[0]?.place;
+    if (made.length === 0) return;
+    onTeamsChange((ts) => [...made].reverse().reduce<Team[]>((l, t) => addTeam(l, t), ts));
+    go(place ? { mode: place.mode, boss: place.boss ?? null } : { unsorted: true });
+  };
+  const importIo = (): TeamImport => ({
+    roster: new Set(heroes.keys()), teams, filters: () => filterDefaults(defaultReforgeMode, defaultRerollPotential), newId, now: stampNow(),
+  });
+
   const trail = [
     { label: "Teams", go: level === "hub" ? null : () => go({}) },
     ...(level === "unsorted" ? [{ label: "Unsorted", go: null }] : []),
@@ -208,6 +226,17 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
             if (next) setCustomModes(next);
             return !!next;
           }}
+        />
+      )}
+      {level === "hub" && (
+        <GameTeams
+          gameTeams={inventory.gameTeams ?? []}
+          lineups={lineups}
+          game={game}
+          heroes={heroes}
+          pieceByUid={pieceByUid}
+          onImportTeam={(t) => { const made = teamOfGameTeam(t, importIo()); if (made) importTeams([made]); }}
+          onImportLineup={(l) => importTeams(teamsOfLineup(l, lineupBossOf(l, game), importIo()))}
         />
       )}
 
@@ -253,7 +282,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
               <h2 className="font-display text-[15px] font-semibold text-white">{level === "mode" ? `Teams in ${mode!.name}` : headName}</h2>
               <span className="text-[11px] text-zinc-400">
                 {level === "unsorted"
-                  ? "Teams made before game modes, or whose mode or boss is gone — open one and use Move to… in its header."
+                  ? "Teams without a boss: imported from the game, made before game modes, or whose mode or boss is gone — open one and use Move to… in its header."
                   : `${listed.length} team${listed.length === 1 ? "" : "s"}${level === "teams" ? ` · ${mode!.name}` : ""}`}
               </span>
             </div>
@@ -725,7 +754,7 @@ function MemberRow({
           }} />
           <div className="flex flex-col text-[11px] leading-tight">
             <span className="font-mono tabular-nums text-white">{build.cp != null ? `${Math.round(build.cp).toLocaleString("en-US")} CP` : "CP —"}</span>
-            <span className="text-zinc-400">{build.mode === "cp" ? "Solve CP" : "Solve Score"}</span>
+            <span className="text-zinc-400">{build.fromLineup ? "Saved lineup" : build.mode === "cp" ? "Solve CP" : "Solve Score"}</span>
           </div>
           {stale && (
             <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[10.5px] text-amber-100" title="A stale build stays shown but isn't sent to the Worklist — Optimize → again to rebuild it">

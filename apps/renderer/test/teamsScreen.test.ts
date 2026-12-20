@@ -98,7 +98,7 @@ describe("TeamsScreen — mode › boss › teams", () => {
     stubStorage({});
     const old = createTeam("Old", "a", 0)!;
     const gone = createTeam("Gone", "b", 0, { mode: "world-boss", boss: "nope" })!;
-    expect(render([old, gone], GAME)).toContain("2 teams made before modes");
+    expect(render([old, gone], GAME)).toContain("2 teams without a boss");
     stubStorage({ unsorted: true });
     const html = render([old, gone], GAME);
     expect(html).toContain(">Old<");
