@@ -94,5 +94,6 @@ describe("what isn't counted is said", () => {
     const html = (cls: string) => renderToStaticMarkup(createElement(TargetPanel, { picked: { mode: DS, boss: "b" }, hero: { ...hero, cls }, team: null, game: GAME, dispatch: () => {} }));
     expect(html("CCT_RANGER")).toContain("fixed damage from the target");
     expect(html("CCT_MAGE")).not.toContain("data-target-uncounted");
+    expect(html("CCT_MAGE")).toContain("unique effects of weapons and accessories");
   });
 });

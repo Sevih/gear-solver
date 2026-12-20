@@ -134,6 +134,9 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
                 </Section>
               )}
               {hero && <Conditions choice={choice} hero={hero} states={states} team={team} game={game!} set={set} />}
+              <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
+                The unique effects of weapons and accessories (Thumping Odyssey, Death&apos;s Hold…) aren&apos;t counted in the damage yet.
+              </div>
               {uncounted.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-uncounted="">
                   {`Chaos Modules: ${uncounted.join(" and ")} ${uncounted.length > 1 ? "aren't" : "isn't"} counted, so ${uncounted.length > 1 ? "those modules are" : "that module is"} never picked for the damage.`}

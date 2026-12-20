@@ -464,6 +464,7 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - **Forme transformée** (`CharacterDef.form`, Saeran et Luna) : `TargetChoice.form` note le héros avec le kit de la forme
   (`lib/heroKit.ts`), sinon avec le sien ; jamais un mélange. La forme notée est écrite sur les colonnes de dégâts.
 - Champ ou table absents : rien de compté.
+- Pas compté, et dit dans le panneau : les effets uniques des armes et des accessoires.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
   qui dépend d'un compte (cumuls, kills).
 - Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 6 de Skadi (PV, avantage forcé, avec et sans Gift Infusion), tous à 0,004 % près une
