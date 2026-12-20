@@ -42,7 +42,8 @@ export function lineupBossOf(lineup: Pick<Lineup, "content" | "bossKey">, game: 
   const boss = entry?.boss ? bosses.find((b) => b.id === entry.boss) : undefined;
   // The boss, then what the entry adds to it (a league, a raid's own boss).
   let name = boss?.name ?? entry?.name ?? `Boss ${lineup.bossKey}`;
-  if (boss && entry?.name && entry.name !== boss.name) name += ` · ${entry.name}`;
+  // (a Pursuit entry's own name only repeats its boss and difficulty).
+  if (boss && entry?.name && !entry.difficulty && entry.name !== boss.name) name += ` · ${entry.name}`;
   else if (boss?.element && bosses.some((b) => b !== boss && b.name === boss.name)) name += ` (${boss.element})`;
   if (entry?.difficulty) name += ` · ${entry.difficulty}`;
   if (entry?.league) name += ` · ${entry.league}`;

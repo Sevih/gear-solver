@@ -23,7 +23,7 @@ const TABLE: TeamBossesTable = {
   lineups: {
     singularity: { 9: { boss: "60000012" }, 2: { boss: "60000005" } },
     worldBoss: { 55100003: { boss: "4086007", league: "Very Hard League" } },
-    pursuit: { 9: { boss: "wyvre", difficulty: "Very Hard" } },
+    pursuit: { 9: { boss: "wyvre", difficulty: "Very Hard", name: "Mutated Wyvre (Very Hard)", element: "light", image: "p" }, 8: { name: "Mutated Wyvre (Hard)", element: "light", image: "p" } },
     guildRaid: { 1309: { boss: "S4", name: "Frost Warden", grade: 4 } },
   },
 };
@@ -47,6 +47,7 @@ describe("a lineup's boss", () => {
   it("named by the table, under its place; its number without an entry", () => {
     expect(lineupBossOf(lineup, game)).toEqual({ name: "Skuld (light)", element: "light", image: "a", place: { mode: "dimensional-singularity", boss: "60000012" } });
     expect(lineupBossOf({ content: "pursuit", bossKey: 9 }, game)).toEqual({ name: "Mutated Wyvre · Very Hard", element: "light", image: "p", place: { mode: "pursuit-operation", boss: "wyvre" } });
+    expect(lineupBossOf({ content: "pursuit", bossKey: 8 }, game)).toEqual({ name: "Mutated Wyvre (Hard)", element: "light", image: "p", place: null });
     expect(lineupBossOf({ content: "guildRaid", bossKey: 1309 }, game)).toMatchObject({ name: "The Frost Legion · Frost Warden · grade 4", place: { mode: "guild-raid", boss: "S4" } });
     expect(lineupBossOf({ content: "worldBoss", bossKey: 55100003 }, game)).toMatchObject({ name: "Primordial Sentinel · Very Hard League", place: { mode: "world-boss", boss: "4086007" } });
     for (const g of [game, null, { teamBosses: { modes: [] } }]) expect(lineupBossOf({ content: "worldBoss", bossKey: 55100004 }, g)).toMatchObject({ name: "Boss 55100004", place: null });
