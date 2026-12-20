@@ -8,8 +8,9 @@
  *   / 1000⌋ ‰, capped.
  * - A state, a named effect of the game (Increased ATK…, Marked) or a buff that
  *   builds up: what the Target says (`TargetChoice.on`, keys of `gearKeys`). A
- *   named effect doesn't add up with itself: its bucket is capped at the
- *   strongest value (`gearCaps`).
+ *   named effect doesn't add up with itself: the weapon's and the accessory's
+ *   land in buckets of their own (`namedSlotOf`), the composer keeps the
+ *   strongest of the two.
  * - Given to the allies but the wearer (`to: others`): not counted.
  * - A field or a value this version doesn't know: the entry is left out.
  *
@@ -21,10 +22,12 @@ import { moduleShareOf } from "../dmgRate.js";
 /** What a fight against the target hands the composer, by bucket. */
 export type GearLine = { stat: string; value: number };
 
-/** The buckets of the named effects, capped at their strongest value. */
+/** The named effects of the game, each a family that doesn't add up with itself. */
 export const NAMED_BUCKETS = ["vsNamedAtk", "vsNamedDef", "vsNamedEff", "vsNamedSpd", "vsNamedChc", "vsNamedChd", "vsNamedPen", "vsMarked", "vsTargetDef"] as const;
 export type NamedBucket = (typeof NAMED_BUCKETS)[number];
-export type GearCaps = Partial<Record<NamedBucket, number>>;
+/** The accessory's bucket of a family: `<bucket>Acc`. The weapon's is the family's own. */
+export type NamedAccBucket = `${NamedBucket}Acc`;
+export const namedSlotOf = (bucket: NamedBucket, slot: "weapon" | "accessory"): NamedBucket | NamedAccBucket => (slot === "weapon" ? bucket : `${bucket}Acc`);
 
 /** Keys of `TargetChoice.on` the effects read. */
 export const gearKeys = {
@@ -76,16 +79,6 @@ function namedBucketOf(e: GearEffect): NamedBucket | null {
 /** The value of a named effect in its bucket, display units. */
 const namedValue = (e: GearEffect, v: number): number => (e.effect === "marked" ? (v - 1000) / 10 : Math.abs(v) / 10);
 
-/** The strongest value of each named effect of `table`: what its bucket holds at most. */
-export function gearCaps(table: GameData["gearEffects"]): GearCaps {
-  const out: GearCaps = {};
-  for (const list of Object.values(table ?? {})) for (const e of list) {
-    const bucket = knownGearEffect(e) ? namedBucketOf(e) : null;
-    if (bucket) out[bucket] = Math.max(out[bucket] ?? 0, ...e.values.map((v) => namedValue(e, v)));
-  }
-  return out;
-}
-
 /** What the effects need of the fight. */
 export interface GearFight {
   table: NonNullable<GameData["gearEffects"]>;
@@ -120,7 +113,12 @@ export function gearEffectLines(piece: Pick<GearPiece, "slot" | "setId" | "break
     let v = (e.values[Math.min(tier, e.values.length - 1)] ?? 0) * n;
     if (!v) continue;
     const named = namedBucketOf(e);
-    if (named) { out.push({ stat: named, value: namedValue(e, v) }); continue; }
+    if (named) {
+      // Twice on one piece: the strongest.
+      const stat = namedSlotOf(named, piece.slot), value = namedValue(e, v), had = out.find((l) => l.stat === stat);
+      if (!had) out.push({ stat, value }); else had.value = Math.max(had.value, value);
+      continue;
+    }
     if (e.per === "lost_hp") v = Math.floor(v * Math.max(0, Math.min(100, fight.on[gearKeys.lostHp] ?? 0)) / 100);
     if (e.scale) {
       const stat = fight[e.scale.stat as "hp" | "atk" | "eff"];

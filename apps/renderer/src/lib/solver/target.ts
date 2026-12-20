@@ -25,7 +25,7 @@ import {
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
-import { gearCaps, gearEffectLines, type GearCaps } from "./gearEffects.js";
+import { gearEffectLines } from "./gearEffects.js";
 import { ownTeamBonus, talismanTwice, type FightBonus } from "./infusedTeamBonus.js";
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
@@ -85,9 +85,8 @@ export interface DamageTarget {
   affinity: FightFlats;
   /** The infusion is counted, with what it counts twice. */
   twice?: FightBonus;
-  /** The unique effects of the weapons and accessories (`gearEffects.ts`),
-   *  with what each named one holds at most. */
-  gear?: { table: NonNullable<GameData["gearEffects"]>; caps: GearCaps };
+  /** The unique effects of the weapons and accessories (`gearEffects.ts`). */
+  gear?: { table: NonNullable<GameData["gearEffects"]> };
 }
 
 /** The bosses the Target offers; undefined without the data. */
@@ -288,14 +287,14 @@ export function resolveTarget(
     }),
     affinity: hero.affinity ?? {},
     ...(twiceCounted(choice, hero) ? { twice: hero.twice ?? {} } : {}),
-    ...(game.gearEffects ? { gear: { table: game.gearEffects, caps: gearCaps(game.gearEffects) } } : {}),
+    ...(game.gearEffects ? { gear: { table: game.gearEffects } } : {}),
   };
 }
 
 /** `scaling` for a build composed against `target`: its `FinalStats` then carry
  *  the fight's stats. */
 export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined): ScalingMap =>
-  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice ? { bonus: target.twice } : {}), ...(target.gear ? { caps: target.gear.caps } : {}) } } : scaling;
+  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice ? { bonus: target.twice } : {}) } } : scaling;
 
 /** The stat a piece's line that only works in some fights becomes against
  *  `target`: `vsDmg`, `vsUltDmg`, or null when it stays out. Damage taken is

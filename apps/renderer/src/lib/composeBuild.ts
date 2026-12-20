@@ -10,7 +10,7 @@
  * NOTE: keep this file pure — no React, no IO. The screens own the React
  * state + memoization; this lib is the deterministic engine.
  */
-import type { GearCaps, NamedBucket } from "./solver/gearEffects.js";
+import type { NamedBucket } from "./solver/gearEffects.js";
 import type { FightBonus } from "./solver/infusedTeamBonus.js";
 import { applySpdRate, calcFinalStat, wornSetRows, type GameData, type GearPiece, type RolledStat, type SetCombatEffect, type SetLevel, type SpeedScaling, type StatScaling } from "@gear-solver/core";
 
@@ -69,7 +69,7 @@ export type ScalingAxis = "atk" | "def" | "hp" | "eff" | "res";
 /** `fight`: the affinity flats of a hero facing a target (`DamageTarget.affinity`),
  *  `{}` for none, with the stats the fight adds (`bonus`) — its presence asks for `FinalStats.fight`. */
 export type ScalingMap = Record<ScalingAxis, StatScaling> & { spd?: SpeedScaling; fight?: FightFlats };
-export type FightFlats = Partial<Record<"atk" | "def" | "hp", number>> & { bonus?: FightBonus; caps?: GearCaps };
+export type FightFlats = Partial<Record<"atk" | "def" | "hp", number>> & { bonus?: FightBonus };
 
 /** Minimal subset of NoGearStats needed by `computeFinalStats`. Re-typed
  *  here to keep this lib decoupled from the composer's heavier
@@ -569,9 +569,12 @@ export function computeFinalStatsFromPrefix(
 const BUCKET_STATS = [
   "atk", "def", "hp", "spd", "critRate", "critDmg", "eff", "effRes",
   "dmgUp", "dmgReduce", "pen", "critDmgReduce", "atkPct", "defPct", "hpPct", "spdRate",
-  "vsDmg", "vsUltDmg", "vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg", "vsCritRate", "vsCritDmg", "vsPen", "vsNoCritHit", "vsNoCritTurn", "vsEffPct", "vsSpdRate", "vsNamedAtk", "vsNamedDef", "vsNamedEff", "vsNamedSpd", "vsNamedChc", "vsNamedChd", "vsNamedPen", "vsMarked", "vsTargetDef", "vsAtkPct", "vsDefPct", "vsHpPct", "vsSpd",
+  "vsDmg", "vsUltDmg", "vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg", "vsCritRate", "vsCritDmg", "vsPen", "vsNoCritHit", "vsNoCritTurn", "vsEffPct", "vsSpdRate", "vsNamedAtk", "vsNamedDef", "vsNamedEff", "vsNamedSpd", "vsNamedChc", "vsNamedChd", "vsNamedPen", "vsMarked", "vsTargetDef",
+  "vsNamedAtkAcc", "vsNamedDefAcc", "vsNamedEffAcc", "vsNamedSpdAcc", "vsNamedChcAcc", "vsNamedChdAcc", "vsNamedPenAcc", "vsMarkedAcc", "vsTargetDefAcc", "vsAtkPct", "vsDefPct", "vsHpPct", "vsSpd",
 ] as const;
 const NS = BUCKET_STATS.length;
+/** From a named effect's slot to the accessory's (`<bucket>Acc`, nine places on). */
+const NAMED_ACC = BUCKET_STATS.indexOf("vsNamedAtkAcc") - BUCKET_STATS.indexOf("vsNamedAtk");
 const STAT_SLOT = new Map<string, number>(BUCKET_STATS.map((k, i) => [k, i]));
 const slot = (cat: number, key: (typeof BUCKET_STATS)[number]): number => cat * NS + STAT_SLOT.get(key)!;
 
@@ -644,7 +647,6 @@ const BP_EFF = slot(CAT_BUFF_PCT, "eff"), BP_RES = slot(CAT_BUFF_PCT, "effRes"),
 const BP_DMGRED = slot(CAT_BUFF_PCT, "dmgReduce"), BP_PEN = slot(CAT_BUFF_PCT, "pen"), BP_CDR = slot(CAT_BUFF_PCT, "critDmgReduce");
 const BF_ATK = slot(CAT_BUFF_FLAT, "atk"), BF_DEF = slot(CAT_BUFF_FLAT, "def"), BF_HP = slot(CAT_BUFF_FLAT, "hp");
 const NO_BONUS: FightBonus = {};
-const NO_CAPS: GearCaps = {};
 const BP_VSULT = slot(CAT_BUFF_PCT, "vsUltDmg");
 /** The fight's own stats, each with the named effect that adds to it. */
 const BP_FIGHT = ([["vsDmg", null], ["vsCritRate", "vsNamedChc"], ["vsCritDmg", "vsNamedChd"], ["vsPen", "vsNamedPen"]] as const)
@@ -701,12 +703,12 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
     critDmgReduce: round1(b[P_CDR]! + b[F_CDR]! + b[BP_CDR]!),
   };
   const plus = scaling.fight?.bonus ?? NO_BONUS;
-  const caps = scaling.fight?.caps ?? NO_CAPS;
-  // A named effect of the game doesn't add up with itself (`gearEffects.ts`).
-  const named = (k: NamedBucket, i: number) => Math.min(b[i]!, caps[k] ?? Infinity);
+  // A named effect of the game doesn't add up with itself: the strongest of the
+  // weapon's and the accessory's (`gearEffects.ts`).
+  const named = (_k: NamedBucket, i: number) => Math.max(b[i]!, b[i + NAMED_ACC]!);
   for (const [k, i, n, j] of BP_FIGHT) { const v = b[i]! + (plus[k] ?? 0) + (n ? named(n, j) : 0); if (v) out[k] = round1(v); }
   for (const [k, i] of BP_NOCRIT) if (b[i]) out[k] = b[i]!;
-  for (const [k, i] of BP_TARGET) if (b[i]) out[k] = named(k, i);
+  for (const [k, i] of BP_TARGET) { const v = named(k, i); if (v) out[k] = v; }
   if (b[BP_VSULT]) out.vsUltDmg = round1(b[BP_VSULT]!);
   for (const [k, i] of BP_MODULE) if (b[i]) out[k] = b[i]!;
   // In a fight the affinity is one more flat buff and a prism one more buff
@@ -717,10 +719,10 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
       atk: composeMultStat(scaling.atk, b[F_ATK]!, b[P_ATK]!, b[BP_ATK]! + b[BP_VSATK]! + (plus.vsAtkPct ?? 0) + named("vsNamedAtk", BP_NAMED.atk), b[BF_ATK]! + (fight.atk ?? 0)),
       def: composeMultStat(scaling.def, b[F_DEF]!, b[P_DEF]!, b[BP_DEF]! + b[BP_VSDEF]! + (plus.vsDefPct ?? 0) + named("vsNamedDef", BP_NAMED.def), b[BF_DEF]! + (fight.def ?? 0)),
       hp: composeMultStat(scaling.hp, b[F_HP]!, b[P_HP]!, b[BP_HP]! + b[BP_VSHP]! + (plus.vsHpPct ?? 0), b[BF_HP]! + (fight.hp ?? 0)),
-      spd: (b[BP_VSSPDRATE] || b[BP_NAMED.spd]
+      spd: (b[BP_VSSPDRATE] || named("vsNamedSpd", BP_NAMED.spd)
         ? applySpdRate(spdTotal, (scaling.spd?.buffPct ?? 0) + b[BP_SPDRATE]! + b[BP_VSSPDRATE]! + named("vsNamedSpd", BP_NAMED.spd))
         : out.spd) + b[BP_VSSPD]! + (plus.vsSpd ?? 0),
-      eff: b[BP_VSEFF] || b[BP_NAMED.eff]
+      eff: b[BP_VSEFF] || named("vsNamedEff", BP_NAMED.eff)
         ? composeMultStat(scaling.eff, b[F_EFF]!, b[P_EFF]!, b[BP_EFF]! + b[BP_VSEFF]! + named("vsNamedEff", BP_NAMED.eff), b[BF_EFF]!)
         : out.eff,
     };

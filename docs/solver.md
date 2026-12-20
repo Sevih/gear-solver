@@ -477,8 +477,8 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   - selon Target (`TargetChoice.on`, clés `gearKeys`) : un état (`gear:state:<texte>`), un boss brisé (case Broken), un cumul ou
     un déclencheur (`gear:<setId>`, jusqu'à `stacks`), les PV perdus (`gear:lostHp`, %), les buffs du héros (`gear:heroBuffs`),
     un effet nommé du jeu (`gear:tt<tooltipId>` : Increased Attack / Defense / Effectiveness / Speed / CHC / CHD / PEN, Marked
-    ×1,15, Decreased Defense du boss). Un effet nommé ne se cumule pas : son seau est plafonné à sa plus forte valeur
-    (`gearCaps`, `FightFlats.caps`).
+    ×1,15, Decreased Defense du boss). Un effet nommé ne se cumule pas : l'arme et l'accessoire ont chacun leur seau
+    (`namedSlotOf`, `<seau>Acc`), le compositeur garde le plus fort des deux (deux pièces à 20 % et 10 % : 20 %).
   - jamais : contre un boss Irregular, sur la stat du porteur (`scale.of: "wearer"`), ce qui va aux seuls alliés (`to: "others"`,
     dit dans le panneau). Champ ou valeur inconnus : l'entrée est écartée.
   - le panneau pose les questions des armes et accessoires de l'inventaire que la classe du héros peut porter

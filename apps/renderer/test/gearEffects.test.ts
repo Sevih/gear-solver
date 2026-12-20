@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { CharacterDef, GameData, GearEffect, GearPiece } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type ScalingMap } from "../src/lib/composeBuild.js";
 import { launchBuffsOf, launchOf } from "../src/lib/launchBonus.js";
-import { gearCaps, gearConditionsOf, gearEffectLines, gearForOthers, gearKeys, knownGearEffect, type GearFight } from "../src/lib/solver/gearEffects.js";
+import { gearConditionsOf, gearEffectLines, gearForOthers, gearKeys, knownGearEffect, type GearFight } from "../src/lib/solver/gearEffects.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
 import { inFight, resolveTarget, withTargetCounted, type DamageTarget, type TargetChoice, type TargetHeroDef } from "../src/lib/solver/target.js";
 import { TargetPanel } from "../src/screens/builder/TargetPanel.js";
@@ -87,7 +87,7 @@ describe("what the Target says", () => {
     expect(lines("2004", { [gearKeys.named(7)]: 1 })).toEqual([{ stat: "vsNamedAtk", value: 30 }]);
     expect(lines("1008", { [gearKeys.named(36)]: 1 })).toEqual([{ stat: "vsMarked", value: 15 }]);
     expect(lines("4023", { [gearKeys.named(17)]: 1 })).toEqual([{ stat: "vsTargetDef", value: 50 }]);
-    expect(gearCaps(T)).toMatchObject({ vsNamedAtk: 30, vsMarked: 15, vsTargetDef: 50 });
+    expect(gearEffectLines(piece("2004", "accessory"), fight({ [gearKeys.named(7)]: 1 }))).toEqual([{ stat: "vsNamedAtkAcc", value: 30 }]);
   });
   it("a field or a value it doesn't know leaves the entry out", () => {
     const e = T[1019]![0]!;
@@ -125,6 +125,18 @@ describe("in the ratings", () => {
     expect(at([piece("2004", "accessory")], tick).f.fight!.atk).toBe(5200);
     expect(at([piece("2004", "accessory"), piece("4032")], tick).f.fight!.atk).toBe(5200);
     expect(at([piece("2004", "accessory")]).f.fight!.atk).toBe(4000);
+  });
+  it("a named effect: the strongest piece worn, not the strongest of the data (R-272)", () => {
+    // Increased Attack at 30 % somewhere in the data; 20 % and 10 % worn.
+    const at20 = { 9001: [{ ...T[2004]![0]!, values: [200, 200, 200, 200, 200] }], 9002: [{ ...T[2004]![0]!, values: [100, 100, 100, 100, 100] }] };
+    const game = { ...GAME, gearEffects: { ...T, ...at20 } } as GameData;
+    const choice: TargetChoice = { mode: DS, boss: "b", ex: null, on: { [gearKeys.named(7)]: 1 } };
+    const t = resolveTarget(game, choice, hero)!;
+    const atk = (pieces: GearPiece[]) => computeFinalStats(baseline as never, inFight(scaling, t), pieces.map((p) => withTargetCounted(p, t)), null).fight!.atk;
+    expect(atk([piece("9001"), piece("9002", "accessory")])).toBe(4800);
+    expect(atk([piece("9002"), piece("9001", "accessory")])).toBe(4800);
+    expect(atk([piece("9002", "accessory")])).toBe(4400);
+    expect(atk([piece("4032"), piece("9002", "accessory")])).toBe(5200);
   });
   it("non-critical damage: none on a crit", () => {
     expect(at([piece("2016", "accessory")]).dmg / base).toBeCloseTo(1.4);
