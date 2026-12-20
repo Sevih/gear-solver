@@ -2748,7 +2748,8 @@ const GEAR_SLOTS = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"]
  *  variant chosen again) and finalized (CP, upg). A build one of whose pieces
  *  isn't in its pool any more (sold, dissolved, now claimed or filtered out),
  *  whose EE changed or that no longer meets the solve's bounds is dropped.
- *  Returned sorted by `req.mode`. Throws as `prepareContext` does. */
+ *  A row with gems for a column that no longer gain anything is the row with
+ *  the priority's gems: listed once. Returned sorted by `req.mode`. Throws as `prepareContext` does. */
 export async function reevaluateBuilds(req: SolveRequest, builds: readonly SolveBuild[]): Promise<SolveBuild[]> {
   const pins = new Set<string>(req.pinPieceUids ?? []);
   for (const b of builds) for (const u of b.pieceUids) if (u) pins.add(u);
@@ -2772,7 +2773,7 @@ export async function reevaluateBuilds(req: SolveRequest, builds: readonly Solve
     const best = [...found].sort((x, y) => compareBuilds(x, y, req.mode))[0];
     if (best) out.push((b.gemsFor && withColumnGems(ctx, best, b.gemsFor, filterCheck(ctx))) || best);
   }
-  return finalizeBuilds(ctx, out, req.mode).sort((x, y) => compareBuilds(x, y, req.mode));
+  return finalizeBuilds(ctx, distinctBuilds(out, new Set()), req.mode).sort((x, y) => compareBuilds(x, y, req.mode));
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

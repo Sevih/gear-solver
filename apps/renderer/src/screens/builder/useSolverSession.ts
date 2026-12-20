@@ -273,7 +273,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       if (shape(next) === shape(solveResults)) return; // nothing the rows show moved
       setSolveResultsRaw(next);
       setRegraded((was) => ({ dropped: (was?.dropped ?? 0) + solveResults.length - next.length }));
-      setSelectedBuild((cur) => (cur ? next.find((b) => buildSig(b) === buildSig(cur)) ?? next[0] ?? null : null));
+      setSelectedBuild((cur) => (cur ? next.find((b) => buildSig(b) === buildSig(cur)) ?? next.find((b) => b.pieceUids.join() === cur.pieceUids.join()) ?? next[0] ?? null : null));
     }, () => { /* a failed pass leaves the rows as they were */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inventory, solving, solveResults]);

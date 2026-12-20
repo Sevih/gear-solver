@@ -805,7 +805,8 @@ export const ResultRow = memo(function ResultRow({
         selected && "bg-rose-900/30 hover:bg-rose-900/40",
       )}
     >
-      <td className="px-1.5 py-1 text-left">
+      <td className={cx("px-1.5 py-1 text-left", build.gemsFor && "relative")}>
+        {build.gemsFor && <GemsForMark column={build.gemsFor} />}
         {setTags && setTags.length > 0 ? (
           <div className="flex items-center gap-1">
             {pinned && <PinMark />}
@@ -891,6 +892,20 @@ export const ResultRow = memo(function ResultRow({
 /** The "pinned for compare" marker of a row's first cell. */
 function PinMark() {
   return <span className="text-[10px] leading-none" title="Pinned for compare" data-pin>📌</span>;
+}
+
+/** The tag of a row whose gems follow a rating column (`SolveBuild.gemsFor`):
+ *  the same pieces can also be listed with the priority's gems. Laid over the
+ *  corner of the first cell: the column keeps its width. */
+function GemsForMark({ column }: { column: NonNullable<SolveBuild["gemsFor"]> }) {
+  const label = TABLE_RATINGS.find((r) => r.key === column)?.label ?? column;
+  return (
+    <span
+      data-gems-for={column}
+      className="absolute right-0 top-0 rounded-bl-sm bg-bg-app/85 px-0.5 text-[8px] leading-[9px] text-cyan-300"
+      title={`Gems picked for the best ${label}. The same pieces can also be listed with the gems of your priority.`}
+    >{`gems: ${label}`}</span>
+  );
 }
 
 /** Single weapon/accessory effect cell — the effect icon (or initials when the

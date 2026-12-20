@@ -3,10 +3,13 @@
 // which puts HP gems in, showed more EHP than the solve without it. Real
 // engine, real contract; three pieces per slot (`abfInventory`), a pool of
 // level 6 gems on spare Talismans.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { resolveStat, type GearPiece, type Inventory } from "@gear-solver/core";
 import { finalizeBuilds, mergeResults, precomputeContext, reevaluateBuilds, solveChunk, withGemsForColumn } from "../src/lib/solver/engine.js";
 import type { SolveBuild, SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
+import { ResultRow, computeColumnRanges } from "../src/screens/builder/ResultsTable.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const gemId = (stat: string) => Number(Object.keys(GAME.gems!).reverse().find((id) => resolveStat(Number(id), 1, GAME.options)?.stat === stat)!);
@@ -73,6 +76,27 @@ describe("the gems of the column", () => {
     const again = await reevaluateBuilds(request({}, {}), rows);
     const shape = (list: readonly SolveBuild[]) => list.map((b) => [b.pieceUids.join(), b.gemsFor ?? "", b.score, b.cp, b.ratings.ehp, gemsOf(b).join()]).sort();
     expect(shape(again)).toEqual(shape(rows));
+  });
+
+  it("scored again without the gems it gained by: the row of the priority's, once (R-240)", async () => {
+    const rows = await solve();
+    const pieces = top(rows).pieceUids.join();
+    expect(rows.filter((b) => b.pieceUids.join() === pieces)).toHaveLength(2);
+    const noHp = { ...POOL, gear: POOL.gear.filter((g) => g.uid !== `spare-${HP}`) } as Inventory;
+    const again = await reevaluateBuilds(request({ inventory: noHp }, {}), rows);
+    const same = again.filter((b) => b.pieceUids.join() === pieces);
+    expect(same).toHaveLength(1);
+    expect(same[0]!.gemsFor).toBeUndefined();
+  });
+
+  it("the table's row says which column its gems follow (R-241)", async () => {
+    const best = top(await solve());
+    const row = (b: SolveBuild) => renderToStaticMarkup(createElement("table", null, createElement("tbody", null, createElement(ResultRow, {
+      build: b, upg: 0, ranges: computeColumnRanges([b], []), statCols: [], ratingCols: [], showScore: false, showUpg: false, showWpn: false, showAcc: false,
+      effects: undefined, setTags: undefined, index: 0, onSelect: () => {},
+    }))));
+    expect(row(best)).toMatch(/data-gems-for="ehp"[^>]*>gems: Ehp</);
+    expect(row({ ...best, gemsFor: undefined })).not.toContain("gems:");
   });
 
   it("the sheet, the CP and the team's buffs are the solver's own", async () => {

@@ -24,7 +24,9 @@
 - ✅ Les gemmes suivaient la seule priorité : un Min de HP, qui fait poser des gemmes de HP, montrait plus d'EHP que le
   solve sans lui (Aisla +4,9 %). Les meilleurs builds de la colonne de la règle (20 par processus) voient maintenant leurs
   gemmes échangées une à une tant que la colonne monte, dans les filtres (`columnGems.ts`, `withGemsForColumn`). Les
-  lignes au Score gardent les leurs : les mêmes pièces peuvent donc apparaître deux fois (`SolveBuild.gemsFor`).
+  lignes au Score gardent les leurs : les mêmes pièces peuvent donc apparaître deux fois (`SolveBuild.gemsFor`), et la
+  ligne le dit dans son coin (« gems: Ehp », R-241). Réévaluée, une ligne dont ces gemmes ne gagnent plus rien se
+  confond avec celle de la priorité et ne sort qu'une fois (R-240).
 - Pas de gemme DMG RED hors priorité : l'EHP la compte sur des coups normaux, où elle pèse le plus (Anarky passait de
   190 000 à 500 000 avec neuf).
 - Tests : `columnGems` (nouveau).
