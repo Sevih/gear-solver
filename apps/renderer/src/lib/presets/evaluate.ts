@@ -17,7 +17,7 @@
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
 import { launchPenOf, launchPensOf, type LaunchPen } from "../launchPen.js";
-import { withTargetCounted, type DamageTarget, type TargetHeroDef } from "../solver/target.js";
+import { heroFightOf, inFight, withTargetCounted, type DamageTarget, type TargetHeroDef } from "../solver/target.js";
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, LaunchPenBonus, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
@@ -149,7 +149,7 @@ function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalCo
   const worn = piecesOf(hero.uid, uids, ctx);
   const pieces = target ? worn.map((p) => withTargetCounted(p, target)) : worn;
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
-  return { finalStats: computeFinalStats(hero.baseline, hero.scaling, pieces, ctx.game, override), pieces };
+  return { finalStats: computeFinalStats(hero.baseline, inFight(hero.scaling, target), pieces, ctx.game, override), pieces };
 }
 
 /** The outfit's pieces, plus the Chaos pieces the hero wears in a Chaos slot
@@ -387,7 +387,7 @@ function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLe
     noCrit: meta.noCrit ?? false,
     skillFactor: skill.factor,
     turnFactor: skill.turn.factor,
-    profile: { element: meta.element, cls: meta.cls, bestSkill: meta.bestSkill, rotation: meta.rotation },
+    profile: { element: meta.element, cls: meta.cls, bestSkill: meta.bestSkill, rotation: meta.rotation, ...heroFightOf(game, c, meta, userGeasLevels) },
     launchPens,
     pen: launchPenOf(launchPens, meta),
     ...cpTermsOf(c, meta),

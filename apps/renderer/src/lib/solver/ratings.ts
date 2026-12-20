@@ -203,9 +203,10 @@ export function computeCheapRatings(
  *  critical one above it average differently from a floored average, which a
  *  boss's reduction makes the common case. */
 function targetRatings(
-  s: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
+  sheet: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
   skillFactor: number, turnFactor: number, target: DamageTarget, pen: LaunchPen | undefined,
 ): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
+  const s: FinalStats = sheet.fight ? { ...sheet, ...sheet.fight } : sheet;
   const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + target.critRate, 100));
   const pCrit = noCrit ? 0 : chc / 100;
   const ult = (s.vsUltDmg ?? 0) / 100;

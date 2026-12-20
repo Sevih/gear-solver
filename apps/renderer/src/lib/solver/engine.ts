@@ -42,7 +42,7 @@ import {
   type ScalingMap,
   type TeamBuff,
 } from "../composeBuild.js";
-import { resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
+import { heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
 import { availableChaos, ownerGate, pickChaos } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
@@ -421,7 +421,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // The boss the solve builds for: its numbers, and the pieces with the lines
   // in force against it counted from here on. The Chaos pieces are left as they
   // are until one is picked: the pick reads their lines as the reco names them.
-  const target = resolveTarget(game, filters.target, meta, req.teamMembers ?? null);
+  const target = resolveTarget(game, filters.target, { ...meta, ...heroFightOf(game, hero, meta, req.userGeasLevels) }, req.teamMembers ?? null);
   const inv = target
     ? { ...req.inventory, gear: req.inventory.gear.map((g) => (isChaosSlot(g.slot) ? g : withTargetCounted(g, target))) }
     : req.inventory;
@@ -429,7 +429,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const level = expToLevel(game.expCharacter, hero.exp);
   const lbKey = meta.star != null && hero.levelMaxStep > 0 ? `${meta.star}|${hero.levelMaxStep}` : null;
   const levelMaxModifier = lbKey ? (game.charLevelMax[lbKey]?.statModifierAfter100 ?? 0) : 0;
-  const composed = composeCharStats(meta.ingredients, game.codexCurve, {
+  const sheet = composeCharStats(meta.ingredients, game.codexCurve, {
     transStar: hero.stars,
     fusionLevel: hero.fusionLevel,
     level,
@@ -441,6 +441,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     userSkillLevels: req.userSkills,
     ...(req.userCodexLevel != null ? { codexLevel: req.userCodexLevel } : {}),
   });
+  const composed = { ...sheet, scaling: inFight(sheet.scaling, target) };
 
   // Slots the hero leaves empty (`options.emptySlots`): no EE, no Chaos piece
   // there, and a gear slot's pool is the empty piece alone (below).

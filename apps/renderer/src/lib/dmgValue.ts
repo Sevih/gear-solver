@@ -42,7 +42,8 @@ export function dmgTickGains(
   if (base <= 0) return [];
   return candidates
     .map((c) => {
-      const perturbed: FinalStats = { ...current, [c.field]: (current[c.field] as number) + c.delta };
+      const plus = <T extends object>(s: T): T => ({ ...s, ...(c.field in s ? { [c.field]: (s[c.field as keyof T] as number) + c.delta } : {}) });
+      const perturbed: FinalStats = { ...plus(current), ...(current.fight ? { fight: plus(current.fight) } : {}) };
       const dmg = computeCheapRatings(perturbed, dmgStat, dmgSec, false, 1, 1, target).dmg;
       return { key: c.key, label: c.label, gainPct: ((dmg - base) / base) * 100 };
     })

@@ -26,7 +26,7 @@
  *
  * OPTIONAL artifacts (`solver-files-optional.json`: `items.json`, the two
  * Chaos tables, `chaos-equipment.json` / `chaos-module-options.json`, and
- * `personal-gift.json`, `team-bosses.json`, `boss-targets.json`, `hero-growth.json`, `chests.json`) are
+ * `personal-gift.json`, `team-bosses.json`, `boss-targets.json`, `damage-nodes.json`, `hero-growth.json`, `chests.json`) are
  * tables the app can live without, listed before outerpedia publishes them:
  * absent from the source (missing file / 404) they are skipped and the result
  * message says so, the other tables are delivered as usual (a cached copy

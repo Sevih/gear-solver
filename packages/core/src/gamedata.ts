@@ -595,6 +595,9 @@ export interface CharacterDef {
    *  enhancement `levelThreshold` on (1 = from +0), as in `ee-passives.json`.
    *  e.g. K.Tamamo → [{stat:"eff", ratio:1.2, levelThreshold:1}]. */
   eeDmgSec?: Array<StatDamageBonus & { levelThreshold: number }>;
+  /** Affinity: the stat it raises in a fight, never on the sheet, and by how
+   *  much at each affinity level of `steps` (they add up). */
+  trust?: { stat: "atk" | "def" | "hp"; steps: Array<[level: number, value: number]> };
   /** PEN the hero's attacks have on their own, the sheet's apart; `minStars` as
    *  in `kitDmgSec`. Absent = none, or a cache older than the field. */
   kitPen?: Array<LaunchPenBonus & { minStars?: number }>;
@@ -753,6 +756,9 @@ export interface GameData {
   /** The bosses as damage targets (`boss-targets.json`), the Optimizer's
    *  Target. Optional: absent, no target can be picked. */
   bossTargets?: BossTargetsTable;
+  /** The Geas and Personal Gift damage nodes (`damage-nodes.json`), read
+   *  against a target. Optional: without it, they aren't counted. */
+  damageNodes?: DamageNodesTable;
   /** What raising a hero costs (`hero-growth.json`) and what the inventory
    *  chests hold (`chests.json`), for Heroes › Progress. Optional: without the
    *  first, no cost is shown; without the second, no chest is counted. */
@@ -860,6 +866,20 @@ export interface BossTargetMode {
 /** `boss-targets.json`: the same values as the site's damage calculator, by
  *  the mode and boss ids of `team-bosses.json`. */
 export interface BossTargetsTable { modes: Record<string, BossTargetMode> }
+
+/** A Geas or Personal Gift node that adds to the damage rate in a fight,
+ *  apart from the sheet. */
+export interface DamageNode {
+  /** ‰ by node level, from 1. */
+  values: number[];
+  /** The heroes it applies to; absent = all. */
+  hero?: { element?: string; class?: string };
+  /** Only with the element advantage, against a boss, or while it is broken. */
+  when?: "advantage" | "boss" | "break";
+}
+
+/** `damage-nodes.json`, by node id. */
+export interface DamageNodesTable { geas: Record<string, DamageNode>; personalGift: Record<string, DamageNode> }
 
 /** One fight window of a boss: `start` ≤ t < `end` (ISO 8601, UTC). */
 export interface TeamBossWindow { start: string; end: string }

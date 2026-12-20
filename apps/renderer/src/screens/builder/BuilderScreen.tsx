@@ -14,7 +14,7 @@
  *
  */
 import { launchPenOf, launchPensOf } from "../../lib/launchPen.js";
-import { resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
+import { heroFightOf, inFight, resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
@@ -893,13 +893,15 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       userSkillLevels: { first: selected.skills.first, second: selected.skills.second, ultimate: selected.skills.ultimate },
       ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
     });
-    const target = resolveTarget(game, targetInForce(filters.target, teamActive?.target), meta, teamActive?.passives?.roster ?? null);
+    const profile = { ...meta, ...heroFightOf(game, selected, meta, userGeasLevels) };
+    const target = resolveTarget(game, targetInForce(filters.target, teamActive?.target), profile, teamActive?.passives?.roster ?? null);
+    const scaling = inFight(composed.scaling, target);
     const equippedPieces = inventory.gear.filter((g) => g.equippedBy === selected.uid).map((g) => withTargetCounted(g, target));
     // The CP reads the hero's own sheet; in team context the Current column
     // counts the other members' Talisman mains, as the results do.
-    const own = computeFinalStats(composed.noGearStats, composed.scaling, equippedPieces, game);
+    const own = computeFinalStats(composed.noGearStats, scaling, equippedPieces, game);
     const current = teamBuffs.length > 0
-      ? computeFinalStatsInTeam(composed.noGearStats, composed.scaling, equippedPieces, game, teamBuffs)
+      ? computeFinalStatsInTeam(composed.noGearStats, scaling, equippedPieces, game, teamBuffs)
       : own;
     // Current-loadout Battle Power — same CalcBattlePower the Builds tab computes,
     // so ΔCP in the gear-band header reads against a faithful baseline. Needs the
@@ -921,9 +923,11 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const sumFlat = (s: { baseValue: number; evoValue: number; awakValue: number }) => s.baseValue + s.evoValue + s.awakValue;
     const baseFlat = { atk: sumFlat(composed.scaling.atk), def: sumFlat(composed.scaling.def), hp: sumFlat(composed.scaling.hp) };
     const dmgStat = meta.dmgStat ?? "atk";
-    const amp = (k: "atk" | "def" | "hp") => 1 + (composed.scaling[k]?.buffPct ?? 0) / 100;
+    // The Astral Prisms in force against the target amplify like the hero's own rates.
+    const prisms = (k: string) => equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
+    const amp = (k: "atk" | "def" | "hp") => 1 + ((composed.scaling[k]?.buffPct ?? 0) + prisms(`vs${k[0]!.toUpperCase()}${k.slice(1)}Pct`)) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchPens: launchPensOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile: meta };
+    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchPens: launchPensOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile };
   }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive]);
 
   /** The Compare panel's two sides: the pinned build, and the selected one or
@@ -943,7 +947,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       // Against the boss of the solve, not of a later edit of the filters.
       const target = game ? resolveTarget(game, resultsReforge.target, c.profile, teamActive?.passives?.roster ?? null) : null;
       const worn = (inventory?.gear ?? []).filter((g) => g.equippedBy === selectedUid).map((g) => withTargetCounted(g, target));
-      const current = computeFinalStatsInTeam(c.sheet.baseline, c.sheet.scaling, worn, game, teamBuffs);
+      const current = computeFinalStatsInTeam(c.sheet.baseline, inFight(c.sheet.scaling, target), worn, game, teamBuffs);
       const side: CompareSide = {
         pieceUids: loadoutUidsOf(selectedUid, pieceByUid),
         finalStats: current,
@@ -1130,6 +1134,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         statsFromTeam={statsFromTeam}
         teamTarget={teamActive?.target}
         teamMembers={teamActive?.passives?.roster ?? null}
+        targetHero={composition?.profile}
         onFilter={applyClientFilter}
         onClearFilter={() => setDisplayFilter(null)}
         dmgSkill={composition?.dmgSkill ?? null}

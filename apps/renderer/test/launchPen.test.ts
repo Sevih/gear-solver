@@ -13,7 +13,7 @@ import type { DamageTarget } from "../src/lib/solver/target.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const sheet = { atk: 1000, def: 500, hp: 8000, spd: 100, critRate: 0, critDmg: 200, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
-const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0 }) satisfies DamageTarget;
+const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0, affinity: {} }) satisfies DamageTarget;
 const S = (slot: "S1" | "S2" | "S3", burst?: 1 | 2 | 3) => ({ slot, factor: 1000, ...(burst ? { burst } : {}) });
 const hitOf = (pens: LaunchPenBonus[], bestSkill: CharacterDef["bestSkill"], target?: DamageTarget | null, element = "CET_FIRE") =>
   launchPenOf(pens, { element, cls: "CCT_ATTACKER", bestSkill }, target)?.hit ?? 0;

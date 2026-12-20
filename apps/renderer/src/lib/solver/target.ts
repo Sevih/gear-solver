@@ -10,12 +10,20 @@
  *                   − the boss's own reduction − its rank's, 30 % at least
  *   final damage  × 1.2 with the element advantage, 1 or 0.8 without, then
  *                   ×0.3 when there is none
+ * DMG+ also holds the account's Geas and the hero's Personal Gift that add
+ * damage (`damage-nodes.json`); the stats are the fight's (`FinalStats.fight`):
+ * the sheet's, the affinity and the Astral Prisms of the mode.
  * Without an EX Buff the fight is at rank SSS, with one at EX: the first rank
  * that gives it. Higher EX ranks change nothing a hero's damage reads.
  *
  * Pure.
  */
-import type { CharacterDef, GameData, GearPiece, BossTarget, BossTargetMode, StatType, TargetPassive } from "@gear-solver/core";
+import {
+  trustExpToLevel,
+  type BossTarget, type BossTargetMode, type Character, type CharacterDef, type DamageNode, type GameData, type GearPiece, type StatType,
+  type TargetPassive, type UserGeasLevels,
+} from "@gear-solver/core";
+import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf } from "../dmgRate.js";
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
@@ -52,6 +60,8 @@ export interface DamageTarget {
   ultTurn: number;
   /** `CET_*`: the « vs ‹element› » lines that count. */
   element: string;
+  /** Added to the hero's stats in the fight (`ScalingMap.fight`). */
+  affinity: FightFlats;
 }
 
 /** The bosses the Target offers; undefined without the data. */
@@ -61,7 +71,37 @@ export function targetMode(game: Pick<GameData, "bossTargets"> | null | undefine
 
 /** A hero as a target sees them. */
 export interface TargetHero { element?: string | null; cls?: string | null }
-export type TargetHeroDef = TargetHero & Pick<CharacterDef, "bestSkill" | "rotation">;
+export type TargetHeroDef = TargetHero & Pick<CharacterDef, "bestSkill" | "rotation"> & Partial<HeroFight>;
+
+/** What a hero brings to a fight besides the sheet. */
+export interface HeroFight {
+  affinity: FightFlats;
+  /** Damage of the Geas and Personal Gift nodes, ‰. */
+  nodes: ReadonlyArray<{ value: number; when?: DamageNode["when"] }>;
+}
+
+/** `HeroFight` of `c`. `geas`: the account's levels; null = unknown, at their
+ *  maximum like on the sheet. */
+export function heroFightOf(
+  game: Pick<GameData, "damageNodes" | "trustCharacter">, c: Pick<Character, "trustExp" | "personalGift">,
+  def: Pick<CharacterDef, "cls" | "element" | "trust">, geas: UserGeasLevels | null,
+): HeroFight {
+  const nodes: Array<HeroFight["nodes"][number]> = [];
+  const read = (table: Record<string, DamageNode> | undefined, levels: Record<string, number> | null) => {
+    for (const [id, n] of Object.entries(table ?? {})) {
+      if (n.hero && !isOf({ element: def.element, cls: def.cls }, n.hero)) continue;
+      const level = levels ? levels[id] ?? 0 : n.values.length;
+      const value = n.values[Math.min(level, n.values.length) - 1];
+      if (value) nodes.push({ value, ...(n.when ? { when: n.when } : {}) });
+    }
+  };
+  read(game.damageNodes?.geas, geas);
+  read(game.damageNodes?.personalGift, c.personalGift ?? {});
+  const { trust } = def;
+  const level = trust ? trustExpToLevel(game.trustCharacter, c.trustExp) : 0;
+  const flat = trust ? trust.steps.reduce((n, [at, v]) => n + (at <= level ? v : 0), 0) : 0;
+  return { affinity: trust && flat ? { [trust.stat]: flat } : {}, nodes };
+}
 
 /** The element each beats; Light and Dark beat each other. */
 const BEATS: Record<string, string> = {
@@ -145,6 +185,9 @@ export function exOf(table: BossTargetMode, choice: TargetChoice): string | null
   return choice.ex !== undefined ? choice.ex : table.bosses[choice.boss]?.tiers.EX?.exBuff ?? null;
 }
 
+/** The passive of a broken boss, in every boss's list. */
+const BROKEN = "BID_BREAK_1";
+
 /** The numbers of `choice` for a hero; null without a target, or with one the
  *  data doesn't know. `team`: see `timesOf`. */
 export function resolveTarget(
@@ -164,17 +207,26 @@ export function resolveTarget(
   for (const p of boss.passives ?? []) sum[p.effect] += p.value * timesOf(p, boss, hero, team, choice.on ?? {});
   const element = elementRate(hero.element, boss.element);
   const ult = dmgShareOf(["S3"], hero);
+  const broken = (choice.on?.[BROKEN] ?? 0) > 0;
+  const counts = { boss: true, advantage: element > 1, break: broken };
+  const nodes = (hero.nodes ?? []).reduce((n, x) => n + (!x.when || counts[x.when] ? x.value : 0), 0);
   return {
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
-    rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg) / 1000,
+    rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes) / 1000,
     critDmg: sum.crit_dmg / 1000,
     critRate: sum.chc / 10,
     final: element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000),
     ultHit: ult.hit,
     ultTurn: ult.turn,
     element: boss.element,
+    affinity: hero.affinity ?? {},
   };
 }
+
+/** `scaling` for a build composed against `target`: its `FinalStats` then carry
+ *  the fight's stats. */
+export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined): ScalingMap =>
+  target ? { ...scaling, fight: target.affinity } : scaling;
 
 /** The stat a piece's line that only works in some fights becomes against
  *  `target`: `vsDmg`, `vsUltDmg`, or null when it stays out. Damage taken is
@@ -187,17 +239,32 @@ function targetStatOf(m: GearPiece["main"][number], target: Pick<DamageTarget, "
   return key === "ds" || `CET_${key.toUpperCase()}` === target.element ? "vsDmg" : null;
 }
 
-/** `piece` with its lines in force against `target` counted: a CLONE whose
- *  lines feed `FinalStats.vsDmg` / `vsUltDmg`. The same reference when there is
- *  none — the inventory is shared, never mutated. */
+/** The Astral Prisms of the mode: the bucket each stat goes to. Damage taken is
+ *  left out, like the pieces' lines. */
+const PRISM_CONTENT = "BT_STAT_SINGULARITY";
+const PRISM_STAT: Readonly<Record<string, string>> = { atkPct: "vsAtkPct", defPct: "vsDefPct", hpPct: "vsHpPct", spd: "vsSpd", dmgUp: "vsDmg" };
+
+/** `piece` with what it has in force against `target` counted: a CLONE whose
+ *  lines and Astral Prisms feed `FinalStats.vsDmg`, `vsUltDmg` and `fight`. The
+ *  same reference when there is none — the inventory is shared, never mutated. */
 export function withTargetCounted(piece: GearPiece, target: DamageTarget | null): GearPiece {
-  if (!target || !piece.main.some((m) => targetStatOf(m, target))) return piece;
+  if (!target) return piece;
+  const counted = { percent: true, fromBuff: true, combatOnly: false };
+  const prisms = (piece.prisms ?? []).flatMap((p) => {
+    const stat = p.content === PRISM_CONTENT ? PRISM_STAT[p.stat] : undefined;
+    return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
+  });
+  if (prisms.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
+  const { prisms: _counted, ...rest } = piece;
   return {
-    ...piece,
-    main: piece.main.map((m) => {
-      const stat = targetStatOf(m, target);
-      return stat ? { ...m, stat: stat as StatType, percent: true, fromBuff: true, combatOnly: false } : m;
-    }),
+    ...(prisms.length > 0 ? rest : piece),
+    main: [
+      ...piece.main.map((m) => {
+        const stat = targetStatOf(m, target);
+        return stat ? { ...m, stat: stat as StatType, ...counted } : m;
+      }),
+      ...prisms,
+    ],
   };
 }
 

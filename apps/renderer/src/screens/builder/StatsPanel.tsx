@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import { StatIcon } from "../../design/EquipmentIcon.js";
 import { cx } from "../../design/cx.js";
-import type { FinalStats } from "../../lib/composeBuild.js";
+import type { FinalStats, SheetStatKey } from "../../lib/composeBuild.js";
 import { critCellParts, critCellTitle, critRawOf } from "./critCell.js";
 import { Panel } from "./Panel.js";
 import { SOLVER_STATS } from "./statColumns.js";
@@ -52,8 +52,8 @@ export function StatsPanel({
               key={s.key}
               icon={<StatIcon stat={s.iconKey} size={12} />}
               unit={s.unit}
-              cur={stats?.[s.key as keyof FinalStats] ?? null}
-              proj={projected?.[s.key as keyof FinalStats] ?? null}
+              cur={stats?.[s.key as SheetStatKey] ?? null}
+              proj={projected?.[s.key as SheetStatKey] ?? null}
             />
           ),
         )}
