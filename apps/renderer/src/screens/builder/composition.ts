@@ -2,6 +2,7 @@
  * Builder selected-hero composition — the composed snapshot the right-column
  * panels read.
  */
+import type { DamageTarget, TargetHeroDef } from "../../lib/solver/target.js";
 import type { DmgRate } from "../../lib/dmgRate.js";
 import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
 import type { FinalStats, FinalStatsBaseline, ScalingMap } from "../../lib/composeBuild.js";
@@ -35,4 +36,9 @@ export interface SelectedComposition {
   /** The hero's gearless sheet (the composer's `noGearStats` + `scaling`) —
    *  what the gear band's "why this piece?" values a piece on. */
   sheet: { baseline: FinalStatsBaseline; scaling: ScalingMap };
+  /** The Optimizer's target as the hero meets it, null without one. `current`
+   *  counts the lines in force against it, apart from the sheet (`vsDmg`). */
+  target: DamageTarget | null;
+  /** What a target reads of the hero. */
+  profile: TargetHeroDef;
 }

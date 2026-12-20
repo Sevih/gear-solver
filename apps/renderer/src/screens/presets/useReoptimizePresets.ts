@@ -168,7 +168,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             });
             // Today's stats (sevih 16/12): real rolls, picked as the window reads them.
             const asked = realRollsFilters(base);
-            const today = evaluatePresetFor(t.heroUid, row?.presentPieces ?? [], scoredContext(evalCtx, t.heroUid, asked.priority));
+            const today = evaluatePresetFor(t.heroUid, row?.presentPieces ?? [], scoredContext(evalCtx, t.heroUid, asked.priority, asked.target));
             // An outfit with a piece gone says nothing of what the preset had:
             // its minimums stay.
             const { filters, lowered } = lowerMins(asked, row && row.missingCount === 0 ? today : null);
@@ -176,7 +176,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             const floored = chcFloorFilters(filters, today?.finalStats.critRate ?? null, noCrit);
             return { filters, lowered, ...(floored ? { floored } : {}) };
           },
-          pick: (t, priority) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx),
+          pick: (t, priority, target) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx, target),
           gear: inventory.gear,
           judge: (t, build, filters) => judgeOutfit(t, rowOf.get(t.presetNum)?.presentPieces ?? [], build, filters, evalCtx),
           solve: solver.solve,

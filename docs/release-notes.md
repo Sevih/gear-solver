@@ -29,6 +29,10 @@
   transcendence, skills and EE (ATK, DEF, SPD, Crit Chance, damage…), even from a hero who may die. The banner lists
   them. Your minimums and maximums are compared with these stats, SPD included (**Stat filters** shows what the team adds), so check them, and lower **CHC from
   team** if you had typed a passive there. The CP is unchanged, like in the game.
+- **Target: build for a boss**: pick a Dimensional Singularity boss and the EX Buff you fight it with, next to **Empty
+  slots**. Damage is then counted against that boss (its DEF and damage reduction, the element, the EX Buff, your +15
+  passives that work there), tick what happens in the fight, and the results come sorted by damage: what pays most on
+  this boss with this buff. A team placed at a boss uses it for its members. World Boss and Guild Raid come later.
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers
   change for those heroes, and the builds that win can too.

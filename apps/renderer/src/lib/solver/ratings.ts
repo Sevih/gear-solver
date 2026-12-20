@@ -27,6 +27,7 @@
  */
 import type { FinalStats } from "../composeBuild.js";
 import type { DmgRate } from "../dmgRate.js";
+import type { DamageTarget } from "./target.js";
 import { ROLL_NORMS, SCORE_CAP_100, STAT_NORMS, STAT_TO_PRIORITY } from "../statRegistry.js";
 
 export interface CheapRatings {
@@ -76,12 +77,12 @@ const RATE_BONUS_CAP = 1000;
 
 /** The damage rate the stats bring through `rates`, 1 = +100 %. Each buff is
  *  capped on its own. CHC is in ‰ in the game, the other stats as shown. */
-function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn"): number {
+function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn", critRate = s.critRate): number {
   let permille = 0;
   for (const r of rates) {
     const { stat } = r;
     const value = stat === "def" ? s.def : stat === "hp" ? s.hp : stat === "spd" ? s.spd : stat === "eff" ? s.eff
-      : stat === "crc" ? Math.min(s.critRate, 100) * 10 : s.atk;
+      : stat === "crc" ? Math.min(critRate, 100) * 10 : s.atk;
     permille += Math.min(value * r.ratio, RATE_BONUS_CAP) * (r[on] ?? 1);
   }
   return permille / 1000;
@@ -112,7 +113,10 @@ function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn")
  *  same file — falls back to the best skill), applied at the same place on
  *  the per-turn `dmgs`/`mcds`; it defaults to `skillFactor`. `dmgh` stays the
  *  100 %-factor HP reference. Per-hero constants: the relative order of
- *  builds is identical for any positive values. */
+ *  builds is identical for any positive values.
+ *
+ *  `target`: the offensive ratings score against that boss instead of the
+ *  reference enemy (`targetRatings`). */
 export function computeCheapRatings(
   s: FinalStats,
   dmgStat: "atk" | "def" | "hp" = "atk",
@@ -120,6 +124,7 @@ export function computeCheapRatings(
   noCrit = false,
   skillFactor = 1,
   turnFactor = skillFactor,
+  target?: DamageTarget | null,
 ): CheapRatings {
   const hps = s.hp * s.spd;
   // EHP — combines DEF mitigation with the defender's DMGReduceRate
@@ -130,6 +135,7 @@ export function computeCheapRatings(
   const dmgRedTaken = Math.max(DR_FLOOR, 1 - s.dmgReduce / 100);
   const ehp = s.hp * (1 + s.def / 1000) / dmgRedTaken;
   const ehps = ehp * s.spd;
+  if (target) return { hps, ehp, ehps, ...targetRatings(s, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target) };
   // CRC capped at 100% in-game — overflow is wasted. dmgUp (attacker's
   // DMGBoost) folds into the DR rate per §3.2 — dmgRed is the *defender's*
   // stat, so it doesn't reduce a build's own offensive output, only its
@@ -173,6 +179,36 @@ export function computeCheapRatings(
   const mcds = dmgBase * mcdTurn * turnFactor * s.spd;
   const dmgh = s.hp * drFactor * penMult;
   return { hps, ehp, ehps, dmg, dmgs, mcd, mcds, dmgh };
+}
+
+/** The offensive ratings against a chosen boss. Same scale as without one (a
+ *  hit on the 2000 DEF reference is worth 1), so a boss that takes less reads
+ *  lower. The game floors the rate of EACH hit: a normal hit at the floor and a
+ *  critical one above it average differently from a floored average, which a
+ *  boss's reduction makes the common case. */
+function targetRatings(
+  s: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
+  skillFactor: number, turnFactor: number, target: DamageTarget,
+): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
+  const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + target.critRate, 100));
+  const pCrit = noCrit ? 0 : chc / 100;
+  const ult = (s.vsUltDmg ?? 0) / 100;
+  const common = (s.dmgUp + (s.vsDmg ?? 0)) / 100 + target.rate;
+  const hit = common + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0);
+  const turn = common + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
+  const normal = (bonus: number) => Math.max(DR_FLOOR, 1 + bonus);
+  const crit = (bonus: number) => Math.max(DR_FLOOR, s.critDmg / 100 + target.critDmg + bonus);
+  const mean = (bonus: number) => pCrit * crit(bonus) + (1 - pCrit) * normal(bonus);
+  const best = noCrit ? normal : crit;
+  const mult = target.final * (TARGET_DEF + 1000) / (target.def * (1 - Math.min(s.pen, 100) / 100) + 1000);
+  const base = (dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk) * mult;
+  return {
+    dmg: base * mean(hit) * skillFactor,
+    dmgs: base * mean(turn) * turnFactor * s.spd,
+    mcd: base * best(hit) * skillFactor,
+    mcds: base * best(turn) * turnFactor * s.spd,
+    dmgh: s.hp * mean(hit) * mult,
+  };
 }
 
 // Stat normalization + the roll→axis bridge now live in the single source of

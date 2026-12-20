@@ -15,6 +15,7 @@
  * Pure: App resolves the context from its teams, the solver session swaps its
  * inputs through `teamSolveScope`.
  */
+import { targetOfPlace, type TargetChoice, type TargetHero } from "../solver/target.js";
 import type { TeamBuff } from "../composeBuild.js";
 import type { SolverFilters } from "../solver/builderFilters.js";
 import type { PickRule } from "../solver/pickRule.js";
@@ -47,6 +48,8 @@ export interface TeamContext {
   talismanBuffs: readonly TeamTalismanBuff[];
   /** The team passives the member receives (`teamPassivesReader`). */
   passives?: TeamPassives;
+  /** The boss the team is placed at, when it can be a target. */
+  target?: TargetChoice;
 }
 
 /** The context of member `target.heroUid` of team `target.teamId`; null when
@@ -78,7 +81,14 @@ export function teamContextOf(
     talismanMains: reservedTalismanMains(team, target.heroUid, pieces),
     talismanBuffs: teamTalismanBuffs(team, target.heroUid, pieces),
     ...(passivesOf ? { passives: passivesOf(team, target.heroUid) } : {}),
+    ...optionalTarget(team),
   };
+}
+
+/** The target of the team's place, as a field to spread. */
+export function optionalTarget(team: Pick<Team, "place">): { target?: TargetChoice } {
+  const target = targetOfPlace(team.place);
+  return target ? { target } : {};
 }
 
 /** What a solve reads beyond the hero: the filters and the account-wide rules. */
@@ -98,6 +108,8 @@ export interface SolveScope {
   /** The other members' Talisman mains, then the team passives, the member's
    *  stats count (a team member's solve only, `teamBuffsOf`). */
   teamTalismanBuffs?: readonly TeamBuff[];
+  /** The team's members (`SolveRequest.teamMembers`). */
+  teamMembers?: readonly TargetHero[];
 }
 
 /** The Optimizer banner's line on the Talisman rule — « Talisman main stat
@@ -146,6 +158,8 @@ export interface TeamSolveRule {
   talismanBuffs: readonly TeamTalismanBuff[];
   /** The team passives the member's stats count. */
   passives?: TeamPassives;
+  /** The target of a member who picked none (`targetInForce`). */
+  target?: TargetChoice;
 }
 
 /** Everything the team adds to a member's sheet: the Talisman mains, then the
@@ -166,8 +180,9 @@ export function teamSolveScope(
 ): SolveScope {
   if (!team) return scope;
   const options = scope.filters.options;
+  const ruled: SolverFilters = options.equippedScope === "all" ? scope.filters : { ...scope.filters, options: { ...options, equippedScope: "all" } };
   return {
-    filters: options.equippedScope === "all" ? scope.filters : { ...scope.filters, options: { ...options, equippedScope: "all" } },
+    filters: ruled.target === undefined && team.target ? { ...ruled, target: team.target } : ruled,
     heroPriority: NO_PRIORITY,
     excludedPieceUids: team.exclusion,
     worklistClaims: undefined,
@@ -175,6 +190,7 @@ export function teamSolveScope(
     targetPresetNum: null,
     gemReservedPieceUids: team.gemReserved,
     reservedTalismanMains: new Set(team.talismanMains.keys()),
+    ...(team.passives?.roster ? { teamMembers: team.passives.roster } : {}),
     teamTalismanBuffs: teamBuffsOf(team).map((b) => ({ stat: b.stat, value: b.value, percent: b.percent, ...(b.fromBuff ? { fromBuff: true } : {}), ...(b.stacks ? { stacks: true } : {}) })),
   };
 }

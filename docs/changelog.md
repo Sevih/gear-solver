@@ -8,6 +8,19 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Optimizer : Target, un boss de Dimensional Singularity et son EX (sevih, 20/12) (2026-12-20)
+
+- ✅ **Quoi.** Bouton « Target » (ligne 2) : boss, EX Buff, conditions du combat. Les notes de dégâts se comptent contre
+  ce boss, les builds sortent triés dessus. Une équipe placée à un boss le donne à ses membres. Re-optimize presets
+  garde la cible enregistrée avec le preset. World Boss et Guild Raid : plus tard.
+- ✅ **Comment.** `lib/solver/target.ts` (détail : solver.md § Target) et `boss-targets.json` (datagen, facultatif : sans
+  lui, pas de bouton ; une app plus ancienne ne le demande pas). Passifs +15 en vigueur dans `vsDmg` / `vsUltDmg`, hors
+  DMG UP% et CP. « Damage / +1% » et la comparaison avec l'équipement lisent la cible.
+- ⚠️ **Pas encore confirmé en jeu** : sevih filme des combats d'entraînement. Une correction reste dans `target.ts` et la
+  table. Ksai : +50 % aux Defenders selon la table, aux Strikers selon le texte du jeu.
+- Tests : `target` (nouveau, valeurs posées à la main). Hors dépôt : 6 750 cas comparés au calculateur du site (15 boss,
+  EX, éléments, classes, rage), aucun écart ; sur 8 héros et 2 boss, jamais un build moins bon que sans cible.
+
 ### 👥 Teams : les passifs d'équipe comptés (sevih, 20/12) (2026-12-20)
 
 - ✅ **Quoi.** `characters.json › teamPassives` (datagen, facultatif) : ce que transcendance, compétences, classe, Core

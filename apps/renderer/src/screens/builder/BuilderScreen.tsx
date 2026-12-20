@@ -13,6 +13,7 @@
  *   └────────────────────────────────────────────────────┘
  *
  */
+import { resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
@@ -237,10 +238,6 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // with the patch below, dropped as soon as the user switches heroes.
   const [targetPreset, setTargetPreset] = useState<{ uid: string; num: number; key: string } | null>(null);
   const targetPresetNum = targetPreset && targetPreset.uid === selectedUid ? targetPreset.num : null;
-  // What the hero is built for: the member's rule, the preset's, else the class's.
-  const solveRule: PickRule = teamActive?.rule
-    ?? (!teamActive && targetPresetNum != null ? storedPresetRule(presetRules ?? {}, targetPresetNum) : null)
-    ?? defaultRuleOfHero(game, inventory?.characters, selectedUid ?? "");
   // Its filters, apart from the hero's own (`presetFiltersKey`).
   const presetKey = targetPreset && targetPresetNum != null && !teamActive ? targetPreset.key : null;
   const sourceKey = teamActive ? `team:${teamActive.teamId}:${teamActive.heroUid}` : presetKey ? presetSource(presetKey) : `hero:${selectedUid ?? ""}`;
@@ -268,6 +265,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const defaultsRef = useRef(filterDefaults(defaultReforgeMode, defaultRerollPotential));
   const [filters, dispatch] = useReducer(solverFiltersReducer, initialHeroUid ?? null,
     (uid: string | null) => (teamActive ? cloneFilters(teamActive.filters) : startFiltersFor(uid, heroFilters, savedBuildsMap, filterDefaults(defaultReforgeMode, defaultRerollPotential))));
+  // What the hero is built for: the member's rule, the preset's, else the
+  // class's — Damage once a target is picked by hand.
+  const defaultRule = defaultRuleOfHero(game, inventory?.characters, selectedUid ?? "");
+  const solveRule: PickRule = teamActive?.rule
+    ?? (!teamActive && targetPresetNum != null ? storedPresetRule(presetRules ?? {}, targetPresetNum) : null)
+    ?? (filters.target ? "dmg" : defaultRule);
   const filtersRef = useRef(filters);
   const loadedFiltersRef = useRef<SolverFilters | null>(filters);
   // Whose filters are loaded: the source key, and the team member when they
@@ -889,7 +892,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       userSkillLevels: { first: selected.skills.first, second: selected.skills.second, ultimate: selected.skills.ultimate },
       ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
     });
-    const equippedPieces = inventory.gear.filter((g) => g.equippedBy === selected.uid);
+    const target = resolveTarget(game, targetInForce(filters.target, teamActive?.target), meta, teamActive?.passives?.roster ?? null);
+    const equippedPieces = inventory.gear.filter((g) => g.equippedBy === selected.uid).map((g) => withTargetCounted(g, target));
     // The CP reads the hero's own sheet; in team context the Current column
     // counts the other members' Talisman mains, as the results do.
     const own = computeFinalStats(composed.noGearStats, composed.scaling, equippedPieces, game);
@@ -918,8 +922,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const dmgStat = meta.dmgStat ?? "atk";
     const amp = (k: "atk" | "def" | "hp") => 1 + (composed.scaling[k]?.buffPct ?? 0) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling } };
-  }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs]);
+    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile: meta };
+  }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive]);
 
   /** The Compare panel's two sides: the pinned build, and the selected one or
    *  the current loadout — as captured (no reforge projection), its ratings
@@ -935,11 +939,15 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     if (vsLoadout) {
       if (!composition) return null;
       const c = composition;
+      // Against the boss of the solve, not of a later edit of the filters.
+      const target = game ? resolveTarget(game, resultsReforge.target, c.profile, teamActive?.passives?.roster ?? null) : null;
+      const worn = (inventory?.gear ?? []).filter((g) => g.equippedBy === selectedUid).map((g) => withTargetCounted(g, target));
+      const current = computeFinalStatsInTeam(c.sheet.baseline, c.sheet.scaling, worn, game, teamBuffs);
       const side: CompareSide = {
         pieceUids: loadoutUidsOf(selectedUid, pieceByUid),
-        finalStats: c.current,
-        ratings: computeCheapRatings(c.current, c.dmgStat, c.dmgSec, c.noCrit, c.dmgSkill.factor, c.dmgSkill.turn.factor),
-        score: computeScore(c.current, resultsReforge.priority),
+        finalStats: current,
+        ratings: computeCheapRatings(current, c.dmgStat, c.dmgSec, c.noCrit, c.dmgSkill.factor, c.dmgSkill.turn.factor, target),
+        score: computeScore(current, resultsReforge.priority),
         cp: c.currentCp,
       };
       other = { title: "Current loadout", side, swaps: 0 };
@@ -947,7 +955,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       other = { title: `Selected #${rankOf(selectedBuild!)}`, side: selectedBuild!, swaps: swapsOf(selectedBuild!) };
     }
     return { pinned: { title: `Pinned #${rankOf(pinnedBuild)}`, side: pinnedBuild, swaps: swapsOf(pinnedBuild) }, other, vsLoadout, canPickSelected };
-  }, [pinnedBuild, selectedBuild, selectedUid, pieceByUid, solveResults, compareVsLoadout, composition, resultsReforge.priority]);
+  }, [pinnedBuild, selectedBuild, selectedUid, pieceByUid, solveResults, compareVsLoadout, composition, resultsReforge.priority, resultsReforge.target, inventory, game, teamActive, teamBuffs]);
 
   /** Battle-Power swing of the selected build vs the hero's current loadout —
    *  the headline number for "is this swap worth it?". Null until both a build
@@ -1042,6 +1050,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   }, statLabelFor) : null, [teamActive, inventory, game]);
   // …the other members' Talisman mains its stats count, the team passives they
   // count, and the members whose passives are left out (banner).
+  const hasTarget = composition?.target != null;
   const { teamBuffsNotice, passivesNotice, passivesLeftOut } = useMemo(() => {
     const nameOf = (uid: string) => {
       const c = inventory?.characters.find((x) => x.uid === uid);
@@ -1049,10 +1058,13 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     };
     return {
       teamBuffsNotice: teamActive ? talismanBuffsNotice(teamActive.talismanBuffs, nameOf, statLabelFor) : null,
-      passivesNotice: teamActive?.passives ? teamPassivesNotice(teamActive.passives, nameOf, statLabelFor) : null,
-      passivesLeftOut: teamActive?.passives?.uncounted.map(nameOf) ?? [],
+      passivesNotice: teamActive?.passives ? teamPassivesNotice(teamActive.passives, nameOf, statLabelFor, hasTarget) : null,
+      passivesLeftOut: [...new Set([
+        ...(teamActive?.passives?.uncounted ?? []),
+        ...(hasTarget ? [] : teamActive?.passives?.buffs.filter((b) => b.boss).map((b) => b.heroUid) ?? []),
+      ])].map(nameOf),
     };
-  }, [teamActive, inventory, game]);
+  }, [teamActive, inventory, game, hasTarget]);
 
   if (!inventory) {
     return <Empty title="No capture yet" subtitle="Install the capture plugin (Settings, top right) and play OUTERPLANE to the lobby: your roster imports by itself, then pick a hero here." />;
@@ -1075,7 +1087,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                 ...(teamTalismanNotice ? [`${teamTalismanNotice}: a Talisman's main stat applies to the whole team and doesn't stack, so this member's Talisman pool leaves out the ones the members before bring.`] : []),
                 ...(teamBuffsNotice ? [`${teamBuffsNotice}: counted in this member's stats, bounds and Score, not in CP (a Talisman main applies to the whole team and doesn't stack: the strongest of each).`] : []),
                 ...(passivesNotice ? [`${passivesNotice}: what the members' transcendence, skills and EE give the whole team. They stack, and are counted in this member's stats, bounds and Score, not in CP.`] : []),
-                ...(passivesLeftOut.length > 0 ? [`Team passives left out, because they need a condition or a boss: ${passivesLeftOut.join(", ")}.`] : []),
+                ...(passivesLeftOut.length > 0 ? [`Team passives left out, because they need a condition${hasTarget ? "" : " or a target (Target, in the toolbar)"}: ${passivesLeftOut.join(", ")}.`] : []),
               ]}
             />
           </span>
@@ -1115,6 +1127,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         canFilter={solveResults.length > 0 && hasAnyBand}
         filterActive={displayFilter != null}
         statsFromTeam={statsFromTeam}
+        teamTarget={teamActive?.target}
+        teamMembers={teamActive?.passives?.roster ?? null}
         onFilter={applyClientFilter}
         onClearFilter={() => setDisplayFilter(null)}
         dmgSkill={composition?.dmgSkill ?? null}

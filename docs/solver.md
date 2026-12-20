@@ -418,6 +418,21 @@ bord gauche), puis :
   only** ; snapshoté dans le contexte d'affichage et sauvé avec le build, les gear cards marquent
   la ligne (`T+n`, titre « Transistone »). C'est un plafond : en jeu le palier 4 est un tirage à 5 %.
 
+#### Target (`screens/builder/TargetPanel.tsx`, `lib/solver/target.ts`)
+Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`). **Tout le modèle est dans
+`target.ts` et `boss-targets.json`** ; le moteur et les notes ne lisent que des nombres résolus (`DamageTarget`).
+- Formule du calculateur du site : taux d'un coup = 1 (CHD en critique) + DMG+ + EX Buff − réduction (boss et rang),
+  30 % au moins **par coup** ; puis élément (1,2 / 1 / 0,8) et ×0,3 sans avantage. DEF du boss au lieu de 2000.
+  Sans EX : rang SSS ; avec : rang EX.
+- `undefined` = le boss de la place de l'équipe, `null` = aucun exprès. `choice.ex` absent = l'EX du boss, `null` = sans.
+- Conditions : une composition se lit dans l'équipe (compte exact), le reste se coche ; même `state` = une case.
+- Les passifs +15 en vigueur et les lignes Chaos contre l'élément vont dans `FinalStats.vsDmg` / `vsUltDmg`
+  (`withTargetCounted`, sur un clone), lus par les notes de dégâts seules : DMG UP%, CP, Score et bornes de stats
+  inchangés. Les dégâts contre les boss des passifs d'équipe (`dmg_boss`) aussi.
+- Avec une cible choisie à la main, la deuxième recherche vise les dégâts (sauf « Pick » explicite), et le tableau
+  s'ouvre trié dessus (`ReforgeContext.target` / `sortBy`). Un min sur Dmg se compare à la note contre le boss.
+- Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo.
+
 ### Popovers de filtres (`BuilderToolbar.tsx`, `PopoverButton`)
 
 Six boutons sur une ligne à droite de la ligne 1 (groupe `ml-auto flex-wrap` : dans une fenêtre trop étroite, il

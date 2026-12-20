@@ -140,9 +140,13 @@ export function createTeam(name: string, id: string, createdAt: number, place?: 
   return n ? { id, name: n, members: [], createdAt, ...(place ? { place: { ...place } } : {}) } : null;
 }
 
-/** The team moved to `place` (another mode or boss). */
+/** The team moved to `place` (another mode or boss): the targets its members
+ *  picked for the former one go, the new place gives theirs. */
 export function moveTeam(team: Team, place: TeamPlace): Team {
-  return { ...team, place: { ...place } };
+  const moved = team.place?.mode !== place.mode || team.place.boss !== place.boss;
+  const members = moved && team.members.some((m) => m.filters.target !== undefined)
+    ? team.members.map((m) => { const { target: _drop, ...filters } = m.filters; return { ...m, filters }; }) : team.members;
+  return { ...team, members, place: { ...place } };
 }
 
 /** The team renamed; null when the name is refused. */

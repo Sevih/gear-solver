@@ -2,6 +2,8 @@
  * Builder toolbar — hero picker, Score | CP mode and Solve, the priority
  * banner, quick toggles and the popover buttons that open the filter panels.
  */
+import { targetInForce, targetMode, type TargetChoice, type TargetHero } from "../../lib/solver/target.js";
+import { TargetPanel, targetLabel } from "./TargetPanel.js";
 import { useEffect, useState, type Dispatch, type ReactNode } from "react";
 import type { GameData, Inventory } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
@@ -46,7 +48,7 @@ export function BuilderToolbar({
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
   solving, canSolve, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
   priorityBanner, onLoadReco, onUseCp,
-  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam,
+  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam, teamTarget, teamMembers = null,
 }: {
   heroes: Inventory["characters"];
   game: GameData | null;
@@ -104,6 +106,9 @@ export function BuilderToolbar({
   scopeLock?: string | null;
   /** Team context: what the team passives add to each stat (Stat filters). */
   statsFromTeam?: Record<string, string>;
+  /** Target panel: the target of the team's place, and the team's members. */
+  teamTarget?: TargetChoice;
+  teamMembers?: readonly TargetHero[] | null;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const close = () => setOpenKey(null);
@@ -132,6 +137,7 @@ export function BuilderToolbar({
   // Fused hero: the fusion's portrait and sheet, as on the Builds card.
   const selectedDisplay = selectedHero ? effectiveCharacter(selectedHero, game?.characters) : null;
   const selectedMeta = selectedDisplay?.def ?? null;
+  const target = targetLabel(game, targetInForce(filters.target, teamTarget));
 
   return (
     <div className="relative flex shrink-0 flex-col gap-2 rounded-lg border border-white/8 bg-bg-elev-2 px-2.5 py-2">
@@ -248,6 +254,10 @@ export function BuilderToolbar({
         <PopoverButton label="Empty slots" count={filters.options.emptySlots?.length ?? 0} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} dispatch={dispatch} />
         </PopoverButton>
+        {targetMode(game) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
+          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={selectedMeta} team={teamMembers} game={game} dispatch={dispatch} />
+        </PopoverButton>}
+        {target && <span className="text-[11px] text-cyan-200/90" data-target-label="">{target}</span>}
         <button
           type="button"
           onClick={() => dispatch({ type: "resetAll", to: filterDefaults(defaultReforgeMode, defaultRerollPotential) })}

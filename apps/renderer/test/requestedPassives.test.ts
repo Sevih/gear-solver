@@ -51,7 +51,7 @@ function piece(uid: string, slot: string, optId: string): GearPiece {
   } as unknown as GearPiece;
 }
 
-function precompute(gear: GearPiece[], passivePicks: SolveFilters["passivePicks"], onlyMaxed = false) {
+function precomputeRequest(gear: GearPiece[], passivePicks: SolveFilters["passivePicks"], onlyMaxed = false): SolveRequest {
   const hero = {
     uid: "H", charId: 2000001, name: "H", stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
     skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
@@ -62,14 +62,14 @@ function precompute(gear: GearPiece[], passivePicks: SolveFilters["passivePicks"
     setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
     ...(passivePicks ? { passivePicks } : {}),
   };
-  const req: SolveRequest = {
+  return {
     type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME,
     inventory: { characters: [hero], gear, presets: [] } as unknown as Inventory,
     userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: hero.skills,
     topK: 10, chunkIndex: 0, chunkCount: 1, filters,
   };
-  return precomputeContext(req);
 }
+const precompute = (...args: Parameters<typeof precomputeRequest>) => precomputeContext(precomputeRequest(...args));
 
 /** The build sheet of the pooled pieces, the way `solveChunk` composes it. */
 function sheet(ctx: ReturnType<typeof precompute>, pieces: GearPiece[]) {
@@ -132,6 +132,35 @@ describe("requested +15 passives — counted on the sheet", () => {
     for (const [family, stat] of byFamily) {
       expect(stat, family).toBe(/Reduced/i.test(family) ? "dmgReduce" : "dmgUp");
     }
+  });
+});
+
+describe("a target — its +15 passives counted without being asked for", () => {
+  const game = { ...GAME, bossTargets: { modes: { "dimensional-singularity": { bosses: {
+    b: { element: "CET_WATER", tiers: { SSS: { def: 3000, dmgRed: 2500, offElement: 700 } } },
+  } } } } } as GameData;
+  const run = (gear: GearPiece[], passivePicks?: SolveFilters["passivePicks"]) => {
+    const base = precomputeRequest(gear, passivePicks);
+    return precomputeContext({ ...base, game, filters: { ...base.filters, target: { mode: "dimensional-singularity", boss: "b" } } });
+  };
+
+  it("in the damage ratings' own stat: DMG UP% and the pool stay as they are, the inventory untouched", () => {
+    const w = dsA(), off = precompute([w], undefined), ctx = run([w]);
+    expect(ctx.target).toMatchObject({ def: 3000, rate: -2.5 });
+    expect(w.main[0]!.combatOnly).toBe(true);
+    const s = sheet(ctx, ctx.pools.weapon);
+    expect(s.vsDmg).toBe(120);
+    expect(s.dmgUp).toBe(sheet(off, off.pools.weapon).dmgUp);
+    // Asked for as well: the piece is still there, its passive counted once.
+    const both = run([w], { weapon: { [DS]: { state: "required", minGrade: "A" } } });
+    expect(sheet(both, both.pools.weapon)).toEqual(s);
+  });
+
+  it("without the data, or without a target: the pieces as captured", () => {
+    const w = dsA(), base = precomputeRequest([w], undefined);
+    const ctx = precomputeContext({ ...base, filters: { ...base.filters, target: { mode: "dimensional-singularity", boss: "b" } } });
+    expect(ctx.target).toBeNull();
+    expect(ctx.pools.weapon[0]).toBe(w);
   });
 });
 

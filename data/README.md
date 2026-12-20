@@ -54,6 +54,10 @@ outerpedia datagen (solver generator)
   `modes[] { id, name, icon, bosses[] { id, name, element?, image, windows[] { start, end } } }`,
   `icon` / `image` paths under the image root without extension, `end` exclusive. Absent, the
   tab shows the custom modes and the unsorted teams only.
+- **`boss-targets.json`** (optional) — what the Optimizer's Target reads, per mode (`modes["dimensional-singularity"]`):
+  `exBuffs[id] { value, element?, class? }`, `bosses[id] { element, tiers.SSS / tiers.EX { def, dmgRed, offElement?, exBuff? },
+  passives[] { id, effect: dmg / crit_dmg / chc / def, value, class?, element?, team?, state?, stacks?, per?, unless? } }`, all in
+  ‰; `dmgRed` includes the rank's, `team.count` is exact and counts the hero. Absent, there is no Target button.
 - **`hero-growth.json`** (optional) — what raising a hero costs, for Heroes › Progress: `limitBreak` by
   `<star>_<element>`, `skillUpgrade` by base star (one skill), `ee`, `transcend` (`overrides[id] ?? byStar[star]`),
   `fusion`, `xpFood`, `gifts` (matched to a hero's `gift`, `preferredGiftBonus`). Absent, no cost is shown.

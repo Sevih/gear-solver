@@ -61,12 +61,12 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
     onError: (message) => settle({ build: null, reason: `Solve failed: ${message}` }),
   });
 
-  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, talismanMains, talismanBuffs, passives, rule, pick }) => {
+  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, talismanMains, talismanBuffs, passives, target, rule, pick }) => {
     const hero = ctx.inventory.characters.find((c) => c.uid === heroUid);
     if (!hero) return Promise.resolve({ build: null, reason: "No longer in the roster" });
     const scope = teamSolveScope(
       { filters, heroPriority: {}, excludedPieceUids: undefined, worklistClaims: undefined, presetHolds: undefined, targetPresetNum: null },
-      { exclusion, gemReserved, talismanMains, talismanBuffs, ...(passives ? { passives } : {}) },
+      { exclusion, gemReserved, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...(target ? { target } : {}) },
     );
     return new Promise<MemberSolveOutcome>((resolve) => {
       pending = { resolve, poolSizes: null, setsReason: emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans), passivesReason: passivesOverMax(passives, filters), rule, ...(pick ? { pick } : {}) };
@@ -75,7 +75,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
           mode, hero, inventory: ctx.inventory, game: ctx.game, userGeasLevels: ctx.userGeasLevels, userCodexLevel: ctx.userCodexLevel,
           heroPriority: scope.heroPriority, excludedPieceUids: scope.excludedPieceUids, worklistClaims: scope.worklistClaims,
           presetHolds: scope.presetHolds, targetPresetNum: scope.targetPresetNum, gemReservedPieceUids: scope.gemReservedPieceUids,
-          reservedTalismanMains: scope.reservedTalismanMains, teamTalismanBuffs: scope.teamTalismanBuffs,
+          reservedTalismanMains: scope.reservedTalismanMains, teamTalismanBuffs: scope.teamTalismanBuffs, teamMembers: scope.teamMembers,
           filters: buildSolveFilters(scope.filters), rule,
         },
         { topN: ctx.topN, topK: ctx.topK },

@@ -726,6 +726,9 @@ export interface GameData {
    *  mode › boss › teams. Optional: absent, the tab shows the custom modes
    *  and the unsorted teams only. */
   teamBosses?: TeamBossesTable;
+  /** The bosses as damage targets (`boss-targets.json`), the Optimizer's
+   *  Target. Optional: absent, no target can be picked. */
+  bossTargets?: BossTargetsTable;
   /** What raising a hero costs (`hero-growth.json`) and what the inventory
    *  chests hold (`chests.json`), for Heroes › Progress. Optional: without the
    *  first, no cost is shown; without the second, no chest is counted. */
@@ -782,6 +785,57 @@ export interface ChestDef {
   draws?: Array<{ items: ChestLine[]; assets?: Array<{ type: string; min: number; max: number }> }>;
 }
 export type ChestsTable = Record<string, ChestDef>;
+
+/** What a boss, or the fight against it, changes in the damage a hero deals. */
+export interface TargetPassive {
+  id: string;
+  /** `dmg`: added to the damage rate · `crit_dmg`: to a critical hit's only ·
+   *  `chc`: to the hero's CHC · `def`: to the boss's DEF, in ‰ of it. */
+  effect: "dmg" | "crit_dmg" | "chc" | "def";
+  /** ‰, positive = the hero hits harder (a stack's, with `stacks`). */
+  value: number;
+  /** The only heroes it applies to. */
+  class?: string;
+  element?: string;
+  /** In force when EXACTLY `count` members of the team are of it. */
+  team?: { element?: string; class?: string; count: number };
+  /** A state of the fight only the player knows. */
+  state?: { en: string };
+  /** It builds up in battle: the most stacks. */
+  stacks?: number;
+  /** `value` for each buff (debuff) on the hero, without a known maximum. */
+  per?: "hero_buffs" | "hero_debuffs";
+  /** The passive that replaces this one while in force. */
+  unless?: string;
+}
+
+/** A boss at one rank. */
+export interface BossTargetTier {
+  def: number;
+  /** Damage reduction, ‰: its own and its rank's. */
+  dmgRed: number;
+  /** ‰ taken off the final damage without the element advantage. */
+  offElement?: number;
+  /** The EX Buff it is fought with, a key of `exBuffs`. */
+  exBuff?: string;
+}
+
+export interface BossTarget {
+  /** `CET_*`. */
+  element: string;
+  tiers: Record<string, BossTargetTier>;
+  passives?: TargetPassive[];
+}
+
+export interface BossTargetMode {
+  /** `value` ‰ on the damage rate of the heroes of `element` or `class`. */
+  exBuffs?: Record<string, { value: number; element?: string; class?: string }>;
+  bosses: Record<string, BossTarget>;
+}
+
+/** `boss-targets.json`: the same values as the site's damage calculator, by
+ *  the mode and boss ids of `team-bosses.json`. */
+export interface BossTargetsTable { modes: Record<string, BossTargetMode> }
 
 /** One fight window of a boss: `start` ≤ t < `end` (ISO 8601, UTC). */
 export interface TeamBossWindow { start: string; end: string }

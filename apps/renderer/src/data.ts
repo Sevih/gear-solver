@@ -69,7 +69,7 @@ export async function loadDataVersion(): Promise<DataVersion | null> {
 }
 
 export async function loadGameData(): Promise<GameData | null> {
-  const [options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks, progression, items, chaosEquipment, chaosModuleOptions, personalGift, teamBosses, heroGrowth, chests] = await Promise.all([
+  const [options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks, progression, items, chaosEquipment, chaosModuleOptions, personalGift, teamBosses, heroGrowth, chests, bossTargets] = await Promise.all([
     getJSON<GameData["options"]>("/gamedata/options.json"),
     getJSON<GameData["equipment"]>("/gamedata/equipment.json"),
     getJSON<GameData["sets"]>("/gamedata/sets.json"),
@@ -95,6 +95,7 @@ export async function loadGameData(): Promise<GameData | null> {
     getJSON<NonNullable<GameData["teamBosses"]>>("/gamedata/team-bosses.json"),
     getJSON<NonNullable<GameData["heroGrowth"]>>("/gamedata/hero-growth.json"),
     getJSON<NonNullable<GameData["chests"]>>("/gamedata/chests.json"),
+    getJSON<NonNullable<GameData["bossTargets"]>>("/gamedata/boss-targets.json"),
   ]);
   if (!options || !equipment || !sets || !equipmentPassives || !multiTierPassives || !gems || !singularityOptions || !eePassives || !characters || !enhance || !buffs || !expCharacter || !charLevelMax || !codexCurve || !archiveBonus || !trustCharacter) return null;
   // subTicks is optional — only powers the flat-vs-% info panel; default to {}
@@ -109,6 +110,7 @@ export async function loadGameData(): Promise<GameData | null> {
   // team-bosses too: without it, the Teams tab shows no game mode.
   // hero-growth and chests too: without them, Heroes › Progress shows no cost,
   // or counts no chest.
+  // boss-targets too: without it, the Optimizer has no Target.
   return {
     options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks: subTicks ?? {}, items: items ?? {},
     ...(progression ? { progression } : {}),
@@ -118,6 +120,7 @@ export async function loadGameData(): Promise<GameData | null> {
     ...(teamBosses && Array.isArray(teamBosses.modes) ? { teamBosses } : {}),
     ...(heroGrowth ? { heroGrowth } : {}),
     ...(chests ? { chests } : {}),
+    ...(bossTargets?.modes ? { bossTargets } : {}),
   };
 }
 

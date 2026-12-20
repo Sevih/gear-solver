@@ -8,6 +8,7 @@
  * inventory + game-data graph isn't trivial). A new solve() supersedes any
  * in-flight one via cancel() first.
  */
+import type { TargetHero } from "./target.js";
 import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import SolverWorker from "../../workers/solver.worker.ts?worker";
 import { debug, debugEnabled } from "../log.js";
@@ -163,6 +164,8 @@ export interface SolveArgs {
   /** The other members' Talisman mains the stats count (team context;
    *  `SolveRequest.teamTalismanBuffs`). Solve only. */
   teamTalismanBuffs?: TeamBuff[];
+  /** The team's members (`SolveRequest.teamMembers`). */
+  teamMembers?: TargetHero[];
   userSkills: { first: number; second: number; ultimate: number; chainPassive: number };
   filters: SolveFilters;
   /** Per-worker local top-K (orchestrator merges → returns top-N). Default: `settingDefault("topK")`. */
@@ -196,6 +199,7 @@ function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveR
     ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
     ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
     ...(args.teamTalismanBuffs?.length ? { teamTalismanBuffs: args.teamTalismanBuffs } : {}),
+    ...(args.teamMembers ? { teamMembers: args.teamMembers } : {}),
     userSkills: args.userSkills,
     filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
     ...(args.mode === "score" && args.column ? { column: args.column } : {}),
@@ -554,6 +558,7 @@ export class SolverOrchestrator {
       targetPresetNum: args.targetPresetNum,
       ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
       ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
+      ...(args.teamMembers ? { teamMembers: args.teamMembers } : {}),
       userSkills: args.userSkills,
       filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
     };

@@ -28,11 +28,16 @@ export interface FinalStats {
   /** Critical Damage Reduction — gear-only (no character baseline). Summed
    *  from `critDmgReduce` substats / mains, displayed as a percent. */
   critDmgReduce: number;
+  /** DMG+ in force against the solve's target only (`solver/target.ts`), and
+   *  the part limited to the Ultimate. Not on the in-game sheet, so neither in
+   *  `dmgUp` nor in the CP: the damage ratings alone read them. Absent = 0. */
+  vsDmg?: number;
+  vsUltDmg?: number;
 }
 
 /** The sheet's stat keys — every `FinalStats` field but the raw CHC overflow
- *  (`critRateUncapped`), which nothing displays or locks. */
-export type SheetStatKey = Exclude<keyof FinalStats, "critRateUncapped">;
+ *  (`critRateUncapped`) and the target's DMG+, which nothing locks. */
+export type SheetStatKey = Exclude<keyof FinalStats, "critRateUncapped" | "vsDmg" | "vsUltDmg">;
 
 export type ScalingAxis = "atk" | "def" | "hp" | "eff" | "res";
 /** The composer's `scaling`. `spd` (speed before its buff rate + the rate) is
@@ -538,6 +543,7 @@ export function computeFinalStatsFromPrefix(
 const BUCKET_STATS = [
   "atk", "def", "hp", "spd", "critRate", "critDmg", "eff", "effRes",
   "dmgUp", "dmgReduce", "pen", "critDmgReduce", "atkPct", "defPct", "hpPct", "spdRate",
+  "vsDmg", "vsUltDmg",
 ] as const;
 const NS = BUCKET_STATS.length;
 const STAT_SLOT = new Map<string, number>(BUCKET_STATS.map((k, i) => [k, i]));
@@ -611,6 +617,7 @@ const BP_SPDRATE = slot(CAT_BUFF_PCT, "spdRate"), BP_CHC = slot(CAT_BUFF_PCT, "c
 const BP_EFF = slot(CAT_BUFF_PCT, "eff"), BP_RES = slot(CAT_BUFF_PCT, "effRes"), BP_DMGUP = slot(CAT_BUFF_PCT, "dmgUp");
 const BP_DMGRED = slot(CAT_BUFF_PCT, "dmgReduce"), BP_PEN = slot(CAT_BUFF_PCT, "pen"), BP_CDR = slot(CAT_BUFF_PCT, "critDmgReduce");
 const BF_ATK = slot(CAT_BUFF_FLAT, "atk"), BF_DEF = slot(CAT_BUFF_FLAT, "def"), BF_HP = slot(CAT_BUFF_FLAT, "hp");
+const BP_VS = slot(CAT_BUFF_PCT, "vsDmg"), BP_VSULT = slot(CAT_BUFF_PCT, "vsUltDmg");
 const BF_SPD = slot(CAT_BUFF_FLAT, "spd"), BF_EFF = slot(CAT_BUFF_FLAT, "eff"), BF_RES = slot(CAT_BUFF_FLAT, "effRes");
 
 /** The sheet's CHC before its [0, 100] bound (`FinalStats.critRateUncapped`)
@@ -641,7 +648,7 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
   const spdTotal = spdBase + b[F_SPD]! + b[BF_SPD]! + Math.floor(spdRateBase * b[P_SPD]! / 100);
   // CHC bounded to [0, 100] like the client's sheet; the raw sum rides along.
   const critRateUncapped = critRateUncappedOf(baseline, b);
-  return {
+  const out: FinalStats = {
     atk: composeMultStat(scaling.atk, b[F_ATK]!, b[P_ATK]!, b[BP_ATK]!, b[BF_ATK]!),
     def: composeMultStat(scaling.def, b[F_DEF]!, b[P_DEF]!, b[BP_DEF]!, b[BF_DEF]!),
     hp:  composeMultStat(scaling.hp,  b[F_HP]!,  b[P_HP]!,  b[BP_HP]!,  b[BF_HP]!),
@@ -656,4 +663,7 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
     pen:    round1(baseline.pen    + b[P_PEN]! + b[F_PEN]! + b[BP_PEN]!),
     critDmgReduce: round1(b[P_CDR]! + b[F_CDR]! + b[BP_CDR]!),
   };
+  if (b[BP_VS]) out.vsDmg = round1(b[BP_VS]!);
+  if (b[BP_VSULT]) out.vsUltDmg = round1(b[BP_VSULT]!);
+  return out;
 }

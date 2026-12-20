@@ -32,6 +32,14 @@ function turnShare(skills: readonly DamageSkill[], rotation: CharacterDef["rotat
   return total > 0 ? SLOTS.reduce((n, s) => n + (skills.includes(s) ? weight(s) : 0), 0) / total : hit;
 }
 
+/** What `skills` weigh on the two hits the ratings score: the best skill (1 or
+ *  0) and the rotation's average turn. */
+export function dmgShareOf(skills: readonly DamageSkill[], def: Pick<CharacterDef, "bestSkill" | "rotation">): { hit: number; turn: number } {
+  const best = def.bestSkill;
+  const hit = !best || skills.includes(best.burst ? "burst" : best.slot) ? 1 : 0;
+  return { hit, turn: turnShare(skills, def.rotation, hit) };
+}
+
 /** The damage buffs of a hero with `stars` wearing `ee` (null: none worn).
  *  Undefined when there is none. */
 export function dmgRatesOf(
@@ -46,9 +54,7 @@ export function dmgRatesOf(
   ];
   const out = active.flatMap(({ stat, ratio, skills }): DmgRate[] => {
     if (!skills) return [{ stat, ratio }];
-    const best = def.bestSkill;
-    const hit = !best || skills.includes(best.burst ? "burst" : best.slot) ? 1 : 0;
-    const turn = turnShare(skills, def.rotation, hit);
+    const { hit, turn } = dmgShareOf(skills, def);
     return hit || turn ? [{ stat, ratio, hit, turn }] : [];
   });
   return out.length > 0 ? out : undefined;

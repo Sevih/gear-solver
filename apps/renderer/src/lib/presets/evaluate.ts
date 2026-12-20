@@ -16,6 +16,7 @@
  *
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
+import { withTargetCounted, type DamageTarget, type TargetHeroDef } from "../solver/target.js";
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
@@ -47,6 +48,10 @@ export interface HeroBase {
   /** The hero's constant CP terms (stars, skills, fusion): with them an
    *  evaluation carries the outfit's CP (`calcBattlePower`). */
   cp?: Pick<CpArgs, "showUIStar" | "starPlus" | "skills" | "fused">;
+  /** What a target reads of the hero (`resolveTarget`). */
+  profile?: TargetHeroDef;
+  /** The boss the damage ratings score against (`scoredContext`). */
+  target?: DamageTarget;
 }
 
 export interface PresetEvalContext {
@@ -112,7 +117,7 @@ export interface BestKnown extends PresetEval {
 function rate(hero: HeroBase, { finalStats, pieces }: Composed): PresetEval {
   return {
     finalStats,
-    ratings: computeCheapRatings(finalStats, hero.dmgStat, hero.dmgSec, hero.noCrit, hero.skillFactor, hero.turnFactor),
+    ratings: computeCheapRatings(finalStats, hero.dmgStat, hero.dmgSec, hero.noCrit, hero.skillFactor, hero.turnFactor, hero.target),
     score: hero.priority ? computeScore(finalStats, scorePriority(hero.priority, hero.noCrit)) : null,
     cp: hero.cp
       ? calcBattlePower({
@@ -135,7 +140,9 @@ interface Composed { finalStats: FinalStats; pieces: readonly GearPiece[] }
  *  of the comparison carries the same Chaos pieces.
  *  `gems` swaps the socketed gems of the slots it lists (`gemAllocationOverride`). */
 function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick): Composed {
-  const pieces = piecesOf(hero.uid, uids, ctx);
+  const { target } = hero;
+  const worn = piecesOf(hero.uid, uids, ctx);
+  const pieces = target ? worn.map((p) => withTargetCounted(p, target)) : worn;
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
   return { finalStats: computeFinalStats(hero.baseline, hero.scaling, pieces, ctx.game, override), pieces };
 }
@@ -374,6 +381,7 @@ function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLe
     noCrit: meta.noCrit ?? false,
     skillFactor: skill.factor,
     turnFactor: skill.turn.factor,
+    profile: { element: meta.element, cls: meta.cls, bestSkill: meta.bestSkill, rotation: meta.rotation },
     ...cpTermsOf(c, meta),
   };
 }

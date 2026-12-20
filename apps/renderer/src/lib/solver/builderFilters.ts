@@ -13,6 +13,7 @@ import { familyState } from "./talismanFamily.js";
 import { sanitizeChaosPrefs, withModuleEffectToggled, withModuleOrder, withReactorLineToggled, withReactorOrder, type ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RecoFilterPatch } from "../reco/translateReco.js";
 import type { ReforgeMode } from "./engine.js";
+import type { TargetChoice } from "./target.js";
 import { ARMOR_SLOTS } from "./setPlans.js";
 import type { EquippedScope, SetPlan, SolveFilters } from "./types.js";
 
@@ -102,6 +103,9 @@ export interface SolverFilters {
   /** Chaos reactor / module preferences, set by a reco (`mergePreset`) and
    *  cleared from the Chaos popover. Absent → none. */
   chaos?: ChaosPrefs;
+  /** The boss the solve builds for. Absent: the one of the team's place, if
+   *  any; null: none, said by the user. */
+  target?: TargetChoice | null;
 }
 
 export type ChipState = "off" | "required" | "excluded" | "preferred";
@@ -178,6 +182,7 @@ export function buildSolveFilters(filters: SolverFilters): SolveFilters {
     passivePicks: filters.passivePicks ?? emptyPassivePicks(),
     minQuality: filters.minQuality,
     ...(filters.chaos ? { chaos: filters.chaos } : {}),
+    ...(filters.target ? { target: filters.target } : {}),
   };
 }
 
@@ -278,6 +283,9 @@ export type SolverAction =
   | { type: "mergePreset"; patch: RecoFilterPatch }
   /** Drop the Chaos reactor / module preferences (Chaos popover). */
   | { type: "clearChaos" }
+  /** null = no target (in a team at a boss: not that one either); undefined =
+   *  back to the team's boss, if any. */
+  | { type: "setTarget"; target: TargetChoice | null | undefined }
   /** Chaos popover, by hand: a reactor line ticked (last) or unticked. */
   | { type: "toggleChaosReactorLine"; token: string }
   /** Chaos popover, dragged: the reactor lines wanted, best first. */
@@ -492,6 +500,8 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
         chaos: p.chaos,
       };
     }
+    case "setTarget":
+      return { ...state, target: action.target };
     case "clearChaos": {
       const { chaos: _drop, ...rest } = state;
       return rest;

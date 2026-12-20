@@ -14,7 +14,7 @@ import type { PresetHolds } from "../../lib/presets/presetHolds.js";
 import { buildSolveFilters, type MinMax, type SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { ReforgeContext } from "../../lib/solver/reforge.js";
 import { teamSolveScope, type TeamSolveRule } from "../../lib/teams/teamContext.js";
-import type { PickRule } from "../../lib/solver/pickRule.js";
+import { pickByRule, type PickRule } from "../../lib/solver/pickRule.js";
 import { estimateArgsOf, solveArgsOf } from "../../lib/solver/solveArgs.js";
 import { heroCannotCrit, scorePriority } from "../../lib/solver/noCrit.js";
 import { ZERO_SOLVE_COUNTS, createSolveCountsStore } from "./solveCounts.js";
@@ -90,7 +90,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     () => teamSolveScope({ filters, heroPriority: globalHeroPriority, excludedPieceUids: globalExcludedPieceUids, worklistClaims: globalWorklistClaims, presetHolds: globalPresetHolds, targetPresetNum: globalTargetPresetNum }, team),
     [filters, globalHeroPriority, globalExcludedPieceUids, globalWorklistClaims, globalPresetHolds, globalTargetPresetNum, team],
   );
-  const { heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs } = scope;
+  const { heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, teamMembers } = scope;
   const solveFilters = scope.filters;
   // SOLVE mode (the toolbar's Score | CP control), lifted here so the pre-solve cartesian
   // estimate can prepare pools for the mode that will actually fire (the prune
@@ -194,7 +194,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     if (!orchestratorRef.current) {
       orchestratorRef.current = new SolverOrchestrator({
         onProgress: (p) => { progressStore.set({ permutations: p.permutations, searched: p.searched }); setLivePoolSizes(p.poolSizes ?? null); },
-        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(builds[0] ?? null); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); },
+        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(pickByRule(builds, (solveReforgeRef.current.sortBy ?? "score") as PickRule)); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); },
         // A failed solve never shows builds: the orchestrator drops what the
         // finished workers returned (a partial search), the table stays empty.
         onError:    (msg) => { setSolveError(msg); setSolving(false); setSolveResults([]); setSelectedBuild(null); },
@@ -243,9 +243,10 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       priority: { ...scorePriority(filters.priority, heroCannotCrit(game, inventory?.characters, selectedUid)) },
       rerollPotential: !filters.options.onlyMaxed && (filters.options.rerollPotential ?? false),
       ...(serializedFilters.passivePicks ? { passivePicks: serializedFilters.passivePicks } : {}),
+      ...(serializedFilters.target ? { target: serializedFilters.target, ...(mode === "score" && rule !== "score" ? { sortBy: rule } : {}) } : {}),
     };
     const args = solveArgsOf(
-      { mode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, filters: serializedFilters, rule },
+      { mode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, teamMembers, filters: serializedFilters, rule },
       // Result-set size + per-worker heap depth from Settings → Solver.
       { topN, topK, pinPieceUids },
     );
@@ -318,7 +319,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     const handle = setTimeout(() => {
       getOrchestrator().estimate(estimateArgsOf({
         mode: solveMode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum,
-        reservedTalismanMains, filters: buildSolveFilters(solveFilters),
+        reservedTalismanMains, teamMembers, filters: buildSolveFilters(solveFilters),
       }), (poolSizes) => setEstimatePools(poolSizes));
     }, 250);
     return () => clearTimeout(handle);

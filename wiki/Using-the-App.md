@@ -171,6 +171,16 @@ until you change them (**Clear** puts every weight back to 0).
   left empty ». **Apply to snapshot** and **+ Worklist** take off what the hero wears there (a
   « take off » line in the Worklist). Kept per hero with their filters, and per member in a
   team.
+- **Target** — the Dimensional Singularity boss this build is for, and the EX Buff you fight it with
+  (★ = the boss's own; a green one boosts this hero; **None** = up to rank SSS). **Dmg**, **DmgS**,
+  **Mcd**, **McdS** and **DmgH** are then counted against that boss: its DEF and damage reduction, the
+  element, the EX Buff, and the +15 passives that work there (DMG in Dimensional Singularity, its
+  Ultimate one, DMG against the boss's element), marked **+15** on the damage. Under **In this
+  fight**, tick what applies (boss enraged, broken, a debuff on it…). In a team, the conditions on its
+  members are checked for you, and a team placed at a boss gives it to its members. The results come
+  sorted by damage, and say which boss they are counted against. Stats, CP, Score and EHP don't
+  change, and damage taken isn't counted. Use the numbers to compare builds: they haven't all been
+  checked in battle.
 
 ### The filter popovers
 

@@ -10,6 +10,7 @@
  * the tick value (CHC past the 100% cap yields 0 gain — a useful "crit-capped"
  * signal that falls straight out of the model).
  */
+import type { DamageTarget } from "./solver/target.js";
 import { computeCheapRatings } from "./solver/ratings.js";
 import type { FinalStats } from "./composeBuild.js";
 import type { DmgRate } from "./dmgRate.js";
@@ -35,13 +36,14 @@ export function dmgTickGains(
   dmgStat: "atk" | "def" | "hp",
   dmgSec: readonly DmgRate[] | undefined,
   candidates: ReadonlyArray<DmgTickCandidate>,
+  target?: DamageTarget | null,
 ): DmgTickGain[] {
-  const base = computeCheapRatings(current, dmgStat, dmgSec).dmg;
+  const base = computeCheapRatings(current, dmgStat, dmgSec, false, 1, 1, target).dmg;
   if (base <= 0) return [];
   return candidates
     .map((c) => {
       const perturbed: FinalStats = { ...current, [c.field]: (current[c.field] as number) + c.delta };
-      const dmg = computeCheapRatings(perturbed, dmgStat, dmgSec).dmg;
+      const dmg = computeCheapRatings(perturbed, dmgStat, dmgSec, false, 1, 1, target).dmg;
       return { key: c.key, label: c.label, gainPct: ((dmg - base) / base) * 100 };
     })
     .sort((a, b) => b.gainPct - a.gainPct);

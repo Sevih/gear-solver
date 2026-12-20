@@ -6,6 +6,7 @@
  *
  * Pure: no React, no worker.
  */
+import type { TargetHero } from "./target.js";
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import type { EstimateArgs, SolveArgs } from "./orchestrator.js";
 import type { SolveFilters, SolveMode } from "./types.js";
@@ -36,6 +37,8 @@ export interface SolveInputs {
    *  solve (`teamSolveScope`). Absent = none. Not in the estimate: they change
    *  no pool. */
   teamTalismanBuffs?: readonly TeamBuff[];
+  /** The team's members — a team member's solve (`teamSolveScope`). */
+  teamMembers?: readonly TargetHero[];
   /** The rule that matters for the hero (their preset's, their team's, else
    *  their class's): the column of the solve's second search
    *  (`SolveArgs.column`). Absent or Score = one search. Not in the estimate. */
@@ -66,6 +69,7 @@ export function estimateArgsOf(i: SolveInputs): EstimateArgs {
       ultimate: i.hero.skills.ultimate,
       chainPassive: i.hero.skills.chainPassive,
     },
+    ...(i.teamMembers ? { teamMembers: [...i.teamMembers] } : {}),
     filters: i.filters,
   };
 }

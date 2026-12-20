@@ -31,6 +31,8 @@
  * them on the solver's worker pool), the caller applies each member's outcome
  * to the live list as it lands.
  */
+import type { TargetChoice } from "../solver/target.js";
+import { optionalTarget } from "./teamContext.js";
 import type { Priority } from "../heroPriority/weights.js";
 import { solveDecision } from "../reco/recoPriority.js";
 import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
@@ -66,6 +68,8 @@ export interface MemberSolveRequest {
   talismanBuffs: readonly TeamTalismanBuff[];
   /** The team passives this solve's stats count (`TeamBuildPass.passivesOf`). */
   passives?: TeamPassives;
+  /** The boss the team is placed at (`optionalTarget`). */
+  target?: TargetChoice;
   /** How the build is picked among the results (`pickByRule`). */
   rule: PickRule;
   /** Set: picks the build in place of `pickByRule` (Re-optimize presets: the
@@ -165,7 +169,7 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     const talismanBuffs = teamTalismanBuffs(working, member.heroUid, pass.pieces);
     const passives = pass.passivesOf?.(working, member.heroUid);
     const rule = member.rule ?? pass.defaultRule?.(member.heroUid) ?? "score";
-    const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), rule });
+    const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
     const build = outcome.build ? teamBuildOf(outcome.build, runMode, pass.now()) : null;
     const reason = build ? null : (outcome.reason ?? "No build passes the filters");
     working = build ? retainBuild(working, member.heroUid, build) : clearBuild(working, member.heroUid);

@@ -2,6 +2,8 @@
  * Builder results table — virtualized, sortable result rows with the column
  * heatmap and the columns menu.
  */
+import { targetLabel } from "./TargetPanel.js";
+import { passivesAgainst, targetMode } from "../../lib/solver/target.js";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { DEFAULT_RULES, gameRulesOf, type GameData, type GearPiece } from "@gear-solver/core";
@@ -326,16 +328,20 @@ export function ResultsTable({
   // none are absent (stable `undefined` for the row memo).
   const passivesByBuild = useMemo(() => {
     const m = new Map<SolveBuild, CountedPassivesByStat>();
-    if (!reforge.passivePicks) return m;
+    const against = reforge.target ? targetMode(game)?.bosses[reforge.target.boss]?.element : undefined;
+    if (!reforge.passivePicks && !against) return m;
     for (const b of builds) {
-      const list = countedPassivesOfBuild(b.pieceUids.map((uid) => pieceByUid.get(uid)), reforge.passivePicks);
+      const pieces = b.pieceUids.map((uid) => pieceByUid.get(uid));
+      // Those in force against the target count in the damage ratings only.
+      const vs = against ? passivesAgainst(pieces, against) : [];
+      const list = [...vs, ...countedPassivesOfBuild(pieces, reforge.passivePicks).filter((c) => !vs.some((v) => v.family === c.family))];
       if (list.length === 0) continue;
       const byStat: CountedPassivesByStat = {};
       for (const c of list) (byStat[c.stat] ??= []).push(c);
       m.set(b, byStat);
     }
     return m;
-  }, [builds, pieceByUid, reforge.passivePicks]);
+  }, [builds, pieceByUid, reforge.passivePicks, reforge.target, game]);
   // Per-build "to do": pieces still to enhance / reforge / ascend to reach the
   // solve's projection (`pieceReforgePlan` in the solve's mode, on the pieces
   // as they are today). Empty under `disable`.
@@ -400,8 +406,11 @@ export function ResultsTable({
   // Sort state — column key + direction. Default null = solver's native
   // order (Score desc in SOLVE, CP desc in SOLVE CP). Click cycles
   // null → desc → asc → null per column; clicking a different column resets.
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortDir, setSortDir] = useState<"desc" | "asc">("desc");
+  const [sortPick, setSortKey] = useState<string | null>(null);
+  const [sortDirPick, setSortDir] = useState<"desc" | "asc">("desc");
+  // Solved for a target: its damage column is the order to go back to.
+  const sortKey = sortPick ?? reforge.sortBy ?? null;
+  const sortDir = sortPick ? sortDirPick : "desc";
   const cycleSort = (key: string) => {
     if (sortKey !== key) { setSortKey(key); setSortDir("desc"); return; }
     if (sortDir === "desc") { setSortDir("asc"); return; }
@@ -465,6 +474,8 @@ export function ResultsTable({
   const padTop = virtualRows.length > 0 ? virtualRows[0]!.start : 0;
   const padBottom = virtualRows.length > 0 ? totalSize - virtualRows[virtualRows.length - 1]!.end : 0;
   const colSpan = 1 + (showWpn ? 1 : 0) + (showAcc ? 1 : 0) + statCols.length + statCols.filter((c) => halfHpKeys.has(c.key)).length + ratingCols.length + (showScore ? 1 : 0) + (showUpg ? 1 : 0) + (showTodo ? 1 : 0) + 1;
+  // The boss of the solve, which the toolbar may have left since.
+  const against = builds.length > 0 ? targetLabel(game, reforge.target) : null;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/8 bg-bg-elev-2">
       <div className="flex shrink-0 items-center justify-between border-b border-white/8 px-3 py-1.5">
@@ -473,6 +484,7 @@ export function ResultsTable({
           <span className="text-[10.5px] italic text-white/65">
             {solving ? "Solving…" : error ? "Solver error — see below." : "Click a row to reveal the equipment that produced it. Click a column header to sort."}
           </span>
+          {against && <span className="text-[10.5px] text-cyan-200/90" data-results-target="">Damage against {against}</span>}
         </div>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-1.5" title="Results table height (rows visible before scrolling) — lower it to keep the gear cards below in view">
@@ -866,14 +878,17 @@ export const ResultRow = memo(function ResultRow({
       })}
       {ratingCols.map((r) => {
         const v = r.key === "cp" ? build.cp : (build.ratings as unknown as Record<string, number>)[r.key];
+        const counted = passives?.[r.key];
         return (
           <td
             key={r.key}
+            title={counted ? countedPassivesTitle(counted) : undefined}
             style={heatStyle(v, ranges.rating[r.key])}
             className="px-1.5 py-1 text-right text-white"
             onContextMenu={onCellMenu && v != null ? (e) => onCellMenu(e, index, { kind: "rating", key: r.key, value: v, unit: "" }) : undefined}
           >
             {fmt(v, "")}
+            {counted && <sup className="ml-px text-[8px] leading-none text-cyan-300">+15</sup>}
           </td>
         );
       })}

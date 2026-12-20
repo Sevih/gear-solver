@@ -1,0 +1,193 @@
+/**
+ * "Target" popover — the boss the solve builds for (sevih, 20/12): a
+ * Dimensional Singularity boss and the EX Buff it is fought with. The damage
+ * ratings then score against it, its +15 passives count, and the results come
+ * sorted by them. The model is all in `lib/solver/target.ts`.
+ */
+import type { Dispatch, ReactNode } from "react";
+import type { GameData, TargetPassive } from "@gear-solver/core";
+import { cx } from "../../design/cx.js";
+import type { SolverAction } from "../../lib/solver/builderFilters.js";
+import {
+  SINGULARITY_MODE, exBuffHits, exOf, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, withCondition,
+  type TargetChoice, type TargetHero, type TargetHeroDef,
+} from "../../lib/solver/target.js";
+import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
+import { Panel } from "./Panel.js";
+
+const CLASS_LABEL: Record<string, string> = {
+  CCT_ATTACKER: "Striker", CCT_DEFENDER: "Defender", CCT_RANGER: "Ranger", CCT_MAGE: "Mage", CCT_PRIEST: "Healer",
+};
+const kindLabel = (k: { element?: string; class?: string }): string => {
+  const el = k.element?.replace("CET_", "").toLowerCase();
+  return el ? el[0]!.toUpperCase() + el.slice(1) : CLASS_LABEL[k.class ?? ""] ?? "";
+};
+const signed = (pct: number): string => `${pct < 0 ? "−" : "+"}${Math.round(Math.abs(pct) * 10) / 10}%`;
+const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: "CHD", chc: "CHC", def: "boss DEF" };
+
+type Targets = Pick<GameData, "bossTargets" | "teamBosses">;
+
+/** The bosses of the mode the data has numbers for, as the Teams tab names them. */
+function bossesOf(game: Targets | null | undefined): { mode: ModeView; bosses: ModeView["bosses"] } | null {
+  const table = targetMode(game);
+  const mode = modesOf(game?.teamBosses, []).find((m) => m.id === SINGULARITY_MODE);
+  return table && mode ? { mode, bosses: mode.bosses.filter((b) => table.bosses[b.id]) } : null;
+}
+
+/** « Skuld (light) · EX Earth +200% », null when the target is unknown. */
+export function targetLabel(game: Targets | null | undefined, choice: TargetChoice | null | undefined): string | null {
+  const table = targetMode(game);
+  const list = bossesOf(game);
+  const boss = choice && list?.bosses.find((b) => b.id === choice.boss);
+  if (!table || !list || !boss) return null;
+  const ex = exOf(table, choice);
+  const buff = ex != null ? table.exBuffs?.[ex] : undefined;
+  return `${bossLabel(boss, list.mode)} · ${buff ? `EX ${kindLabel(buff)} ${signed(buff.value / 10)}` : "no EX Buff"}`;
+}
+
+export function TargetPanel({ picked, ofTeam, hero, team, game, dispatch }: {
+  /** `SolverFilters.target`. */
+  picked: TargetChoice | null | undefined;
+  /** The target of the team's place, if any. */
+  ofTeam?: TargetChoice;
+  hero: TargetHeroDef | null;
+  /** The team's members, null outside one. */
+  team: readonly TargetHero[] | null;
+  game?: Targets | null;
+  dispatch: Dispatch<SolverAction>;
+}) {
+  const table = targetMode(game);
+  const list = bossesOf(game);
+  const choice = targetInForce(picked, ofTeam);
+  const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
+  const boss = choice ? table?.bosses[choice.boss] : undefined;
+  const ex = table && choice ? exOf(table, choice) : null;
+  const numbers = game && choice && hero ? resolveTarget(game, choice, hero, team) : null;
+  return (
+    <Panel
+      title="Target"
+      width="w-[32rem]"
+      hintWidth={320}
+      hint="The Dimensional Singularity boss this build is for. Dmg, DmgS, Mcd, McdS and DmgH are then counted against it: its DEF and damage reduction, the EX Buff, the element, and the +15 passives that work there (in Dimensional Singularity, its Ultimate one, against the boss's element). The results come sorted by damage, and a minimum on Dmg in Ratings reads those numbers. Stats, CP, Score and EHP don't change. The numbers follow the game's formula and haven't all been checked in battle yet: compare builds with them rather than expect the exact hit."
+      action={choice ? (
+        <button type="button" onClick={() => set(ofTeam && picked !== undefined ? undefined : ofTeam ? null : undefined)} className="text-[10px] text-white/55 hover:text-white/80 hover:underline">
+          {ofTeam && picked !== undefined ? "back to the team's boss" : "no target"}
+        </button>
+      ) : ofTeam ? (
+        <button type="button" onClick={() => set(undefined)} className="text-[10px] text-white/55 hover:text-white/80 hover:underline">back to the team&apos;s boss</button>
+      ) : undefined}
+    >
+      {!table || !list ? (
+        <div className="text-[10.5px] italic text-white/65">The bosses arrive with the game data.</div>
+      ) : (
+        <div className="space-y-2.5">
+          {ofTeam && picked === undefined && <div className="text-[10.5px] text-violet-200/85">The boss the team is placed at.</div>}
+          <div className="grid grid-cols-3 gap-1" role="group" aria-label="Boss">
+            {list.bosses.map((b) => (
+              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set({ mode: SINGULARITY_MODE, boss: b.id })}>
+                {b.image && <img src={`/img/${b.image}.webp`} alt="" className="h-6 w-6 shrink-0 rounded object-cover" loading="lazy" />}
+                <span className="min-w-0 leading-tight">{bossLabel(b, list.mode)}</span>
+              </Choice>
+            ))}
+          </div>
+          {choice && boss && (
+            <>
+              <Section title="EX Buff">
+                <div className="flex flex-wrap gap-1" role="group" aria-label="EX Buff">
+                  <Choice on={ex == null} onClick={() => set({ ...choice, ex: null })} title="Up to rank SSS, before the EX ranks">None</Choice>
+                  {Object.entries(table.exBuffs ?? {}).map(([id, b]) => (
+                    <Choice
+                      key={id}
+                      on={ex === id}
+                      onClick={() => set({ ...choice, ex: id })}
+                      title={`${kindLabel(b)} heroes: ${signed(b.value / 10)} damage${boss.tiers.EX?.exBuff === id ? " — this boss's own" : ""}`}
+                    >
+                      <span className={cx(hero && exBuffHits(table, id, hero) && "text-emerald-300")}>{kindLabel(b)}{boss.tiers.EX?.exBuff === id ? " ★" : ""}</span>
+                    </Choice>
+                  ))}
+                </div>
+              </Section>
+              {hero && <Conditions choice={choice} hero={hero} team={team} game={game!} set={set} />}
+              {numbers && (
+                <div className="font-mono text-[10.5px] tabular-nums text-white/65" data-target-numbers="">
+                  {`DEF ${Math.round(numbers.def)} · damage rate ${signed(numbers.rate * 100)} · final ×${Math.round(numbers.final * 100) / 100}`}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** What changes this hero's damage in the fight: a box or a count for what the
+ *  player has to say, a mark for what the team decides. */
+function Conditions({ choice, hero, team, game, set }: {
+  choice: TargetChoice; hero: TargetHero; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
+}) {
+  const table = targetMode(game)!;
+  const rows = passivesFor(table, choice, hero, team);
+  if (rows.length === 0) return null;
+  return (
+    <Section title="In this fight">
+      <div className="space-y-1">
+        {rows.map(({ passives, declared, times }) => {
+          const p = passives[0];
+          const value = passives.map((q) => `${signed(q.value / 10)} ${EFFECT[q.effect]}`).join(", ");
+          const max = maxTimes(p);
+          const need = p.team ? `exactly ${p.team.count} ${kindLabel(p.team)}${p.team.count > 1 ? "s" : ""} in the team` : null;
+          const what = [p.state?.en, need, p.per && (p.per === "hero_buffs" ? "per buff on the hero" : "per debuff on the hero"), p.stacks && "per stack"].filter(Boolean).join(", ") || "always";
+          const text = <><span className="text-white">{value}</span> <span className="text-white/65">{what}</span></>;
+          if (!declared) {
+            return (
+              <div key={p.id} className={cx("flex items-center gap-2 text-[11px]", times === 0 && "opacity-50")}>
+                <span className="w-12 text-center text-[10px] text-white/60">{times > 0 ? "on" : "off"}</span>
+                <span>{text}</span>
+              </div>
+            );
+          }
+          const put = (n: number) => set(withCondition(table, choice, p.id, n));
+          return (
+            <label key={p.id} className="flex cursor-pointer items-center gap-2 text-[11px]">
+              <span className="flex w-12 justify-center">
+                {max === 1
+                  ? <input type="checkbox" checked={(choice.on?.[p.id] ?? 0) > 0} onChange={(e) => put(e.target.checked ? 1 : 0)} className="accent-cyan-400" />
+                  : <input
+                      type="number" min={0} max={max} value={choice.on?.[p.id] ?? 0}
+                      onChange={(e) => put(Math.max(0, Math.min(max, Math.floor(Number(e.target.value) || 0))))}
+                      className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
+                    />}
+              </span>
+              <span>{text}{max > 1 && <span className="text-white/45"> (max {max})</span>}</span>
+            </label>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <div className="mb-1 text-[10px] uppercase tracking-wider text-white/50">{title}</div>
+      {children}
+    </div>
+  );
+}
+
+function Choice({ on, onClick, title, children }: { on: boolean; onClick: () => void; title?: string; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      title={title}
+      className={cx(
+        "flex min-h-7 min-w-0 items-center gap-1.5 rounded-md border px-2 text-left text-[11px]",
+        on ? "border-cyan-400/55 bg-cyan-500/15 text-cyan-50" : "border-white/12 bg-white/3 text-white/90 hover:bg-white/8",
+      )}
+    >{children}</button>
+  );
+}

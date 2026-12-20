@@ -9,12 +9,13 @@
  *  - a stat, in the bucket the game puts it in (`resolveOption`, `fromBuff`);
  *  - permanent damage dealt and damage taken, as DMG+ and DMG-: the game adds
  *    them to the same damage rate, so the ratings come out the same.
- * Left out: what needs a condition (`when`), Dual Attacks only (`dualOnly`),
- * and damage to bosses (the Optimizer doesn't know its target).
+ *  - damage to bosses, apart (`vsDmg`): the ratings read it against a target.
+ * Left out: what needs a condition (`when`) and Dual Attacks only (`dualOnly`).
  *
  * Pure.
  */
-import { effectiveCharacter, resolveOption, type Character, type CharactersTable, type GearPiece, type TeamPassive } from "@gear-solver/core";
+import type { TargetHero } from "../solver/target.js";
+import { effectiveCharacter, resolveOption, type Character, type CharactersTable, type GearPiece, type StatType, type TeamPassive } from "@gear-solver/core";
 import type { MinMax } from "../solver/builderFilters.js";
 import { buildPieces, type Team, type TeamMember, type TeamTalismanBuff } from "./teams.js";
 
@@ -22,14 +23,18 @@ import { buildPieces, type Team, type TeamMember, type TeamTalismanBuff } from "
 export interface TeamPassiveBuff extends TeamTalismanBuff {
   /** Lost when the OTHER member bringing it dies. */
   endsOnDeath?: true;
+  /** Against bosses only: counted with a target, not without. */
+  boss?: true;
 }
 
 export interface TeamPassives {
   /** What the member's sheet counts, with the member bringing each. */
   buffs: readonly TeamPassiveBuff[];
   /** The members whose passives for this one are left out, at least in part:
-   *  a condition, or damage to bosses. */
+   *  a condition. */
   uncounted: readonly string[];
+  /** Every member's element and class, the receiver's included. */
+  roster?: readonly TargetHero[];
 }
 
 /** The passives member `heroUid` of `team` receives. */
@@ -38,7 +43,7 @@ export type TeamPassivesOf = (team: Team, heroUid: string) => TeamPassives;
 const STAT: Partial<Record<string, string>> = {
   atk: "ST_ATK", def: "ST_DEF", hp: "ST_HP", spd: "ST_SPEED", chc: "ST_CRITICAL_RATE", chd: "ST_CRITICAL_DMG_RATE",
   eff: "ST_BUFF_CHANCE", res: "ST_BUFF_RESIST", pen: "ST_PIERCE_POWER_RATE",
-  dmg_up: "ST_DMG_BOOST", dmg: "ST_DMG_BOOST", dmg_red: "ST_DMG_REDUCE_RATE", dmg_taken: "ST_DMG_REDUCE_RATE",
+  dmg_up: "ST_DMG_BOOST", dmg: "ST_DMG_BOOST", dmg_red: "ST_DMG_REDUCE_RATE", dmg_taken: "ST_DMG_REDUCE_RATE", dmg_boss: "ST_DMG_BOOST",
 };
 
 /** The tier of `p` the bearer has reached (higher replaces lower), null below it. */
@@ -117,10 +122,16 @@ export function teamPassivesReader(
         const st = STAT[p.effect];
         const s = p.when || !st ? null : resolveOption({ st, ap: p.ap === "rate" ? "OAT_RATE" : "OAT_ADD", v: p.value }, 1);
         if (!s) { uncounted.add(m.heroUid); continue; }
-        buffs.push({ stat: s.stat, value: s.value, percent: s.percent, fromBuff: true, stacks: true, heroUid: m.heroUid, ...(p.endsOnDeath && !self ? { endsOnDeath: true } : {}) });
+        const boss = p.effect === "dmg_boss";
+        buffs.push({ stat: boss ? ("vsDmg" as StatType) : s.stat, value: s.value, percent: s.percent, fromBuff: true, stacks: true, heroUid: m.heroUid, ...(p.endsOnDeath && !self ? { endsOnDeath: true } : {}), ...(boss ? { boss } : {}) });
       }
     }
-    return { buffs, uncounted: [...uncounted] };
+    const roster = team.members.flatMap((m): TargetHero[] => {
+      const h = heroes.get(m.heroUid);
+      const def = h && effectiveCharacter(h, characters).def;
+      return def ? [{ element: def.element, cls: def.cls }] : [];
+    });
+    return { buffs, uncounted: [...uncounted], roster };
   };
 }
 
@@ -181,12 +192,14 @@ export function passivesOverMax(
 
 /** The Optimizer banner's line on the team passives — « Team passives: CHC +12%
  *  (Maxwell, Ame), DMG- +34% (Eliza, Skadi; +30% lost if Eliza dies) », one part
- *  per stat, summed, in order of appearance; null when nothing is counted. */
+ *  per stat, summed, in order of appearance; null when nothing is counted.
+ *  The damage to bosses counts with a target only. */
 export function teamPassivesNotice(
-  { buffs }: TeamPassives, nameOf: (heroUid: string) => string, labelOf: (stat: string) => string,
+  { buffs }: TeamPassives, nameOf: (heroUid: string) => string, labelOf: (stat: string) => string, hasTarget = false,
 ): string | null {
   const byStat = new Map<string, { stat: string; percent: boolean; value: number; from: Set<string>; lost: string[] }>();
   for (const b of buffs) {
+    if (b.boss && !hasTarget) continue;
     const key = `${b.stat}|${b.percent}`;
     const cur = byStat.get(key) ?? { stat: b.stat, percent: b.percent, value: 0, from: new Set<string>(), lost: [] };
     cur.value += b.value;
@@ -195,5 +208,5 @@ export function teamPassivesNotice(
     byStat.set(key, cur);
   }
   if (byStat.size === 0) return null;
-  return `Team passives: ${[...byStat.values()].map((s) => `${labelOf(s.stat)} ${amount(s)} (${[...s.from].join(", ")}${s.lost.join("")})`).join(", ")}`;
+  return `Team passives: ${[...byStat.values()].map((s) => `${s.stat === "vsDmg" ? "DMG+ to bosses" : labelOf(s.stat)} ${amount(s)} (${[...s.from].join(", ")}${s.lost.join("")})`).join(", ")}`;
 }

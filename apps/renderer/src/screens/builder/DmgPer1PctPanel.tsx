@@ -28,7 +28,7 @@ function dmgPer1PctGains(comp: SelectedComposition): ReturnType<typeof dmgTickGa
   const { current, baseFlat, dmgStat, dmgSec, dmgAmp, noCrit } = comp;
   // Crit baseline: 100% (the crit cap you build toward, so CHD is valued at full
   // weight) — except for no-crit heroes, evaluated at 0% so CHD reads as dead.
-  const atCap: FinalStats = { ...current, critRate: noCrit ? 0 : 100 };
+  const atCap: FinalStats = { ...current, critRate: noCrit ? 0 : 100, critRateUncapped: noCrit ? 0 : 100 };
   // Scaling stats = main dmg stat + any additive secondary stats (deduped).
   // `crc` here is the DATA-sourced scaling key (dmgStat/dmgSec); it maps to the
   // `critRate` FinalStats field for the per-tick perturbation below.
@@ -42,7 +42,7 @@ function dmgPer1PctGains(comp: SelectedComposition): ReturnType<typeof dmgTickGa
   // CHD is dead for no-crit heroes — drop it (it would just read +0.00%).
   if (!noCrit) candidates.push({ key: "chd", label: "CHD", field: "critDmg", delta: 1 });
   candidates.push({ key: "dmgUp", label: "DMG UP%", field: "dmgUp", delta: 1 });
-  return dmgTickGains(atCap, dmgStat, dmgSec, candidates);
+  return dmgTickGains(atCap, dmgStat, dmgSec, candidates, comp.target);
 }
 
 /** Expected-damage gain from **+1%** of each relevant stat for the picked hero,

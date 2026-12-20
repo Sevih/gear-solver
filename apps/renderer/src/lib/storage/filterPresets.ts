@@ -7,6 +7,7 @@
  * Sets need conversion before/after JSON. `excludedHeroes` is the only
  * non-JSON-safe field; we round-trip via array.
  */
+import { sanitizeTarget } from "../solver/target.js";
 import { sanitizeChaosPrefs } from "../chaos/chaosPrefs.js";
 import { emptyPassivePicks, type PassivePick, type PassivePicks, type SolverFilters } from "../solver/builderFilters.js";
 import type { ReforgeMode } from "../solver/engine.js";
@@ -111,6 +112,8 @@ function fromSerialized(s: SerializedPreset): FilterPreset {
       minQuality: f.minQuality ?? null,
       // Chaos picks (client 1.4.23) came later — unknown tokens dropped.
       chaos: sanitizeChaosPrefs((f as { chaos?: unknown }).chaos),
+      // The target came later; null = none, said by the user.
+      target: f.target === null ? null : sanitizeTarget(f.target),
       // Main exclusions came later — a preset saved before has none.
       mainExcludes: f.mainExcludes ?? {},
       // `topPct` (budget prune) was added later — absent → the UI default.

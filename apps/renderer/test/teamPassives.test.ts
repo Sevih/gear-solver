@@ -118,8 +118,8 @@ describe("teamPassivesReader", () => {
       4: { teamPassives: [{ from: "transcend", effect: "atk", ap: "rate", value: 500, to: "team", when: "a_new_one" }] as TeamPassive[] },
     };
     const r = read([hero("a", 1), hero("b", 2), hero("c", 3), hero("d", 4)], [], rows, team("a", "b", "c", "d"), "b");
-    expect(r.rows).toEqual([["dmgUp", 30, true, "a"], ["dmgReduce", 10, true, "a"]]);
-    expect(r.uncounted).toEqual(["c", "d"]);
+    expect(r.rows).toEqual([["dmgUp", 30, true, "a"], ["dmgReduce", 10, true, "a"], ["vsDmg", 50, true, "c"]]);
+    expect(r.uncounted).toEqual(["d"]);
   });
 
   it("a hero gone from the roster, or a table without the field: nothing", () => {

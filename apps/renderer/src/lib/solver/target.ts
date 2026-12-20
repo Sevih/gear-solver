@@ -1,0 +1,232 @@
+/**
+ * The boss a solve builds for — the Optimizer's Target. The only place that
+ * knows what a Dimensional Singularity fight does to a hero's damage: the
+ * engine and the ratings read the numbers resolved here (`DamageTarget`), the
+ * screens the choices. A correction of the model stays in this file and in
+ * `boss-targets.json`.
+ *
+ * Same formula as the site's damage calculator:
+ *   rate of a hit = 1 (CHD for a critical one) + the hero's DMG+ + the EX Buff
+ *                   − the boss's own reduction − its rank's, 30 % at least
+ *   final damage  × 1.2 with the element advantage, 1 or 0.8 without, then
+ *                   ×0.3 when there is none
+ * Without an EX Buff the fight is at rank SSS, with one at EX: the first rank
+ * that gives it. Higher EX ranks change nothing a hero's damage reads.
+ *
+ * Pure.
+ */
+import type { CharacterDef, GameData, GearPiece, BossTarget, BossTargetMode, StatType, TargetPassive } from "@gear-solver/core";
+import { dmgShareOf } from "../dmgRate.js";
+import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
+
+export const SINGULARITY_MODE = "dimensional-singularity";
+
+/** The most buffs counted on a hero (`TargetPassive.per`): the game sets no
+ *  maximum, a field needs one. */
+export const MAX_PER = 10;
+
+/** The target as the filters keep it. */
+export interface TargetChoice {
+  mode: typeof SINGULARITY_MODE;
+  /** A key of `BossTargetMode.bosses`. */
+  boss: string;
+  /** A key of `exBuffs`; null = no EX Buff (rank SSS); absent = the boss's own. */
+  ex?: string | null;
+  /** The conditions the player says are met, by passive id: 1, or the stacks. */
+  on?: Record<string, number>;
+}
+
+/** What the ratings read of a target. Rates as fractions, 1 = +100 %. */
+export interface DamageTarget {
+  def: number;
+  /** Added to the rate of every hit. */
+  rate: number;
+  /** Added to a critical hit's only. */
+  critDmg: number;
+  /** Added to the hero's CHC, in points. */
+  critRate: number;
+  /** Multiplies the final damage. */
+  final: number;
+  /** Share of the best hit (0 or 1) and of a turn's damage the Ultimate makes. */
+  ultHit: number;
+  ultTurn: number;
+  /** `CET_*`: the « vs ‹element› » lines that count. */
+  element: string;
+}
+
+/** The bosses the Target offers; undefined without the data. */
+export function targetMode(game: Pick<GameData, "bossTargets"> | null | undefined): BossTargetMode | undefined {
+  return game?.bossTargets?.modes[SINGULARITY_MODE];
+}
+
+/** A hero as a target sees them. */
+export interface TargetHero { element?: string | null; cls?: string | null }
+export type TargetHeroDef = TargetHero & Pick<CharacterDef, "bestSkill" | "rotation">;
+
+/** The element each beats; Light and Dark beat each other. */
+const BEATS: Record<string, string> = {
+  CET_EARTH: "CET_WATER", CET_WATER: "CET_FIRE", CET_FIRE: "CET_EARTH", CET_LIGHT: "CET_DARK", CET_DARK: "CET_LIGHT",
+};
+
+/** The element rate: 1.2 with the advantage, 0.8 against it, 1 else. */
+function elementRate(hero: string | null | undefined, boss: string): number {
+  if (hero && BEATS[hero] === boss) return 1.2;
+  return hero && BEATS[boss] === hero ? 0.8 : 1;
+}
+
+const isOf = (h: TargetHero, p: { element?: string; class?: string }) =>
+  (!p.element || p.element === h.element) && (!p.class || p.class === h.cls);
+
+/** Whether the player has to say if `p` is in force: a state of the fight, a
+ *  number, or a team we don't know. */
+export function isDeclared(p: TargetPassive, teamKnown: boolean): boolean {
+  return !!p.state || maxTimes(p) > 1 || (!!p.team && !teamKnown);
+}
+
+/** The most times `p` can apply: its stacks, else 1. */
+export function maxTimes(p: TargetPassive): number {
+  return p.per ? MAX_PER : p.stacks ?? 1;
+}
+
+/** How many times `p` applies to `hero`: 0 or 1, or its stacks. `team`: every
+ *  member, the hero included; null when unknown. */
+function timesOf(
+  p: TargetPassive, boss: BossTarget, hero: TargetHero, team: readonly TargetHero[] | null, on: Readonly<Record<string, number>>,
+): number {
+  if (!isOf(hero, p)) return 0;
+  const { team: need, unless } = p;
+  if (need && team && team.filter((m) => isOf(m, need)).length !== need.count) return 0;
+  if (unless) {
+    const other = boss.passives?.find((q) => q.id === unless);
+    if (other && timesOf(other, boss, hero, team, on) > 0) return 0;
+  }
+  if (!isDeclared(p, !!team)) return 1;
+  return Math.max(0, Math.min(Math.floor(on[p.id] ?? 0), maxTimes(p)));
+}
+
+/** The passives of `choice`'s boss that can concern `hero`: whether the player
+ *  has to say if each is in force, and how many times it is. Those of one state
+ *  of the fight (« Boss enraged ») go together, as one entry. */
+export function passivesFor(
+  table: BossTargetMode, choice: TargetChoice, hero: TargetHero, team: readonly TargetHero[] | null,
+): Array<{ passives: [TargetPassive, ...TargetPassive[]]; declared: boolean; times: number }> {
+  const boss = table.bosses[choice.boss];
+  const rows: ReturnType<typeof passivesFor> = [];
+  for (const p of boss?.passives ?? []) {
+    if (!isOf(hero, p)) continue;
+    const same = p.state && rows.find((r) => r.passives[0].state?.en === p.state!.en);
+    if (same) same.passives.push(p);
+    else rows.push({ passives: [p], declared: isDeclared(p, !!team), times: timesOf(p, boss!, hero, team, choice.on ?? {}) });
+  }
+  return rows;
+}
+
+/** Whether EX Buff `ex` boosts `hero`. */
+export function exBuffHits(table: BossTargetMode, ex: string | null, hero: TargetHero): boolean {
+  const buff = ex ? table.exBuffs?.[ex] : undefined;
+  return !!buff && isOf(hero, buff);
+}
+
+/** The EX Buff `choice` is fought with; null = none. */
+export function exOf(table: BossTargetMode, choice: TargetChoice): string | null {
+  return choice.ex !== undefined ? choice.ex : table.bosses[choice.boss]?.tiers.EX?.exBuff ?? null;
+}
+
+/** The numbers of `choice` for a hero; null without a target, or with one the
+ *  data doesn't know. `team`: see `timesOf`. */
+export function resolveTarget(
+  game: Pick<GameData, "bossTargets">,
+  choice: TargetChoice | null | undefined,
+  hero: TargetHeroDef,
+  team: readonly TargetHero[] | null = null,
+): DamageTarget | null {
+  const table = targetMode(game);
+  const boss = choice && table?.bosses[choice.boss];
+  if (!table || !boss) return null;
+  const exId = exOf(table, choice);
+  const ex = exId != null ? table.exBuffs?.[exId] : undefined;
+  const tier = boss.tiers[ex ? "EX" : "SSS"];
+  if (!tier) return null;
+  const sum = { dmg: 0, crit_dmg: 0, chc: 0, def: 0 };
+  for (const p of boss.passives ?? []) sum[p.effect] += p.value * timesOf(p, boss, hero, team, choice.on ?? {});
+  const element = elementRate(hero.element, boss.element);
+  const ult = dmgShareOf(["S3"], hero);
+  return {
+    def: Math.max(0, tier.def * (1 + sum.def / 1000)),
+    rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg) / 1000,
+    critDmg: sum.crit_dmg / 1000,
+    critRate: sum.chc / 10,
+    final: element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000),
+    ultHit: ult.hit,
+    ultTurn: ult.turn,
+    element: boss.element,
+  };
+}
+
+/** The stat a piece's line that only works in some fights becomes against
+ *  `target`: `vsDmg`, `vsUltDmg`, or null when it stays out. Damage taken is
+ *  left out: the EHP ratings don't know how hard the boss hits. */
+function targetStatOf(m: GearPiece["main"][number], target: Pick<DamageTarget, "element">): "vsDmg" | "vsUltDmg" | null {
+  if (!m.combatOnly || m.stat !== "dmgUp") return null;
+  if (m.source !== "singularity") return m.targetElement === target.element ? "vsDmg" : null;
+  const key = passiveRowKey(passiveOf(m)?.family ?? "");
+  if (key === "dsult") return "vsUltDmg";
+  return key === "ds" || `CET_${key.toUpperCase()}` === target.element ? "vsDmg" : null;
+}
+
+/** `piece` with its lines in force against `target` counted: a CLONE whose
+ *  lines feed `FinalStats.vsDmg` / `vsUltDmg`. The same reference when there is
+ *  none — the inventory is shared, never mutated. */
+export function withTargetCounted(piece: GearPiece, target: DamageTarget | null): GearPiece {
+  if (!target || !piece.main.some((m) => targetStatOf(m, target))) return piece;
+  return {
+    ...piece,
+    main: piece.main.map((m) => {
+      const stat = targetStatOf(m, target);
+      return stat ? { ...m, stat: stat as StatType, percent: true, fromBuff: true, combatOnly: false } : m;
+    }),
+  };
+}
+
+/** The +15 passives `pieces` count against a boss of `element`, as the results
+ *  table lists them. */
+export function passivesAgainst(pieces: ReadonlyArray<GearPiece | undefined>, element: string): CountedPassive[] {
+  return pieces.flatMap((piece) => (piece?.main ?? []).flatMap((m) => {
+    const passive = m.source === "singularity" && targetStatOf(m, { element }) ? passiveOf(m) : null;
+    return passive ? [{ stat: "dmg", value: m.value, ...passive }] : [];
+  }));
+}
+
+/** A stored target, or undefined when it isn't one. */
+export function sanitizeTarget(v: unknown): TargetChoice | undefined {
+  const t = v as Partial<TargetChoice> | null | undefined;
+  if (!t || typeof t !== "object" || t.mode !== SINGULARITY_MODE || typeof t.boss !== "string" || !t.boss) return undefined;
+  const on = Object.entries(t.on && typeof t.on === "object" ? t.on : {}).filter(([id, n]) => id && Number.isInteger(n) && n > 0);
+  return { mode: SINGULARITY_MODE, boss: t.boss, ...(typeof t.ex === "string" || t.ex === null ? { ex: t.ex } : {}), ...(on.length > 0 ? { on: Object.fromEntries(on) } : {}) };
+}
+
+/** The target a team placed at `place` gives its members. */
+export function targetOfPlace(place: { mode: string; boss?: string } | undefined): TargetChoice | undefined {
+  return place?.mode === SINGULARITY_MODE && place.boss ? { mode: SINGULARITY_MODE, boss: place.boss } : undefined;
+}
+
+/** The target in force: the one picked (null: none, on purpose), else the one
+ *  of the team's place. */
+export function targetInForce(picked: TargetChoice | null | undefined, ofPlace: TargetChoice | undefined): TargetChoice | null {
+  return picked !== undefined ? picked : ofPlace ?? null;
+}
+
+/** `choice` with passive `id` met `n` times (0: not), and with it those of the
+ *  same state. Of the passives that each
+ *  ask for a number of the same members, one at most can be in force. */
+export function withCondition(table: BossTargetMode, choice: TargetChoice, id: string, n: number): TargetChoice {
+  const passives = table.bosses[choice.boss]?.passives ?? [];
+  const groupOf = (p?: TargetPassive) => (p?.team && maxTimes(p) === 1 ? `${p.team.element ?? ""}|${p.team.class ?? ""}` : null);
+  const target = passives.find((p) => p.id === id);
+  const group = groupOf(target);
+  const together = target?.state ? passives.filter((p) => p.state?.en === target.state!.en).map((p) => p.id) : [id];
+  const { on: was = {}, ...rest } = choice;
+  const on = Object.fromEntries(Object.entries(was).filter(([k]) => !together.includes(k) && (group === null || groupOf(passives.find((p) => p.id === k)) !== group)));
+  if (n > 0) for (const k of together) on[k] = n;
+  return Object.keys(on).length > 0 ? { ...rest, on } : rest;
+}

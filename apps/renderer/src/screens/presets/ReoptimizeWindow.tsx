@@ -132,7 +132,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
   const heroName = h?.name ?? "Unknown hero";
   const view = useMemo(() => {
     const line = reoptimizeLine(o, row, ctx);
-    const scored = scoredContext(ctx, o.heroUid, o.priority);
+    const scored = scoredContext(ctx, o.heroUid, o.priority, o.target);
     const presentPieces = row?.presentPieces ?? [];
     const beforeEval = evaluatePresetFor(o.heroUid, presentPieces, scored);
     const afterEval = o.build ? evaluateOutfitFor(o.heroUid, o.build.pieceUids, scored, o.build.gemAllocation) : null;

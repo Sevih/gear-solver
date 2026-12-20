@@ -2,6 +2,7 @@
  * Solver contract — the message shapes exchanged between the BuilderScreen
  * (main thread) and the worker pool. Pure types, no runtime code.
  */
+import type { TargetChoice, TargetHero } from "./target.js";
 import type { ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import type { FinalStats, TeamBuff } from "../composeBuild.js";
@@ -127,6 +128,8 @@ export interface SolveFilters {
    *  `lib/chaos/chaosPrefs.ts`). Absent → none: the reactor by the solve's
    *  objective, the module of best level. */
   chaos?: ChaosPrefs;
+  /** The boss the damage ratings score against. Absent → the reference enemy. */
+  target?: TargetChoice;
 }
 
 /** The reference of a search whose pieces are picked on a rating column. */
@@ -193,6 +196,9 @@ export interface SolveRequest {
    *  bounds and Score, never its CP (the in-game `CalcBattlePower` reads the
    *  hero's own sheet, without them) nor its pools. Absent = none. */
   teamTalismanBuffs?: TeamBuff[];
+  /** Every member of the team, the hero included (a target's passives count
+   *  them). Absent = unknown, a plain hero solve. */
+  teamMembers?: TargetHero[];
   /** Pieces kept through the combo-budget prune (Top % < 100) and the SOLVE CP
    *  dominance prune whatever their rank — the pieces of the result row a
    *  "Min ≥ / Max ≤" was set from, on the solve that gesture launches only, so
