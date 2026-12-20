@@ -39,14 +39,23 @@ export interface Launch extends Bonus {
 export interface LaunchBuffs { pen: readonly LaunchBonus[]; dmg: readonly LaunchBonus[]; advantage: readonly LaunchRule[] }
 type LaunchRule = Omit<LaunchBonus, "value">;
 
+/** The fields and the enemy's conditions this version reads. */
+const FIELDS = new Set(["id", "value", "skills", "shared", "target", "state", "minStars", "minFusion", "levelThreshold"]);
+const TARGETS = new Set(["boss", "element", "class", "weak", "singularity", "irregular", "broken"]);
+
+/** Whether every condition of `b` is one we read. Newer data may carry another:
+ *  the buff is then left out, never taken as always on. */
+const known = (b: LaunchRule): boolean =>
+  Object.keys(b).every((k) => FIELDS.has(k)) && Object.keys(b.target ?? {}).every((k) => TARGETS.has(k));
+
 /** The launch buffs of a hero with `stars` wearing `ee` (null: none worn), at
  *  Core Fusion level `fusion`: 0, unknown, reads the top one like the sheet. */
 export function launchBuffsOf(
   def: Pick<CharacterDef, "kitPen" | "eePen" | "kitDmg" | "eeDmg" | "advantage" | "eeAdvantage">, stars: number, ee: Pick<GearPiece, "enhanceLevel"> | null, fusion = 0,
 ): LaunchBuffs {
   const active = <T extends LaunchRule>(kit: ReadonlyArray<T & { minStars?: number; minFusion?: number }> = [], own: ReadonlyArray<T & { levelThreshold: number }> = []): T[] => [
-    ...kit.filter((b) => stars >= (b.minStars ?? 0) && (fusion <= 0 || fusion >= (b.minFusion ?? 0))),
-    ...(ee ? own : []).filter((b) => b.levelThreshold <= 1 || ee!.enhanceLevel >= b.levelThreshold),
+    ...kit.filter((b) => known(b) && stars >= (b.minStars ?? 0) && (fusion <= 0 || fusion >= (b.minFusion ?? 0))),
+    ...(ee ? own : []).filter((b) => known(b) && (b.levelThreshold <= 1 || ee!.enhanceLevel >= b.levelThreshold)),
   ];
   return { pen: active(def.kitPen, def.eePen), dmg: active(def.kitDmg, def.eeDmg), advantage: active<LaunchRule>(def.advantage, def.eeAdvantage) };
 }

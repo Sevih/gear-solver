@@ -29,6 +29,8 @@ describe("launchBuffsOf: the buffs the hero has", () => {
     // Core Fusion Snow: against a boss, from fusion 5; level unknown, the top one.
     const kitDmg = [{ id: "f", value: 500, minFusion: 5, target: { boss: true } }];
     expect([4, 5, 0].map((fusion) => launchBuffsOf({ kitDmg }, 9, null, fusion).dmg.length)).toEqual([0, 1, 1]);
+    // The forced advantage of Core Fusion Epsilon, same rule.
+    expect([4, 5].map((fusion) => launchBuffsOf({ advantage: [{ id: "a", minFusion: 5 }] }, 9, null, fusion).advantage.length)).toEqual([0, 1]);
     expect(launchBuffsOf({}, 9, { enhanceLevel: 10 })).toEqual({ pen: [], dmg: [], advantage: [] });
   });
 });
@@ -132,6 +134,23 @@ describe("damage of their own", () => {
     const b = { advantage: [], pen: [], dmg: [{ id: "b", value: 500, target: { broken: true } }] };
     const at = (t?: DamageTarget) => launchOf(b, { element: null, cls: null, bestSkill: S("S1") }, t)?.dmg ?? 0;
     expect([at(), at(boss("CET_FIRE")), at({ ...boss("CET_FIRE"), broken: true })]).toEqual([0, 0, 0.5]);
+  });
+});
+
+describe("a condition that isn't met, or isn't known", () => {
+  const hit = (entry: object) => launchOf(launchBuffsOf({ kitDmg: [{ id: "d", value: 500, ...entry }] } as never, 9, { enhanceLevel: 10 }), { element: "CET_FIRE", cls: null, bestSkill: S("S3") }, boss("CET_WATER"))?.dmg ?? 0;
+  it("an Irregular monster is never the target", () => {
+    expect(hit({})).toBe(0.5);
+    expect(hit({ target: { boss: true } })).toBe(0.5);
+    expect(hit({ target: { irregular: true } })).toBe(0);
+  });
+  it("a key newer than the app leaves the buff out, kit and EE", () => {
+    expect(hit({ target: { invented: true } })).toBe(0);
+    expect(hit({ target: { boss: true, invented: true } })).toBe(0);
+    expect(hit({ invented: 3 })).toBe(0);
+    const of = (b: object) => { const l = launchBuffsOf({ eePen: [{ id: "e", value: 1, levelThreshold: 1, ...b }], eeAdvantage: [{ id: "a", levelThreshold: 1, ...b }] } as never, 9, { enhanceLevel: 10 }); return [l.pen.length, l.advantage.length]; };
+    expect(of({})).toEqual([1, 1]);
+    expect(of({ invented: 1 })).toEqual([0, 0]);
   });
 });
 

@@ -445,7 +445,8 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - **Ce que l'attaque porte elle-même** (`lib/launchBonus.ts`) : PEN (`kitPen`, `eePen`) et dégâts (`kitDmg`, `eeDmg`), par
   compétence et par burst, compté aussi sans cible contre l'ennemi de référence (un boss sans élément). Une moyenne de
   tour fait la moyenne des coups, pas un coup à la PEN moyenne. `minFusion` : niveau de Core Fusion requis (0 = inconnu :
-  le plus haut, comme la fiche). Une valeur négative est un malus et baisse le taux.
+  le plus haut, comme la fiche). Une valeur négative est un malus et baisse le taux. Un
+  champ ou une condition que l'app ne connaît pas écarte l'entrée.
 - **États que le kit demande** (`state`, ex. Rush) : une case par état sous « In this fight » (`statesOf`), dans `TargetChoice.on`
   par id de buff ; gardée quand on change de boss. Non cochée, ou sans cible : rien. `irregular` n'est jamais un boss du mode.
 - **Avantage d'élément forcé** (`advantage`, `eeAdvantage`) : ×1,2 et pas de ×0,3, plus les nœuds d'avantage et les bonus
