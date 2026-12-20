@@ -35,7 +35,7 @@
   this boss with this buff. A team placed at a boss uses it for its members. World Boss and Guild Raid come later.
 - **Damage closer to the game**: the penetration and damage a hero's attacks have on their own (skills, transcendence, EE)
   now count, so penetration gear is worth less on a hero who already has plenty. Against a boss, your Geas, Personal Gift,
-  affinity and Astral Prisms count too, and the day's Gift Infusion has its box under
+  affinity and Astral Prisms count too, and the day's Quirk Infusion has its box under
   **Target**, like the states some skills ask for (Rush, a burning enemy…).
   Damage Chaos Modules count too, except fixed damage and Dual Attack damage, and the solver picks the module that does
   the most against that boss. The unique effects of weapons and accessories aren't counted yet. Saeran and Demiurge Luna can be rated transformed; for Luna in Polar Night, give how many allies are missing.

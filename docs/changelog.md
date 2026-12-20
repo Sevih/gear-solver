@@ -20,7 +20,7 @@
   ne change.
 - Effet sans cible : la PEN et les dégâts propres à l'attaque baissent la valeur de la PEN et du DMG+ de l'équipement chez
   les héros qui en ont déjà.
-- **Gift Infusion du jour** : une case dans Target pour les héros dont l'infusion ajoute des dégâts (`giftInfusion`),
+- **Quirk Infusion du jour** (« Gift Infusion » jusqu'au 20/12, renommée comme la fiche du héros en jeu, « Quirk Infusion Effects ») : une case dans Target pour les héros dont l'infusion ajoute des dégâts (`giftInfusion`),
   cochée d'office seulement si la capture est du jour de jeu en cours. Elle fait aussi compter deux fois au héros ses propres
   bonus d'équipe (talisman, transcendance) : mesuré en jeu sur les PV, sans doute un bug ; à part dans `infusedTeamBonus.ts`.
   Plus de double compte une fois le héros transformé ; les dégâts de l'infusion restent.

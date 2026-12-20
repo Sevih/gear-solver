@@ -55,7 +55,7 @@ describe("heroFightOf", () => {
     expect(rateWith(fight, "2")).toBe(0);
     expect(rateWith(fight, "2", { BID_BREAK_1: 1 })).toBe(50);
   });
-  it("counts the Gift Infusion of today's capture, or as said", () => {
+  it("counts the Quirk Infusion of today's capture, or as said", () => {
     const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
     const inv = { characters: [{ uid: "7" }, { uid: "8" }] } as unknown as Inventory;
     const giftOf = (time: string | undefined, uid = 0) =>

@@ -1,5 +1,5 @@
 /**
- * A hero given the day's Gift Infusion counts the stat bonuses THEY give the
+ * A hero given the day's Quirk Infusion counts the stat bonuses THEY give the
  * team twice in a fight, for themselves alone: their Talisman's main stat and
  * their transcendence's team bonus. Measured in game on 2026-12-20 on HP, a
  * 17.5 % Talisman: 62 042 HP in the fight without the infusion, 67 353 with it.

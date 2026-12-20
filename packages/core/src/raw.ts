@@ -119,7 +119,7 @@ export interface RawUserCharacter {
   CharPieceList?: unknown[];
   /** The preparation screen's teams (`parseGameTeams`). */
   DeckList?: unknown[];
-  /** The hero given today's Gift Infusion, empty until then. */
+  /** The hero given today's Quirk Infusion, empty until then. */
   DailyGiftCharUIDList?: unknown[];
   [k: string]: unknown;
 }

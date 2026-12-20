@@ -703,7 +703,7 @@ export function withPersonalGift(inv: Inventory, list: readonly RawPersonalGift[
 /** The game's day of `time`: it resets at 00:00 UTC. */
 export const gameDayOf = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
-/** The inventory with the hero of today's Gift Infusion marked (`giftDay`).
+/** The inventory with the hero of today's Quirk Infusion marked (`giftDay`).
  *  `uids`: DailyGiftCharUIDList; `serverTime`: `UserInfo.ServerLocalTime` of the
  *  same login. Without a readable time, nobody is: the list may be an old one. */
 export function withDailyGift(inv: Inventory, uids: readonly unknown[] | null | undefined, serverTime: string | null | undefined): Inventory {

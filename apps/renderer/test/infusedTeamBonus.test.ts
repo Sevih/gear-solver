@@ -1,4 +1,4 @@
-// A hero given the day's Gift Infusion counts their own team stat bonuses twice
+// A hero given the day's Quirk Infusion counts their own team stat bonuses twice
 // in a fight. The HP are the ones read in game on Skadi (2026-12-20).
 import { describe, expect, it } from "vitest";
 import type { Character, CharacterDef, GameData, GearPiece } from "@gear-solver/core";

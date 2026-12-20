@@ -439,7 +439,7 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   `BT_STAT_SINGULARITY`). Lues par les notes de dégâts seules ; fiche, CP, Score, bornes et EHP inchangés.
 - **Taux de dégâts du compte** (`damage-nodes.json`, `heroFightOf`) : nœuds de Geas et de Personal Gift, selon l'élément,
   l'avantage et le break (case « Boss broken »). Geas inconnues = au maximum, comme sur la fiche ; cadeau inconnu = rien.
-- **Gift Infusion** (`giftInfusion` ‰, un héros par jour) : une case « In this fight » (`TargetChoice.gift`). Non touchée, elle
+- **Quirk Infusion** (`giftInfusion` ‰, un héros par jour) : une case « In this fight » (`TargetChoice.gift`). Non touchée, elle
   suit la capture, seulement si `DailyGiftCharUIDList` est du jour de jeu en cours (reset 00:00 UTC ; l'heure vient de
   `user_info.json › UserInfo.ServerLocalTime`, même connexion). Donnée après la connexion : à cocher.
   Cochée, elle compte aussi deux fois, pour le héros seul et en combat seulement, les bonus de stats qu'il donne à l'équipe : stat
@@ -471,7 +471,7 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - Pas compté, et dit dans le panneau : les effets uniques des armes et des accessoires.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
   qui dépend d'un compte (cumuls, kills).
-- Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 6 de Skadi (PV, avantage forcé, avec et sans Gift Infusion), tous à 0,004 % près une
+- Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 6 de Skadi (PV, avantage forcé, avec et sans Quirk Infusion), tous à 0,004 % près une
   fois les cumuls du combat saisis et, pour Caren, la DEF et la réduction de son rang.
 
 ### Popovers de filtres (`BuilderToolbar.tsx`, `PopoverButton`)

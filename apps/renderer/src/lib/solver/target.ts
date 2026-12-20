@@ -11,7 +11,7 @@
  *   final damage  × 1.2 with the element advantage, 1 or 0.8 without, then
  *                   ×0.3 when there is none
  * DMG+ also holds the account's Geas and the hero's Personal Gift that add
- * damage (`damage-nodes.json`), and the day's Gift Infusion; the stats are the fight's (`FinalStats.fight`):
+ * damage (`damage-nodes.json`), and the day's Quirk Infusion; the stats are the fight's (`FinalStats.fight`):
  * the sheet's, the affinity and the Astral Prisms of the mode.
  * Without an EX Buff the fight is at rank SSS, with one at EX: the first rank
  * that gives it. Higher EX ranks change nothing a hero's damage reads.
@@ -44,7 +44,7 @@ export interface TargetChoice {
   /** The conditions the player says are met, by passive id: 1, or the stacks. The
    *  states the hero's own buffs ask for are in too, by buff id. */
   on?: Record<string, number>;
-  /** The hero has the day's Gift Infusion; absent = as the capture of today says. */
+  /** The hero has the day's Quirk Infusion; absent = as the capture of today says. */
   gift?: boolean;
   /** The hero is rated transformed (`CharacterDef.form`); absent = as they start. */
   form?: boolean;
@@ -107,7 +107,7 @@ export interface HeroFight {
   affinity: FightFlats;
   /** Damage of the Geas and Personal Gift nodes, ‰. */
   nodes: ReadonlyArray<{ value: number; when?: DamageNode["when"] }>;
-  /** The Gift Infusion that would add damage, ‰, and whether the capture shows
+  /** The Quirk Infusion that would add damage, ‰, and whether the capture shows
    *  it given today. */
   infusion?: { value: number; today: boolean };
   /** What the infusion counts twice (`infusedTeamBonus.ts`), the Talisman apart. */
@@ -143,7 +143,7 @@ export function heroFightOf(
   };
 }
 
-/** Whether `choice` counts the hero's Gift Infusion. */
+/** Whether `choice` counts the hero's Quirk Infusion. */
 export const giftCounted = (choice: TargetChoice, hero: Partial<HeroFight>): boolean => !!hero.infusion && (choice.gift ?? hero.infusion.today);
 
 /** Whether it also counts the hero's own team bonuses twice: no longer once
@@ -407,7 +407,7 @@ export function withCount(choice: TargetChoice, id: string, n: number): TargetCh
 }
 
 /** `choice` against another boss: what concerns the hero stays (the states and
- *  counts `ids`, the Gift Infusion, the form), what concerned the boss goes. */
+ *  counts `ids`, the Quirk Infusion, the form), what concerned the boss goes. */
 export function againstBoss(choice: TargetChoice | null | undefined, boss: string, ids: readonly string[]): TargetChoice {
   const next: TargetChoice = { mode: SINGULARITY_MODE, boss, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}), ...(choice?.form ? { form: true } : {}) };
   return ids.reduce((c, id) => withCount(c, id, choice?.on?.[id] ?? 0), next);
