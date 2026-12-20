@@ -1,0 +1,95 @@
+// A SOLVE whose combo budget leaves pieces out searches twice (sevih, 20/12):
+// the pieces ranked by priority, then by the rating that matters for the hero
+// (`SolveArgs.column`), the results merged. The real engine behind a worker
+// pool played in the test; Top % 0.0000001 keeps one piece per slot, so the
+// first search only walks the SPD pieces the priority asks for.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { finalizeBuilds, solveChunk } from "../src/lib/solver/engine.js";
+import { solveArgsOf } from "../src/lib/solver/solveArgs.js";
+import type { SolveArgs } from "../src/lib/solver/orchestrator.js";
+import type { SolveBuild, SolveRequestMsg, WorkerOutput } from "../src/lib/solver/types.js";
+import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
+
+const solves: SolveRequestMsg[] = [];
+class EngineWorker {
+  onmessage: ((e: MessageEvent<WorkerOutput>) => void) | null = null;
+  onerror: ((e: ErrorEvent) => void) | null = null;
+  postMessage(msg: SolveRequestMsg | { type: "init" | "cancel" }): void {
+    if (msg.type !== "solve") return;
+    solves.push(msg);
+    const ctx = { req: { ...msg, game: GAME, inventory: INV }, ...msg.precomputed! };
+    void solveChunk(ctx, msg.chunkIndex, msg.chunkCount, msg.topK).then((r) => this.onmessage?.({ data: {
+      ...r, type: "result", solveId: msg.solveId,
+      builds: finalizeBuilds(ctx, r.builds, msg.mode), columnBuilds: finalizeBuilds(ctx, r.columnBuilds, msg.mode),
+    } } as MessageEvent<WorkerOutput>));
+  }
+  terminate(): void {}
+}
+vi.mock("../src/workers/solver.worker.ts?worker", () => ({ default: EngineWorker }));
+const { SolverOrchestrator } = await import("../src/lib/solver/orchestrator.js");
+
+const ONE_PER_SLOT = 1e-7;
+const progress: number[] = [];
+function solve(over: Partial<SolveArgs>): Promise<SolveBuild[]> {
+  solves.length = 0;
+  progress.length = 0;
+  return new Promise((resolve, reject) => {
+    new SolverOrchestrator({ onProgress: (p) => progress.push(p.searched), onResult: resolve, onError: (m) => reject(new Error(m)) }).solve({
+      mode: "score", heroUid: "H", inventory: INV, game: GAME, userGeasLevels: null, userCodexLevel: null, heroPriority: {},
+      userSkills: SKILLS, filters: { ...FILTERS, topPct: ONE_PER_SLOT }, topN: 1000, topK: 1000, ...over,
+    });
+  });
+}
+const best = (rows: readonly SolveBuild[], by: "dmg" | "ehp"): number => Math.max(...rows.map((b) => b.ratings[by]));
+/** Searches run: the fan-outs, told by their first chunk. */
+const searches = () => solves.filter((m) => m.chunkIndex === 0);
+
+beforeEach(() => {
+  vi.stubGlobal("navigator", { hardwareConcurrency: 4 }); // → 3 workers
+  vi.stubGlobal("localStorage", { getItem: () => null });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("a SOLVE's second search", () => {
+  it("finds the best damage of the whole inventory, which the priority's pieces miss", async () => {
+    const truth = best(await solve({ filters: FILTERS }), "dmg");
+    const first = await solve({});
+    expect(searches()).toHaveLength(1);
+    expect(best(first, "dmg")).toBeLessThan(truth);
+
+    const both = await solve({ column: "dmg" });
+    expect(searches().map((m) => m.columnRef?.column ?? null)).toEqual([null, "dmg"]);
+    expect(best(both, "dmg")).toBe(truth);
+    // The priority's own results stay, first, and nothing is listed twice.
+    expect(both[0]).toEqual(first[0]);
+    expect(new Set(both.map((b) => b.pieceUids.join())).size).toBe(both.length);
+    // The counters add up over the two searches.
+    expect(progress.at(-1)).toBe(both.length);
+    expect([...progress].sort((a, b) => a - b)).toEqual(progress);
+  });
+
+  it("starts from the equipped pieces when the first search finds nothing", async () => {
+    const truth = best(await solve({ filters: FILTERS }), "dmg");
+    // Only the ATK pieces reach this damage: the first search has no result.
+    const ratingFilters = { dmg: { min: truth } };
+    expect(await solve({ filters: { ...FILTERS, topPct: ONE_PER_SLOT, ratingFilters } })).toEqual([]);
+    const rows = await solve({ column: "dmg", filters: { ...FILTERS, topPct: ONE_PER_SLOT, ratingFilters } });
+    expect(best(rows, "dmg")).toBe(truth);
+  });
+
+  it("isn't run when every piece was searched, nor in SOLVE CP", async () => {
+    await solve({ column: "dmg", filters: FILTERS });
+    expect(searches()).toHaveLength(1);
+    await solve({ column: "dmg", mode: "cp" });
+    expect(searches()).toHaveLength(1);
+  });
+
+  it("follows the hero's rule; Score has no second search", () => {
+    const inputs = {
+      mode: "score" as const, hero: INV.characters[0]!, inventory: INV, game: GAME, userGeasLevels: null, userCodexLevel: null,
+      heroPriority: {}, excludedPieceUids: undefined, worklistClaims: undefined, presetHolds: undefined, targetPresetNum: null, filters: FILTERS,
+    };
+    expect(solveArgsOf({ ...inputs, rule: "ehp" }, { topN: 1, topK: 1 }).column).toBe("ehp");
+    expect(solveArgsOf({ ...inputs, rule: "score" }, { topN: 1, topK: 1 }).column).toBeUndefined();
+  });
+});

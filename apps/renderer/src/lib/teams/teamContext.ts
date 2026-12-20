@@ -16,6 +16,7 @@
  */
 import type { TeamBuff } from "../composeBuild.js";
 import type { SolverFilters } from "../solver/builderFilters.js";
+import type { PickRule } from "../solver/pickRule.js";
 import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import { memberExclusion, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, type Team, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
@@ -28,6 +29,8 @@ export interface TeamContext {
   /** 1-based place in the team, and the team's size (« 2/4 »). */
   position: number;
   size: number;
+  /** The member's own rule, absent for their class's. */
+  rule?: PickRule;
   /** The member's filters (the Builder loads them, then writes its edits back). */
   filters: SolverFilters;
   /** The pieces the member's solve leaves out (`memberExclusion`). */
@@ -63,6 +66,7 @@ export function teamContextOf(
     position: index + 1,
     size: team.members.length,
     filters: team.members[index]!.filters,
+    ...(team.members[index]!.rule ? { rule: team.members[index]!.rule } : {}),
     exclusion: memberExclusion(team, target.heroUid, excludedPieces),
     gemReserved: reservedGemPieces(team, target.heroUid),
     talismanMains: reservedTalismanMains(team, target.heroUid, pieces),

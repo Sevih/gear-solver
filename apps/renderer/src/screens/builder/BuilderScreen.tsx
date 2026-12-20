@@ -26,6 +26,8 @@ import type { SolveBuild, SolveMode } from "../../lib/solver/types.js";
 import { computeCheapRatings, computeScore } from "../../lib/solver/ratings.js";
 import { loadoutUidsOf, type CompareSide } from "../../lib/solver/compareBuilds.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
+import { defaultRuleOfHero, type PickRule } from "../../lib/solver/pickRule.js";
+import { storedPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { presetHoldersOf, type PresetHolds } from "../../lib/presets/presetHolds.js";
 import {
   filterDefaults, solverFiltersReducer, type SolverFilters,
@@ -107,6 +109,9 @@ interface BuilderScreenProps {
    *  the hero's own stay as they are. */
   presetFilters?: PresetFiltersMap;
   onPresetFiltersChange?: Dispatch<SetStateAction<PresetFiltersMap>>;
+  /** The presets' own rules (owned by App, edited in Presets): a solve aimed
+   *  at a preset searches a second time on its rule. */
+  presetRules?: PresetRules;
   /** Account-global "never use" piece UIDs (owned by App, edited in Inventory)
    *  — dropped from every slot pool before the cartesian. */
   excludedPieceUids?: Set<string>;
@@ -218,7 +223,7 @@ function startFiltersFor(uid: string | null, map: HeroFiltersMap, savedBuilds: S
 /* ─────────────────────────────────────────────────────────────────────────
  * Top-level layout
  * ───────────────────────────────────────────────────────────────────────── */
-export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange }: BuilderScreenProps) {
+export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, presetRules, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange }: BuilderScreenProps) {
   const [selectedUid, setSelectedUid] = useState<string | null>(initialHeroUid ?? null);
   // Team context applies while the open hero is the member it names; the
   // filters loaded follow it (`sourceKey`: the member, else the preset, else
@@ -230,6 +235,10 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // with the patch below, dropped as soon as the user switches heroes.
   const [targetPreset, setTargetPreset] = useState<{ uid: string; num: number; key: string } | null>(null);
   const targetPresetNum = targetPreset && targetPreset.uid === selectedUid ? targetPreset.num : null;
+  // What the hero is built for: the member's rule, the preset's, else the class's.
+  const solveRule: PickRule = teamActive?.rule
+    ?? (!teamActive && targetPresetNum != null ? storedPresetRule(presetRules ?? {}, targetPresetNum) : null)
+    ?? defaultRuleOfHero(game, inventory?.characters, selectedUid ?? "");
   // Its filters, apart from the hero's own (`presetFiltersKey`).
   const presetKey = targetPreset && targetPresetNum != null && !teamActive ? targetPreset.key : null;
   const sourceKey = teamActive ? `team:${teamActive.teamId}:${teamActive.heroUid}` : presetKey ? presetSource(presetKey) : `hero:${selectedUid ?? ""}`;
@@ -344,7 +353,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
     displayedResults, resolvedWorkers, applyClientFilter, solveScope, regraded,
-  } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, workerCount, topN, topK });
+  } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, rule: solveRule, workerCount, topN, topK });
   // App's one-solve-at-a-time gate ("Build team" on the Teams tab).
   useEffect(() => { onSolvingChange?.(solving); }, [solving, onSolvingChange]);
   useEffect(() => () => onSolvingChange?.(false), [onSolvingChange]);

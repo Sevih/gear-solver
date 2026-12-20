@@ -13,6 +13,7 @@ import type { PresetHolds } from "../../lib/presets/presetHolds.js";
 import { buildSolveFilters, type MinMax, type SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { ReforgeContext } from "../../lib/solver/reforge.js";
 import { teamSolveScope, type TeamSolveRule } from "../../lib/teams/teamContext.js";
+import type { PickRule } from "../../lib/solver/pickRule.js";
 import { estimateArgsOf, solveArgsOf } from "../../lib/solver/solveArgs.js";
 import { heroCannotCrit, scorePriority } from "../../lib/solver/noCrit.js";
 import { ZERO_SOLVE_COUNTS, createSolveCountsStore } from "./solveCounts.js";
@@ -74,12 +75,14 @@ interface SolverSessionInput {
    *  ranks, the Worklist claims, the preset holds or a target preset
    *  (`teamSolveScope`). */
   team?: TeamSolveRule | null;
+  /** The rule the second search of a SOLVE goes by (`SolveInputs.rule`). */
+  rule: PickRule;
   workerCount: number | null;
   topN: number;
   topK: number;
 }
 
-export function useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority: globalHeroPriority, excludedPieceUids: globalExcludedPieceUids, worklistClaims: globalWorklistClaims, presetHolds: globalPresetHolds, targetPresetNum: globalTargetPresetNum, team = null, workerCount, topN, topK }: SolverSessionInput) {
+export function useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority: globalHeroPriority, excludedPieceUids: globalExcludedPieceUids, worklistClaims: globalWorklistClaims, presetHolds: globalPresetHolds, targetPresetNum: globalTargetPresetNum, team = null, rule, workerCount, topN, topK }: SolverSessionInput) {
   // What the solve and the estimate read beyond the hero — the filters and the
   // account-wide rules, or a team member's piece rule in team context.
   const scope = useMemo(
@@ -241,7 +244,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       ...(serializedFilters.passivePicks ? { passivePicks: serializedFilters.passivePicks } : {}),
     };
     const args = solveArgsOf(
-      { mode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, filters: serializedFilters },
+      { mode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, filters: serializedFilters, rule },
       // Result-set size + per-worker heap depth from Settings → Solver.
       { topN, topK, pinPieceUids },
     );

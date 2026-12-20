@@ -48,7 +48,7 @@ import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
 import { gradeAtLeast, passiveGroupOf, passiveOfGearPiece, requiredFamiliesOf, withRequestedPassiveCounted } from "../singularityPassives.js";
 import { presetBlockedUids } from "../presets/presetHolds.js";
-import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem } from "./gems.js";
+import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemDeltaOf, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem } from "./gems.js";
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { isPctRollWithoutNorm } from "../statRegistry.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
@@ -337,6 +337,8 @@ export interface PrecomputedSolveContext {
    *  on) — null otherwise. The Builder's gear band passes them back to
    *  `projectPieceForReforge` so its cards show the ticks the engine scored. */
   reforgeTickWeights: ReforgeTickWeights | null;
+  /** The combo budget left pieces out of the search (`SolveArgs.column`). */
+  pruned?: boolean;
   /** CP of the hero's CURRENTLY-equipped build (socketed gems, no override) —
    *  computed only when `gs.debug.solver` is on, else null. Surfaced so the
    *  footer's "Copy Debug Info" can show top-CP-vs-current at a glance (a top
@@ -795,6 +797,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   let debugKeeps: number[] | null = null;
   let debugRequiredSets: string[] | null = null;
   const rowPins = new Set(req.pinPieceUids ?? []);
+  let pruned = false;
   if (filters.topPct < 100) {
     const requiredSetIds = planSetIds(setPlans);
     if (debugEnabled("solver")) debugRequiredSets = Array.from(requiredSetIds);
@@ -810,8 +813,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     // members are preserved by `keepTopN` regardless of rank, else a low-ranked
     // required-set piece could drop and `checkSetsFeasible` would silently return
     // 0 builds.
-    const capSlots = (["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ooparts"] as const)
-      .filter((s) => !lockedSlots.has(s));
+    const SLOTS = ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ooparts"] as const;
+    const capSlots = SLOTS.filter((s) => !lockedSlots.has(s));
     const budget = COMBO_BUDGET * (filters.topPct / 30);
     const keeps = allocateComboBudget(capSlots.map((s) => pools[s].length), budget);
     if (debugEnabled("solver")) debugKeeps = keeps;
@@ -853,7 +856,31 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     };
     // The objective's ranking of each slot of `capSlots`.
     let objectives: Array<(p: GearPiece) => number>;
-    if (prioritized) {
+    if (req.columnRef) {
+      // Second search of a SOLVE: what the piece brings to the rating column,
+      // in the best build known for it (sets, crit cap and gems included).
+      const { column, pieceUids, gemAllocation } = req.columnRef;
+      const refUids = new Set(pieceUids);
+      const gemIds = gemAllocation ? [...gemAllocation.talisman, ...gemAllocation.ee].filter((id) => id) : [];
+      const refGems = gemIds.length > 0 ? gemDeltaOf(gemIds, game) : undefined;
+      const refOf = (slot: (typeof SLOTS)[number]) => pools[slot].find((g) => refUids.has(g.uid)) ?? inv.gear.find((g) => g.slot === slot && refUids.has(g.uid));
+      const refPieces = SLOTS.map((slot) => ({ slot, piece: refOf(slot) }));
+      const fixed = [...(ee ? [ee] : []), ...chaos];
+      objectives = capSlots.map((slot) => {
+        const others = [...refPieces.flatMap((r) => (r.slot !== slot && r.piece ? [r.piece] : [])), ...fixed];
+        // Memoized: a slot is ranked again once a floor scorer is engaged.
+        const memo = new Map<GearPiece, number>();
+        return (p: GearPiece): number => {
+          let v = memo.get(p);
+          if (v === undefined) {
+            const fs = computeFinalStats(composed.noGearStats, composed.scaling, others.concat(p), game, refGems);
+            v = computeCheapRatings(fs, meta.dmgStat ?? "atk", meta.dmgSec, meta.noCrit ?? false)[column];
+            memo.set(p, v);
+          }
+          return v;
+        };
+      });
+    } else if (prioritized) {
       // Explicit substat priority (SOLVE or SOLVE CP) — rank each slot by the
       // per-roll priority score. The build score is largely additive over
       // per-piece scores, so the highest-scoring pieces per slot make the best
@@ -936,6 +963,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
       }
       if (debugEnabled("solver")) debug("solver", "min-floor-scorers", { engaged: minBounds.filter((m) => engaged.has(m)).map((m) => m.key) });
     }
+    pruned = capSlots.some((slot, i) => kept[i]!.length < pools[slot].length);
     capSlots.forEach((slot, i) => { pools[slot] = kept[i]!; });
   }
 
@@ -1125,6 +1153,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     excludedWeaponEffects,
     excludedAccessoryEffects,
     reforgeTickWeights: reforgeWeights,
+    pruned,
     alternatives,
     debugCurCp,
     debugKeeps,
@@ -2546,6 +2575,15 @@ export async function solveChunk(
   return { builds, columnBuilds, permutations, searched, brokenSetsRejected };
 }
 
+/** The first build of each piece combination: a solve's two searches
+ *  (`SolveArgs.column`) meet on the combinations their pools share. */
+function distinctBuilds(builds: readonly SolveBuild[], seen: Set<string>): SolveBuild[] {
+  return builds.filter((b) => {
+    const sig = b.pieceUids.join(",");
+    return !seen.has(sig) && seen.add(sig) != null;
+  });
+}
+
 /** The rows of a solve from its chunks' results: the top `topN` by its
  *  objective, plus the `COLUMN_KEPT` best of each rating column (`columnBuilds`
  *  empty: none, SOLVE CP) — all in the objective's order. Talisman variants
@@ -2553,7 +2591,10 @@ export async function solveChunk(
  *  is routinely one gear combo × dozens of near-identical talismans (gems are a
  *  global allocation), which would fill the whole top-N with noise. Keeping
  *  the best few per 6-gear signature surfaces genuinely different builds. */
-export function mergeResults(builds: readonly SolveBuild[], columnBuilds: readonly SolveBuild[], mode: SolveMode, topN: number): SolveBuild[] {
+export function mergeResults(allBuilds: readonly SolveBuild[], allColumnBuilds: readonly SolveBuild[], mode: SolveMode, topN: number): SolveBuild[] {
+  const seen = new Set<string>();
+  const builds = distinctBuilds(allBuilds, seen);
+  const columnBuilds = distinctBuilds(allColumnBuilds, seen);
   const out = new Set(collapseTalismanVariants([...builds].sort((a, b) => compareBuilds(a, b, mode)), TALISMAN_VARIANTS_KEPT).slice(0, topN));
   if (mode === "cp") return [...out];
   const columns = columnHeaps(COLUMN_KEPT);

@@ -129,6 +129,14 @@ export interface SolveFilters {
   chaos?: ChaosPrefs;
 }
 
+/** The reference of a search whose pieces are picked on a rating column. */
+export interface ColumnRef {
+  column: "dmg" | "dmgs" | "ehp" | "ehps";
+  pieceUids: string[];
+  /** Its gems; absent: those socketed. */
+  gemAllocation?: { talisman: number[]; ee: number[] };
+}
+
 /** Solve request — main thread → worker. Each worker in the pool gets one
  *  of these, differing only in `chunkIndex` (its partition of the first slot). */
 export interface SolveRequest {
@@ -191,6 +199,11 @@ export interface SolveRequest {
    *  that row stays reachable under its own bound (a Min re-splits the prune's
    *  budget, `keepTopUnion`). Absent = no such pin (every other solve). */
   pinPieceUids?: string[];
+  /** Set on a solve's second search (`SolveArgs.column`): the combo-budget
+   *  prune ranks each piece by the `column` rating of the `pieceUids` build
+   *  with that piece in its slot, instead of its priority score. The build is
+   *  the best of that column the first search found, or the equipped one. */
+  columnRef?: ColumnRef;
   /** Captured per-character skill levels. `chainPassive` is the auto-leveled
    *  Skill_5 row (not user-controllable) but it contributes additively to
    *  CP via the `skillSum` term, so feeding 0 would under-report CP for any

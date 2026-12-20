@@ -9,6 +9,7 @@
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import type { EstimateArgs, SolveArgs } from "./orchestrator.js";
 import type { SolveFilters, SolveMode } from "./types.js";
+import type { PickRule } from "./pickRule.js";
 import type { TeamBuff } from "../composeBuild.js";
 import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
@@ -35,6 +36,10 @@ export interface SolveInputs {
    *  solve (`teamSolveScope`). Absent = none. Not in the estimate: they change
    *  no pool. */
   teamTalismanBuffs?: readonly TeamBuff[];
+  /** The rule that matters for the hero (their preset's, their team's, else
+   *  their class's): the column of the solve's second search
+   *  (`SolveArgs.column`). Absent or Score = one search. Not in the estimate. */
+  rule?: PickRule;
   /** Already serialized (`buildSolveFilters`). */
   filters: SolveFilters;
 }
@@ -72,6 +77,7 @@ export function solveArgsOf(i: SolveInputs, extra: { topN: number; topK: number;
     ...estimateArgsOf(i),
     topN: extra.topN,
     topK: extra.topK,
+    ...(i.rule && i.rule !== "score" ? { column: i.rule } : {}),
     ...(i.teamTalismanBuffs?.length ? { teamTalismanBuffs: i.teamTalismanBuffs.map((b) => ({ ...b })) } : {}),
     ...(extra.pinPieceUids?.length ? { pinPieceUids: [...extra.pinPieceUids] } : {}),
   };

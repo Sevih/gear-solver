@@ -17,8 +17,10 @@ import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { heroCannotCrit, withScorePriority } from "./noCrit.js";
-import { maxPartitionChunks, mergeResults, precomputeContext, reevaluateBuilds, type ReforgeTickWeights } from "./engine.js";
+import { maxPartitionChunks, mergeResults, precomputeContext, reevaluateBuilds, type PrecomputedSolveContext, type ReforgeTickWeights } from "./engine.js";
+import { pickByRule } from "./pickRule.js";
 import type {
+  ColumnRef,
   EquippedScope,
   EstimateRequestMsg,
   PoolSizes,
@@ -170,6 +172,10 @@ export interface SolveArgs {
   /** Pieces kept through the prunes — the row a cell's "Min ≥ / Max ≤" was
    *  set from (`SolveRequest.pinPieceUids`). */
   pinPieceUids?: string[];
+  /** A SOLVE whose combo budget left pieces out searches twice: the pieces
+   *  ranked by priority, then by this rating column (`SolveRequest.columnRef`),
+   *  the results merged (sevih, 20/12). Absent = one search. */
+  column?: ColumnRef["column"];
 }
 
 /** The per-solve wire payload of `args`, sans the constant game + inventory
@@ -197,6 +203,14 @@ function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveR
   };
 }
 
+/** The partition units of a search (`maxPartitionChunks`): a slot the
+ *  precompute doesn't report caps nothing. */
+function maxPoolHitOf(ps: PoolSizes): number {
+  return maxPartitionChunks([
+    ps.weapon?.hit ?? 1, ps.helmet?.hit ?? 1, ps.armor?.hit ?? 1, ps.gloves?.hit ?? 1, ps.boots?.hit ?? 1,
+  ]);
+}
+
 export class SolverOrchestrator {
   private workers: Worker[] = [];
   private cb: OrchestratorCallbacks;
@@ -208,6 +222,11 @@ export class SolverOrchestrator {
   private columnBuf: SolveBuild[] = [];
   /** Σ of the finished workers' `brokenSetsRejected` (see `SolveEmptyCause`). */
   private brokenSetsRejected = 0;
+  /** What the second search (`SolveArgs.column`) needs, until it starts: null
+   *  on a solve without one. */
+  private second: { args: SolveArgs; column: ColumnRef["column"]; topK: number; pools: PrecomputedSolveContext["pools"] } | null = null;
+  /** Totals of the first search, once the second one runs. */
+  private before = { permutations: 0, searched: 0 };
   private workersDone = 0;
   /** Number of workers actually dispatched this solve. Can be < the pool size
    *  when the partitioned pool has fewer items than workers — posting to more
@@ -324,10 +343,11 @@ export class SolverOrchestrator {
     this.buf = [];
     this.columnBuf = [];
     this.brokenSetsRejected = 0;
-    this.workersDone = 0;
+    this.second = null;
+    this.before = { permutations: 0, searched: 0 };
+    this.stats = [];
     this.poolSizes = undefined;
     this.reforgeTickWeights = null;
-    this.stats = this.workers.map(() => ({ permutations: 0, searched: 0 }));
     const topK = args.topK ?? settingDefault("topK");
     // Build the precompute ONCE on the main thread — broadcast to every
     // worker via `precomputed`. Without this, each worker repeats the same
@@ -365,18 +385,17 @@ export class SolverOrchestrator {
     this.poolSizes = precomputed.poolSizes;
     this.reforgeTickWeights = precomputed.reforgeTickWeights;
     this.emitProgress();
+    if (args.mode === "score" && args.column && precomputed.pruned) {
+      this.second = { args, column: args.column, topK, pools: precomputed.pools };
+    }
     // Cap the worker count to the partition units. `solveChunk` splits the
     // flattened weapon × helmet (× armor × gloves × boots when that is too
     // few units) index across the chunks (`partitionDepthOf`), so at most
     // `maxPartitionChunks` workers get work — an extra one would burn a
     // postMessage + precompute clone for nothing. A slot the precompute
     // doesn't report caps nothing.
-    const ps = precomputed.poolSizes;
-    const maxPoolHit = maxPartitionChunks([
-      ps.weapon?.hit ?? 1, ps.helmet?.hit ?? 1, ps.armor?.hit ?? 1, ps.gloves?.hit ?? 1, ps.boots?.hit ?? 1,
-    ]);
-    const chunkCount = Math.max(1, Math.min(this.workers.length, maxPoolHit));
-    this.activeChunks = chunkCount;
+    const maxPoolHit = maxPoolHitOf(precomputed.poolSizes);
+    const chunkCount = this.chunkCountOf(maxPoolHit);
     this.fanoutAt = performance.now();
     // Seed the per-solve diagnostic with the fan-out-time facts (the rest is
     // filled in flush()). Only built when debug is on so a normal solve pays
@@ -402,12 +421,56 @@ export class SolverOrchestrator {
       pool: this.workers.length, chunks: chunkCount, maxPoolHit,
       topK, topN: this.topN, precomputeMs, poolSizes: this.poolSizes,
     });
+    this.fanOut(leanSeed, precomputed, chunkCount);
+  }
+
+  private chunkCountOf(maxPoolHit: number): number {
+    return Math.max(1, Math.min(this.workers.length, maxPoolHit));
+  }
+
+  /** Hand one search to the workers, its counters at zero. */
+  private fanOut(seed: ReturnType<typeof leanSeedOf>, precomputed: PrecomputedSolveContext, chunkCount: number): void {
+    this.activeChunks = chunkCount;
+    this.workersDone = 0;
+    this.stats = this.workers.map(() => ({ permutations: 0, searched: 0 }));
     for (let i = 0; i < chunkCount; i++) {
       const w = this.workers[i];
       if (!w) continue;
-      const msg: SolveRequestMsg = { ...leanSeed, chunkIndex: i, chunkCount, precomputed };
+      const msg: SolveRequestMsg = { ...seed, chunkIndex: i, chunkCount, precomputed };
       w.postMessage(msg);
     }
+  }
+
+  /** Start the second search once the first is done: its pieces picked on the
+   *  column, around the best build the first one found for it (the equipped
+   *  one without any). False when there is none to run, or when it would walk
+   *  no piece the first didn't. */
+  private startSecond(): boolean {
+    const second = this.second;
+    this.second = null;
+    if (!second) return false;
+    const { args, column, topK, pools } = second;
+    const best = pickByRule([...this.buf, ...this.columnBuf], column);
+    const columnRef: ColumnRef = best
+      ? { column, pieceUids: best.pieceUids, gemAllocation: best.gemAllocation }
+      : { column, pieceUids: args.inventory.gear.filter((g) => g.equippedBy === args.heroUid).map((g) => g.uid) };
+    const seed = { ...leanSeedOf(args, this.solveId, topK), columnRef };
+    let precomputed: PrecomputedSolveContext;
+    try {
+      precomputed = precomputeContext({ ...seed, game: args.game, inventory: args.inventory, chunkIndex: 0, chunkCount: this.workers.length });
+    } catch (err) {
+      this.fail(err instanceof Error ? err.message : String(err));
+      return true;
+    }
+    const adds = (Object.keys(pools) as Array<keyof typeof pools>).some((slot) => {
+      const walked = new Set(pools[slot].map((p) => p.uid));
+      return precomputed.pools[slot].some((p) => !walked.has(p.uid));
+    });
+    debug("solver", "second search", { column, runs: adds, poolSizes: precomputed.poolSizes });
+    if (!adds) return false;
+    this.before = { permutations: this.totalPerm(), searched: this.totalSearched() };
+    this.fanOut(seed, precomputed, this.chunkCountOf(maxPoolHitOf(precomputed.poolSizes)));
+    return true;
   }
 
   /** The builds of an earlier solve scored again on `args.inventory` (the
@@ -561,7 +624,7 @@ export class SolverOrchestrator {
       this.columnBuf.push(...ev.columnBuilds);
       this.brokenSetsRejected += ev.brokenSetsRejected;
       this.workersDone++;
-      if (this.workersDone === this.activeChunks) this.flush();
+      if (this.workersDone === this.activeChunks && !this.startSecond()) this.flush();
     } else if (ev.type === "error") {
       this.fail(ev.message);
     }
@@ -578,13 +641,13 @@ export class SolverOrchestrator {
   }
 
   private totalPerm(): number {
-    let n = 0;
+    let n = this.before.permutations;
     for (const s of this.stats) n += s.permutations;
     return n;
   }
 
   private totalSearched(): number {
-    let n = 0;
+    let n = this.before.searched;
     for (const s of this.stats) n += s.searched;
     return n;
   }

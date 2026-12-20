@@ -576,6 +576,18 @@ export function placeGems(
   };
 }
 
+/** The bucketed delta of the gems `ids` (OptionIDs, 0 = empty). */
+export function gemDeltaOf(ids: readonly number[], game: Pick<GameData, "options">): NonNullable<GemAllocation["delta"]> {
+  const delta: NonNullable<GemAllocation["delta"]> = { flat: {}, pct: {} };
+  for (const id of ids) {
+    const r = id ? resolveStat(id, 1, game.options) : null;
+    if (!r) continue;
+    const bucket = r.percent ? delta.pct : delta.flat;
+    bucket[r.stat] = (bucket[r.stat] ?? 0) + r.value;
+  }
+  return delta;
+}
+
 /** Cheap structural equality for two gem bucket deltas (`{flat, pct}` or null).
  *  Lets the hot loop skip a redundant recompose when the cap-reaching
  *  allocation lands on the exact same gem contribution as the precomputed

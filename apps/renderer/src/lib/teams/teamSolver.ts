@@ -75,7 +75,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
           heroPriority: scope.heroPriority, excludedPieceUids: scope.excludedPieceUids, worklistClaims: scope.worklistClaims,
           presetHolds: scope.presetHolds, targetPresetNum: scope.targetPresetNum, gemReservedPieceUids: scope.gemReservedPieceUids,
           reservedTalismanMains: scope.reservedTalismanMains, teamTalismanBuffs: scope.teamTalismanBuffs,
-          filters: buildSolveFilters(scope.filters),
+          filters: buildSolveFilters(scope.filters), rule,
         },
         { topN: ctx.topN, topK: ctx.topK },
       ));
