@@ -24,7 +24,7 @@ import {
   type TargetPassive, type UserGeasLevels,
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
-import { dmgShareOf } from "../dmgRate.js";
+import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
 export const SINGULARITY_MODE = "dimensional-singularity";
@@ -50,6 +50,9 @@ export interface TargetChoice {
 /** What the ratings read of a target. Rates as fractions, 1 = +100 %. */
 export interface DamageTarget {
   def: number;
+  /** Its own ATK and Effectiveness; absent = unknown. */
+  atk?: number;
+  eff?: number;
   /** Added to the rate of every hit. */
   rate: number;
   /** Added to a critical hit's only. */
@@ -61,6 +64,8 @@ export interface DamageTarget {
   /** Share of the best hit (0 or 1) and of a turn's damage the Ultimate makes. */
   ultHit: number;
   ultTurn: number;
+  /** The hero's attacks, for what their Chaos Module works on. */
+  kit: HeroAttacks;
   /** `CET_*`: the « vs ‹element› » lines that count. */
   element: string;
   broken: boolean;
@@ -80,7 +85,8 @@ export function targetMode(game: Pick<GameData, "bossTargets"> | null | undefine
 
 /** A hero as a target sees them. */
 export interface TargetHero { element?: string | null; cls?: string | null }
-export type TargetHeroDef = TargetHero & Pick<CharacterDef, "bestSkill" | "rotation"> & Partial<HeroFight>;
+type HeroAttacks = Pick<CharacterDef, "bestSkill" | "rotation" | "attackRange">;
+export type TargetHeroDef = TargetHero & HeroAttacks & Partial<HeroFight>;
 
 /** What a hero brings to a fight besides the sheet. */
 export interface HeroFight {
@@ -233,12 +239,15 @@ export function resolveTarget(
   const final = element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000);
   return {
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
+    ...(tier.atk != null ? { atk: tier.atk } : {}),
+    ...(tier.eff != null ? { eff: tier.eff } : {}),
     rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes + (giftCounted(choice, hero) ? hero.infusion!.value : 0)) / 1000,
     critDmg: sum.crit_dmg / 1000,
     critRate: sum.chc / 10,
     final,
     ultHit: ult.hit,
     ultTurn: ult.turn,
+    kit: { bestSkill: hero.bestSkill, rotation: hero.rotation, attackRange: hero.attackRange },
     element: boss.element,
     broken,
     on: choice.on ?? {},
@@ -270,8 +279,28 @@ function targetStatOf(m: GearPiece["main"][number], target: Pick<DamageTarget, "
 const PRISM_CONTENT = "BT_STAT_SINGULARITY";
 const PRISM_STAT: Readonly<Record<string, string>> = { atkPct: "vsAtkPct", defPct: "vsDefPct", hpPct: "vsHpPct", spd: "vsSpd", dmgUp: "vsDmg" };
 
+/** The damage of a Chaos Module, as lines the composer adds up. Out: the Dual
+ *  Attack's and the fixed damage, which no rating holds (`uncountedModules`). */
+function moduleLines({ chaosEffect }: GearPiece, kit: HeroAttacks): Array<{ stat: string; value: number }> {
+  return (chaosEffect?.dmg ?? []).flatMap((b) => {
+    const value = b.value / 10;
+    if (b.atLeast) return [{ stat: b.atLeast === "atk" ? "vsAtkDmg" : "vsEffDmg", value }];
+    const { hit, turn } = moduleShareOf(b, kit);
+    return [{ stat: "vsHitDmg", value: value * hit }, { stat: "vsTurnDmg", value: value * turn }].filter((l) => l.value);
+  });
+}
+
+/** What the damage modules of class `cls` do that no rating counts. */
+export function uncountedModules(options: GameData["chaosModuleOptions"], cls: string | null | undefined): string[] {
+  const effects = Object.values(options ?? {}).filter((o) => o.classLimit === cls).flatMap((o) => o.combatEffects);
+  return [
+    ...(effects.some((e) => e.type === "BT_REVERSE_HEAL_BASED_TARGET") ? ["fixed damage from the target's Max Health"] : []),
+    ...(effects.some((e) => e.type === "BT_DMG" && e.dualOnly) ? ["Dual Attack damage"] : []),
+  ];
+}
+
 /** `piece` with what it has in force against `target` counted: a CLONE whose
- *  lines and Astral Prisms feed `FinalStats.vsDmg`, `vsUltDmg` and `fight`. The
+ *  lines, Astral Prisms and Chaos Module feed `FinalStats`' `vs…` and `fight`. The
  *  same reference when there is none — the inventory is shared, never mutated. */
 export function withTargetCounted(piece: GearPiece, target: DamageTarget | null): GearPiece {
   if (!target) return piece;
@@ -280,7 +309,8 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
     const stat = p.content === PRISM_CONTENT ? PRISM_STAT[p.stat] : undefined;
     return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
   });
-  if (prisms.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
+  const module = moduleLines(piece, target.kit).map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
+  if (prisms.length === 0 && module.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
   const { prisms: _counted, ...rest } = piece;
   return {
     ...(prisms.length > 0 ? rest : piece),
@@ -290,6 +320,7 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
         return stat ? { ...m, stat: stat as StatType, ...counted } : m;
       }),
       ...prisms,
+      ...module,
     ],
   };
 }

@@ -10,7 +10,7 @@
  * the best skill, and the rotation's average turn. `rateBonus`
  * (`solver/ratings.ts`) reads them.
  */
-import type { CharacterDef, DamageSkill, GearPiece, StatDamageBonus } from "@gear-solver/core";
+import type { ChaosDamage, CharacterDef, DamageSkill, GearPiece, LaunchSkill, StatDamageBonus } from "@gear-solver/core";
 
 export interface DmgRate {
   stat: StatDamageBonus["stat"];
@@ -44,6 +44,15 @@ export function dmgShareOf(skills: readonly DamageSkill[], def: Pick<CharacterDe
   const best = def.bestSkill;
   const hit = !best || skills.includes(best.burst ? "burst" : best.slot) ? 1 : 0;
   return { hit, turn: turnShare(skills, def.rotation, hit) };
+}
+
+/** The same of a Chaos Module's damage: by the attacks it names, or by how many
+ *  enemies they hit. Nothing when the data doesn't say how many. */
+export function moduleShareOf(b: ChaosDamage, def: Pick<CharacterDef, "bestSkill" | "rotation" | "attackRange">): { hit: number; turn: number } {
+  const best = def.bestSkill;
+  const on = (skill: LaunchSkill): number => ((!b.skills || b.skills.includes(skill)) && (!b.range || def.attackRange?.[skill] === b.range) ? 1 : 0);
+  const hit = best ? on(best.burst ? `B${best.burst}` : best.slot) : 0;
+  return { hit, turn: turnShares(def.rotation)?.reduce((n, s) => n + s.share * on(s.skill), 0) ?? hit };
 }
 
 /** The damage buffs of a hero with `stars` wearing `ee` (null: none worn).

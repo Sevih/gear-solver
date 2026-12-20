@@ -335,6 +335,12 @@ export interface ChaosModuleEffect {
   v?: number;
   target: string;
   cond?: string;
+  /** The attacks it works on; absent = all, or a table older than the field. */
+  skills?: LaunchSkill[];
+  /** Works on the Dual Attack alone. */
+  dualOnly?: boolean;
+  /** The stat `cond` compares with the target's (`ST_ATK`, `ST_BUFF_CHANCE`…). */
+  condStat?: string;
 }
 
 /** A module Unique Effect line, keyed by its `SpecialOptionID`. `effect` is
@@ -613,6 +619,9 @@ export interface CharacterDef {
    *  `teamPassives`. */
   kitDmg?: Array<LaunchBonus & { minStars?: number; minFusion?: number }>;
   eeDmg?: Array<LaunchBonus & { levelThreshold: number }>;
+  /** How many enemies each damaging attack hits: `ALL`, `SINGLE`, or a `DOUBLE…`
+   *  (two) that is neither for a Chaos Module. */
+  attackRange?: Partial<Record<LaunchSkill, string>>;
   /** The attacks that count as having the element advantage whatever the
    *  enemy's element, from the kit and from the EE. */
   advantage?: Array<Omit<LaunchBonus, "value" | "shared"> & { minStars?: number; minFusion?: number }>;
@@ -854,6 +863,9 @@ export interface TargetPassive {
 /** A boss at one rank. */
 export interface BossTargetTier {
   def: number;
+  /** Its ATK and Effectiveness, for the Chaos Modules that compare them. */
+  atk?: number;
+  eff?: number;
   /** Damage reduction, ‰: its own and its rank's. */
   dmgRed: number;
   /** ‰ taken off the final damage without the element advantage. */

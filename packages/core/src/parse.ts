@@ -3,9 +3,9 @@
  * domain model (types.ts). Stat values are fully resolved here.
  */
 import type { RawItem, RawUserItem, RawUserCharacter } from "./raw.js";
-import type { Character, ChaosEffect, ChaosPrism, ChaosSlot, GameTeam, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
+import type { Character, ChaosDamage, ChaosEffect, ChaosPrism, ChaosSlot, GameTeam, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
 import { isChaosSlot } from "./types.js";
-import type { EnhanceData, EquipmentDef, GameData } from "./gamedata.js";
+import type { ChaosModuleEffect, EnhanceData, EquipmentDef, GameData } from "./gamedata.js";
 import { resolveOption, resolveStat } from "./stats.js";
 
 /** The 8 regular gear slots of `equipment.json`. The Chaos reactor / module
@@ -54,6 +54,23 @@ export function isGear(item: RawItem, game?: GameData): boolean {
 function rarityOfGrade(grade: string | undefined): Rarity | null {
   const r = grade?.replace(/^IG_/, "").toLowerCase();
   return r === "normal" || r === "magic" || r === "rare" || r === "unique" ? r : null;
+}
+
+const RANGE_COND: Record<string, ChaosDamage["range"]> = { CASTER_SKILL_RANGE_ALL: "ALL", CASTER_SKILL_RANGE_SINGLE: "SINGLE" };
+const COMPARED: Record<string, ChaosDamage["atLeast"]> = { ST_ATK: "atk", ST_BUFF_CHANCE: "eff" };
+
+/** `ChaosEffect.dmg` of a module's effects. One whose attacks aren't known is
+ *  left out (the Dual Attack one, or a table older than `skills`), never
+ *  counted on all of them. */
+export function chaosDamageOf(effects: readonly ChaosModuleEffect[]): { dmg?: ChaosDamage[] } {
+  const dmg = effects.flatMap((e): ChaosDamage[] => {
+    if (e.type !== "BT_DMG" || e.target !== "ME" || e.ap !== "OAT_RATE" || !e.v || e.dualOnly) return [];
+    const range = RANGE_COND[e.cond ?? ""];
+    const atLeast = e.cond === "TARGET_UNDER_COMPARE_TO_STAT_CASTER" ? COMPARED[e.condStat ?? ""] : undefined;
+    if (e.cond ? !range && !atLeast : !e.skills?.length) return [];
+    return [{ value: e.v, ...(e.skills?.length ? { skills: e.skills } : {}), ...(range ? { range } : {}), ...(atLeast ? { atLeast } : {}) }];
+  });
+  return dmg.length > 0 ? { dmg } : {};
 }
 
 /** A Chaos reactor or module (`chaosSlotOf` ≠ null). Neither enhances nor
@@ -107,6 +124,7 @@ function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPi
       chaosEffect = {
         effect: opt.effect, level: opt.level, ...(typeof opt.grade === "number" ? { grade: opt.grade } : {}),
         name: opt.name ?? null, desc: opt.desc ?? null, combatOnly: opt.combatOnly,
+        ...chaosDamageOf(opt.combatEffects),
       };
       for (const e of opt.combatEffects) {
         if (e.type !== "BT_STAT_PREMIUM" || e.target !== "ME" || e.cond || !e.st || !e.ap || e.v == null) continue;

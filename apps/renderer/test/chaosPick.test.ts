@@ -36,6 +36,26 @@ const uids = (list: GearPiece[]) => list.map((p) => p.uid);
 /** Objective = the reactor's ATK% line (a Score on ATK). */
 const atkObjective = (r: GearPiece) => r.main.filter((m) => m.stat === "atkPct" && !m.combatOnly).reduce((s, m) => s + m.value, 0);
 
+describe("pickChaos — a module's damage against a target", () => {
+  const dealing = (uid: string, grade: number, value: number) => {
+    const m = module(uid, `E_${uid}`, 1, "CCT_ATTACKER", null, grade);
+    return { ...m, chaosEffect: { ...m.chaosEffect!, dmg: [{ value, skills: ["S1" as const] }] } };
+  };
+  const pick = (candidates: GearPiece[], damage: Record<string, number>, module?: string[]) =>
+    uids(pickChaos({ candidates, heroUid: "h", prefs: module ? { reactor: [], module } : undefined, reactorObjective: () => 0, moduleObjective: (m) => damage[m.uid] ?? 0 }));
+
+  it("goes before the rank; the reco's effect still goes first", () => {
+    const pool = [dealing("strong", 1, 500), dealing("useful", 5, 250)];
+    expect(pick(pool, { strong: 10, useful: 20 })).toEqual(["useful"]);
+    expect(pick(pool, { strong: 10, useful: 20 }, ["E_strong"])).toEqual(["strong"]);
+  });
+
+  it("without any, the rank goes first as before", () => {
+    const pool = [module("a", "X", 1, "CCT_RANGER", null, 1), module("b", "Y", 1, "CCT_RANGER", null, 5)];
+    expect(pick(pool, { a: 10, b: 20 })).toEqual(["a"]);
+  });
+});
+
 describe("pickChaos — reactor", () => {
   const atk = reactor("atk", [line("atkPct", 14), line("defPct", 4)]);
   const crit = reactor("crit", [line("critDmg", 16), line("atkPct", 6)]);

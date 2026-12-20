@@ -13,7 +13,7 @@ import { againstBoss, resolveTarget, withStates, type DamageTarget } from "../sr
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const sheet = { atk: 1000, def: 500, hp: 8000, spd: 100, critRate: 0, critDmg: 200, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
-const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0, broken: false, on: {}, affinity: {} }) satisfies DamageTarget;
+const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0, broken: false, on: {}, affinity: {}, kit: {} }) satisfies DamageTarget;
 const S = (slot: "S1" | "S2" | "S3", burst?: 1 | 2 | 3) => ({ slot, factor: 1000, ...(burst ? { burst } : {}) });
 const penOnly = (pen: LaunchBonus[]) => ({ pen, dmg: [], advantage: [] });
 const hitOf = (pens: LaunchBonus[], bestSkill: CharacterDef["bestSkill"], target?: DamageTarget | null, element = "CET_FIRE") =>

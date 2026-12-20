@@ -208,7 +208,9 @@ one `id`, or two `shared`, don't add up. `target` is what the enemy must be (`bo
 Target; `minFusion` is the Core Fusion level it needs. `advantage` and `eeAdvantage` (same shape, no
 `value`) are the attacks that always have the element advantage. `trust` `{ stat, steps: [level,
 value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the
-day's Gift Infusion adds for this hero. All are optional.
+day's Gift Infusion adds for this hero. `attackRange` says how many enemies each attack hits (`ALL`,
+`SINGLE`, or two). All are optional. In `chaos-module-options.json`, a combat effect's `skills`, `dualOnly` and `condStat` say which
+attacks it works on and which stat it compares; in `boss-targets.json`, `atk` and `eff` are the boss's.
 
 **Stat-driven damage (`characters.json`).** `kitDmgSec` `{ stat, ratio, skills?, minStars? }[]`: the
 kit's buffs that add min(stat × ratio, 1000) ‰ to the damage rate, one entry per buff, never summed

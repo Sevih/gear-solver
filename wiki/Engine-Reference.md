@@ -458,7 +458,8 @@ to `dmg`/`mcd`/`dmgh`; in `dmgs`/`mcds` each skill of the rotation hits with its
 **Against a Target** (`lib/solver/target.ts`) the same ratings read the boss's DEF and reductions, the
 EX Buff, the element, the damage of the Geas and Personal Gift (`damage-nodes.json`), and the fight's
 stats (`FinalStats.fight`): the sheet's, the affinity (`trust`, a flat the hero's buff rates multiply)
-and the Astral Prisms of the mode.
+and the Astral Prisms of the mode. A Chaos Module's damage counts on the attacks it works on; its fixed
+damage and the Dual Attack's don't.
 
 **Defensive side** (`ehp`) — `dmgRed` is a **defender** stat (`rate -=
 defender.DMGReduceRate` §3.2), not attacker. It reduces the damage MY build

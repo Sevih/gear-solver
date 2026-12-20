@@ -387,7 +387,7 @@ function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLe
     noCrit: meta.noCrit ?? false,
     skillFactor: skill.factor,
     turnFactor: skill.turn.factor,
-    profile: { element: meta.element, cls: meta.cls, bestSkill: meta.bestSkill, rotation: meta.rotation, ...heroFightOf(game, c, meta, userGeasLevels) },
+    profile: { element: meta.element, cls: meta.cls, bestSkill: meta.bestSkill, rotation: meta.rotation, attackRange: meta.attackRange, ...heroFightOf(game, c, meta, userGeasLevels) },
     launchBuffs,
     launch: launchOf(launchBuffs, meta),
     ...cpTermsOf(c, meta),

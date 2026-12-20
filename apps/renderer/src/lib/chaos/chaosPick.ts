@@ -16,7 +16,8 @@
  * Module (sevih, 11/12): with the reco's effects, the first one the hero owns
  * on a module of their class, at its best level owned; without, the module
  * of best level whatever its effect. Level 1 is the strongest. Against a
- * target, the damage (the module's prisms) decides between two of one level.
+ * target, when some add damage, the one that does the most on the hero's
+ * equipped build; else the prisms decide between two of one level.
  *
  * Ties keep the worn piece (no needless swap), then the lower uid.
  */
@@ -170,8 +171,10 @@ export function pickChaos({ candidates, heroUid, prefs, reactorObjective, module
       if (carrying.length > 0) { pool = carrying; break; }
     }
     const rank = Math.min(...pool.map(rankOf));
+    // A pool with effects that add damage goes by the damage, whatever the rank.
+    const byDamage = pool.some((m) => m.chaosEffect?.dmg);
     const module = moduleObjective
-      ? bestBy(pool.filter((m) => rankOf(m) === rank), (m) => moduleObjective(m, out[0]), heroUid)
+      ? bestBy(byDamage ? pool : pool.filter((m) => rankOf(m) === rank), (m) => moduleObjective(m, out[0]), heroUid)
       : bestBy(pool, (m) => -rankOf(m), heroUid);
     if (module) out.push(module);
   }

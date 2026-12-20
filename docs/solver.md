@@ -451,8 +451,11 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - **Avantage d'élément forcé** (`advantage`, `eeAdvantage`) : ×1,2 et pas de ×0,3, plus les nœuds d'avantage et les bonus
   `weak`, pour les attaques que l'entrée nomme ; rien de plus si l'élément a déjà l'avantage (`DamageTarget.forced`).
 - **Réacteur et module** (`lib/chaos/chaosPick.ts`) : quand la colonne du solve est Dmg ou DmgS, le réacteur est celui qui fait
-  le plus de dégâts contre ce boss sur l'équipement porté (prismes et lignes ELEM comprises) ; entre deux modules de même
-  niveau, pareil. Les lignes et effets de la reco passent toujours avant.
+  le plus de dégâts contre ce boss sur l'équipement porté (prismes et lignes ELEM comprises) ; le module aussi, quel que soit son
+  niveau, dès qu'un des candidats ajoute des dégâts, sinon entre ceux du meilleur niveau. La reco passe toujours avant.
+- **Dégâts du Chaos Module** (`ChaosEffect.dmg`, contre une cible seulement) : sur les attaques qu'il nomme, sur celles qui touchent
+  tous les ennemis ou un seul (`attackRange`), ou si l'ATK / l'Effectiveness du héros atteint celle du boss (`BossTargetTier.atk`,
+  `eff`, sans ses hausses temporaires). Jamais comptés, et dit dans le panneau : les dégâts fixes (Ranger) et la Dual Attack.
 - Champ ou table absents : rien de compté.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
   qui dépend d'un compte (cumuls, kills).

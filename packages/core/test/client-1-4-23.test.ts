@@ -218,6 +218,20 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
     expect(g.main.some((m) => m.source === "singularity")).toBe(false);
   });
 
+  it("the damage of a module effect, on the attacks it names; none when they aren't known", () => {
+    const of = (e: object) => parseGearPiece(atkModule, {
+      ...chaosGame,
+      chaosModuleOptions: { "330010": { ...chaosGame.chaosModuleOptions!["330010"]!, combatEffects: [{ buffId: "b", type: "BT_DMG", ap: "OAT_RATE", v: 250, target: "ME", ...e }] } },
+    } as GameData).chaosEffect!.dmg;
+    expect(of({ skills: ["S3"] })).toEqual([{ value: 250, skills: ["S3"] }]);
+    expect(of({ cond: "CASTER_SKILL_RANGE_ALL" })).toEqual([{ value: 250, range: "ALL" }]);
+    expect(of({ cond: "CASTER_SKILL_RANGE_SINGLE" })).toEqual([{ value: 250, range: "SINGLE" }]);
+    expect(of({ cond: "TARGET_UNDER_COMPARE_TO_STAT_CASTER", condStat: "ST_ATK" })).toEqual([{ value: 250, atLeast: "atk" }]);
+    expect(of({ cond: "TARGET_UNDER_COMPARE_TO_STAT_CASTER", condStat: "ST_BUFF_CHANCE" })).toEqual([{ value: 250, atLeast: "eff" }]);
+    // A table older than the fields, the Dual Attack, an unknown condition, fixed damage.
+    for (const e of [{}, { dualOnly: true }, { cond: "TARGET_UNDER_COMPARE_TO_STAT_CASTER" }, { cond: "OWNER_KILL", skills: ["S1"] }, { type: "BT_REVERSE_HEAL_BASED_TARGET", skills: ["S1"] }]) expect(of(e)).toBeUndefined();
+  });
+
   it("parseInventory keeps them beside the gear; a prism stays out", () => {
     const inv = parseInventory({ ItemList: [reactor, defModule, atkModule, item({ ItemUID: "pri", ItemID: 16102, Quantity: 4 }), item({ ItemUID: "w" })] }, undefined, chaosGame);
     expect(inv.gear.map((g) => [g.uid, g.slot])).toEqual([["6166829587", "chaosReactor"], ["m1", "chaosModule"], ["m2", "chaosModule"], ["w", "weapon"]]);

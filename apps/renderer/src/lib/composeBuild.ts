@@ -33,6 +33,13 @@ export interface FinalStats {
    *  `dmgUp` nor in the CP: the damage ratings alone read them. Absent = 0. */
   vsDmg?: number;
   vsUltDmg?: number;
+  /** The Chaos Module's, on the best hit and on an average turn. */
+  vsHitDmg?: number;
+  vsTurnDmg?: number;
+  /** The Chaos Module's while the hero's ATK (Effectiveness) is at least the
+   *  target's. */
+  vsAtkDmg?: number;
+  vsEffDmg?: number;
   /** The stats a fight against the target counts (`ScalingMap.fight`): the
    *  affinity and the Astral Prisms of the mode on top of the sheet. Read by the
    *  damage ratings alone; absent without a target. */
@@ -41,7 +48,7 @@ export interface FinalStats {
 
 /** The sheet's stat keys — every `FinalStats` field but the raw CHC overflow
  *  (`critRateUncapped`) and the target's DMG+, which nothing locks. */
-export type SheetStatKey = Exclude<keyof FinalStats, "critRateUncapped" | "vsDmg" | "vsUltDmg" | "fight">;
+export type SheetStatKey = Exclude<keyof FinalStats, "critRateUncapped" | "fight" | `vs${string}`>;
 
 export type ScalingAxis = "atk" | "def" | "hp" | "eff" | "res";
 /** The composer's `scaling`. `spd` (speed before its buff rate + the rate) is
@@ -550,7 +557,7 @@ export function computeFinalStatsFromPrefix(
 const BUCKET_STATS = [
   "atk", "def", "hp", "spd", "critRate", "critDmg", "eff", "effRes",
   "dmgUp", "dmgReduce", "pen", "critDmgReduce", "atkPct", "defPct", "hpPct", "spdRate",
-  "vsDmg", "vsUltDmg", "vsAtkPct", "vsDefPct", "vsHpPct", "vsSpd",
+  "vsDmg", "vsUltDmg", "vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg", "vsAtkPct", "vsDefPct", "vsHpPct", "vsSpd",
 ] as const;
 const NS = BUCKET_STATS.length;
 const STAT_SLOT = new Map<string, number>(BUCKET_STATS.map((k, i) => [k, i]));
@@ -625,6 +632,7 @@ const BP_EFF = slot(CAT_BUFF_PCT, "eff"), BP_RES = slot(CAT_BUFF_PCT, "effRes"),
 const BP_DMGRED = slot(CAT_BUFF_PCT, "dmgReduce"), BP_PEN = slot(CAT_BUFF_PCT, "pen"), BP_CDR = slot(CAT_BUFF_PCT, "critDmgReduce");
 const BF_ATK = slot(CAT_BUFF_FLAT, "atk"), BF_DEF = slot(CAT_BUFF_FLAT, "def"), BF_HP = slot(CAT_BUFF_FLAT, "hp");
 const BP_VS = slot(CAT_BUFF_PCT, "vsDmg"), BP_VSULT = slot(CAT_BUFF_PCT, "vsUltDmg");
+const BP_MODULE = (["vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg"] as const).map((k) => [k, slot(CAT_BUFF_PCT, k)] as const);
 const BP_VSATK = slot(CAT_BUFF_PCT, "vsAtkPct"), BP_VSDEF = slot(CAT_BUFF_PCT, "vsDefPct"), BP_VSHP = slot(CAT_BUFF_PCT, "vsHpPct"), BP_VSSPD = slot(CAT_BUFF_PCT, "vsSpd");
 const BF_SPD = slot(CAT_BUFF_FLAT, "spd"), BF_EFF = slot(CAT_BUFF_FLAT, "eff"), BF_RES = slot(CAT_BUFF_FLAT, "effRes");
 
@@ -673,6 +681,7 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
   };
   if (b[BP_VS]) out.vsDmg = round1(b[BP_VS]!);
   if (b[BP_VSULT]) out.vsUltDmg = round1(b[BP_VSULT]!);
+  for (const [k, i] of BP_MODULE) if (b[i]) out[k] = b[i]!;
   // In a fight the affinity is one more flat buff and a prism one more buff
   // rate: every buff rate of the hero applies to the affinity too.
   const { fight } = scaling;

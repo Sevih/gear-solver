@@ -9,7 +9,7 @@ import type { GameData, TargetPassive } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import {
-  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, withCondition, withStates,
+  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, uncountedModules, withCondition, withStates,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
 import { statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
@@ -30,7 +30,7 @@ const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: 
 /** The ratings counted against the target. */
 const DAMAGE_RATINGS = new Set(["dmg", "dmgs", "mcd", "mcds", "dmgh"]);
 
-type Targets = Pick<GameData, "bossTargets" | "teamBosses">;
+type Targets = Pick<GameData, "bossTargets" | "teamBosses" | "chaosModuleOptions">;
 
 /** The bosses of the mode the data has numbers for, as the Teams tab names them. */
 function bossesOf(game: Targets | null | undefined): { mode: ModeView; bosses: ModeView["bosses"] } | null {
@@ -73,6 +73,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
   const boss = choice ? table?.bosses[choice.boss] : undefined;
   const ex = table && choice ? exOf(table, choice) : null;
   const mins = SOLVER_RATINGS.filter((r) => DAMAGE_RATINGS.has(r.key) && ratingFilters[r.key]?.min != null).map((r) => r.label);
+  const uncounted = uncountedModules(game?.chaosModuleOptions, hero?.cls);
   const numbers = game && choice && hero ? resolveTarget(game, choice, hero, team) : null;
   return (
     <Panel
@@ -119,6 +120,11 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
                 </div>
               </Section>
               {hero && <Conditions choice={choice} hero={hero} states={states} team={team} game={game!} set={set} />}
+              {uncounted.length > 0 && (
+                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-uncounted="">
+                  {`Chaos Modules: ${uncounted.join(" and ")} ${uncounted.length > 1 ? "aren't" : "isn't"} counted, so ${uncounted.length > 1 ? "those modules are" : "that module is"} never picked for the damage.`}
+                </div>
+              )}
               {mins.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-mins="">
                   {`Your minimum on ${mins.join(", ")} (Ratings) is now compared with the damage against this boss, usually much lower: one set before may leave no build.`}

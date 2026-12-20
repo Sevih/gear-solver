@@ -37,6 +37,8 @@
   now count, so penetration gear is worth less on a hero who already has plenty. Against a boss, your Geas, Personal Gift,
   affinity and Astral Prisms count too, and the day's Gift Infusion has its box under
   **Target**, like the states some skills ask for (Rush, a burning enemy…).
+  Damage Chaos Modules count too, except fixed damage and Dual Attack damage, and the solver picks the module that does
+  the most against that boss.
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers
   change for those heroes, and the builds that win can too.

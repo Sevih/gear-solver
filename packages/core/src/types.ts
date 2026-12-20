@@ -2,6 +2,7 @@
  * Domain model — the clean, engine-facing representation the solver and UI use.
  * Parsed from the wire types (raw.ts) + game data (gamedata.ts) via parse.ts.
  */
+import type { LaunchSkill } from "./gamedata.js";
 
 /** Canonical stat keys. Percent stats hold display values (e.g. 12 = 12%). */
 export type StatType =
@@ -178,6 +179,18 @@ export interface ChaosEffect {
   desc: string | null;
   /** True when no part of it lands on the stat sheet. */
   combatOnly: boolean;
+  /** The damage it adds to the rate of the attacks it names. Absent when it adds
+   *  none, or when the table doesn't say on which. */
+  dmg?: ChaosDamage[];
+}
+
+/** `value` ‰, on the attacks of `skills`, on those that hit all enemies or one
+ *  (`range`), or on a target whose stat is at most the hero's (`atLeast`). */
+export interface ChaosDamage {
+  value: number;
+  skills?: LaunchSkill[];
+  range?: "ALL" | "SINGLE";
+  atLeast?: "atk" | "eff";
 }
 
 export interface Character {

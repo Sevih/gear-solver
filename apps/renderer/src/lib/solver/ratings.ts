@@ -211,9 +211,10 @@ function targetRatings(
   const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + target.critRate, 100));
   const pCrit = noCrit ? 0 : chc / 100;
   const ult = (s.vsUltDmg ?? 0) / 100;
-  const common = (s.dmgUp + (s.vsDmg ?? 0)) / 100 + target.rate;
-  const hit = common + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg : 0);
-  const turn = common + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
+  const edge = (s.vsAtkDmg && s.atk >= (target.atk ?? Infinity) ? s.vsAtkDmg : 0) + (s.vsEffDmg && s.eff >= (target.eff ?? Infinity) ? s.vsEffDmg : 0);
+  const common = (s.dmgUp + (s.vsDmg ?? 0) + edge) / 100 + target.rate;
+  const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg : 0);
+  const turn = common + (s.vsTurnDmg ?? 0) / 100 + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
   const normal = (bonus: number) => Math.max(DR_FLOOR, 1 + bonus);
   const crit = (bonus: number) => Math.max(DR_FLOOR, s.critDmg / 100 + target.critDmg + bonus);
   const mean = (bonus: number) => pCrit * crit(bonus) + (1 - pCrit) * normal(bonus);

@@ -14,20 +14,23 @@
   Prisms de Dimensional Singularity, et la PEN et les dégâts que les attaques portent elles-mêmes (kit et EE ; ces deux
   derniers aussi sans cible). Détail : solver.md § Target.
 - ✅ **Pourquoi.** Deux combats de Caren filmés par sevih : Target était 15 % trop bas contre Belial, 8 % contre Harshna.
-  Saeran seule contre Urd : 5 à 12 %. Après : 14 coups sur 14 à 1 point près.
+  Saeran seule contre Urd : 5 à 12 %. Après : 17 coups sur 17 (Skadi comprise) à 0,004 % près.
 - Données facultatives attendues de datagen : `damage-nodes.json`, et dans `characters.json` `trust`, `kitPen`, `eePen`,
-  `kitDmg`, `eeDmg`. Sans elles, rien ne change.
+  `kitDmg`, `eeDmg`, `advantage`, `giftInfusion`, `attackRange` ; précisions dans les modules et les boss. Sans elles, rien
+  ne change.
 - Effet sans cible : la PEN et les dégâts propres à l'attaque baissent la valeur de la PEN et du DMG+ de l'équipement chez
   les héros qui en ont déjà.
 - **Gift Infusion du jour** : une case dans Target pour les héros dont l'infusion ajoute des dégâts (`giftInfusion`),
   cochée d'office seulement si la capture est du jour de jeu en cours.
 - **États et avantage forcé** : les bonus du kit qui demandent un état (Rush…) ont leur case ; les attaques qui ont toujours
-  l'avantage d'élément (`advantage`) le comptent. Skadi contre Harshna : 3 coups sur 3 à 0,004 % près, module ajouté à la main.
+  l'avantage d'élément (`advantage`) le comptent. Skadi contre Harshna : 3 coups sur 3.
 - **Seuil de fusion et malus** : `minFusion` lu sur `kitPen` / `kitDmg` ; une valeur négative baisse maintenant les dégâts (elle était
   ignorée).
 - **Réacteur et module choisis pour le boss** : avec une cible et un héros de dégâts, les Astral Prisms du mode décident du
   réacteur, et entre deux modules de même niveau. La reco garde la main.
-- Tests : `fightStats`, `launchBonus` (nouveaux), `chaosPick`.
+- **Chaos Modules offensifs** : comptés contre un boss (attaque nommée, zone ou une cible, ATK / Effectiveness comparée), et
+  choisis par les dégâts avant le niveau. Dégâts fixes (Ranger) et Dual Attack : pas comptés, dit dans Target.
+- Tests : `fightStats`, `launchBonus`, `chaosModuleDamage` (nouveaux), `chaosPick`.
 
 ### 🎯 Optimizer : Target, un boss de Dimensional Singularity et son EX (sevih, 20/12) (2026-12-20)
 
