@@ -60,6 +60,16 @@ describe("in a fight", () => {
     expect(resolveTarget(GAME, { mode: DS, boss: "b", gift: false }, hero())).not.toHaveProperty("twice");
   });
 
+  it("once transformed, the infusion's damage stays and nothing counts twice", () => {
+    const at = (form: boolean, who: TargetHeroDef) => resolveTarget(GAME, { mode: DS, boss: "b", gift: true, ...(form ? { form: true } : {}) }, who)!;
+    const transforms = hero({ form: { id: "x" } });
+    expect(at(false, transforms).twice).toBeDefined();
+    expect(at(true, transforms)).not.toHaveProperty("twice");
+    expect(at(true, transforms).rate).toBe(at(false, transforms).rate);
+    // A form kept in the choice says nothing about a hero who has none.
+    expect(at(true, hero()).twice).toBeDefined();
+  });
+
   it("CHC, CHD, PEN and SPD raise the damage the same way", () => {
     const passives = { teamPassives: [passive("chc", 200), passive("chd", 100), passive("pen", 100), passive("spd", 5)] };
     const off = at(false, hero(passives), []), on = at(true, hero(passives), []);

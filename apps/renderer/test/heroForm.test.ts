@@ -62,6 +62,10 @@ describe("the choice", () => {
     const html = (hero: unknown, picked = normal) => renderToStaticMarkup(createElement(TargetPanel, { picked, hero: hero as TargetHeroDef, team: null, game: GAME, dispatch: () => {} }));
     expect(html(luna)).toContain("Form rated");
     expect(html({ ...luna, form: undefined })).not.toContain("Form rated");
+    const infused = { ...luna, infusion: { value: 200, today: true }, transforms: true };
+    expect(html(infused)).toContain("own team bonuses twice");
+    expect(html(infused, transformed)).toContain("Gift Infusion given today");
+    expect(html(infused, transformed)).not.toContain("own team bonuses twice</span>");
     expect(targetLabel(GAME, transformed)).toContain("transformed");
     expect(targetLabel(GAME, normal)).not.toContain("transformed");
     const title = (key: string) => ratingTitle(SOLVER_RATINGS.find((r) => r.key === key)!, heroKitOf(luna, c, null, transformed).dmgSkill);

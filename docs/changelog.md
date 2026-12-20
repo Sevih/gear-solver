@@ -23,6 +23,7 @@
 - **Gift Infusion du jour** : une case dans Target pour les héros dont l'infusion ajoute des dégâts (`giftInfusion`),
   cochée d'office seulement si la capture est du jour de jeu en cours. Elle fait aussi compter deux fois au héros ses propres
   bonus d'équipe (talisman, transcendance) : mesuré en jeu sur les PV, sans doute un bug ; à part dans `infusedTeamBonus.ts`.
+  Plus de double compte une fois le héros transformé ; les dégâts de l'infusion restent.
 - **États et avantage forcé** : les bonus du kit qui demandent un état (Rush…) ont leur case ; les attaques qui ont toujours
   l'avantage d'élément (`advantage`) le comptent. Skadi contre Harshna : 3 coups sur 3.
 - **Seuil de fusion et malus** : `minFusion` lu sur `kitPen` / `kitDmg` ; une valeur négative baisse maintenant les dégâts (elle était

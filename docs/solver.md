@@ -445,6 +445,7 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   Cochée, elle compte aussi deux fois, pour le héros seul et en combat seulement, les bonus de stats qu'il donne à l'équipe : stat
   principale de son talisman et bonus d'équipe de sa transcendance. Mesuré en jeu sur les PV (62 042 → 67 353 avec un talisman à
   17,5 %), étendu aux autres stats ; sans doute un bug du jeu. Tout est dans `lib/solver/infusedTeamBonus.ts`, à supprimer s'il est corrigé.
+  Pas en forme transformée (`twiceCounted`) : le changement de forme retire ces bonus en double ; les dégâts de l'infusion restent.
 - **Ce que l'attaque porte elle-même** (`lib/launchBonus.ts`) : PEN (`kitPen`, `eePen`) et dégâts (`kitDmg`, `eeDmg`), par
   compétence et par burst, compté aussi sans cible contre l'ennemi de référence (un boss sans élément). Une moyenne de
   tour fait la moyenne des coups, pas un coup à la PEN moyenne. `minFusion` : niveau de Core Fusion requis (0 = inconnu :

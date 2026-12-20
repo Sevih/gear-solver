@@ -459,7 +459,7 @@ to `dmg`/`mcd`/`dmgh`; in `dmgs`/`mcds` each skill of the rotation hits with its
 EX Buff, the element, the damage of the Geas and Personal Gift (`damage-nodes.json`), and the fight's
 stats (`FinalStats.fight`): the sheet's, the affinity (`trust`, a flat the hero's buff rates multiply)
 and the Astral Prisms of the mode. The hero given the day's Gift Infusion also counts their own team bonuses
-twice there (Talisman main stat, transcendence), as measured in game. A Chaos Module's damage counts on the attacks it works on; its fixed
+twice there (Talisman main stat, transcendence), as measured in game, until they transform. A Chaos Module's damage counts on the attacks it works on; its fixed
 damage and the Dual Attack's don't. A hero who transforms is rated in the form the Target picks.
 
 **Defensive side** (`ehp`) — `dmgRed` is a **defender** stat (`rate -=

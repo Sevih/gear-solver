@@ -9,7 +9,7 @@ import type { GameData, TargetPassive } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import {
-  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, uncountedModules, withCondition, withStates,
+  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCondition, withStates,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
 import { launchOf, statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
@@ -209,11 +209,11 @@ function Conditions({ choice, hero, states, team, game, set }: {
           </label>
         ))}
         {hero.infusion && (
-          <label className="flex cursor-pointer items-center gap-2 text-[11px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it. In a fight it also counts twice, for this hero alone, the stats they give the team: their Talisman's main stat and their transcendence bonus.">
+          <label className="flex cursor-pointer items-center gap-2 text-[11px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it. In a fight it also counts twice, for this hero alone, the stats they give the team: their Talisman's main stat and their transcendence bonus, until they transform.">
             <span className="flex w-12 justify-center">
               <input type="checkbox" checked={giftCounted(choice, hero)} onChange={(e) => set({ ...choice, gift: e.target.checked })} className="accent-cyan-400" />
             </span>
-            <span><span className="text-white">{signed(hero.infusion.value / 10)} DMG</span> <span className="text-white/65">Gift Infusion given today, and this hero&apos;s own team bonuses twice</span></span>
+            <span><span className="text-white">{signed(hero.infusion.value / 10)} DMG</span> <span className="text-white/65">Gift Infusion given today{twiceCounted({ ...choice, gift: true }, hero) && ", and this hero's own team bonuses twice"}</span></span>
           </label>
         )}
       </div>

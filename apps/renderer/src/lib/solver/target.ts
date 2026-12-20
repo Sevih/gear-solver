@@ -112,13 +112,15 @@ export interface HeroFight {
   infusion?: { value: number; today: boolean };
   /** What the infusion counts twice (`infusedTeamBonus.ts`), the Talisman apart. */
   twice?: FightBonus;
+  /** The hero has a combat form (`CharacterDef.form`). */
+  transforms?: true;
 }
 
 /** `HeroFight` of `c`. `geas`: the account's levels; null = unknown, at their
  *  maximum like on the sheet. */
 export function heroFightOf(
   game: Pick<GameData, "damageNodes" | "trustCharacter">, c: Pick<Character, "trustExp" | "personalGift" | "giftDay" | "stars">,
-  def: Pick<CharacterDef, "cls" | "element" | "trust" | "giftInfusion" | "teamPassives">, geas: UserGeasLevels | null,
+  def: Pick<CharacterDef, "cls" | "element" | "trust" | "giftInfusion" | "teamPassives" | "form">, geas: UserGeasLevels | null,
 ): HeroFight {
   const nodes: Array<HeroFight["nodes"][number]> = [];
   const read = (table: Record<string, DamageNode> | undefined, levels: Record<string, number> | null) => {
@@ -137,11 +139,16 @@ export function heroFightOf(
   return {
     affinity: trust && flat ? { [trust.stat]: flat } : {}, nodes,
     ...(def.giftInfusion ? { infusion: { value: def.giftInfusion, today: c.giftDay === gameDayOf(Date.now()) }, twice: ownTeamBonus(def, c) } : {}),
+    ...(def.form ? { transforms: true as const } : {}),
   };
 }
 
 /** Whether `choice` counts the hero's Gift Infusion. */
 export const giftCounted = (choice: TargetChoice, hero: Partial<HeroFight>): boolean => !!hero.infusion && (choice.gift ?? hero.infusion.today);
+
+/** Whether it also counts the hero's own team bonuses twice: no longer once
+ *  transformed, the change of form takes the extra ones away. */
+export const twiceCounted = (choice: TargetChoice, hero: Partial<HeroFight>): boolean => giftCounted(choice, hero) && !(choice.form && hero.transforms);
 
 /** The element each beats; Light and Dark beat each other. */
 const BEATS: Record<string, string> = {
@@ -271,7 +278,7 @@ export function resolveTarget(
       forced: { rate: (hero.nodes ?? []).reduce((n, x) => n + (x.when === "advantage" ? x.value : 0), 0) / 1000, mult: ADVANTAGE / final },
     }),
     affinity: hero.affinity ?? {},
-    ...(giftCounted(choice, hero) ? { twice: hero.twice ?? {} } : {}),
+    ...(twiceCounted(choice, hero) ? { twice: hero.twice ?? {} } : {}),
   };
 }
 
