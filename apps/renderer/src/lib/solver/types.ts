@@ -377,8 +377,9 @@ export interface SolveResult {
 
 /** Why a completed solve came back empty when the per-slot pools don't say
  *  it (no slot at 0): `"brokenSets"` = every armor loadout was rejected by
- *  "Allow broken sets" off. */
-export type SolveEmptyCause = "brokenSets";
+ *  "Allow broken sets" off; `"filters"` = the search went to its end and no
+ *  build passes the filters. */
+export type SolveEmptyCause = "brokenSets" | "filters";
 
 export interface SolveError {
   type: "error";

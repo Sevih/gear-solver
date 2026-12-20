@@ -662,11 +662,12 @@ export class SolverOrchestrator {
     const merged = this.buf.length;
     // The top-N by the solve's objective, and the best of each rating column.
     const out = mergeResults(this.buf, this.columnBuf, this.mode, this.topN);
-    // Every armor loadout fell to "Allow broken sets" off — only meaningful on
-    // a completed search (a user cancel flushes the finished workers only).
+    // Why a completed search found nothing: every armor loadout fell to "Allow
+    // broken sets" off, else the filters. A user cancel says nothing: it
+    // flushes the finished workers only.
     const complete = this.workersDone === this.activeChunks;
     const emptyCause: SolveEmptyCause | null =
-      complete && out.length === 0 && this.totalPerm() === 0 && this.brokenSetsRejected > 0 ? "brokenSets" : null;
+      !complete || out.length > 0 ? null : this.totalPerm() === 0 && this.brokenSetsRejected > 0 ? "brokenSets" : "filters";
     const now = performance.now();
     const totalMs = Math.round(now - this.startedAt);
     if (this.debugInfo) {

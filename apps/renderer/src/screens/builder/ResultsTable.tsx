@@ -217,7 +217,7 @@ export function ResultsTable({
   /** The sets required can't fit in the armor slots left empty
    *  (`emptySlotsSetsReason`). */
   setsReason?: string | null;
-  /** A solve ran and found nothing (`passivesReason` may say why). */
+  /** A solve went to its end and found nothing (`passivesReason` may say why). */
   solvedEmpty?: boolean;
   /** The last solve found nothing while the team passives count in some
    *  maximums (`passivesOverMax`). */

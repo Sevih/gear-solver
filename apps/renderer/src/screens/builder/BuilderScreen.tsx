@@ -493,9 +493,10 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const setsReason = useMemo(() => emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans), [filters.options.emptySlots, filters.setPlans]);
 
   // Team context: what the passives add to each stat a filter bounds, and the
-  // maximums they count in once a solve came back empty.
+  // maximums they count in once a completed solve came back empty (not a
+  // cancelled nor a failed one, R-249).
   const statsFromTeam = useMemo(() => (teamActive?.passives ? passivesByStat(teamActive.passives) : undefined), [teamActive]);
-  const solvedEmpty = livePoolSizes != null && solveResults.length === 0;
+  const solvedEmpty = emptyCause === "filters" && solveResults.length === 0;
   const passivesReason = solvedEmpty ? passivesOverMax(teamActive?.passives, filters) : null;
 
   // Guard-rail — rough size of the cartesian the solver walks (∏ of the

@@ -103,10 +103,18 @@ describe("SolverOrchestrator — empty cause", () => {
     expect(onResult.mock.calls[0]![4]).toBe("brokenSets");
   });
 
-  it("combos were searched (the filters emptied it) → no cause", () => {
+  it("combos were searched (the filters emptied it) → \"filters\"", () => {
     const { onResult, w0, w1 } = start();
     w0.emit(result(w0, [], 5, 3));
     w1.emit(result(w1, [], 0, 0));
+    expect(onResult.mock.calls[0]![4]).toBe("filters");
+  });
+
+  it("cancelled before the end, nothing found yet → no cause (R-249)", () => {
+    const { orch, onResult, w0 } = start();
+    w0.emit(result(w0, [], 5, 0));
+    orch.cancel();
+    expect(onResult.mock.calls[0]![0]).toEqual([]);
     expect(onResult.mock.calls[0]![4]).toBeNull();
   });
 });

@@ -95,7 +95,7 @@ const runtime = vi.hoisted(() => {
  *  here) through `onResult` at once, and output of a cancelled or superseded
  *  run never reaches `onResult`. */
 const orch = vi.hoisted(() => {
-  type Cb = { onResult: (builds: unknown[], ms: number, debug?: unknown, tick?: unknown, cause?: unknown) => void };
+  type Cb = { onResult: (builds: unknown[], ms: number, debug?: unknown, tick?: unknown, cause?: unknown) => void; onError: (msg: string) => void };
   const state = { cb: null as Cb | null, active: false, solves: [] as Array<Record<string, unknown>> };
   class FakeOrchestrator {
     constructor(cb: Cb) { state.cb = cb; }
@@ -108,7 +108,8 @@ const orch = vi.hoisted(() => {
     state,
     FakeOrchestrator,
     /** The running solve completes with `builds` (dropped when none runs). */
-    finish(builds: unknown[]) { if (!state.active) return; state.active = false; state.cb!.onResult(builds, 10, undefined, null, null); },
+    finish(builds: unknown[]) { if (!state.active) return; state.active = false; state.cb!.onResult(builds, 10, undefined, null, builds.length ? null : "filters"); },
+    fail() { state.active = false; state.cb!.onError("crashed"); },
     reset() { state.cb = null; state.active = false; state.solves = []; },
   };
 });
@@ -222,6 +223,20 @@ describe("Builder — selection kept by reference across the client Filter", () 
     const tree = filtered();
     expect(find<TableProps>(tree, ResultsTable).selectedIdx).toBe(0);
     expect(find<BandProps>(tree, BottomGearBand).build).toBe(results[11]);
+  });
+});
+
+describe("Builder — an empty table after a solve (R-249)", () => {
+  const solvedEmpty = (end: () => void) => {
+    find<ToolbarProps>(render(), BuilderToolbar).onSolve("cp");
+    render();
+    end();
+    return find<{ solvedEmpty?: boolean }>(render(), ResultsTable).solvedEmpty;
+  };
+  it("says no build passes only when the search went to its end, not cancelled nor failed", () => {
+    expect(solvedEmpty(() => orch.finish([]))).toBe(true);
+    expect(solvedEmpty(() => find<{ onCancelSolve: () => void }>(render(), BuilderToolbar).onCancelSolve())).toBe(false);
+    expect(solvedEmpty(() => orch.fail())).toBe(false);
   });
 });
 
