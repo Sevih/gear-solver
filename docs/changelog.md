@@ -22,7 +22,12 @@
   Sans mieux dans les minimums, la fenêtre montre la meilleure tenue sans eux et ce qu'on perd (`withoutMins`,
   `missed`), jamais recommandée. Le CHC ≥ 100 % gardé par la passe reste.
 - ✅ **Re-optimize presets : Chaos porté seul**, comme la fenêtre compare : le solve comptait des pièces que le héros
-  ne porte pas.
+  ne porte pas. Une pièce portée que la Worklist réserve à un autre héros reste dehors, comme une pièce normale (R-235).
+- ✅ **Re-optimize presets : gemmes seules.** Sans pièce à changer mais avec de meilleures gemmes, Apply était bloqué
+  (« Nothing changes »). Il envoie les seules gemmes dans la Worklist (`ReoptimizeLine.gems`, `gemsOnly`), avec le moins
+  d'échanges (`alignToSockets`).
+- Reste connu : les gemmes suivent la priorité, pas la règle. Un Min de HP peut donc encore montrer un peu plus d'EHP
+  (Aisla +4,9 %), parce qu'il fait poser des gemmes de HP.
 - ✅ **Infobulles** (HoverCard, HoverHint, RichTooltip) : sous l'ancre quand la place manque au-dessus, entières dans
   la fenêtre (`popoverPlace.ts`). Le (?) du bandeau d'équipe était rogné en haut.
 - Tests : `ratingColumns`, `secondSearch` (contre l'exhaustif), `reoptimizeMins`, `popoverPlace` (nouveaux).

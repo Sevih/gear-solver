@@ -23,7 +23,7 @@ import {
 } from "../../lib/presets/evaluate.js";
 import type { PresetRow } from "../../lib/presets/presetRows.js";
 import {
-  CHC_FLOOR, canApply, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
+  CHC_FLOOR, canApply, changesSomething, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
   type ReoptimizeLine, type ReoptimizeOutcome, type ReoptimizeRecord,
 } from "../../lib/presets/reoptimize.js";
 import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
@@ -143,7 +143,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
   const { line } = view;
   const lost = lostNote(o.lost, line.currentLabels);
   const lostSlots = o.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
-  const appliable = canApply(o) && line.changed > 0;
+  const appliable = canApply(o) && changesSomething(line);
   const recommendApply = appliable && !line.underMins && (o.lost.length > 0 || checkedByDefault(line));
   const appliedFor = o.sameHero ? records.find((r) => r.decision === "apply" && r.heroUid === o.heroUid) : undefined;
   // Applied with nothing to queue: the hero already wore that outfit (R-163).
@@ -263,12 +263,13 @@ function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
 /** The notes under the stats: what changes, the CHC kept or not. */
 function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
   const out: string[] = [];
-  if (o.build) out.push(line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
+  if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
   if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% without its lost piece: solved without the floor`);
   else if (chcFallsShort(line)) out.push(`Falls to ${fmt(line.chcAfter, "%")} CHC in real rolls: below ${CHC_FLOOR}%`);
   else if (line.chcKept && o.build) out.push(`CHC kept at ${CHC_FLOOR}%`);
   for (const m of o.lowered ?? []) out.push(`${minText(m, m.to).label} minimum lowered from ${minText(m, m.from).value} to ${minText(m, m.to).value}: what this preset has today`);
-  if (canApply(o) && line.changed > 0) out.push("Apply queues this outfit in the Worklist; its pieces are held for the presets after it");
+  if (canApply(o) && line.gems > 0) out.push("Apply queues these gems in the Worklist; the preset's pieces are held for the presets after it");
+  else if (canApply(o) && line.changed > 0) out.push("Apply queues this outfit in the Worklist; its pieces are held for the presets after it");
   return out;
 }
 

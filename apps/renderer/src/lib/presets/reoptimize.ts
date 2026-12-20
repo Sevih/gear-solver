@@ -59,6 +59,7 @@ import { isPickRule, type PickRule } from "../solver/pickRule.js";
 import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
+import { alignToSockets } from "./eeGems.js";
 import { evaluateOutfitFor, evaluatePresetFor, withGearIndex, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
 import { unwearablePieces, type PresetRow } from "./presetRows.js";
@@ -434,6 +435,9 @@ export interface ReoptimizeLine {
   after: number | null;
   /** Pieces of the new outfit the preset doesn't hold today (EE aside). */
   changed: number;
+  /** With no piece changing: the gems the new outfit swaps on the Talisman and
+   *  the EE, when they do better on the rule. 0 otherwise. */
+  gems: number;
   build: SolveBuild | null;
   reason: string | null;
   /** The preset's current pieces (EE aside): held when it stays as it is. */
@@ -468,6 +472,21 @@ export function ruleValue(e: PresetEval | null, rule: PickRule): number | null {
   return rule === "score" ? e.score : (e.ratings[rule] ?? null);
 }
 
+/** `build`'s gems set on its pieces with the fewest swaps (`alignToSockets`),
+ *  and how many sockets change. */
+function gemSwaps(build: SolveBuild, pieceOf: (uid: string) => GearPiece | undefined): { alloc: SolveBuild["gemAllocation"]; swaps: number } {
+  let swaps = 0;
+  const on = (slot: string, wanted: number[]): number[] => {
+    const piece = build.pieceUids.map(pieceOf).find((g) => g?.slot === slot);
+    if (!piece) return wanted;
+    const socketed = piece.gemSlots ?? [];
+    const aligned = alignToSockets(wanted, socketed);
+    swaps += aligned.filter((id, i) => id !== 0 && id !== (socketed[i] ?? 0)).length;
+    return aligned;
+  };
+  return { alloc: { talisman: on("ooparts", build.gemAllocation.talisman), ee: on("exclusive", build.gemAllocation.ee) }, swaps };
+}
+
 /** The line of outcome `o` (`row`: its preset as captured). Both sides
  *  in real rolls, the hero's own EE when the outfit has none. */
 export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, row: PresetRow | undefined, ctx: PresetEvalContext): ReoptimizeLine {
@@ -479,23 +498,28 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, 
   const after = ruleValue(afterEval, o.rule);
   const chcKept = o.chcKept ?? false;
   const held = new Set(pieces.map((g) => g.uid));
-  const slotOf = new Map(ctx.inventory.gear.map((g) => [g.uid, g.slot] as const));
-  const changed = o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive" && !held.has(u)).length : 0;
+  const pieceOf = new Map(ctx.inventory.gear.map((g) => [g.uid, g] as const));
+  const slotOf = (u: string) => pieceOf.get(u)?.slot;
+  const changed = o.build ? o.build.pieceUids.filter((u) => u && slotOf(u) !== "exclusive" && !held.has(u)).length : 0;
+  const gemsOnly = o.build && changed === 0 && before != null && after != null && after > before * (1 + 1e-6);
   return {
     presetNum: o.presetNum, presetName: o.presetName, heroUid: o.heroUid, rule: o.rule,
-    before, after, changed, build: o.build, reason: o.reason,
+    before, after, changed, gems: o.build && gemsOnly ? gemSwaps(o.build, (u) => pieceOf.get(u)).swaps : 0, build: o.build, reason: o.reason,
     currentUids: current.map((g) => g.uid),
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
-    newUids: o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive") : [],
+    newUids: o.build ? o.build.pieceUids.filter((u) => u && slotOf(u) !== "exclusive") : [],
     chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null, chcDropped: o.chcDropped ?? false,
     underMins: (o.missed?.length ?? 0) > 0,
   };
 }
 
+/** Whether the new outfit changes anything: a piece, or the gems alone. */
+export const changesSomething = (line: Pick<ReoptimizeLine, "changed" | "gems">): boolean => line.changed > 0 || line.gems > 0;
+
 /** Worth applying: a new outfit that changes something and doesn't do worse
  *  on the rule — the window then recommends Apply (a lost piece too). */
 export function checkedByDefault(line: ReoptimizeLine): boolean {
-  if (!line.build || line.changed === 0 || line.underMins) return false;
+  if (!line.build || !changesSomething(line) || line.underMins) return false;
   // Below 100 % CHC: never by default — a lost piece alone adopts it (R-159).
   if (chcFallsShort(line) || line.chcDropped) return false;
   return line.before == null || line.after == null || line.after >= line.before;
@@ -516,21 +540,25 @@ export function lostNote(lost: ReoptimizeOutcome["lost"], labels: Readonly<Recor
 
 /** The Worklist entry of an applied preset, made the way a team's
  *  « + Worklist » makes one (`teamWorklistFor`); null when the hero already
- *  wears the outfit (or left the roster). */
+ *  wears the outfit (or left the roster). `gemsOnly`: the preset keeps its
+ *  pieces (`ReoptimizeLine.gems`), so its gems alone are queued (sevih, 20/12),
+ *  whatever the hero wears. */
 export function reoptimizeEntry(
   o: Pick<ReoptimizeOutcome, "heroUid" | "build">,
   inventory: Inventory,
   game: GameData | null,
   newId: () => string,
   now: number,
+  gemsOnly = false,
 ): WorklistEntry | null {
   const build = o.build;
   const hero = inventory.characters.find((c) => c.uid === o.heroUid);
   if (!build || !hero) return null;
   const pieceByUid = new Map<string, GearPiece>(inventory.gear.map((g) => [g.uid, g]));
   const diff = diffBuildVsLoadout(build.pieceUids, o.heroUid, pieceByUid);
-  const takeOffs = takeOffsOf(build.emptySlots, o.heroUid, pieceByUid);
-  const changes = worklistChangesFor(diff, build.gemAllocation, game, takeOffs);
+  const takeOffs = gemsOnly ? [] : takeOffsOf(build.emptySlots, o.heroUid, pieceByUid);
+  const queued = worklistChangesFor(diff, gemSwaps(build, (u) => pieceByUid.get(u)).alloc, game, takeOffs);
+  const changes = gemsOnly ? queued.filter((c) => c.kind === "gem") : queued;
   if (changes.length === 0) return null;
   const meta = game?.characters[String(hero.charId)] ?? null;
   return {
@@ -540,7 +568,7 @@ export function reoptimizeEntry(
     charId: effectiveCharacter(hero, game?.characters).charId,
     mode: "preset",
     cp: build.cp ?? null,
-    upg: diff.filter((d) => d.changed).length + takeOffs.length,
+    upg: gemsOnly ? 0 : diff.filter((d) => d.changed).length + takeOffs.length,
     changes,
     createdAt: now,
   };

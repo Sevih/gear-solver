@@ -18,7 +18,7 @@ import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
 import { lowerMins } from "../../lib/presets/reoptimizeMins.js";
 import {
-  chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize, scoredContext,
+  chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
   type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -139,7 +139,8 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           decide: (o, index) => gate.ask(o, index, () => {
             // Against what the hero wears NOW: a capture may have come in
             // while the preset waited (R-161).
-            const entry = reoptimizeEntry(o, inputs.current.inventory ?? inventory, inputs.current.game ?? game, () => crypto.randomUUID(), Date.now());
+            const entry = reoptimizeEntry(o, inputs.current.inventory ?? inventory, inputs.current.game ?? game, () => crypto.randomUUID(), Date.now(),
+              reoptimizeLine(o, rowOf.get(o.presetNum), evalCtx).gems > 0);
             if (entry) {
               inputs.current.queue(`Re-optimized ${o.presetName || "preset"}`, [entry]);
               setPass((p) => (p ? { ...p, queued: [...p.queued, o.presetNum] } : p));

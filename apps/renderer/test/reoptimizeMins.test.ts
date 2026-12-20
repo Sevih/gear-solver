@@ -5,14 +5,15 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { GearPiece, Inventory } from "@gear-solver/core";
+import { resolveStat, type GearPiece, type Inventory } from "@gear-solver/core";
 import { filterDefaults, type SolverFilters } from "../src/lib/solver/builderFilters.js";
 import type { SolveBuild } from "../src/lib/solver/types.js";
-import type { PresetEval, PresetEvalContext } from "../src/lib/presets/evaluate.js";
+import { heroBases, type PresetEval, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
-import { checkedByDefault, chcFloorFilters, reoptimizeLine, runPresetsReoptimize, type OutfitVerdict, type ReoptimizeOutcome, type ReoptimizePass, type ReoptimizeTarget } from "../src/lib/presets/reoptimize.js";
+import { checkedByDefault, chcFloorFilters, reoptimizeEntry, reoptimizeLine, runPresetsReoptimize, type OutfitVerdict, type ReoptimizeOutcome, type ReoptimizePass, type ReoptimizeTarget } from "../src/lib/presets/reoptimize.js";
 import { lowerMins, missedMins, withoutMins } from "../src/lib/presets/reoptimizeMins.js";
+import { GAME, INV, SLOTS } from "./abfInventory.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "../src/screens/presets/ReoptimizeWindow.js";
 
 const filters = (over: Partial<SolverFilters>): SolverFilters => ({ ...filterDefaults("disable", false), priority: { spd: 1 }, ...over });
@@ -142,6 +143,47 @@ describe("the window", () => {
     expect(render(outcome({ missed, lost }))).not.toMatch(RECOMMENDED);
     expect(render(outcome({ lost }))).toMatch(RECOMMENDED);
     expect(checkedByDefault(reoptimizeLine(outcome({ missed }), row, ctx))).toBe(false);
+  });
+
+  it("gems alone: Apply is open and recommended, the gems alone are queued (sevih, 20/12)", () => {
+    const [LOW, HIGH] = [15037, 15046]; // ATK% gems
+    const worn = SLOTS.map((slot) => `${slot}-B`);
+    // The hero wears another weapon: the preset's isn't queued for a gem.
+    const gear = INV.gear.map((g) => ({
+      ...g, ...(g.slot === "ooparts" ? { gemSlots: [HIGH, LOW, LOW, 0, 0], subs: [HIGH, LOW, LOW].map((id) => resolveStat(id, 1, GAME.options)!) } : {}), ...(g.uid === "weapon-A" || g.uid === "helmet-B" ? { equippedBy: "H" } : {}),
+    })) as GearPiece[];
+    const inv = { ...INV, gear } as Inventory;
+    const pieces = gear.filter((g) => worn.includes(g.uid) || g.slot === "ooparts");
+    const real = { inventory: inv, game: GAME, heroes: heroBases(inv, GAME, null, null, () => null), savedBuilds: {} } as PresetEvalContext;
+    const presetRow = { ...row, presentPieces: pieces } as PresetRow;
+    const of = (talisman: number[]): ReoptimizeOutcome => outcome({
+      heroUid: "H", rule: "dmg", build: { ...build("x"), pieceUids: [...worn, "ooparts-T"], gemAllocation: { talisman, ee: [] } },
+    });
+    const show = (o: ReoptimizeOutcome) => renderToStaticMarkup(createElement(ReoptimizeWindow, {
+      game: GAME, hero: () => null,
+      hook: {
+        runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {},
+        pass: { targets: [target], index: 0, phase: "deciding", current: o, records: [], queued: [], stopping: false, rows: [presetRow], ctx: real },
+      } satisfies ReoptimizeHook,
+    }));
+
+    // The gem already there stays, wherever the solve put it: two to swap.
+    const better = of([HIGH, HIGH, HIGH, 0, 0]);
+    expect(reoptimizeLine(better, presetRow, real)).toMatchObject({ changed: 0, gems: 2 });
+    expect(show(better)).toMatch(RECOMMENDED);
+    expect(show(better)).toContain("No piece changes, 2 gems on the Talisman and the EE do");
+    const entry = reoptimizeEntry(better, inv, GAME, () => "e", 0, true)!;
+    expect(entry.upg).toBe(0);
+    expect(entry.changes.map((c) => [c.kind, c.slot, c.toUid, c.kind === "gem" ? [c.gemIndex, c.toGem.id, c.toCount] : null])).toEqual([
+      ["gem", "ooparts", "ooparts-T", [1, HIGH, 2]], ["gem", "ooparts", "ooparts-T", [2, HIGH, 3]],
+    ]);
+
+    // The same gems in another order, or worse ones: nothing changes.
+    for (const gems of [[LOW, LOW, HIGH, 0, 0], [LOW, LOW, LOW, 0, 0]]) {
+      expect(reoptimizeLine(of(gems), presetRow, real)).toMatchObject({ changed: 0, gems: 0 });
+      expect(show(of(gems))).toContain("Nothing changes: it is already the best outfit");
+      expect(show(of(gems))).not.toMatch(RECOMMENDED);
+    }
   });
 
   it("says which minimums were lowered", () => {
