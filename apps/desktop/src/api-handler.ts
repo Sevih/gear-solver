@@ -226,6 +226,10 @@ function readBody(req: IncomingMessage, res: ServerResponse, maxBytes: number, o
 /** Captured snapshots the renderer's `autoImport` reads (apps/renderer/src/data.ts). */
 const IMPORTED_SNAPSHOTS = ["user_item", "user_character", "user_gift", "user_archive", "user_asset"] as const;
 
+/** The saved lineups (plugin 0.7.0), read by the Teams tab on their own: a
+ *  new one doesn't re-import the account. */
+const LINEUP_SNAPSHOTS = ["lineups_singularity", "lineups_pursuit", "lineups_world_boss", "lineups_guild_raid"] as const;
+
 /** Build the request handler. It returns false for a URL it doesn't own (the
  *  renderer's own files), so the caller can fall through. */
 export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: ServerResponse) => boolean {
@@ -253,16 +257,16 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
     // Heroes, currencies, geas and Personal Gift levels (plugin 0.6.0+).
     try { accountJournal.sync(); } catch (err) { dwarn("capture", "account journal fold failed:", (err as Error).message); }
     const sentinel = join(captureOut, ".captured");
-    const mtimes: Record<string, number | null> = {};
-    for (const name of IMPORTED_SNAPSHOTS) {
-      const file = join(captureOut, `${name}.json`);
-      mtimes[name] = statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? null;
-    }
+    const mtimesOf = (names: readonly string[]) => Object.fromEntries(
+      names.map((name) => [name, statSync(join(captureOut, `${name}.json`), { throwIfNoEntry: false })?.mtimeMs ?? null]),
+    );
+    const mtimes = mtimesOf(IMPORTED_SNAPSHOTS);
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({
       captured: existsSync(sentinel),
       userItemMtime: mtimes.user_item ?? null,
       mtimes,
+      lineups: mtimesOf(LINEUP_SNAPSHOTS),
     }));
   }
 

@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.6.0";
+        public const string Version = "0.7.0";
 
         internal static ManualLogSource Log;
 
@@ -116,7 +116,7 @@ namespace GearSolverCapture
         /// <summary>Request members of the 0.6.0 hooks: a property or a field
         /// (<c>CWebREQ_ItemPrismChangeOption.ItemUID</c> is a field).</summary>
         private static Func<object, object> _giftID, _giftLevel, _giftCharID, _prismChangeItemUID,
-            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum;
+            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList;
 
         public static void Apply()
         {
@@ -189,6 +189,12 @@ namespace GearSolverCapture
             if (!HookOnApply(harmony, "CWebRES_ItemPresetDelete", "/item/presetDelete", nameof(AfterPresetDeleteApply),
                     _presetDeleteType != null && _presetDeleteNum != null))
                 _presetDeleteType = _presetDeleteNum = null;
+
+            // 0.7.0: the preparation screen's teams. The response is empty, the
+            // request carries the teams that changed (whole: name, heroes, CP).
+            _deckList = RequestMember("CWebREQ_UserDeckUpdate", "DeckList");
+            if (!HookOnApply(harmony, "CWebRES_UserDeckUpdate", "/user/deckUpdate", nameof(AfterUserDeckUpdateApply), _deckList != null))
+                _deckList = null;
         }
 
         /// <summary>A request property, or a field when there is no such
@@ -382,6 +388,22 @@ namespace GearSolverCapture
             }
         }
 
+        private static void AfterUserDeckUpdateApply(object _req)
+        {
+            try
+            {
+                var list = _deckList(_req) as System.Collections.IEnumerable;
+                if (list == null) return;
+                // WSDeckData, field by field (Num, BattlePower, DeckName,
+                // CharList), copied now: the client may reuse the objects.
+                Sink.CaptureRequest("/user/deckUpdate", new { DeckList = JArray.FromObject(list) });
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"UserDeckUpdate.OnApply hook: {e}");
+            }
+        }
+
         private static void AfterDecryptMsg(string __result)
         {
             try
@@ -416,6 +438,20 @@ namespace GearSolverCapture
             { "/item/customInfo", "item_customInfo" },
             { "/archive/info", "user_archive" },
             { "/gift/info", "user_gift" },
+        };
+
+        /// <summary>The player's saved lineups (0.7.0): response path → output
+        /// basename and the list that holds them. Written only when the response
+        /// has that list: outside a World Boss season, for one, the response
+        /// lacks it, and the last lineups seen stay. Other players' teams
+        /// (<c>/singularity/getUserDeck</c>, <c>/dungeon/clearDeckInfo</c>) are
+        /// not lineups: left to <c>_unknown/</c>.</summary>
+        private static readonly Dictionary<string, KeyValuePair<string, string>> Lineups = new Dictionary<string, KeyValuePair<string, string>>(StringComparer.Ordinal)
+        {
+            { "/singularity/info", new KeyValuePair<string, string>("lineups_singularity", "SingularitySaveDeckInfo") },
+            { "/irregular/chase/saveDeckInfo", new KeyValuePair<string, string>("lineups_pursuit", "IrregularChaseSaveDeckList") },
+            { "/worldBoss/info", new KeyValuePair<string, string>("lineups_world_boss", "WorldBossSaveDeckList") },
+            { "/guild/raid/saveDeckInfo", new KeyValuePair<string, string>("lineups_guild_raid", "GuildRaidSaveDeck") },
         };
 
         /// <summary>Gear changes made in-game. The game only sends <c>/user/item</c>
@@ -575,6 +611,25 @@ namespace GearSolverCapture
                     catch (Exception e)
                     {
                         Plugin.Log.LogError($"journal {jp}: {e.Message}");
+                    }
+                });
+                return;
+            }
+
+            KeyValuePair<string, string> lineups;
+            if (Lineups.TryGetValue(path, out lineups))
+            {
+                var lp = path;
+                Writes.Add(() =>
+                {
+                    try
+                    {
+                        NoteSeen(lp);
+                        if (TopLevelKeys(json, 64).Contains(lineups.Value)) WriteKnown(lineups.Key, json, lp);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Log.LogError($"write {lp}: {e.Message}");
                     }
                 });
                 return;

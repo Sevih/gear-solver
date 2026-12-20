@@ -35,6 +35,21 @@ describe("foldAccountEvents", () => {
     expect(applied).toBe(2); // the hero (end state, not each step) and the gold
   });
 
+  it("the preparation screen's teams: each team sent replaces its own, an empty position as \"0\"", () => {
+    const deck = (Num: number, CharList: string[], DeckName = "") => ({ Num, BattlePower: 100 + Num, DeckName, CharList });
+    const s = snaps();
+    (s.user_character as Record<string, unknown>).DeckList = [deck(0, ["1", "2", "3", "4"], "RmxleA=="), deck(1, ["5", "0", "0", "0"])];
+    const { next, applied } = foldAccountEvents(s, [
+      ev(1, "/user/deckUpdate", {}, { DeckList: [deck(1, ["5", "6", "", "0"], "RWFydGg=")] }),
+      ev(2, "/user/deckUpdate", {}, { DeckList: [deck(7, ["9", "0", "0", "0"]), { Num: 0 }] }),
+      ev(3, "/user/deckUpdate", {}),
+    ]);
+    expect(next.user_character!.DeckList).toEqual([
+      deck(0, ["1", "2", "3", "4"], "RmxleA=="), deck(1, ["5", "6", "0", "0"], "RWFydGg="), deck(7, ["9", "0", "0", "0"]),
+    ]);
+    expect(applied).toBe(2);
+  });
+
   it("transcendence, pieces transformed, limit break: the pieces left", () => {
     const { next } = foldAccountEvents(snaps(), [
       ev(1, "/character/transcendent", { Asset_0: 800, Character: hero({ TransStar: 7 }), CharacterPiece: { CharID: 2000123, Quantity: 150 }, RewardList: [] }),

@@ -3,6 +3,7 @@
  * outerpedia's datagen solver generator, mirrored in data/derived/). The app
  * loads these and hands them to the parser.
  */
+import type { LineupContent } from "./lineups.js";
 
 /** ItemOptionTemplet entry. Discriminated by shape (`buffId` present or not):
  *  - IOT_STAT: `{ st, ap, v }` — directly carries the stat encoding.
@@ -763,6 +764,21 @@ export interface TeamBoss {
 /** `team-bosses.json`: the game modes in display order, each with its bosses. */
 export interface TeamBossesTable {
   modes: Array<{ id: string; name: string; icon: string; bosses: TeamBoss[] }>;
+  /** The boss number a lineup saved in the game carries (`Lineup.bossKey`) →
+   *  its boss. Optional: absent, a lineup shows its number. */
+  lineups?: Partial<Record<LineupContent, Record<string, LineupBoss>>>;
+}
+
+/** A lineup's boss: `boss` one of the mode's bosses, the rest what that one
+ *  doesn't say (a raid's own boss and grade, a World Boss league; the Pursuit
+ *  Operation, which is no mode, gives its name, element and image). */
+export interface LineupBoss {
+  boss?: string;
+  name?: string;
+  league?: string;
+  grade?: number;
+  element?: string;
+  image?: string;
 }
 
 /** `{ "<star>": { "<engine stat key>": { step, percent } } }` — `step` is the

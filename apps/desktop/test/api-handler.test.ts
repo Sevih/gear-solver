@@ -42,7 +42,7 @@ describe("shared API handler", () => {
       expect(JSON.parse((await call("/api/capture/status")).body)).toEqual({
         captured: false,
         userItemMtime: null,
-        mtimes: { user_item: null, user_character: null, user_gift: null, user_archive: null, user_asset: null },
+        mtimes: { user_item: null, user_character: null, user_gift: null, user_archive: null, user_asset: null }, lineups: { lineups_singularity: null, lineups_pursuit: null, lineups_world_boss: null, lineups_guild_raid: null },
       });
     });
   });
@@ -92,13 +92,14 @@ describe("/api/capture/status — mtimes of every imported snapshot", () => {
     stamp("user_item", 1_000);
     stamp("user_character", 2_000);
     stamp("user_gift", 3_000);
+    stamp("lineups_pursuit", 4_000);
     writeFileSync(join(out, ".captured"), "x");
     const handle = createApiHandler(cfg);
     await withServer((req, res) => { handle(req, res); }, async (call) => {
       expect(JSON.parse((await call("/api/capture/status")).body)).toEqual({
         captured: true,
         userItemMtime: 1_000_000,
-        mtimes: { user_item: 1_000_000, user_character: 2_000_000, user_gift: 3_000_000, user_archive: null, user_asset: null },
+        mtimes: { user_item: 1_000_000, user_character: 2_000_000, user_gift: 3_000_000, user_archive: null, user_asset: null }, lineups: { lineups_singularity: null, lineups_pursuit: 4_000_000, lineups_world_boss: null, lineups_guild_raid: null },
       });
     });
   });

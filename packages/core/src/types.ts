@@ -231,8 +231,22 @@ export interface Preset {
   sortOrder: number;
 }
 
+/** One team of the game's preparation screen. */
+export interface GameTeam {
+  /** Its place in the list, from 0. */
+  num: number;
+  /** The name the player gave it, "" when none. */
+  name: string;
+  /** The CP the game last sent, 0 when unknown. */
+  cp: number;
+  /** Hero uid per position, null where it is empty. */
+  heroes: Array<string | null>;
+}
+
 export interface Inventory {
   gear: GearPiece[];
   characters: Character[];
   presets: Preset[];
+  /** The teams of the game's preparation screen (`user_character.json`). */
+  gameTeams?: GameTeam[];
 }

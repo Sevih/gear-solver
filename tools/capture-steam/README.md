@@ -121,6 +121,12 @@ consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/pr
 `user_asset.json` and `user_gift.json` (account-events.ts). The preset order (`presetOrderUpdate`) has no
 `OnApply`: it still waits for the lobby. Interaction gifts carry no affinity and aren't journaled.
 
+Since 0.7.0 the teams of the preparation screen follow too: `/user/deckUpdate` answers nothing, its
+request (`CWebREQ_UserDeckUpdate.DeckList`) carries the teams that changed, whole; the app folds them into
+`user_character.json › DeckList` by `Num` (account-events.ts). The player's saved lineups get their own files
+(table below), written only when the response holds their list. Other players' teams
+(`/singularity/getUserDeck`, `/dungeon/clearDeckInfo`) stay in `_unknown/`.
+
 The Custom Gear responses (`/item/customUpdate*`) aren't journaled: out of the solver's scope. Since
 0.6.0 the login's first snapshot (`/user/info`) truncates the journal, as a new `/user/item` already did
 (the snapshots are the truth again). The shape fallback has no path, so it
@@ -134,6 +140,7 @@ half file.
 | File | Source | Notes |
 |------|--------|-------|
 | `user_item.json`, `user_character.json`, `user_asset.json`, `user_info.json`, `user_lobby.json`, `user_etc.json`, `item_customInfo.json`, `user_archive.json`, `user_gift.json` | `/user/item`, `/user/character`, … `/archive/info`, `/gift/info` | Rewritten on every fetch (lobby load, screen open). |
+| `lineups_singularity.json`, `lineups_pursuit.json`, `lineups_world_boss.json`, `lineups_guild_raid.json` | `/singularity/info`, `/irregular/chase/saveDeckInfo`, `/worldBoss/info`, `/guild/raid/saveDeckInfo` | The player's saved lineups, rewritten when their screen opens (0.7.0). |
 | `.captured` | after `/user/item` | Sentinel the app's status endpoint reports. |
 | `equip-events.ndjson` | `/item/equip`, `/item/equipAll`, `/item/gemInsert`, `/item/gemRemove`, `/item/gemChangeOption`, `/item/subOptionChange`, `/item/enchant`, `/item/enchantReset`, `/item/breakLimit`, `/item/smelting`, `/item/smeltingReset`, `/item/merge`, `/item/craft`, `/item/customCraft`, `/singularity/loadDeck`, `/worldBoss/loadDeck`, `/guild/raid/loadDeck`, `/irregular/chase/loadDeck`, `/dungeon/complete`, `/dungeon/useSweepTicket`, `/recruit/equip/recruit`, `/mail/getItem`, `/event/boss/reward`, `/monadGate/route/complete`, `/shop/buy`; `/item/sell`, `/item/dissolve`, `/item/lock`, `/item/gemMerge` | One line per response, appended: `{"seq":n,"at":"<ISO UTC>","path":"/item/equip","res":{…response as is…}}`, `seq` monotone since game start; one line per sale / dissolve / lock / gem merge, with the request before the response: `{"seq":n,"at":…,"path":"/item/sell","req":{"ItemList":[…]},"res":{…}}`. Emptied whenever `/user/item` lands. |
 | `.equip-events.applied` | written by the **app** | What the app already folded (`first`/`last` seq + the snapshot mtime it left), so a restart doesn't rewrite the snapshot for nothing. |

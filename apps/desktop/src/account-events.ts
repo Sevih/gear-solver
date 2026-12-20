@@ -21,6 +21,9 @@
  *    `CharID` + `GiftID`. A geas reset (`gift/restore`) empties `GiftList`
  *    (the client's `RestoreNodeDatas`): the enchants before it count no more;
  *    its RT_TOTAL reward's currencies are read as above.
+ *  - the preparation screen's teams (plugin 0.7.0): `user/deckUpdate` answers
+ *    nothing, its request carries the teams that changed, each whole, onto
+ *    `user_character.json › DeckList` by `Num`.
  * Every value is absolute, so replaying the whole journal onto a snapshot
  * that already holds part of it lands on the same state, as for the gear. A
  * hero the snapshot lacks (recruited since) isn't invented. The plugin empties
@@ -108,6 +111,7 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
     Array.isArray(list) ? new Map(list.flatMap((e) => (isRecord(e) && key(e) != null ? [[key(e)!, e] as const] : []))) : null;
   const pieces = isRecord(snaps.user_character) ? keyed(snaps.user_character.CharPieceList, (e) => String(e.CharID)) : null;
   const breaks = isRecord(snaps.user_character) ? keyed(snaps.user_character.CharBreakPieceList, (e) => String(e.CharID)) : null;
+  const decks = isRecord(snaps.user_character) ? keyed(snaps.user_character.DeckList, (e) => (intOf(e.Num) == null ? null : String(e.Num))) : null;
   const assets = isRecord(snaps.user_asset) ? keyed(snaps.user_asset.AssetList, (e) => String(e.AssetType)) : null;
   const giftKey = (e: Json) => `${e.CharID}:${e.GiftID}`;
   const gifts = isRecord(snaps.user_gift) ? keyed(snaps.user_gift.GiftList, giftKey) : null;
@@ -123,7 +127,7 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
   };
   /** The entries read, to weigh the end state against. */
   const before = new Map<Map<string, Json>, Map<string, Json>>();
-  for (const m of [chars, pieces, breaks, assets, gifts, personal]) if (m) before.set(m, new Map(m));
+  for (const m of [chars, pieces, breaks, decks, assets, gifts, personal]) if (m) before.set(m, new Map(m));
 
   for (const e of events) {
     const res = isRecord(e.res) ? e.res : null;
@@ -138,6 +142,13 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
       if (isRecord(r) && isTotal(r.RewardType)) for (const p of piecesOf(r.PieceList)) set(pieces, String(p.CharID), p, true);
     }
     for (const a of assetsOf(res)) set(assets, String(a.AssetType), a, true);
+    if (e.path === "/user/deckUpdate" && isRecord(e.req)) {
+      for (const d of listOf(e.req.DeckList)) {
+        if (!isRecord(d) || intOf(d.Num) == null || !Array.isArray(d.CharList)) continue;
+        // An empty position: "" in the client's renames, "0" in the snapshot.
+        set(decks, String(d.Num), { ...d, CharList: d.CharList.map((c) => uidOf(c) ?? "0") }, true);
+      }
+    }
     // A geas reset (`CAwakeningData.RestoreNodeDatas`): every geas node back
     // to nothing — the enchants journaled before it no longer count.
     if (e.path === "/gift/restore") gifts?.clear();
@@ -163,7 +174,7 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
     return n;
   };
   const counts: Record<AccountSnapshot, number> = {
-    user_character: changes(chars) + changes(pieces) + changes(breaks),
+    user_character: changes(chars) + changes(pieces) + changes(breaks) + changes(decks),
     user_asset: changes(assets),
     user_gift: changes(gifts) + changes(personal),
   };
@@ -177,6 +188,7 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
       CharList: (snaps.user_character.CharList as unknown[]).map((c) => (isRecord(c) && uidOf(c.CharUID) ? chars!.get(uidOf(c.CharUID)!) ?? c : c)),
       ...(pieces ? { CharPieceList: [...pieces.values()] } : {}),
       ...(breaks ? { CharBreakPieceList: [...breaks.values()] } : {}),
+      ...(decks ? { DeckList: [...decks.values()] } : {}),
     };
   }
   if (touched.has("user_asset") && isRecord(snaps.user_asset)) next.user_asset = { ...snaps.user_asset, AssetList: [...assets!.values()] };

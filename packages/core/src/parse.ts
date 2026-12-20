@@ -3,7 +3,7 @@
  * domain model (types.ts). Stat values are fully resolved here.
  */
 import type { RawItem, RawUserItem, RawUserCharacter } from "./raw.js";
-import type { Character, ChaosEffect, ChaosPrism, ChaosSlot, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
+import type { Character, ChaosEffect, ChaosPrism, ChaosSlot, GameTeam, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
 import { isChaosSlot } from "./types.js";
 import type { EnhanceData, EquipmentDef, GameData } from "./gamedata.js";
 import { resolveOption, resolveStat } from "./stats.js";
@@ -577,7 +577,32 @@ export function parseInventory(
     presetType: Number(p.PresetType ?? 0) || 0,
     sortOrder: sortOrderOf(p.Num),
   }));
-  return { gear, characters, presets };
+  const gameTeams = parseGameTeams(userCharacter?.DeckList);
+  return { gear, characters, presets, ...(gameTeams.length > 0 ? { gameTeams } : {}) };
+}
+
+/** A uid as the inventory spells it; null for an empty one (0, "0", ""). */
+export function gameUidOf(v: unknown): string | null {
+  const s = typeof v === "string" || typeof v === "number" ? String(v) : "";
+  return /^\d+$/.test(s) && !/^0+$/.test(s) ? s : null;
+}
+
+/** Heroes in an in-game team. */
+export const TEAM_POSITIONS = 4;
+
+/** The preparation screen's teams (`user_character.json › DeckList`), in its
+ *  order. Positions: 0 right, 1 top, 2 bottom, 3 left. */
+export function parseGameTeams(list: unknown): GameTeam[] {
+  if (!Array.isArray(list)) return [];
+  return list.filter((d): d is Record<string, unknown> => !!d && typeof d === "object").map((d) => {
+    const chars = Array.isArray(d.CharList) ? d.CharList : [];
+    return {
+      num: Number(d.Num) || 0,
+      name: typeof d.DeckName === "string" ? decodeBase64Utf8(d.DeckName) : "",
+      cp: Number(d.BattlePower) || 0,
+      heroes: Array.from({ length: TEAM_POSITIONS }, (_, i) => gameUidOf(chars[i])),
+    };
+  }).sort((a, b) => a.num - b.num);
 }
 
 /** `Num` → `SortOrder` from `PresetOrderList`, mirror of the client's

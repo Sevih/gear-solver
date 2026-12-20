@@ -117,6 +117,7 @@ export interface RawUserCharacter {
   /** Equipment slot assignments per character. Shape TBD — datamine. */
   SlotList?: unknown[];
   CharPieceList?: unknown[];
+  /** The preparation screen's teams (`parseGameTeams`). */
   DeckList?: unknown[];
   [k: string]: unknown;
 }
