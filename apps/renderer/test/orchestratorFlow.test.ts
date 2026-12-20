@@ -57,7 +57,7 @@ const build = (uid: string): SolveBuild => ({
 
 /** A `result` for solve `solveId` (the live one by default: the worker's last `solve`). */
 const result = (w: FakeWorker, builds: SolveBuild[], solveId = w.of("solve").at(-1)!.solveId!): WorkerOutput =>
-  ({ type: "result", solveId, builds, permutations: builds.length, searched: builds.length, brokenSetsRejected: 0 });
+  ({ type: "result", solveId, builds, columnBuilds: [], permutations: builds.length, searched: builds.length, brokenSetsRejected: 0 });
 
 function setup() {
   const onResult = vi.fn<(builds: SolveBuild[], ms: number, d: unknown, w: unknown, cause: SolveEmptyCause | null) => void>();

@@ -17,7 +17,7 @@ import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { heroCannotCrit, withScorePriority } from "./noCrit.js";
-import { collapseTalismanVariants, compareBuilds, maxPartitionChunks, precomputeContext, reevaluateBuilds, TALISMAN_VARIANTS_KEPT, type ReforgeTickWeights } from "./engine.js";
+import { maxPartitionChunks, mergeResults, precomputeContext, reevaluateBuilds, type ReforgeTickWeights } from "./engine.js";
 import type {
   EquippedScope,
   EstimateRequestMsg,
@@ -204,6 +204,8 @@ export class SolverOrchestrator {
    *  progress message and the final result both carry overlapping totals. */
   private stats: Array<{ permutations: number; searched: number }> = [];
   private buf: SolveBuild[] = [];
+  /** The finished workers' `columnBuilds` (see `SolveChunkResult`). */
+  private columnBuf: SolveBuild[] = [];
   /** Σ of the finished workers' `brokenSetsRejected` (see `SolveEmptyCause`). */
   private brokenSetsRejected = 0;
   private workersDone = 0;
@@ -320,6 +322,7 @@ export class SolverOrchestrator {
     this.mode = args.mode;
     this.topN = args.topN ?? settingDefault("topN");
     this.buf = [];
+    this.columnBuf = [];
     this.brokenSetsRejected = 0;
     this.workersDone = 0;
     this.poolSizes = undefined;
@@ -450,6 +453,7 @@ export class SolverOrchestrator {
     this.solveId++; // any future output from these workers is now stale
     this.active = false;
     this.buf = [];
+    this.columnBuf = [];
     this.cb.onError(message);
   }
 
@@ -554,6 +558,7 @@ export class SolverOrchestrator {
     } else if (ev.type === "result") {
       this.stats[workerIdx] = { permutations: ev.permutations, searched: ev.searched };
       this.buf.push(...ev.builds);
+      this.columnBuf.push(...ev.columnBuilds);
       this.brokenSetsRejected += ev.brokenSetsRejected;
       this.workersDone++;
       if (this.workersDone === this.activeChunks) this.flush();
@@ -584,23 +589,15 @@ export class SolverOrchestrator {
     return n;
   }
 
-  /** Sort the merged buf by the active mode's key and surface top-N. */
+  /** Merge the workers' builds and surface the rows (`mergeResults`). */
   private flush(): void {
     // Final progress with the exact totals — the throttle may have swallowed
     // the workers' last increments, and the footer's P/S should land on the
     // true final counts, not the last emitted snapshot.
     this.emitProgress();
-    // Same order as each worker's heap (unrounded objective, then pieceUids)
-    // — ex aequo builds land in one order whatever the worker split.
-    const mode = this.mode;
-    this.buf.sort((a, b) => compareBuilds(a, b, mode));
     const merged = this.buf.length;
-    // Talisman-variant collapse BEFORE the top-N slice: the merged heap is
-    // routinely one gear combo × dozens of near-identical talismans (gems are
-    // a global allocation), which would fill the whole top-N with noise. Keep
-    // the best few per 6-gear signature so the table surfaces genuinely
-    // different builds; the runner-up talismans stay visible at ranks 2-3.
-    const out = collapseTalismanVariants(this.buf, TALISMAN_VARIANTS_KEPT).slice(0, this.topN);
+    // The top-N by the solve's objective, and the best of each rating column.
+    const out = mergeResults(this.buf, this.columnBuf, this.mode, this.topN);
     // Every armor loadout fell to "Allow broken sets" off — only meaningful on
     // a completed search (a user cancel flushes the finished workers only).
     const complete = this.workersDone === this.activeChunks;

@@ -348,6 +348,8 @@ export interface SolveResult {
   type: "result";
   solveId: number;
   builds: SolveBuild[];
+  /** See `SolveChunkResult.columnBuilds`. */
+  columnBuilds: SolveBuild[];
   permutations: number;
   searched: number;
   /** See `SolveChunkResult.brokenSetsRejected`. */

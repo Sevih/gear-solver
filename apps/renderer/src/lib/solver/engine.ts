@@ -1725,11 +1725,23 @@ export function pruneDominatedForCp(pieces: GearPiece[], groupKeyOf: (p: GearPie
  * stat/rating filters, and pushes into a fixed-size top-K min-heap.
  * ───────────────────────────────────────────────────────────────────────── */
 
-/** Sentinel used by the heap key: SOLVE → score, SOLVE CP → cp. Computed
- *  for the top-K only in SOLVE CP mode (sort key); SOLVE mode defers CP
- *  to finalizeBuilds. */
-function heapKey(b: SolveBuild, mode: SolveMode): number {
-  return mode === "cp" ? (b.cp ?? -Infinity) : b.score;
+/** The rating columns a SOLVE also keeps the best builds of, beside its top
+ *  by Score (sevih, 20/12): the table sorts the rows it was given, so a build
+ *  with more damage than any of them but a lower Score never showed, until a
+ *  Min pushed the high Scores out. The ratings of the results table. */
+export const RATING_COLUMNS = ["hps", "ehp", "ehps", "dmg", "dmgs"] as const;
+
+/** What builds are ranked by: the solve's objective, or a rating column. */
+export type RankKey = SolveMode | (typeof RATING_COLUMNS)[number];
+
+/** Builds kept per rating column. */
+export const COLUMN_KEPT = 100;
+
+/** Sentinel used by the heap key: SOLVE → score, SOLVE CP → cp, else the
+ *  rating. CP is computed for the top-K only in SOLVE CP mode (sort key); SOLVE
+ *  mode defers it to finalizeBuilds. */
+function heapKey(b: SolveBuild, by: RankKey): number {
+  return by === "score" ? b.score : by === "cp" ? (b.cp ?? -Infinity) : b.ratings[by];
 }
 
 /** Element-wise order of two `pieceUids` lists — the ex-aequo tie-break. */
@@ -1746,9 +1758,9 @@ function compareUids(x: readonly string[], y: readonly string[]): number {
  *  `pieceUids` so ex-aequo builds come out in the same order on every run —
  *  not in heap-arrival order, which varies with the worker split. Negative →
  *  `a` ranks first (an `Array.sort` comparator). */
-export function compareBuilds(a: SolveBuild, b: SolveBuild, mode: SolveMode): number {
+export function compareBuilds(a: SolveBuild, b: SolveBuild, by: RankKey): number {
   // `-Infinity - -Infinity` is NaN (falsy) → falls through to the tie-break.
-  return heapKey(b, mode) - heapKey(a, mode) || compareUids(a.pieceUids, b.pieceUids);
+  return heapKey(b, by) - heapKey(a, by) || compareUids(a.pieceUids, b.pieceUids);
 }
 
 /** How many builds are kept per 6-gear signature (`variantSignature`) — at
@@ -1789,7 +1801,7 @@ interface HeapEntry {
 export class TopKHeap {
   private a: HeapEntry[] = [];
   private groups = new Map<string, HeapEntry[]>();
-  constructor(private k: number, private mode: SolveMode, private variantsKept = 0) {}
+  constructor(private k: number, private mode: RankKey, private variantsKept = 0) {}
   push(b: SolveBuild): void {
     const key = heapKey(b, this.mode);
     const full = this.a.length >= this.k;
@@ -1829,13 +1841,10 @@ export class TopKHeap {
   toSorted(): SolveBuild[] {
     return this.a.map((e) => e.b).sort((x, y) => compareBuilds(x, y, this.mode));
   }
-  /** A build keyed `key` with `pieceUids` can enter: the heap isn't full, or
-   *  it ranks above the root (the per-signature cap may still refuse it) —
-   *  the necessary condition of `push`, read before building the entry. */
-  admits(key: number, pieceUids: readonly string[]): boolean {
-    if (this.a.length < this.k) return true;
-    const root = this.a[0];
-    return !!root && (key > root.key || (key === root.key && compareUids(pieceUids, root.b.pieceUids) < 0));
+  /** The lowest key that can still enter: the root's once full (on a tie
+   *  `push` decides by `pieceUids`), anything before. */
+  get floor(): number {
+    return this.a.length < this.k ? -Infinity : this.a[0]!.key;
   }
   /** `(key, b)` ranks above entry `e`. */
   private beats(key: number, b: SolveBuild, e: HeapEntry): boolean {
@@ -1880,8 +1889,17 @@ export class TopKHeap {
   }
 }
 
+/** One heap per rating column. */
+const columnHeaps = (k: number): Record<(typeof RATING_COLUMNS)[number], TopKHeap> => {
+  const of = (by: RankKey) => new TopKHeap(k, by, TALISMAN_VARIANTS_KEPT);
+  return { hps: of("hps"), ehp: of("ehp"), ehps: of("ehps"), dmg: of("dmg"), dmgs: of("dmgs") };
+};
+
 export interface SolveChunkResult {
   builds: SolveBuild[];
+  /** The best builds of each rating column (`RATING_COLUMNS`) that aren't in
+   *  `builds`, in no order; empty in SOLVE CP. See `mergeResults`. */
+  columnBuilds: SolveBuild[];
   permutations: number;
   searched: number;
   /** Complete armor loadouts that met the set plans but were rejected only by
@@ -1941,6 +1959,8 @@ export async function solveChunk(
   // EE gem-slot count is constant per solve (same EE piece across every combo).
   const eeSlots = gemSlotsOf(ee, rules);
   const heap = new TopKHeap(topK, mode, TALISMAN_VARIANTS_KEPT);
+  // SOLVE CP has no rating in the loop (`deferRatings`): CP alone ranks it.
+  const columns = mode === "cp" ? null : columnHeaps(Math.min(topK, COLUMN_KEPT));
   const tickEvery = options.tickEvery ?? 4096;
 
   // Crit-cap gem strategy: when the user prioritized critRate AND the pool holds
@@ -2476,6 +2496,12 @@ export async function solveChunk(
                 }
 
                 searched++;
+                // Ranked too low for every heap — the common case once they
+                // are full, decided before anything is allocated (`push`
+                // settles the ties).
+                if ((mode === "cp" ? cp! : score) < heap.floor && !(columns
+                  && (ratings.hps >= columns.hps.floor || ratings.ehp >= columns.ehp.floor || ratings.ehps >= columns.ehps.floor
+                    || ratings.dmg >= columns.dmg.floor || ratings.dmgs >= columns.dmgs.floor))) continue;
                 // Snapshot pieces UIDs into a fresh array — heap holds the
                 // survivor and we can't keep mutating `pieces` shared ref.
                 const pieceUids = ee
@@ -2485,10 +2511,10 @@ export async function solveChunk(
                      pieces[4]!.uid, pieces[5]!.uid, pieces[6]!.uid];
                 // Team context, SOLVE: `finalizeBuilds` can't rebuild the CP
                 // from the stored sheet (it counts the team buffs),
-                // so the CP of a build that can enter the heap is computed here.
-                if (cp === null && cpBuckets && heap.admits(score, pieceUids)) cp = cpOf(fs, fsDelta, talisman);
-                const halfHp = curHalfHpAdds && heap.admits(score, pieceUids) ? halfHpOf(fs, fsDelta, curHalfHpAdds) : null;
-                heap.push({
+                // so the CP of a build that can enter a heap is computed here.
+                if (cp === null && cpBuckets) cp = cpOf(fs, fsDelta, talisman);
+                const halfHp = curHalfHpAdds ? halfHpOf(fs, fsDelta, curHalfHpAdds) : null;
+                const build: SolveBuild = {
                   pieceUids,
                   gemAllocation: gemAlloc,
                   finalStats: fs,
@@ -2497,7 +2523,9 @@ export async function solveChunk(
                   cp,
                   upg: 0, // filled by finalizeBuilds (after top-N selection)
                   ...(halfHp ? { halfHp } : {}),
-                });
+                };
+                heap.push(build);
+                if (columns) for (const by of RATING_COLUMNS) columns[by].push(build);
               }
             }
             if (boots.armorSetId) decSet(setCount, boots.armorSetId);
@@ -2512,7 +2540,26 @@ export async function solveChunk(
 
   // Final tick so the orchestrator sees the last increments.
   options.onTick?.(permutations, searched);
-  return { builds: heap.toSorted(), permutations, searched, brokenSetsRejected };
+  const builds = heap.toSorted();
+  const top = new Set(builds);
+  const columnBuilds = columns ? [...new Set(RATING_COLUMNS.flatMap((by) => columns[by].toSorted()))].filter((b) => !top.has(b)) : [];
+  return { builds, columnBuilds, permutations, searched, brokenSetsRejected };
+}
+
+/** The rows of a solve from its chunks' results: the top `topN` by its
+ *  objective, plus the `COLUMN_KEPT` best of each rating column (`columnBuilds`
+ *  empty: none, SOLVE CP) — all in the objective's order. Talisman variants
+ *  are collapsed before each cut (`collapseTalismanVariants`): the merged heap
+ *  is routinely one gear combo × dozens of near-identical talismans (gems are a
+ *  global allocation), which would fill the whole top-N with noise. Keeping
+ *  the best few per 6-gear signature surfaces genuinely different builds. */
+export function mergeResults(builds: readonly SolveBuild[], columnBuilds: readonly SolveBuild[], mode: SolveMode, topN: number): SolveBuild[] {
+  const out = new Set(collapseTalismanVariants([...builds].sort((a, b) => compareBuilds(a, b, mode)), TALISMAN_VARIANTS_KEPT).slice(0, topN));
+  if (mode === "cp") return [...out];
+  const columns = columnHeaps(COLUMN_KEPT);
+  for (const list of [builds, columnBuilds]) for (const b of list) for (const by of RATING_COLUMNS) columns[by].push(b);
+  for (const by of RATING_COLUMNS) for (const b of columns[by].toSorted()) out.add(b);
+  return [...out].sort((a, b) => compareBuilds(a, b, mode));
 }
 
 /** Collapse talisman/gem near-duplicates in a SORTED build list: keep at most

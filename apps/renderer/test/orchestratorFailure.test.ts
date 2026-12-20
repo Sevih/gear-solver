@@ -54,7 +54,7 @@ function start() {
 }
 
 const result = (w: FakeWorker, builds: SolveBuild[], permutations: number, brokenSetsRejected = 0): WorkerOutput =>
-  ({ type: "result", solveId: w.solveId, builds, permutations, searched: builds.length, brokenSetsRejected });
+  ({ type: "result", solveId: w.solveId, builds, columnBuilds: [], permutations, searched: builds.length, brokenSetsRejected });
 
 beforeEach(() => {
   FakeWorker.all = [];

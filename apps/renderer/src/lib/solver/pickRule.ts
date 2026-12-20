@@ -5,8 +5,8 @@
  * own order (Score, or CP in a CP solve). By default it comes from the hero's
  * class: Striker, Ranger and Mage → Damage, Defender → EHP, Healer → Score.
  *
- * It sorts the results the solve kept (its usual ranking by priority, then
- * the top ones): the engine itself doesn't rank by a rating.
+ * It sorts the results the solve kept: its top by Score and the best of each
+ * rating column (`RATING_COLUMNS`).
  */
 import { effectiveCharacter, type GameData, type Inventory } from "@gear-solver/core";
 import type { SolveBuild } from "./types.js";
