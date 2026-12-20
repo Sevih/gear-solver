@@ -1,7 +1,8 @@
 /**
  * What a hero's attacks carry on their own — kit (`characters.json` `kitPen`,
  * `kitDmg`) and worn EE (`eePen`, `eeDmg`): PEN added to the sheet's, 100 % at
- * most in all, and damage added to the rate, beside DMG+. The game puts it on
+ * most in all, and damage added to the rate, beside DMG+; also the element
+ * advantage some always have (`advantage`, `eeAdvantage`). The game puts it on
  * when the attack starts and takes it off after: it never shows on the sheet.
  * PEN and DMG+ gear are worth less on a hero who has it.
  *
@@ -9,8 +10,8 @@
  * stars, by the enhancement of the EE worn), `launchOf` what they bring to the
  * two hits the ratings score against a target.
  *
- * Out, for want of a place to say so: the buffs that ask for a state of the
- * fight (`state`). The long Increased Penetration effect, chains and Dual
+ * A buff that asks for a state of the fight (`state`) counts when the Target
+ * says it is met, so never without one. The long Increased Penetration effect, chains and Dual
  * Attacks aren't in the data.
  *
  * Pure.
@@ -24,6 +25,8 @@ interface Bonus {
   pen: number;
   /** Added to the damage rate, 1 = +100 %. */
   dmg: number;
+  /** Multiplies the hit: 1 but for an advantage the hero's element lacks. */
+  mult: number;
 }
 
 /** On the best skill's hit, and on each skill of the rotation with its share of
@@ -33,38 +36,62 @@ export interface Launch extends Bonus {
 }
 
 /** `launchBuffsOf`. */
-export interface LaunchBuffs { pen: readonly LaunchBonus[]; dmg: readonly LaunchBonus[] }
+export interface LaunchBuffs { pen: readonly LaunchBonus[]; dmg: readonly LaunchBonus[]; advantage: readonly LaunchRule[] }
+type LaunchRule = Omit<LaunchBonus, "value">;
 
-/** The launch buffs of a hero with `stars` wearing `ee` (null: none worn). */
+/** The launch buffs of a hero with `stars` wearing `ee` (null: none worn), at
+ *  Core Fusion level `fusion`: 0, unknown, reads the top one like the sheet. */
 export function launchBuffsOf(
-  def: Pick<CharacterDef, "kitPen" | "eePen" | "kitDmg" | "eeDmg">, stars: number, ee: Pick<GearPiece, "enhanceLevel"> | null,
+  def: Pick<CharacterDef, "kitPen" | "eePen" | "kitDmg" | "eeDmg" | "advantage" | "eeAdvantage">, stars: number, ee: Pick<GearPiece, "enhanceLevel"> | null, fusion = 0,
 ): LaunchBuffs {
-  const active = (kit: CharacterDef["kitPen"] = [], own: CharacterDef["eePen"] = []): LaunchBonus[] => [
-    ...kit.filter((b) => stars >= (b.minStars ?? 0)),
+  const active = <T extends LaunchRule>(kit: ReadonlyArray<T & { minStars?: number; minFusion?: number }> = [], own: ReadonlyArray<T & { levelThreshold: number }> = []): T[] => [
+    ...kit.filter((b) => stars >= (b.minStars ?? 0) && (fusion <= 0 || fusion >= (b.minFusion ?? 0))),
     ...(ee ? own : []).filter((b) => b.levelThreshold <= 1 || ee!.enhanceLevel >= b.levelThreshold),
   ];
-  return { pen: active(def.kitPen, def.eePen), dmg: active(def.kitDmg, def.eeDmg) };
+  return { pen: active(def.kitPen, def.eePen), dmg: active(def.kitDmg, def.eeDmg), advantage: active<LaunchRule>(def.advantage, def.eeAdvantage) };
+}
+
+/** The states of the fight `buffs` ask for and a Dimensional Singularity boss can
+ *  meet, one entry per state. */
+export function statesOf(buffs: LaunchBuffs): Array<{ text: string; ids: string[]; pen: number; dmg: number }> {
+  const out = new Map<string, { text: string; ids: string[]; pen: number; dmg: number }>();
+  const read = (list: readonly LaunchRule[], on: "pen" | "dmg" | null) => {
+    for (const b of list) {
+      if (!b.state || b.target?.class || b.target?.irregular || b.target?.boss === false) continue;
+      const row = out.get(b.state.en) ?? { text: b.state.en, ids: [], pen: 0, dmg: 0 };
+      if (!row.ids.includes(b.id)) row.ids.push(b.id);
+      const value = (b as Partial<LaunchBonus>).value ?? 0;
+      if (on && Math.abs(value) > Math.abs(row[on])) row[on] = value;
+      out.set(b.state.en, row);
+    }
+  };
+  read(buffs.pen, "pen");
+  read(buffs.dmg, "dmg");
+  read(buffs.advantage, null);
+  return [...out.values()];
 }
 
 /** Whether `b` counts against `target`. Without one the reference enemy is a
  *  boss, of no element nor class, not broken. Every target is a Dimensional
  *  Singularity boss today, and none is a Healer, the one class the data asks for. */
-function applies({ state, target: need }: LaunchBonus, hero: TargetHero, target: DamageTarget | null | undefined): boolean {
-  if (state) return false;
+function applies({ id, state, target: need }: LaunchRule, hero: TargetHero, target: DamageTarget | null | undefined, forced = false): boolean {
+  if (state && !target?.on[id]) return false;
   if (!need) return true;
-  if (need.boss === false || need.class) return false;
+  if (need.boss === false || need.class || need.irregular) return false;
   if (need.singularity && !target) return false;
   if (need.broken && !target?.broken) return false;
   if (need.element && need.element !== target?.element) return false;
-  return !need.weak || (!!target && hasAdvantage(hero.element, target.element));
+  return !need.weak || forced || (!!target && hasAdvantage(hero.element, target.element));
 }
+
+const servesOn = (b: LaunchRule, skill: LaunchSkill | null) => !b.skills || (!!skill && b.skills.includes(skill));
 
 /** What `buffs` add to one skill, ‰: the entries of one buff (`id`) don't add
  *  up, nor do two Increased Penetration (`shared`) — the strongest stays. */
 function sumOn(skill: LaunchSkill | null, buffs: readonly LaunchBonus[]): number {
   const best = new Map<string, number>();
   for (const b of buffs) {
-    if (b.skills && !(skill && b.skills.includes(skill))) continue;
+    if (!servesOn(b, skill)) continue;
     const key = b.shared ? "shared" : `id:${b.id}`;
     best.set(key, Math.max(best.get(key) ?? -Infinity, b.value));
   }
@@ -77,12 +104,17 @@ export function launchOf(
   hero: TargetHero & Pick<CharacterDef, "bestSkill" | "rotation">,
   target?: DamageTarget | null,
 ): Launch | undefined {
-  const pen = buffs.pen.filter((b) => applies(b, hero, target));
-  const dmg = buffs.dmg.filter((b) => applies(b, hero, target));
-  if (pen.length === 0 && dmg.length === 0) return undefined;
-  const on = (skill: LaunchSkill | null): Bonus => ({ pen: sumOn(skill, pen) / 10, dmg: sumOn(skill, dmg) / 1000 });
+  const on = (skill: LaunchSkill | null): Bonus => {
+    const forced = !!target?.forced && buffs.advantage.some((b) => servesOn(b, skill) && applies(b, hero, target));
+    const sum = (list: readonly LaunchBonus[]) => sumOn(skill, list.filter((b) => applies(b, hero, target, forced)));
+    return {
+      pen: sum(buffs.pen) / 10,
+      dmg: sum(buffs.dmg) / 1000 + (forced ? target!.forced!.rate : 0),
+      mult: forced ? target!.forced!.mult : 1,
+    };
+  };
   const { bestSkill: best } = hero;
   const hit = on(best ? (best.burst ? `B${best.burst}` : best.slot) : null);
   const turn = turnShares(hero.rotation)?.map(({ skill, share }) => ({ share, ...on(skill) })) ?? [{ share: 1, ...hit }];
-  return [hit, ...turn].some((b) => b.pen || b.dmg) ? { ...hit, turn } : undefined;
+  return [hit, ...turn].some((b) => b.pen || b.dmg || b.mult !== 1) ? { ...hit, turn } : undefined;
 }

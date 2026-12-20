@@ -2,6 +2,7 @@
  * Builder toolbar — hero picker, Score | CP mode and Solve, the priority
  * banner, quick toggles and the popover buttons that open the filter panels.
  */
+import type { LaunchBuffs } from "../../lib/launchBonus.js";
 import { targetInForce, targetMode, type TargetChoice, type TargetHero, type TargetHeroDef } from "../../lib/solver/target.js";
 import { TargetPanel, targetLabel } from "./TargetPanel.js";
 import { useEffect, useState, type Dispatch, type ReactNode } from "react";
@@ -48,7 +49,7 @@ export function BuilderToolbar({
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
   solving, canSolve, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
   priorityBanner, onLoadReco, onUseCp,
-  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam, teamTarget, teamMembers = null, targetHero,
+  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam, teamTarget, teamMembers = null, targetHero, targetKit,
 }: {
   heroes: Inventory["characters"];
   game: GameData | null;
@@ -111,6 +112,7 @@ export function BuilderToolbar({
   teamMembers?: readonly TargetHero[] | null;
   /** What the target reads of the selected hero, absent: the game data alone. */
   targetHero?: TargetHeroDef | null;
+  targetKit?: LaunchBuffs;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const close = () => setOpenKey(null);
@@ -257,7 +259,7 @@ export function BuilderToolbar({
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} dispatch={dispatch} />
         </PopoverButton>
         {targetMode(game) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
-          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
+          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
         </PopoverButton>}
         {target && <span className="text-[11px] text-cyan-200/90" data-target-label="">{target}</span>}
         <button

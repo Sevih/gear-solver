@@ -377,7 +377,7 @@ function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLe
     ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
   });
   const skill = dmgSkillInfo(meta.bestSkill, meta.rotation);
-  const launchBuffs = launchBuffsOf(meta, c.stars, ee);
+  const launchBuffs = launchBuffsOf(meta, c.stars, ee, c.fusionLevel);
   return {
     uid: c.uid,
     baseline: composed.noGearStats,

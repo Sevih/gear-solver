@@ -451,7 +451,9 @@ their share of the rotation's damage (`rotation.factors`, by casts when absent).
 the attack starts: PEN (`kitPen`, `eePen`), added to the sheet's and capped at 100% in all, and damage
 (`kitDmg`, `eeDmg`), added to the rate beside DMG+. Each applies to the attacks it names (S1 to S3, or a
 burst) and to the enemy it asks for; the reference enemy is a boss with no element. The best skill's go
-to `dmg`/`mcd`/`dmgh`; in `dmgs`/`mcds` each skill of the rotation hits with its own.
+to `dmg`/`mcd`/`dmgh`; in `dmgs`/`mcds` each skill of the rotation hits with its own. A buff that needs a state of the fight
+(Rush, a burning enemy…) counts once ticked under Target. Attacks that always have the element advantage
+(`advantage`) get its multiplier and the damage that goes with it.
 
 **Against a Target** (`lib/solver/target.ts`) the same ratings read the boss's DEF and reductions, the
 EX Buff, the element, the damage of the Geas and Personal Gift (`damage-nodes.json`), and the fight's

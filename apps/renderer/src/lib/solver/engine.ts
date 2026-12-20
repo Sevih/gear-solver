@@ -450,7 +450,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const wornChaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
   const heroClass = meta.cls ?? null;
   const dmgSec = dmgRatesOf(meta, hero.stars, ee);
-  const launch = launchOf(launchBuffsOf(meta, hero.stars, ee), meta, target);
+  const launch = launchOf(launchBuffsOf(meta, hero.stars, ee, hero.fusionLevel), meta, target);
   const excludedSet = new Set(filters.excludedHeroes);
 
   // Set requirements arrive already expanded into explicit plans (the UI /

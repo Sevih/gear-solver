@@ -82,7 +82,7 @@ const penMultOf = (def: number, pen: number): number => (TARGET_DEF + 1000) / (d
 /** PEN × damage rate over a turn: each skill hits with its own. */
 function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number) => number): number {
   let m = 0;
-  for (const t of launch.turn) m += t.share * penMultOf(def, pen + t.pen) * rateOf(t.dmg);
+  for (const t of launch.turn) m += t.share * t.mult * penMultOf(def, pen + t.pen) * rateOf(t.dmg);
   return m;
 }
 
@@ -218,7 +218,7 @@ function targetRatings(
   const crit = (bonus: number) => Math.max(DR_FLOOR, s.critDmg / 100 + target.critDmg + bonus);
   const mean = (bonus: number) => pCrit * crit(bonus) + (1 - pCrit) * normal(bonus);
   const best = noCrit ? normal : crit;
-  const mult = target.final * penMultOf(target.def, s.pen + (launch ? launch.pen : 0));
+  const mult = target.final * (launch ? launch.mult : 1) * penMultOf(target.def, s.pen + (launch ? launch.pen : 0));
   const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
   const base = stat * mult;
   const perTurn = (rateOf: (bonus: number) => number) => (launch

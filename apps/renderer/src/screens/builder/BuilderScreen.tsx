@@ -927,7 +927,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const prisms = (k: string) => equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
     const amp = (k: "atk" | "def" | "hp") => 1 + ((composed.scaling[k]?.buffPct ?? 0) + prisms(`vs${k[0]!.toUpperCase()}${k.slice(1)}Pct`)) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchBuffs: launchBuffsOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile };
+    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchBuffs: launchBuffsOf(meta, selected.stars, ee, selected.fusionLevel), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile };
   }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive]);
 
   /** The Compare panel's two sides: the pinned build, and the selected one or
@@ -1135,6 +1135,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         teamTarget={teamActive?.target}
         teamMembers={teamActive?.passives?.roster ?? null}
         targetHero={composition?.profile}
+        targetKit={composition?.launchBuffs}
         onFilter={applyClientFilter}
         onClearFilter={() => setDisplayFilter(null)}
         dmgSkill={composition?.dmgSkill ?? null}

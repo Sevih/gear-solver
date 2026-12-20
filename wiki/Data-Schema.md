@@ -201,10 +201,12 @@ optional in `CharacterDef`: an older cache lacks it and the app then falls back 
 `bestSkill`. `rotation.factors` `{ S1, S2, S3 }` (optional) is each skill's own factor, in ‰.
 
 **What attacks carry (`characters.json`).** `kitPen`, `kitDmg` `{ id, value, skills?, shared?, target?,
-state?, minStars? }[]` and `eePen`, `eeDmg` (with `levelThreshold` in place of `minStars`): PEN, or damage
+state?, minStars?, minFusion? }[]` and `eePen`, `eeDmg` (with `levelThreshold` in place of `minStars`): PEN, or damage
 added to the rate, in ‰, on the attacks of `skills` (`S1`–`S3`, `B1`–`B3`; absent = all). Two entries of
 one `id`, or two `shared`, don't add up. `target` is what the enemy must be (`boss`, `element`, `class`,
-`weak`, `singularity`, `broken`); an entry with a `state` isn't counted. `trust` `{ stat, steps: [level,
+`weak`, `singularity`, `irregular`, `broken`); an entry with a `state` counts once its box is ticked under
+Target; `minFusion` is the Core Fusion level it needs. `advantage` and `eeAdvantage` (same shape, no
+`value`) are the attacks that always have the element advantage. `trust` `{ stat, steps: [level,
 value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the
 day's Gift Infusion adds for this hero. All are optional.
 

@@ -555,7 +555,7 @@ export interface LaunchBonus {
   /** It is the game's Increased Penetration effect: two of them don't add up. */
   shared?: boolean;
   /** What the enemy must be. `weak`: the hero has the element advantage. */
-  target?: { boss?: boolean; element?: string; class?: string; weak?: boolean; singularity?: boolean; broken?: boolean };
+  target?: { boss?: boolean; element?: string; class?: string; weak?: boolean; singularity?: boolean; irregular?: boolean; broken?: boolean };
   /** A state of the fight the player would have to say. */
   state?: { en: string };
 }
@@ -604,15 +604,19 @@ export interface CharacterDef {
    *  it; absent for a hero whose infusion does something else. */
   giftInfusion?: number;
   /** PEN the hero's attacks have on their own, the sheet's apart; `minStars` as
-   *  in `kitDmgSec`. Absent = none, or a cache older than the field. */
-  kitPen?: Array<LaunchBonus & { minStars?: number }>;
+   *  in `kitDmgSec`, `minFusion` the Core Fusion level it needs. Absent = none, or a cache older than the field. */
+  kitPen?: Array<LaunchBonus & { minStars?: number; minFusion?: number }>;
   /** The same, from the EE worn (`levelThreshold` as in `eeDmgSec`). */
   eePen?: Array<LaunchBonus & { levelThreshold: number }>;
   /** Damage the hero's attacks add to their own rate, beside DMG+, and the same
    *  from their EE. What the stats decide is in `kitDmgSec`, what the team gets in
    *  `teamPassives`. */
-  kitDmg?: Array<LaunchBonus & { minStars?: number }>;
+  kitDmg?: Array<LaunchBonus & { minStars?: number; minFusion?: number }>;
   eeDmg?: Array<LaunchBonus & { levelThreshold: number }>;
+  /** The attacks that count as having the element advantage whatever the
+   *  enemy's element, from the kit and from the EE. */
+  advantage?: Array<Omit<LaunchBonus, "value" | "shared"> & { minStars?: number; minFusion?: number }>;
+  eeAdvantage?: Array<Omit<LaunchBonus, "value" | "shared"> & { levelThreshold: number }>;
   /** What the hero gives their team for the whole fight (`lib/teams/teamPassives.ts`);
    *  absent = nothing, or a cache older than the field. */
   teamPassives?: TeamPassive[];

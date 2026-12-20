@@ -40,7 +40,8 @@ export interface TargetChoice {
   boss: string;
   /** A key of `exBuffs`; null = no EX Buff (rank SSS); absent = the boss's own. */
   ex?: string | null;
-  /** The conditions the player says are met, by passive id: 1, or the stacks. */
+  /** The conditions the player says are met, by passive id: 1, or the stacks. The
+   *  states the hero's own buffs ask for are in too, by buff id. */
   on?: Record<string, number>;
   /** The hero has the day's Gift Infusion; absent = as the capture of today says. */
   gift?: boolean;
@@ -63,6 +64,11 @@ export interface DamageTarget {
   /** `CET_*`: the « vs ‹element› » lines that count. */
   element: string;
   broken: boolean;
+  /** `TargetChoice.on`: the kit's own states are read there too. */
+  on: Readonly<Record<string, number>>;
+  /** What an attack that always has the element advantage gains, for a hero
+   *  without it: damage rate, and the multiplier of the hit. */
+  forced?: { rate: number; mult: number };
   /** Added to the hero's stats in the fight (`ScalingMap.fight`). */
   affinity: FightFlats;
 }
@@ -123,9 +129,11 @@ const BEATS: Record<string, string> = {
 /** Whether `hero`'s element has the advantage on `boss`'s. */
 export const hasAdvantage = (hero: string | null | undefined, boss: string): boolean => !!hero && BEATS[hero] === boss;
 
+const ADVANTAGE = 1.2;
+
 /** The element rate: 1.2 with the advantage, 0.8 against it, 1 else. */
 function elementRate(hero: string | null | undefined, boss: string): number {
-  if (hasAdvantage(hero, boss)) return 1.2;
+  if (hasAdvantage(hero, boss)) return ADVANTAGE;
   return hero && BEATS[boss] === hero ? 0.8 : 1;
 }
 
@@ -222,16 +230,21 @@ export function resolveTarget(
   const broken = (choice.on?.[BROKEN] ?? 0) > 0;
   const counts = { boss: true, advantage: element > 1, break: broken };
   const nodes = (hero.nodes ?? []).reduce((n, x) => n + (!x.when || counts[x.when] ? x.value : 0), 0);
+  const final = element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000);
   return {
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
     rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes + (giftCounted(choice, hero) ? hero.infusion!.value : 0)) / 1000,
     critDmg: sum.crit_dmg / 1000,
     critRate: sum.chc / 10,
-    final: element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000),
+    final,
     ultHit: ult.hit,
     ultTurn: ult.turn,
     element: boss.element,
     broken,
+    on: choice.on ?? {},
+    ...(element > 1 || final <= 0 ? {} : {
+      forced: { rate: (hero.nodes ?? []).reduce((n, x) => n + (x.when === "advantage" ? x.value : 0), 0) / 1000, mult: ADVANTAGE / final },
+    }),
     affinity: hero.affinity ?? {},
   };
 }
@@ -322,4 +335,18 @@ export function withCondition(table: BossTargetMode, choice: TargetChoice, id: s
   const on = Object.fromEntries(Object.entries(was).filter(([k]) => !together.includes(k) && (group === null || groupOf(passives.find((p) => p.id === k)) !== group)));
   if (n > 0) for (const k of together) on[k] = n;
   return Object.keys(on).length > 0 ? { ...rest, on } : rest;
+}
+
+/** `choice` with the hero's own states `ids` (`statesOf`) met, or not. */
+export function withStates(choice: TargetChoice, ids: readonly string[], met: boolean): TargetChoice {
+  const { on: was = {}, ...rest } = choice;
+  const on = { ...Object.fromEntries(Object.entries(was).filter(([k]) => !ids.includes(k))), ...(met ? Object.fromEntries(ids.map((id) => [id, 1])) : {}) };
+  return Object.keys(on).length > 0 ? { ...rest, on } : rest;
+}
+
+/** `choice` against another boss: what concerns the hero stays (the states
+ *  `ids`, the Gift Infusion), what concerned the boss goes. */
+export function againstBoss(choice: TargetChoice | null | undefined, boss: string, ids: readonly string[]): TargetChoice {
+  const next: TargetChoice = { mode: SINGULARITY_MODE, boss, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}) };
+  return withStates(next, ids.filter((id) => choice?.on?.[id]), true);
 }

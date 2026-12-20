@@ -21,6 +21,10 @@
   les héros qui en ont déjà.
 - **Gift Infusion du jour** : une case dans Target pour les héros dont l'infusion ajoute des dégâts (`giftInfusion`),
   cochée d'office seulement si la capture est du jour de jeu en cours.
+- **États et avantage forcé** : les bonus du kit qui demandent un état (Rush…) ont leur case ; les attaques qui ont toujours
+  l'avantage d'élément (`advantage`) le comptent. Skadi contre Harshna : 3 coups sur 3 à 0,004 % près, module ajouté à la main.
+- **Seuil de fusion et malus** : `minFusion` lu sur `kitPen` / `kitDmg` ; une valeur négative baisse maintenant les dégâts (elle était
+  ignorée).
 - **Réacteur et module choisis pour le boss** : avec une cible et un héros de dégâts, les Astral Prisms du mode décident du
   réacteur, et entre deux modules de même niveau. La reco garde la main.
 - Tests : `fightStats`, `launchBonus` (nouveaux), `chaosPick`.

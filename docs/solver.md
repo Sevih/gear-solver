@@ -444,14 +444,19 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   `user_info.json › UserInfo.ServerLocalTime`, même connexion). Donnée après la connexion : à cocher.
 - **Ce que l'attaque porte elle-même** (`lib/launchBonus.ts`) : PEN (`kitPen`, `eePen`) et dégâts (`kitDmg`, `eeDmg`), par
   compétence et par burst, compté aussi sans cible contre l'ennemi de référence (un boss sans élément). Une moyenne de
-  tour fait la moyenne des coups, pas un coup à la PEN moyenne.
+  tour fait la moyenne des coups, pas un coup à la PEN moyenne. `minFusion` : niveau de Core Fusion requis (0 = inconnu :
+  le plus haut, comme la fiche). Une valeur négative est un malus et baisse le taux.
+- **États que le kit demande** (`state`, ex. Rush) : une case par état sous « In this fight » (`statesOf`), dans `TargetChoice.on`
+  par id de buff ; gardée quand on change de boss. Non cochée, ou sans cible : rien. `irregular` n'est jamais un boss du mode.
+- **Avantage d'élément forcé** (`advantage`, `eeAdvantage`) : ×1,2 et pas de ×0,3, plus les nœuds d'avantage et les bonus
+  `weak`, pour les attaques que l'entrée nomme ; rien de plus si l'élément a déjà l'avantage (`DamageTarget.forced`).
 - **Réacteur et module** (`lib/chaos/chaosPick.ts`) : quand la colonne du solve est Dmg ou DmgS, le réacteur est celui qui fait
   le plus de dégâts contre ce boss sur l'équipement porté (prismes et lignes ELEM comprises) ; entre deux modules de même
   niveau, pareil. Les lignes et effets de la reco passent toujours avant.
 - Champ ou table absents : rien de compté.
-- Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, états du combat que le kit demande
-  (`state`), buffs et débuffs en cours.
-- Mesuré en jeu (20/12) : 10 coups de Caren (DEF) et 4 de Saeran, tous à 1 point près une
+- Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
+  qui dépend d'un compte (cumuls, kills).
+- Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 3 de Skadi (PV, avantage forcé), tous à 0,004 % près une
   fois les cumuls du combat saisis et, pour Caren, la DEF et la réduction de son rang.
 
 ### Popovers de filtres (`BuilderToolbar.tsx`, `PopoverButton`)

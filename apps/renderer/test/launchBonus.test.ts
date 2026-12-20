@@ -4,18 +4,18 @@
 // outerpedia's tables have them, expected values worked out by hand.
 import { describe, expect, it } from "vitest";
 import type { CharacterDef, GameData, GearPiece, Inventory, LaunchBonus } from "@gear-solver/core";
-import { launchOf, launchBuffsOf } from "../src/lib/launchBonus.js";
+import { launchOf, launchBuffsOf, statesOf } from "../src/lib/launchBonus.js";
 import { heroBases } from "../src/lib/presets/evaluate.js";
 import { scoredContext } from "../src/lib/presets/reoptimize.js";
 import { gemDmgGains, precomputeContext } from "../src/lib/solver/engine.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
-import type { DamageTarget } from "../src/lib/solver/target.js";
+import { againstBoss, resolveTarget, withStates, type DamageTarget } from "../src/lib/solver/target.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const sheet = { atk: 1000, def: 500, hp: 8000, spd: 100, critRate: 0, critDmg: 200, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
-const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0, broken: false, affinity: {} }) satisfies DamageTarget;
+const boss = (element: string) => ({ element, def: 3000, final: 1, rate: 0, critDmg: 0, critRate: 0, ultHit: 0, ultTurn: 0, broken: false, on: {}, affinity: {} }) satisfies DamageTarget;
 const S = (slot: "S1" | "S2" | "S3", burst?: 1 | 2 | 3) => ({ slot, factor: 1000, ...(burst ? { burst } : {}) });
-const penOnly = (pen: LaunchBonus[]) => ({ pen, dmg: [] });
+const penOnly = (pen: LaunchBonus[]) => ({ pen, dmg: [], advantage: [] });
 const hitOf = (pens: LaunchBonus[], bestSkill: CharacterDef["bestSkill"], target?: DamageTarget | null, element = "CET_FIRE") =>
   launchOf(penOnly(pens), { element, cls: "CCT_ATTACKER", bestSkill }, target)?.pen ?? 0;
 
@@ -26,7 +26,10 @@ describe("launchBuffsOf: the buffs the hero has", () => {
     // Aer: one line from +0, one at +10.
     const eePen = [{ id: "a", value: 200, levelThreshold: 1 }, { id: "b", value: 200, levelThreshold: 10 }];
     expect([null, { enhanceLevel: 0 }, { enhanceLevel: 9 }, { enhanceLevel: 10 }].map((ee) => launchBuffsOf({ eePen }, 6, ee).pen.length)).toEqual([0, 1, 1, 2]);
-    expect(launchBuffsOf({}, 9, { enhanceLevel: 10 })).toEqual({ pen: [], dmg: [] });
+    // Core Fusion Snow: against a boss, from fusion 5; level unknown, the top one.
+    const kitDmg = [{ id: "f", value: 500, minFusion: 5, target: { boss: true } }];
+    expect([4, 5, 0].map((fusion) => launchBuffsOf({ kitDmg }, 9, null, fusion).dmg.length)).toEqual([0, 1, 1]);
+    expect(launchBuffsOf({}, 9, { enhanceLevel: 10 })).toEqual({ pen: [], dmg: [], advantage: [] });
   });
 });
 
@@ -65,16 +68,16 @@ describe("launchOf: what they bring", () => {
     const rotation = { factorPerTurn: 1000, cycle: 4, uses: { S1: 3, S2: 0, S3: 1 }, factors: { S1: 500, S2: 0, S3: 2500 } };
     const pens: LaunchBonus[] = [{ id: "s", value: 500, skills: ["S3"] }, { id: "b", value: 300, skills: ["B1", "B2", "B3"] }];
     expect(launchOf(penOnly(pens), { element: null, cls: null, bestSkill: S("S1", 3), rotation }))
-      .toEqual({ pen: 30, dmg: 0, turn: [{ share: 0.375, pen: 0, dmg: 0 }, { share: 0.625, pen: 50, dmg: 0 }] });
+      .toEqual({ pen: 30, dmg: 0, mult: 1, turn: [{ share: 0.375, pen: 0, dmg: 0, mult: 1 }, { share: 0.625, pen: 50, dmg: 0, mult: 1 }] });
     // No rotation: the per-turn ratings use the best skill too.
-    expect(launchOf(penOnly(pens), { element: null, cls: null, bestSkill: S("S3") })).toEqual({ pen: 50, dmg: 0, turn: [{ share: 1, pen: 50, dmg: 0 }] });
+    expect(launchOf(penOnly(pens), { element: null, cls: null, bestSkill: S("S3") })).toEqual({ pen: 50, dmg: 0, mult: 1, turn: [{ share: 1, pen: 50, dmg: 0, mult: 1 }] });
     // Nothing on either hit: nothing at all.
     expect(launchOf(penOnly([pens[1]!]), { element: null, cls: null, bestSkill: S("S3"), rotation })).toBeUndefined();
   });
 });
 
 describe("in the ratings", () => {
-  const pen = { pen: 50, dmg: 0, turn: [{ share: 0.5, pen: 0, dmg: 0 }, { share: 0.5, pen: 100, dmg: 0 }] };
+  const pen = { pen: 50, dmg: 0, mult: 1, turn: [{ share: 0.5, pen: 0, dmg: 0, mult: 1 }, { share: 0.5, pen: 100, dmg: 0, mult: 1 }] };
 
   it("adds to the sheet's PEN, 100 % at most", () => {
     const r = computeCheapRatings(sheet, "atk", undefined, false, 1, 1, null, pen);
@@ -114,7 +117,7 @@ describe("damage of their own", () => {
   });
 
   it("goes to the rate beside DMG+, not on top of it", () => {
-    const up = { pen: 0, dmg: 0.5, turn: [{ share: 0.5, pen: 0, dmg: 0 }, { share: 0.5, pen: 0, dmg: 1 }] };
+    const up = { pen: 0, dmg: 0.5, mult: 1, turn: [{ share: 0.5, pen: 0, dmg: 0, mult: 1 }, { share: 0.5, pen: 0, dmg: 1, mult: 1 }] };
     const s = { ...sheet, dmgUp: 100 };
     for (const t of [null, boss("CET_FIRE")]) {
       const at = (l?: typeof up) => computeCheapRatings(s, "atk", undefined, false, 1, 1, t, l);
@@ -126,9 +129,57 @@ describe("damage of their own", () => {
   });
 
   it("on a broken boss only when it is said to be", () => {
-    const b = { pen: [], dmg: [{ id: "b", value: 500, target: { broken: true } }] };
+    const b = { advantage: [], pen: [], dmg: [{ id: "b", value: 500, target: { broken: true } }] };
     const at = (t?: DamageTarget) => launchOf(b, { element: null, cls: null, bestSkill: S("S1") }, t)?.dmg ?? 0;
     expect([at(), at(boss("CET_FIRE")), at({ ...boss("CET_FIRE"), broken: true })]).toEqual([0, 0, 0.5]);
+  });
+});
+
+describe("states of the fight, and the element advantage", () => {
+  it("a malus lowers the damage, alone or beside a bonus", () => {
+    const of = (dmg: LaunchBonus[]) => launchOf({ pen: [], dmg, advantage: [] }, { element: "CET_FIRE", cls: null, bestSkill: S("S3") }, boss("CET_WATER"));
+    const bad = { id: "m", value: -500 };
+    expect(of([bad])).toMatchObject({ dmg: -0.5 });
+    expect(of([bad, { id: "b", value: 300 }])!.dmg).toBeCloseTo(-0.2);
+    expect(computeCheapRatings(sheet, "atk", undefined, false, 1, 1, boss("CET_WATER"), of([bad])).dmg)
+      .toBeCloseTo(0.5 * computeCheapRatings(sheet, "atk", undefined, false, 1, 1, boss("CET_WATER")).dmg);
+  });
+
+  const rush = { en: "Self has Rush" };
+  const skadi = launchBuffsOf({
+    kitPen: [{ id: "p", value: 300, state: rush }], kitDmg: [{ id: "d", value: 1000, skills: ["S3"], state: rush }, { id: "i", value: 900, state: { en: "x" }, target: { irregular: true } }],
+    advantage: [{ id: "a" }],
+  }, 9, null);
+  const of = (t: DamageTarget | null, slot: "S1" | "S3" = "S3", buffs = skadi) => launchOf(buffs, { element: "CET_FIRE", cls: "CCT_ATTACKER", bestSkill: S(slot) }, t);
+
+  it("a state counts when the target says it is met", () => {
+    const water = boss("CET_WATER");
+    expect(of(null)).toBeUndefined();
+    expect(of(water)).toBeUndefined();
+    expect(of({ ...water, on: { p: 1, d: 1 } })).toMatchObject({ pen: 30, dmg: 1 });
+    expect(of({ ...water, on: { p: 1, d: 1 } }, "S1")).toMatchObject({ pen: 30, dmg: 0 });
+    expect(statesOf(skadi)).toEqual([{ text: "Self has Rush", ids: ["p", "d"], pen: 300, dmg: 1000 }]);
+  });
+
+  it("an attack that always has the advantage gains its multiplier, its nodes and the « weak » buffs", () => {
+    const game = { bossTargets: { modes: { "dimensional-singularity": { bosses: {
+      w: { element: "CET_WATER", tiers: { SSS: { def: 2000, dmgRed: 0, offElement: 700 } } }, e: { element: "CET_EARTH", tiers: { SSS: { def: 2000, dmgRed: 0, offElement: 700 } } },
+    } } } } } as unknown as GameData;
+    const at = (b: string) => resolveTarget(game, { mode: "dimensional-singularity", boss: b }, { element: "CET_FIRE", cls: null, affinity: {}, nodes: [{ value: 500, when: "advantage" }] })!;
+    const weak = { pen: [], dmg: [{ id: "w", value: 200, target: { weak: true } }], advantage: [{ id: "a", skills: ["S1" as const] }] };
+    expect(at("w")).toMatchObject({ rate: 0 });
+    expect(of(at("w"), "S1", weak)!.dmg).toBeCloseTo(0.7);
+    expect(of(at("w"), "S3", weak)).toBeUndefined();
+    // Their element already has it: nothing twice.
+    expect(of(at("e"), "S1", weak)).toMatchObject({ dmg: 0.2, mult: 1 });
+    const dmg = (b: string) => computeCheapRatings(sheet, "atk", undefined, false, 1, 1, at(b), of(at(b), "S1", weak)).dmg;
+    expect(dmg("w")).toBeCloseTo(dmg("e"));
+  });
+
+  it("another boss keeps the hero's ticks, not the old boss's", () => {
+    const was = { mode: "dimensional-singularity" as const, boss: "a", ex: null, on: { p: 1, rage: 1 }, gift: true };
+    expect(againstBoss(was, "b", ["p", "d"])).toEqual({ mode: "dimensional-singularity", boss: "b", on: { p: 1 }, gift: true });
+    expect(withStates(was, ["p"], false).on).toEqual({ rage: 1 });
   });
 });
 
@@ -164,7 +215,7 @@ describe("read where the hero is", () => {
 
   it("the gems: a PEN gem on a hero already at 100 % is worth nothing", () => {
     const base = heroBases(INV, GAME, null, null, () => null).get("H")!;
-    const gain = (hit: number) => gemDmgGains(base.baseline, base.scaling, [], GAME, "atk", undefined, false, null, { pen: hit, dmg: 0, turn: [{ share: 1, pen: hit, dmg: 0 }] })("pen", 5, false);
+    const gain = (hit: number) => gemDmgGains(base.baseline, base.scaling, [], GAME, "atk", undefined, false, null, { pen: hit, dmg: 0, mult: 1, turn: [{ share: 1, pen: hit, dmg: 0, mult: 1 }] })("pen", 5, false);
     expect(gain(0)).toBeGreaterThan(0);
     expect(gain(100)).toBe(0);
   });

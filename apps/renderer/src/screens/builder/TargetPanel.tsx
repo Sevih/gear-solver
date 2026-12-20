@@ -9,9 +9,10 @@ import type { GameData, TargetPassive } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import {
-  SINGULARITY_MODE, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, withCondition,
+  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, withCondition, withStates,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
+import { statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
 import { Panel } from "./Panel.js";
 import { SOLVER_RATINGS } from "./statColumns.js";
@@ -49,12 +50,14 @@ export function targetLabel(game: Targets | null | undefined, choice: TargetChoi
   return `${bossLabel(boss, list.mode)} · ${buff ? `EX ${kindLabel(buff)} ${signed(buff.value / 10)}` : "no EX Buff"}`;
 }
 
-export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = {}, dispatch }: {
+export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilters = {}, dispatch }: {
   /** `SolverFilters.target`. */
   picked: TargetChoice | null | undefined;
   /** The target of the team's place, if any. */
   ofTeam?: TargetChoice;
   hero: TargetHeroDef | null;
+  /** What the hero's attacks carry, for the states of the fight it asks for. */
+  kit?: LaunchBuffs | null;
   /** The team's members, null outside one. */
   team: readonly TargetHero[] | null;
   game?: Targets | null;
@@ -65,6 +68,7 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = 
   const table = targetMode(game);
   const list = bossesOf(game);
   const choice = targetInForce(picked, ofTeam);
+  const states = kit ? statesOf(kit) : [];
   const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
   const boss = choice ? table?.bosses[choice.boss] : undefined;
   const ex = table && choice ? exOf(table, choice) : null;
@@ -91,7 +95,7 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = 
           {ofTeam && picked === undefined && <div className="text-[10.5px] text-violet-200/85">The boss the team is placed at.</div>}
           <div className="grid grid-cols-3 gap-1" role="group" aria-label="Boss">
             {list.bosses.map((b) => (
-              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set({ mode: SINGULARITY_MODE, boss: b.id, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}) })}>
+              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set(againstBoss(choice, b.id, states.flatMap((s) => s.ids)))}>
                 {b.image && <img src={`/img/${b.image}.webp`} alt="" className="h-6 w-6 shrink-0 rounded object-cover" loading="lazy" />}
                 <span className="min-w-0 leading-tight">{bossLabel(b, list.mode)}</span>
               </Choice>
@@ -114,7 +118,7 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = 
                   ))}
                 </div>
               </Section>
-              {hero && <Conditions choice={choice} hero={hero} team={team} game={game!} set={set} />}
+              {hero && <Conditions choice={choice} hero={hero} states={states} team={team} game={game!} set={set} />}
               {mins.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-mins="">
                   {`Your minimum on ${mins.join(", ")} (Ratings) is now compared with the damage against this boss, usually much lower: one set before may leave no build.`}
@@ -135,12 +139,12 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = 
 
 /** What changes this hero's damage in the fight: a box or a count for what the
  *  player has to say, a mark for what the team decides. */
-function Conditions({ choice, hero, team, game, set }: {
-  choice: TargetChoice; hero: TargetHeroDef; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
+function Conditions({ choice, hero, states, team, game, set }: {
+  choice: TargetChoice; hero: TargetHeroDef; states: ReturnType<typeof statesOf>; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
 }) {
   const table = targetMode(game)!;
   const rows = passivesFor(table, choice, hero, team);
-  if (rows.length === 0 && !hero.infusion) return null;
+  if (rows.length === 0 && states.length === 0 && !hero.infusion) return null;
   return (
     <Section title="In this fight">
       <div className="space-y-1">
@@ -176,6 +180,14 @@ function Conditions({ choice, hero, team, game, set }: {
             </label>
           );
         })}
+        {states.map((s) => (
+          <label key={s.text} className="flex cursor-pointer items-center gap-2 text-[11px]">
+            <span className="flex w-12 justify-center">
+              <input type="checkbox" checked={s.ids.some((id) => (choice.on?.[id] ?? 0) > 0)} onChange={(e) => set(withStates(choice, s.ids, e.target.checked))} className="accent-cyan-400" />
+            </span>
+            <span><span className="text-white">{[s.dmg && `${signed(s.dmg / 10)} DMG`, s.pen && `${signed(s.pen / 10)} PEN`].filter(Boolean).join(", ") || "Element advantage"}</span> <span className="text-white/65">{s.text} (hero&apos;s own skills or EE)</span></span>
+          </label>
+        ))}
         {hero.infusion && (
           <label className="flex cursor-pointer items-center gap-2 text-[11px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it.">
             <span className="flex w-12 justify-center">
