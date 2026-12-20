@@ -69,7 +69,7 @@ import { teamWorklistFor, type TeamWorklist } from "../../lib/teams/teamWorklist
 import { buildTeamBlockedReason } from "../../lib/teams/buildTeam.js";
 import type { TeamBuildState } from "./useTeamBuild.js";
 import { GameTeams } from "./GameTeams.js";
-import { lineupBossOf, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
+import { lineupBossOf, lineupBuildMissing, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
 import { BossGrid, Breadcrumb, ModeHub, PlaceArt } from "./TeamsModes.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
@@ -459,10 +459,12 @@ function TeamLine({ team, game, inventory, heroes, pieceByUid, building, buildBl
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
   const built = team.members.filter((m) => m.build).length;
   const stale = team.members.filter((m) => buildStaleness(team, m.heroUid, pieceByUid)?.stale).length;
+  const incomplete = team.members.filter((m) => m.build && lineupBuildMissing(m.build) > 0).length;
   const solving = building ? team.members.findIndex((m) => m.heroUid === building.heroUid) : -1;
   const summary = [
     solving >= 0 && `Solving ${solving + 1}/${team.members.length}…`,
     team.members.length === 0 ? "No hero yet" : `${built}/${team.members.length} built`,
+    incomplete > 0 && `${incomplete} with slots missing`,
     stale > 0 && `${stale} stale`,
   ].filter(Boolean).join(" · ");
   return (
@@ -685,6 +687,7 @@ function MemberRow({
   noBuildReason?: string | null;
 }) {
   const build = member.build;
+  const slotsMissing = build ? lineupBuildMissing(build) : 0;
   const stale = staleness?.stale ?? false;
   const takenBy = new Map(staleness?.taken.map((t) => [t.pieceUid, t.byHeroUid]) ?? []);
   const missing = new Set(staleness?.missing ?? []);
@@ -756,6 +759,11 @@ function MemberRow({
             <span className="font-mono tabular-nums text-white">{build.cp != null ? `${Math.round(build.cp).toLocaleString("en-US")} CP` : "CP —"}</span>
             <span className="text-zinc-400">{build.fromLineup ? "Saved lineup" : build.mode === "cp" ? "Solve CP" : "Solve Score"}</span>
           </div>
+          {slotsMissing > 0 && (
+            <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[10.5px] text-amber-100" title="The game's save has no piece for these slots: the Worklist leaves what the hero wears there">
+              {`${slotsMissing} slot${slotsMissing === 1 ? "" : "s"} missing`}
+            </span>
+          )}
           {stale && (
             <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[10.5px] text-amber-100" title="A stale build stays shown but isn't sent to the Worklist — Optimize → again to rebuild it">
               <b className="font-semibold uppercase tracking-wider">Stale</b>{` — ${reasons.join(" · ")}`}

@@ -95,7 +95,7 @@ export function changeKey(c: WorklistChange): string {
   return c.kind === "gem" ? `${c.slot}:gem${c.gemIndex}` : c.slot;
 }
 
-export type WorklistMode = SolveMode | "preset";
+export type WorklistMode = SolveMode | "preset" | "lineup";
 
 /** A queued build's diff — one per hero: a new "+ Worklist" for the same
  *  hero replaces it (`upsertWorklistEntry`). */
@@ -108,8 +108,12 @@ export interface WorklistEntry {
   heroName: string;
   charId: number;
   /** Solve mode the build came from — labels the card. "preset" = queued from
-   *  the Presets tab (an in-game preset's outfit, no solve). */
+   *  the Presets tab (an in-game preset's outfit, no solve), "lineup" = the
+   *  pieces of a lineup saved in the game (Teams). */
   mode: WorklistMode;
+  /** Gear slots the saved lineup has no piece for: not the whole outfit, what
+   *  the hero wears there stays. Absent = none. */
+  missingSlots?: number;
   /** Build CP + slot-change count (pieces only), snapshotted for the header. */
   cp: number | null;
   upg: number;

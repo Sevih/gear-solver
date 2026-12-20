@@ -376,6 +376,15 @@ describe("teams — + Worklist entries", () => {
     expect(r.noBuild).toEqual([]);
   });
 
+  it("an imported lineup says so, with the slots its save lacks (R-242)", () => {
+    const t = team(["a", "c"], { a: { ...build("w1", "h2"), fromLineup: true }, c: build("w1") });
+    const [a] = teamWorklistFor(t, inventory, game, () => "e", 0).entries;
+    expect(a).toMatchObject({ mode: "lineup", missingSlots: 6 });
+    const own = teamWorklistFor(team(["a"], { a: build("w1") }), inventory, game, () => "e", 0).entries[0]!;
+    expect(own.mode).toBe("score");
+    expect(own).not.toHaveProperty("missingSlots");
+  });
+
   it("a hero gone from the roster is left out", () => {
     const t = team(["zz"], { zz: build("w1") });
     expect(teamWorklistFor(t, inventory, game, () => "e", 0).notInRoster).toEqual(["zz"]);

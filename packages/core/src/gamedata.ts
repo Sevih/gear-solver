@@ -770,12 +770,13 @@ export interface TeamBossesTable {
 }
 
 /** A lineup's boss: `boss` one of the mode's bosses, the rest what that one
- *  doesn't say (a raid's own boss and grade, a World Boss league; the Pursuit
- *  Operation, which is no mode, gives its name, element and image). */
+ *  doesn't say (a raid's own boss and grade, a World Boss league, a Pursuit
+ *  Operation difficulty); `name`, `element` and `image` stand in without one. */
 export interface LineupBoss {
   boss?: string;
   name?: string;
   league?: string;
+  difficulty?: string;
   grade?: number;
   element?: string;
   image?: string;

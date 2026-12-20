@@ -93,6 +93,7 @@ const MODE_COLORS: Record<string, string> = {
   "guild-raid": "#34d399",
   "chaos-rift": "#a78bfa",
   "dimensional-singularity": "#f472b6",
+  "pursuit-operation": "#fb7185",
 };
 export function modeColor(m: Pick<ModeView, "id" | "custom">): string {
   return (!m.custom && MODE_COLORS[m.id]) || "#a1a1aa";

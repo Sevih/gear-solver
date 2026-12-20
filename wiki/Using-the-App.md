@@ -545,9 +545,9 @@ For the fights that call for their own team and builds (a World Boss, a Dimensio
 a guild raid boss…): build each hero for that fight without regard for the rest of your roster.
 
 **Game mode › boss › teams.** The tab opens on one card per game mode — **World Boss**, **Guild
-Raid**, **Chaos Rift**, **Dimensional Singularity** —, with how many teams it holds and the boss
+Raid**, **Chaos Rift**, **Dimensional Singularity**, **Pursuit Operation** —, with how many teams it holds and the boss
 of the current rotation (« Live now: Drakhan »). A mode shows its bosses as cards, those with a team
-first, « Live now » on the current one (Chaos Rift has no rotation); a boss shows its teams. The breadcrumb at the top
+first, « Live now » on the current one (Chaos Rift and the Pursuit Operation have no rotation); a boss shows its teams. The breadcrumb at the top
 (« Teams › World Boss › Drakhan ») goes back up. The modes and bosses come with the game data
 (Settings › Data); until the update that brings them, the tab says so.
 
@@ -562,10 +562,11 @@ first, « Live now » on the current one (Chaos Rift has no rotation); a boss sh
   (**Dimensional Singularity**, **Pursuit Operation**, **World Boss**, **Guild Raid**) and boss: the
   damage, the heroes at their position with their rank in the chain order, and how many of the
   pieces they wore are no longer in your inventory or on another hero now. **Show pieces** lists
-  them hero by hero. **Import** makes a team of it under its boss (two for a World Boss; under
-  **Unsorted** for the Pursuit Operation), the saved pieces as the builds. They need the plugin
+  them hero by hero. **Import** makes a team of it under its boss (two for a World Boss), the
+  saved pieces as the builds. They need the plugin
   0.7.0 or later, and the content's screen opened once in the game. Some of the game's saves lack a
-  part of the pieces: the line says how many slots. Both blocks are read only: nothing is written to
+  part of the pieces: the line says how many slots, and so do the imported build and its Worklist entry
+  (*3 slots missing*: what the hero wears there stays). Both blocks are read only: nothing is written to
   the game.
 - **Unsorted** (on the hub, when it holds any) gathers the teams without a boss: imported from the
   game, made before modes, or whose mode or boss is gone. **Move to…**, in each team's header, puts a team under any boss or

@@ -32,6 +32,10 @@
 - Les fichiers de lineups sont relus seuls (`useLineups`), sans réimporter le compte.
 - Nom des boss : `team-bosses.json › lineups` (datagen, facultatif) ; sans lui, « Boss 9 ».
 - Certaines sauvegardes du jeu n'ont qu'une partie des pièces (Singularity : 1 à 10 par héros) : la ligne le dit.
+- ✅ R-242 : un lineup sauvegardé en partie le dit aussi une fois importé (« 3 slots missing » sur le membre, la ligne
+  compacte et l'entrée Worklist, étiquetée « Saved lineup »).
+- ✅ Pursuit Operation est un mode de Teams (sevih, 14:16), dès que `team-bosses.json` le porte ; avant, ses lineups vont
+  dans Unsorted.
 - Pas encore vu en vrai : lineups World Boss et Guild Raid (formes lues dans le client), `/user/deckUpdate` en jeu.
 
 ### 💎 Optimizer : les gemmes de la règle du héros (sevih, 20/12) (2026-12-20)

@@ -7,17 +7,17 @@
  * Pure: no React, no storage, no fetch.
  */
 import { isChaosSlot, type GameData, type GameTeam, type GearPiece, type Lineup, type LineupContent, type LineupHero } from "@gear-solver/core";
-import { ENGINE_SLOTS } from "../solver/buildSlots.js";
+import { ENGINE_SLOTS, engineSlotUids } from "../solver/buildSlots.js";
 import type { SolverFilters } from "../solver/builderFilters.js";
 import { addMember, createTeam, defaultTeamName, freeTeamName, retainBuild, TEAM_NAME_MAX, type Team, type TeamBuild } from "./teams.js";
 import type { TeamPlace } from "./teamModes.js";
 
 /** The contents that save lineups, in the tab's order, with the file the
- *  plugin keeps each in, its mode in `team-bosses.json` (none for the Pursuit
- *  Operation) and where the game loads them from. */
+ *  plugin keeps each in, its mode in `team-bosses.json` (a table made before the
+ *  Pursuit Operation lacks that one) and where the game loads them from. */
 export const LINEUP_CONTENTS: ReadonlyArray<{ id: LineupContent; file: LineupFile; name: string; mode: string | null; open: string }> = [
   { id: "singularity", file: "lineups_singularity", name: "Dimensional Singularity", mode: "dimensional-singularity", open: "the Dimensional Singularity screen" },
-  { id: "pursuit", file: "lineups_pursuit", name: "Pursuit Operation", mode: null, open: "a Pursuit Operation's team screen" },
+  { id: "pursuit", file: "lineups_pursuit", name: "Pursuit Operation", mode: "pursuit-operation", open: "a Pursuit Operation's team screen" },
   { id: "worldBoss", file: "lineups_world_boss", name: "World Boss", mode: "world-boss", open: "the World Boss screen" },
   { id: "guildRaid", file: "lineups_guild_raid", name: "Guild Raid", mode: "guild-raid", open: "the Guild Raid's team screen" },
 ];
@@ -25,7 +25,7 @@ export type LineupFile = "lineups_singularity" | "lineups_pursuit" | "lineups_wo
 
 /** A lineup's boss as the tab shows it. */
 export interface LineupBossView {
-  /** « Mutated Wyvre (Very Hard) », « Boss 9 » while the table lacks it. */
+  /** « Mutated Wyvre · Very Hard », « Boss 9 » while the table lacks it. */
   name: string;
   element: string | null;
   /** Image path under the image root, without extension. */
@@ -44,6 +44,7 @@ export function lineupBossOf(lineup: Pick<Lineup, "content" | "bossKey">, game: 
   let name = boss?.name ?? entry?.name ?? `Boss ${lineup.bossKey}`;
   if (boss && entry?.name && entry.name !== boss.name) name += ` · ${entry.name}`;
   else if (boss?.element && bosses.some((b) => b !== boss && b.name === boss.name)) name += ` (${boss.element})`;
+  if (entry?.difficulty) name += ` · ${entry.difficulty}`;
   if (entry?.league) name += ` · ${entry.league}`;
   if (entry?.grade) name += ` · grade ${entry.grade}`;
   return {
@@ -76,6 +77,12 @@ export function lineupPieceCounts(lineup: Pick<Lineup, "teams">, pieceByUid: Rea
  *  lack a part of what the heroes wore. */
 export function lineupSlotsMissing(lineup: Pick<Lineup, "teams">): number {
   return lineup.teams.reduce((n, t) => n + t.heroes.reduce((k, h) => k + (h ? ENGINE_SLOTS.filter((s) => !lineupPieceIn(h, s)).length : 0), 0), 0);
+}
+
+/** How many of the 8 gear slots an imported lineup's build has no piece for,
+ *  the game's save lacking it; 0 for a solve's build. */
+export function lineupBuildMissing(build: Pick<TeamBuild, "pieceUids" | "fromLineup">): number {
+  return build.fromLineup ? engineSlotUids(build.pieceUids).filter((u) => !u).length : 0;
 }
 
 /** A saved hero's pieces as a retained build; null when the save has none. */

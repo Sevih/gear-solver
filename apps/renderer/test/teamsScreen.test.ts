@@ -69,6 +69,22 @@ function render(teams: Team[], game: GameData | null = null) {
   }));
 }
 
+/** A team at World Boss › Drakhan with Akarie on `b`, its card unfolded or not. */
+function renderBuilt(b: TeamBuild, compact: boolean) {
+  stubStorage({ mode: "world-boss", boss: "4086031", compact });
+  const t = retainBuild(addMember(createTeam("WB 1", "a", 0, { mode: "world-boss", boss: "4086031" })!, "ak", filterDefaults("classic", false))!, "ak", b);
+  return render([t], GAME);
+}
+
+describe("TeamsScreen — an imported lineup the game saved in part (R-242)", () => {
+  it("the member's card and the compact line say how many slots are missing; a solve's build doesn't", () => {
+    const b = build("w1", "h1");
+    expect(renderBuilt({ ...b, fromLineup: true }, false)).toContain("6 slots missing");
+    expect(renderBuilt({ ...b, fromLineup: true }, true)).toContain("1/1 built · 1 with slots missing");
+    expect(renderBuilt(b, false)).not.toContain("slots missing");
+  });
+});
+
 const ARENA = { id: "arena", name: "Arena", bosses: [], createdAt: 1 };
 
 describe("TeamsScreen — mode › boss › teams", () => {

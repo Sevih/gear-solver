@@ -14,6 +14,7 @@ import { diffBuildVsLoadout, takeOffsOf } from "../buildDiff.js";
 import { worklistChangesFor } from "../worklist/changes.js";
 import { displayNameOf } from "../heroes/heroName.js";
 import { upsertWorklistEntry, type WorklistEntry } from "../storage/worklist.js";
+import { lineupBuildMissing } from "./gameTeams.js";
 import { teamWorklistPlan, type Team } from "./teams.js";
 
 export interface TeamWorklist {
@@ -47,13 +48,15 @@ export function teamWorklistFor(
     const changes = worklistChangesFor(diff, build.gemAllocation, game, takeOffs);
     if (changes.length === 0) { out.unchanged.push(m.heroUid); continue; }
     const meta = game?.characters[String(hero.charId)] ?? null;
+    const missingSlots = lineupBuildMissing(build);
     out.entries.push({
       id: newId(),
       heroUid: m.heroUid,
       heroName: displayNameOf(hero, meta ? { nickname: meta.nickname ?? null } : null),
       // Portrait id — the fused variant's, like the Optimizer's entry.
       charId: effectiveCharacter(hero, game?.characters).charId,
-      mode: build.mode,
+      mode: build.fromLineup ? "lineup" : build.mode,
+      ...(missingSlots > 0 ? { missingSlots } : {}),
       cp: build.cp,
       upg: diff.filter((d) => d.changed).length + takeOffs.length,
       changes,
