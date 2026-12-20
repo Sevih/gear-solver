@@ -12,7 +12,7 @@ import {
   SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, uncountedModules, withCondition, withStates,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
-import { statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
+import { launchOf, statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
 import { Panel } from "./Panel.js";
 import { SOLVER_RATINGS } from "./statColumns.js";
@@ -75,6 +75,8 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
   const mins = SOLVER_RATINGS.filter((r) => DAMAGE_RATINGS.has(r.key) && ratingFilters[r.key]?.min != null).map((r) => r.label);
   const uncounted = uncountedModules(game?.chaosModuleOptions, hero?.cls);
   const numbers = game && choice && hero ? resolveTarget(game, choice, hero, team) : null;
+  // The best skill's own: an attack may always have the element advantage.
+  const final = numbers ? numbers.final * ((kit && hero && launchOf(kit, hero, numbers)?.mult) || 1) : 0;
   return (
     <Panel
       title="Target"
@@ -144,7 +146,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
               )}
               {numbers && (
                 <div className="font-mono text-[10.5px] tabular-nums text-white/65" data-target-numbers="">
-                  {`DEF ${Math.round(numbers.def)} · damage rate ${signed(numbers.rate * 100)} · final ×${Math.round(numbers.final * 100) / 100}`}
+                  {`DEF ${Math.round(numbers.def)} · damage rate ${signed(numbers.rate * 100)} · final ×${Math.round(final * 100) / 100}`}
                 </div>
               )}
             </>

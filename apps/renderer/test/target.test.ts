@@ -212,6 +212,13 @@ describe("the choice", () => {
 });
 
 describe("TargetPanel", () => {
+  it("the final multiplier is the one the best skill gets", () => {
+    const shown = (kit?: Parameters<typeof TargetPanel>[0]["kit"]) => /final ×([\d.]+)/.exec(html({ picked: choice(HARSHNA), hero: hero("CET_FIRE"), kit }))![1];
+    expect(shown()).toBe("0.24");
+    expect(shown({ pen: [], dmg: [], advantage: [{ id: "a" }] })).toBe("1.2");
+    expect(shown({ pen: [], dmg: [], advantage: [{ id: "a", skills: ["S3"] }] })).toBe("0.24");
+  });
+
   const html = (p: Partial<Parameters<typeof TargetPanel>[0]>) =>
     renderToStaticMarkup(createElement(TargetPanel, { picked: undefined, hero: hero("CET_EARTH"), team: null, game: GAME, dispatch: () => {}, ...p }));
 
