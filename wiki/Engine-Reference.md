@@ -429,14 +429,23 @@ solver side). Source: outerpedia damage-calc note `binary-formulas-1.4.9.md`
 pCrit    = min(CRC, 100) / 100
 chdMult  = CHD / 100
 dmgUpMod = dmgUp / 100                     ← rate += attacker.DMGBoost (§3.2)
-drFactor = max(0.3, 1 + pCrit × (chdMult − 1) + dmgUpMod)   ← E[DR]/1000, floor 30% (§3.2 cap)
-mcdFactor= max(0.3, chdMult + dmgUpMod)                     ← assumes pCrit = 1
+statMod  = Σ min(stat × ratio, 1000) / 1000 ← rate += each stat-driven damage buff, +100% at most per buff
+drFactor = max(0.3, 1 + pCrit × (chdMult − 1) + dmgUpMod + statMod)   ← E[DR]/1000, floor 30% (§3.2 cap)
+mcdFactor= max(0.3, chdMult + dmgUpMod + statMod)                     ← assumes pCrit = 1
 penPct   = min(PEN, 100) / 100             ← PPR caps at 100% (§1.2)
 effDef   = TARGET_DEF × (1 − penPct)
 penMult  = (TARGET_DEF + 1000) / (effDef + 1000)            ← mitigation ratio
 skillFactor = bestSkill.factor / 1000      ← the hero's best skill (S1/S2/S3 at max level, bursts included); 1 when missing
 turnFactor  = rotation.factorPerTurn / 1000 ← average factor per turn of the cooldown rotation; skillFactor when missing
 ```
+
+**Stat-driven damage buffs** (`statMod`, `lib/dmgRate.ts`) — some kits and EEs turn a stat into
+damage ("Damage dealt increases proportional to Effectiveness (Max 100%)"). Each buff adds to the
+damage **rate**, never to ATK: 500 EFF × 1.2 = 600 ‰ = +60%. SPD, EFF, ATK, DEF and HP count as the
+sheet shows them, CHC in ‰. `dmgRatesOf` lists the buffs a hero has: the kit's (`dmgSec`, from
+`minStars` on) and the EE's (`eeDmgSec`, only with the EE worn and at `levelThreshold`). A buff limited
+to some `skills` counts in `dmg`/`mcd` when the best skill is one of them, and in `dmgs`/`mcds` for
+their share of the rotation's damage (`rotation.factors`, by casts when absent).
 
 **Defensive side** (`ehp`) — `dmgRed` is a **defender** stat (`rate -=
 defender.DMGReduceRate` §3.2), not attacker. It reduces the damage MY build

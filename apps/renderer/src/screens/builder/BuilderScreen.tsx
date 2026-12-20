@@ -18,6 +18,7 @@ import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { deadSlotsReason, emptySlotsSetsReason } from "../../lib/solver/emptyReason.js";
+import { dmgRatesOf } from "../../lib/dmgRate.js";
 import { dmgSkillInfo } from "../../lib/dmgSkill.js";
 import { computeFinalStats, computeFinalStatsInTeam, type TeamBuff } from "../../lib/composeBuild.js";
 import { calcBattlePower } from "../../lib/solver/cp.js";
@@ -909,7 +910,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const dmgStat = meta.dmgStat ?? "atk";
     const amp = (k: "atk" | "def" | "hp") => 1 + (composed.scaling[k]?.buffPct ?? 0) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec: meta.dmgSec, dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling } };
+    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling } };
   }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs]);
 
   /** The Compare panel's two sides: the pinned build, and the selected one or

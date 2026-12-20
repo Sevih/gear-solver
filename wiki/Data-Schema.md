@@ -198,7 +198,14 @@ hero casts the strongest ready skill every turn (S3 > S2 > S1, the game's
 each skill is cast `uses[S]` times; `approx` when a hit chain is unresolved. It scales the
 per-turn ratings `dmgs`/`mcds` (cf. [Engine Reference §2.3](Engine-Reference#23-cheap-ratings-ratingstscomputecheapratings)). Typed
 optional in `CharacterDef`: an older cache lacks it and the app then falls back to
-`bestSkill`.
+`bestSkill`. `rotation.factors` `{ S1, S2, S3 }` (optional) is each skill's own factor, in ‰.
+
+**Stat-driven damage (`characters.json`).** `dmgSec` `{ stat, ratio, skills?, minStars? }[]`: the
+kit's buffs that add min(stat × ratio, 1000) ‰ to the damage rate, one entry per buff, never summed
+(the cap is per buff). `skills` (`S1`, `S2`, `S3`, `burst`): the only skills it applies to, absent =
+all. `minStars`: the `transcendByStar` key it needs. `eeDmgSec` is the same for the hero's EE, plus
+`levelThreshold` as in `ee-passives.json`. All but `stat` and `ratio` are optional, as `eeDmgSec` is: an
+older cache lacks them.
 
 **Set levels (`sets.json`).** Each `levels[]` entry carries, next to `p2` / `p4` /
 `p2_desc` / `p4_desc`, two fields added by outerpedia (`schema` still 1):

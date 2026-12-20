@@ -12,6 +12,7 @@
  */
 import { computeCheapRatings } from "./solver/ratings.js";
 import type { FinalStats } from "./composeBuild.js";
+import type { DmgRate } from "./dmgRate.js";
 
 export interface DmgTickCandidate {
   key: string;
@@ -32,7 +33,7 @@ export interface DmgTickGain {
 export function dmgTickGains(
   current: FinalStats,
   dmgStat: "atk" | "def" | "hp",
-  dmgSec: ReadonlyArray<{ stat: "atk" | "def" | "hp" | "spd" | "eff" | "crc"; ratio: number }> | undefined,
+  dmgSec: readonly DmgRate[] | undefined,
   candidates: ReadonlyArray<DmgTickCandidate>,
 ): DmgTickGain[] {
   const base = computeCheapRatings(current, dmgStat, dmgSec).dmg;

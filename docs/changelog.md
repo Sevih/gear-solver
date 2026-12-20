@@ -8,6 +8,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧮 Dégâts tirés d'une seconde stat : au taux de dégâts, EE comprise (sevih, 20/12) (2026-12-20)
+
+- ✅ **La formule.** Un buff « dégâts selon une stat » ajoute min(stat × ratio, 1000) ‰ au taux de dégâts, à côté de
+  DMG Boost ; l'app l'ajoutait à l'ATK, sans plafond. 500 d'EFF × 1,2 valent donc +60 %, pas 600 d'ATK. La CHC compte
+  en ‰ (Regina). Dmg, DmgS, Mcd, McdS, DmgH, le remplissage de gemmes et « Damage / +1% » la lisent.
+- ✅ **L'EE.** Lecture de `eeDmgSec` (Tamamo-no-Mae, Laine, Veronica…) : compté quand l'EE est portée et à son niveau,
+  pas avec l'EE dans « Empty slots » (`dmgRatesOf`, `lib/dmgRate.ts`).
+- ✅ **Futur `dmgSec`** : une entrée par buff (plafond chacun), `minStars`, `skills` (meilleure compétence, et part de la
+  rotation avec `rotation.factors`, sinon par lancers).
+- Tests : `dmgRate` (nouveau, valeurs posées à la main).
+
 ### 🔎 Optimizer : de meilleurs builds manqués, Re-optimize presets, infobulles (sevih, 20/12) (2026-12-20)
 
 - ✅ **Les meilleurs de chaque colonne sont gardés.** Le solveur ne rendait que les 1000 meilleurs Scores : trier sur

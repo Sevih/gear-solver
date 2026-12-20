@@ -20,6 +20,7 @@ import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasL
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
 import { computeCheapRatings, computeScore, type CheapRatings } from "../solver/ratings.js";
+import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillInfo } from "../dmgSkill.js";
 import { overcapOf, type Overcap } from "../overcap.js";
 import type { SavedBuildsMap } from "../storage/savedBuilds.js";
@@ -33,7 +34,7 @@ export interface HeroBase {
   baseline: FinalStatsBaseline;
   scaling: ScalingMap;
   dmgStat: "atk" | "def" | "hp";
-  dmgSec?: CharacterDef["dmgSec"];
+  dmgSec?: readonly DmgRate[];
   noCrit: boolean;
   /** Best-skill factor (per-hit ratings) and rotation factor (per-turn ones). */
   skillFactor: number;
@@ -333,8 +334,9 @@ export function heroBases(
 ): Map<string, HeroBase> {
   const out = new Map<string, HeroBase>();
   if (!game?.codexCurve) return out;
+  const { eeOf: ees } = gearIndexOf(inventory);
   for (const c of inventory.characters) {
-    const base = heroBase(c, game, userGeasLevels, userCodexLevel);
+    const base = heroBase(c, ees.get(c.uid) ?? null, game, userGeasLevels, userCodexLevel);
     if (!base) continue;
     const pick = priorityOf(c.uid);
     const priority = effectivePriority(pick?.priority);
@@ -343,7 +345,8 @@ export function heroBases(
   return out;
 }
 
-function heroBase(c: Character, game: GameData, userGeasLevels: UserGeasLevels | null, userCodexLevel: number | null): Omit<HeroBase, "priority"> | null {
+/** `ee`: the hero's own, worn on every outfit a preset is read on. */
+function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLevels: UserGeasLevels | null, userCodexLevel: number | null): Omit<HeroBase, "priority"> | null {
   const meta = effectiveCharacter(c, game.characters).def;
   if (!meta?.ingredients) return null;
   const level = expToLevel(game.expCharacter, c.exp);
@@ -367,7 +370,7 @@ function heroBase(c: Character, game: GameData, userGeasLevels: UserGeasLevels |
     baseline: composed.noGearStats,
     scaling: composed.scaling,
     dmgStat: meta.dmgStat ?? "atk",
-    dmgSec: meta.dmgSec,
+    dmgSec: dmgRatesOf(meta, c.stars, ee),
     noCrit: meta.noCrit ?? false,
     skillFactor: skill.factor,
     turnFactor: skill.turn.factor,

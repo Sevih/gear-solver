@@ -429,8 +429,9 @@ réduites à un contexte build-trait (pas de defender connu côté solveur).
 pCrit    = min(CRC, 100) / 100
 chdMult  = CHD / 100
 dmgUpMod = dmgUp / 100                     ← rate += attacker.DMGBoost (§3.2)
-drFactor = max(0.3, 1 + pCrit × (chdMult − 1) + dmgUpMod)   ← E[DR]/1000, floor 30% (§3.2 cap)
-mcdFactor= max(0.3, chdMult + dmgUpMod)                     ← suppose pCrit = 1
+statMod  = Σ min(stat × ratio, 1000) / 1000 ← rate += chaque buff « dégâts selon une stat » (kit, EE portée : lib/dmgRate.ts)
+drFactor = max(0.3, 1 + pCrit × (chdMult − 1) + dmgUpMod + statMod)   ← E[DR]/1000, floor 30% (§3.2 cap)
+mcdFactor= max(0.3, chdMult + dmgUpMod + statMod)                     ← suppose pCrit = 1
 penPct   = min(PEN, 100) / 100             ← PPR cappe à 100% (§1.2)
 effDef   = TARGET_DEF × (1 − penPct)
 penMult  = (TARGET_DEF + 1000) / (effDef + 1000)            ← ratio mitigation

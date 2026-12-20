@@ -488,6 +488,20 @@ export interface PersonalGiftTable { byNode: Record<string, AwakeningNode> }
  *  into each `geasByNode`. */
 export type UserGeasLevels = Record<string, number>;
 
+/** A skill a damage bonus can be limited to: the base skill without its burst
+ *  states, or the three burst states. */
+export type DamageSkill = "S1" | "S2" | "S3" | "burst";
+
+/** One buff that adds min(stat × ratio, 1000) ‰ to the hero's damage rate. */
+export interface StatDamageBonus {
+  stat: "atk" | "def" | "hp" | "spd" | "eff" | "crc";
+  ratio: number;
+  /** The skills it applies to; absent = all. */
+  skills?: DamageSkill[];
+  /** The stars it needs, a `transcendByStar` key; absent = always on. */
+  minStars?: number;
+}
+
 export interface CharacterDef {
   name: string | null;
   /** In-game display prefix for limited/alt-class variants (e.g. "Gnosis"
@@ -511,12 +525,16 @@ export interface CharacterDef {
    *  (`scaling_swap`). The swap's constant ratio is intentionally dropped — it
    *  doesn't change same-hero build ranking. */
   dmgStat?: "def" | "hp";
-  /** Additive secondary damage scalings — the damage base gains `stat × ratio`
-   *  for each (e.g. D.Stella → [{stat:"hp", ratio:0.03}], Ryu Lion →
-   *  [{stat:"spd", ratio:2.5}], K.Tamamo → [{stat:"eff", ratio:1.2}]). Unlike the
-   *  main swap, these DO shift ranking (they value a second stat).
-   *  atk/def/hp/spd/eff/crc modeled. From outerpedia's `scaling_add_*` buffs. */
-  dmgSec?: Array<{ stat: "atk" | "def" | "hp" | "spd" | "eff" | "crc"; ratio: number }>;
+  /** The kit's buffs that turn a stat into damage, one entry per buff: each
+   *  adds min(stat × ratio, 1000) ‰ to the damage rate (e.g. D.Stella →
+   *  [{stat:"hp", ratio:0.03}], Ryu Lion → [{stat:"spd", ratio:2.5}]). Unlike
+   *  the main swap, these DO shift ranking (they value a second stat). Read
+   *  through `lib/dmgRate.ts`. */
+  dmgSec?: StatDamageBonus[];
+  /** The same, carried by the hero's EE: counted when it is worn, from
+   *  enhancement `levelThreshold` on (1 = from +0), as in `ee-passives.json`.
+   *  e.g. K.Tamamo → [{stat:"eff", ratio:1.2, levelThreshold:1}]. */
+  eeDmgSec?: Array<StatDamageBonus & { levelThreshold: number }>;
   /** True when the hero's passive permanently zeroes crit (`crit_rate -100
    *  always` — Rhona / K.Tamamo / G.Nella): they can never crit, so CHD is dead
    *  and the dmg model must NOT assume the crit cap. */
@@ -540,13 +558,13 @@ export interface CharacterDef {
    *  `factorPerTurn` is the average skill factor per turn over the repeating
    *  `cycle` (in turns), in ‰ of the damage stat like `bestSkill.factor`;
    *  `uses` counts each skill's casts in one cycle. Bursts, AP and DoTs are
-   *  not modeled. `approx`: a cast's hit chain is unresolved in the data (its
+   *  not modeled. `factors`: each skill's own factor, in ‰ (optional). `approx`: a cast's hit chain is unresolved in the data (its
    *  factor is the skill's full value). Emitted by outerpedia's solver
    *  generator next to `bestSkill`. The per-TURN ratings (`dmgs`/`mcds`) use
    *  it; the per-HIT ones (`dmg`/`mcd`) keep `bestSkill`. Optional: absent in
    *  a cache synced before the field existed → the app falls back to
    *  `bestSkill`, never an error. */
-  rotation?: { factorPerTurn: number; cycle: number; uses: { S1: number; S2: number; S3: number }; approx?: true };
+  rotation?: { factorPerTurn: number; cycle: number; uses: { S1: number; S2: number; S3: number }; factors?: { S1: number; S2: number; S3: number }; approx?: true };
   /** Null only if calc-stats couldn't find a row (defensive fallback). */
   ingredients: CharacterIngredients | null;
 }

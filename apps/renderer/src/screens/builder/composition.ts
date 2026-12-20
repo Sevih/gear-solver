@@ -2,6 +2,7 @@
  * Builder selected-hero composition — the composed snapshot the right-column
  * panels read.
  */
+import type { DmgRate } from "../../lib/dmgRate.js";
 import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
 import type { FinalStats, FinalStatsBaseline, ScalingMap } from "../../lib/composeBuild.js";
 
@@ -17,10 +18,10 @@ export interface SelectedComposition {
   /** Hero's no-gear base flat (base+evo+awak) for ATK/DEF/HP — what a %-sub
    *  tick scales against (gear-independent). Powers the flat-vs-% panel. */
   baseFlat: { atk: number; def: number; hp: number };
-  /** Hero's damage-scaling stat (ATK default; DEF/HP exceptions) + secondary
-   *  additive scalings — fed to `computeCheapRatings` for the damage panel. */
+  /** Hero's damage-scaling stat (ATK default; DEF/HP exceptions) + the
+   *  damage drawn from other stats (`dmgRatesOf`) — fed to `computeCheapRatings` for the damage panel. */
   dmgStat: "atk" | "def" | "hp";
-  dmgSec?: Array<{ stat: "atk" | "def" | "hp" | "spd" | "eff" | "crc"; ratio: number }>;
+  dmgSec?: readonly DmgRate[];
   /** Per-stat (1 + buffRate) amplifier: a +1% sub on a scaling stat raises the
    *  final stat by `base × 1% × dmgAmp[stat]`. */
   dmgAmp: { atk: number; def: number; hp: number };

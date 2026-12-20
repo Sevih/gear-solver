@@ -51,6 +51,7 @@ import { presetBlockedUids } from "../presets/presetHolds.js";
 import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemDeltaOf, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem } from "./gems.js";
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { isPctRollWithoutNorm } from "../statRegistry.js";
+import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
 import type { PoolSizes, SetPlan, SolveBuild, SolveMode, SolveRequest } from "./types.js";
 import { allSetsComplete, armorSetWhitelist, planSetIds, setsFeasible } from "./setPlans.js";
@@ -302,9 +303,9 @@ export interface PrecomputedSolveContext {
   /** Hero's damage-scaling stat (atk default; def/hp for off-ATK heroes) —
    *  the offensive ratings score against it. Constant per solve. */
   dmgStat: "atk" | "def" | "hp";
-  /** Additive secondary damage scalings (stat × ratio) — undefined for the
+  /** Damage the hero draws from other stats (`dmgRatesOf`: kit, EE worn) — undefined for the
    *  pure-single-stat majority. Constant per solve. */
-  dmgSec?: ReadonlyArray<{ stat: "atk" | "def" | "hp" | "spd" | "eff" | "crc"; ratio: number }>;
+  dmgSec?: readonly DmgRate[];
   /** Hero can never crit (Rhona / K.Tamamo / G.Nella) — the offensive ratings
    *  score with `pCrit = 0` so CHC/CHD gear isn't rewarded for them. */
   noCrit: boolean;
@@ -429,6 +430,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const ee = emptySlots.has("exclusive") ? null : inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
   const wornChaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
   const heroClass = meta.cls ?? null;
+  const dmgSec = dmgRatesOf(meta, hero.stars, ee);
   const excludedSet = new Set(filters.excludedHeroes);
 
   // Set requirements arrive already expanded into explicit plans (the UI /
@@ -874,7 +876,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
           let v = memo.get(p);
           if (v === undefined) {
             const fs = computeFinalStats(composed.noGearStats, composed.scaling, others.concat(p), game, refGems);
-            v = computeCheapRatings(fs, meta.dmgStat ?? "atk", meta.dmgSec, meta.noCrit ?? false)[column];
+            v = computeCheapRatings(fs, meta.dmgStat ?? "atk", dmgSec, meta.noCrit ?? false)[column];
             memo.set(p, v);
           }
           return v;
@@ -1101,7 +1103,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const scoredGems = scoreGemPool(gemPool, gemPriority, game, {
     fillGain: gemDmgGains(
       composed.noGearStats, composed.scaling, inv.gear.filter((g) => g.equippedBy === heroUid), game,
-      dmgStat, meta.dmgSec, noCrit,
+      dmgStat, dmgSec, noCrit,
     ),
     noFill: new Set(Object.entries(filters.statFilters).filter(([, b]) => b?.max != null).map(([k]) => k)),
   });
@@ -1143,7 +1145,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     skills,
     starMeta,
     dmgStat,
-    dmgSec: meta.dmgSec,
+    dmgSec,
     noCrit,
     skillFactor: dmgSkillFactor(meta.bestSkill),
     turnFactor: turnSkillFactor(meta.rotation, meta.bestSkill),
@@ -1614,7 +1616,7 @@ export function gemDmgGains(
   equipped: GearPiece[],
   game: GameData,
   dmgStat: "atk" | "def" | "hp",
-  dmgSec: ReadonlyArray<{ stat: "atk" | "def" | "hp" | "spd" | "eff" | "crc"; ratio: number }> | undefined,
+  dmgSec: readonly DmgRate[] | undefined,
   noCrit: boolean,
 ): (stat: string, value: number, percent: boolean) => number {
   let dmg0: number | null = null;

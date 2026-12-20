@@ -26,6 +26,7 @@
  * build as "dmg = 0" instead of `ATK × 1.0`. PEN was ignored entirely.
  */
 import type { FinalStats } from "../composeBuild.js";
+import type { DmgRate } from "../dmgRate.js";
 import { ROLL_NORMS, SCORE_CAP_100, STAT_NORMS, STAT_TO_PRIORITY } from "../statRegistry.js";
 
 export interface CheapRatings {
@@ -70,16 +71,32 @@ const TARGET_DEF = 2000;
  *  large defender DMGReduce stacks. */
 const DR_FLOOR = 0.3;
 
+/** What one stat-driven buff adds at most to the damage rate: +100 %. */
+const RATE_BONUS_CAP = 1000;
+
+/** The damage rate the stats bring through `rates`, 1 = +100 %. Each buff is
+ *  capped on its own. CHC is in ‰ in the game, the other stats as shown. */
+function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn"): number {
+  let permille = 0;
+  for (const r of rates) {
+    const { stat } = r;
+    const value = stat === "def" ? s.def : stat === "hp" ? s.hp : stat === "spd" ? s.spd : stat === "eff" ? s.eff
+      : stat === "crc" ? Math.min(s.critRate, 100) * 10 : s.atk;
+    permille += Math.min(value * r.ratio, RATE_BONUS_CAP) * (r[on] ?? 1);
+  }
+  return permille / 1000;
+}
+
 /** Compute every cheap rating in one pass. Inlined branches and no
  *  allocations besides the return object.
  *
  *  `dmgStat` is the character's main damage-scaling stat — "atk" for the
- *  majority, "def" (Caren) or "hp" (HP-scalers) for the exceptions. `dmgSec`
- *  adds secondary additive components (`stat × ratio`, e.g. D.Stella's HP×0.03)
- *  to the damage base. The offensive ratings `dmg`/`dmgs`/`mcd`/`mcds` score
- *  against `mainStat + Σ secondary` instead of bare ATK, so off-ATK and hybrid
- *  heroes get a meaningful "dmg" column. `dmgh` stays the explicit HP-scaling
- *  reference column regardless.
+ *  majority, "def" (Caren) or "hp" (HP-scalers) for the exceptions: the
+ *  offensive ratings `dmg`/`dmgs`/`mcd`/`mcds` score against it. `dmgSec` holds
+ *  the buffs that turn another stat into damage (`dmgRatesOf`, e.g. D.Stella's
+ *  HP×0.03): each adds to the damage rate, beside `dmgUp`, +100 % at most
+ *  (`rateBonus`). `dmgh` stays the explicit HP-scaling reference column
+ *  regardless.
  *
  *  `noCrit` heroes (Rhona / K.Tamamo / G.Nella — their damage skills can never
  *  crit) score with `pCrit = 0` so the crit term drops out entirely, and `mcd`
@@ -99,10 +116,7 @@ const DR_FLOOR = 0.3;
 export function computeCheapRatings(
   s: FinalStats,
   dmgStat: "atk" | "def" | "hp" = "atk",
-  // `dmgSec.stat` is a DATA-sourced secondary-scaling key (from
-  // data/derived/characters.json); `"crc"` there is the character's crit-rate
-  // scaling axis and is mapped to the renamed `critRate` FinalStats field below.
-  dmgSec?: ReadonlyArray<{ stat: "atk" | "def" | "hp" | "spd" | "eff" | "crc"; ratio: number }>,
+  dmgSec?: readonly DmgRate[],
   noCrit = false,
   skillFactor = 1,
   turnFactor = skillFactor,
@@ -127,11 +141,18 @@ export function computeCheapRatings(
   const dmgUpMod = s.dmgUp / 100;
   // E[DR] / 1000 — normal hit = 1.0, crit = CHD/100, weighted by pCrit.
   // Then +dmgUp/100 from the attacker's DMGBoost buff chain.
-  const drFactor = Math.max(DR_FLOOR, 1 + pCrit * (chdMult - 1) + dmgUpMod);
+  // The stat-driven bonuses add to the same rate: one sum for the best skill,
+  // one for the rotation's turn (a bonus can be limited to some skills).
+  const expected = 1 + pCrit * (chdMult - 1) + dmgUpMod;
+  const hitBonus = dmgSec ? rateBonus(s, dmgSec, "hit") : 0;
+  const turnBonus = dmgSec ? rateBonus(s, dmgSec, "turn") : 0;
+  const drFactor = Math.max(DR_FLOOR, expected + hitBonus);
+  const drTurn = Math.max(DR_FLOOR, expected + turnBonus);
   // Same but assuming 100% CHC (the "I have raid crit buffs" comparison).
   // A no-crit hero has no crit ceiling to reach, so its "max crit" hit is just
   // the non-crit hit (== drFactor) — never a phantom CHD-scaled number.
-  const mcdFactor = noCrit ? drFactor : Math.max(DR_FLOOR, chdMult + dmgUpMod);
+  const mcdFactor = noCrit ? drFactor : Math.max(DR_FLOOR, chdMult + dmgUpMod + hitBonus);
+  const mcdTurn = noCrit ? drTurn : Math.max(DR_FLOOR, chdMult + dmgUpMod + turnBonus);
   // Penetration multiplier vs the TARGET_DEF enemy. PPR caps at 100% per
   // §1.2: `min(PPR, 1000)`; we model PEN past 100% as "no extra credit"
   // (the flat PiercePower stat is rare on builds and ignored here).
@@ -139,24 +160,17 @@ export function computeCheapRatings(
   const effTargetDef = TARGET_DEF * (1 - penPct);
   const penMult = (TARGET_DEF + 1000) / (effTargetDef + 1000);
   // Offensive ratings scale off the hero's actual damage stat (ATK by default;
-  // DEF / HP for the off-ATK exceptions) plus any additive secondary
-  // (stat × ratio). `dmgh` keeps using HP as a fixed HP-scaling reference.
-  let dmgBase = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
-  if (dmgSec) {
-    for (const { stat, ratio } of dmgSec) {
-      dmgBase += (stat === "def" ? s.def : stat === "hp" ? s.hp : stat === "spd" ? s.spd : stat === "eff" ? s.eff : stat === "crc" ? s.critRate : s.atk) * ratio;
-    }
-  }
+  // DEF / HP for the off-ATK exceptions). `dmgh` keeps using HP as a fixed
+  // HP-scaling reference.
+  const dmgBase = (dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk) * penMult;
   // Skill factors LAST: per-hero constants on top of the build-trait product
   // (base × crit/dmgUp rate × PEN) — the per-hit columns become "the hero's
   // strongest hit", the per-turn ones its cooldown rotation; the ranking stays
   // exactly the 100 %-factor one.
-  const dmgRaw = dmgBase * drFactor * penMult;
-  const mcdRaw = dmgBase * mcdFactor * penMult;
-  const dmg = dmgRaw * skillFactor;
-  const dmgs = dmgRaw * turnFactor * s.spd;
-  const mcd = mcdRaw * skillFactor;
-  const mcds = mcdRaw * turnFactor * s.spd;
+  const dmg = dmgBase * drFactor * skillFactor;
+  const dmgs = dmgBase * drTurn * turnFactor * s.spd;
+  const mcd = dmgBase * mcdFactor * skillFactor;
+  const mcds = dmgBase * mcdTurn * turnFactor * s.spd;
   const dmgh = s.hp * drFactor * penMult;
   return { hps, ehp, ehps, dmg, dmgs, mcd, mcds, dmgh };
 }
