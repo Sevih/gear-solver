@@ -183,7 +183,9 @@ is how many rules it holds. Esc or a click outside closes it.
 - **Priority** — a slider per stat (−1 to 3): higher = the solver values it more; **(clear)**
   puts them all back to 0. Under the sliders, **Top %**: a speed / quality dial (5 to 100, 100 =
   search everything). Lower = faster but may skip the absolute-best build — a warning above the
-  table says when a search would take minutes.
+  table says when a search would take minutes. When pieces are left out, **Solve** searches a second
+  time with the pieces that do most for what the hero is built for: the preset's or the team member's
+  **Pick**, else Damage for a Striker, Ranger or Mage, EHP for a Defender (a Healer keeps one search).
   A hero who can't crit (a passive zeroes their crit for good — Rhona, K.Tamamo, G.Nella) gets
   their **CHC** and **CHD** sliders greyed: the score ignores them, crit gems aren't aimed for, and
   the popover says so. A stat filter you set on them still applies.
@@ -272,6 +274,8 @@ reforge mode and Transistone potential of **Settings › Solver**).
   and EE not counted; 0 = the build is reached as is; hover for the detail, e.g. *3 pieces — 2 to
   enhance (+10 → +15), 5 reforges, 1 to ascend*; hidden with reforge **Off**). The first row is
   selected after a solve.
+- Besides the best Scores, a **Score** solve lists the 100 best builds of each rating column (HpS, Ehp,
+  EhpS, Dmg, DmgS): sort on one to see the best the search found for it.
 - Click a column header to sort; **right-click** a header (or the **columns** button) to show or
   hide columns. **Right-click a value** (a stat, a rating or CP) → **Min ≥** / **Max ≤** that value:
   the bound lands in the filter popovers and the solve re-runs, the row you clicked kept in the results
@@ -499,7 +503,11 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   outfit on the rule read in real rolls. A preset at **100 % CHC** today (real rolls) keeps it: it is
   solved with CHC ≥ 100 % on top of those filters (not for a hero who can't crit), and with no outfit at
   100 % it has no new outfit, with the reason — unless a preset applied before it took one of its pieces:
-  then it gets the best outfit left, and the window says the CHC was dropped. Presets go by hero rank,
+  then it gets the best outfit left, and the window says the CHC was dropped. A **minimum the preset
+  doesn't reach today** is lowered to what it has (the window says which); the others stay. When nothing
+  better comes out within the minimums, the window shows the best outfit without them and what it gives
+  up (*+67% EHP, but SPD 183 (minimum 260)*): you can apply it, Skip stays the recommended button.
+  Only the Chaos reactor and module the hero wears count. Presets go by hero rank,
   then preset rank (**Re-optimize order**; a hero's rank is their best preset's place, so each hero's
   presets come together). Each preset gets the best result on its rule: **Pick** on
   the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or Score; by default the

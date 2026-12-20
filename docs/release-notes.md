@@ -12,7 +12,21 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Optimizer
+- **Better builds found**: sorting the results on Damage, DPS or EHP now shows the best builds the search met for that
+  column, not only those among the best Scores. Adding a minimum no longer turns up more damage than the same search
+  without it.
+- **A second search for what the hero is built for**: with a lot of gear, the search tried the pieces your priorities
+  rank first and could miss the ones that hit hardest. It now searches again with the best pieces for Damage (Strikers,
+  Rangers, Mages) or EHP (Defenders), or for the **Pick** of the preset or team member. A solve takes about twice as
+  long.
+- The team rules tooltip is no longer cut off at the top of the window.
+
+### Presets
+- **Re-optimize presets** no longer stops at a minimum the preset itself doesn't reach: that minimum is lowered to what
+  the preset has. When nothing better fits the minimums, it shows the best outfit without them and what you would give
+  up.
+- **Re-optimize presets** only counts the Chaos reactor and module the hero wears.
 
 ## [2.7.0] — 2026-12-18
 

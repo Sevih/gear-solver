@@ -169,6 +169,16 @@ pas d'objectif (le score serait 0 partout), mais le produit **doit** rester born
 bouton Solve de l'Optimizer n'y mène plus (priorité de la reco, sinon CP, § 4, barre d'outils ligne 1) ;
 la branche reste celle de l'estimation pré-solve et du moteur appelé sans poids.
 
+**d) Seconde recherche d'un SOLVE (Score)** (sevih, 20/12) — `SolveRequest.columnRef` : quand le budget a laissé des
+pièces de côté (`PrecomputedSolveContext.pruned`), l'orchestrateur relance une recherche dont les pièces sont classées
+sur ce pour quoi le héros est bâti : la **règle** du membre d'équipe, du preset visé, sinon de la classe
+(`SolveInputs.rule` ; Score, donc les soigneurs par défaut, n'en a pas). Chaque pièce vaut le rating de cette colonne
+quand elle remplace celle de son slot dans le **meilleur build que la première recherche a trouvé pour la colonne**
+(sets, plafond CHC et gemmes comptés ; la tenue portée s'il n'y en a aucun). Sur un grand stock sans set imposé, les
+pièces des plus gros dégâts n'étaient pas essayées (Dahlia : 10 à 12 par slot sur 66 à 146, +35 % de dégâts trouvés).
+Sautée en SOLVE CP, à Top % 100, quand rien n'est coupé ou quand elle n'ajouterait aucune pièce. Coût : à peu près
+une recherche de plus ; les compteurs P / S s'additionnent.
+
 Protection des sets requis : pour chaque set requis (2pc / 4pc d'un plan) non représenté
 dans la slice budget, `keepTopN` ré-ajoute hors budget **son seul meilleur
 membre** (au score) — identique pour les trois clés et pour chaque tranche de `keepTopUnion`. Ré-ajouter *tous* les
@@ -247,6 +257,9 @@ Pour chaque combo qui passe phase 4 :
    au plus 3 builds par signature 6-gear (`TALISMAN_VARIANTS_KEPT`), un build dont la signature est
    pleine ne remplace que la pire de ses variantes — sinon le top-K d'un worker se remplissait d'un
    même gear × talismans et perdait des candidats distincts avant le merge.
+   En SOLVE (Score), cinq autres heaps gardent les 100 meilleurs (`COLUMN_KEPT`) de chaque colonne de rating du
+   tableau (`RATING_COLUMNS` : hps, ehp, ehps, dmg, dmgs ; `columnBuilds`) : trier sur Dmg montre le plus de dégâts
+   rencontré, pas celui des 1000 meilleurs Scores, qu'un Min faisait dépasser en écartant ceux-là (sevih, 20/12).
    Si **Allow broken sets** est off, le worker compte aussi les loadouts armor rejetés par cette
    seule règle (`brokenSetsRejected`).
 
@@ -258,13 +271,15 @@ Pour chaque combo qui passe phase 4 :
   des no-op idempotents.
 
 ### Côté orchestrator
-- Reçoit `{builds, permutations, searched, brokenSetsRejected}` de chaque worker.
+- Reçoit `{builds, columnBuilds, permutations, searched, brokenSetsRejected}` de chaque worker ; la première recherche
+  finie, lance la seconde s'il y en a une (`startSecond`, phase 3 d) et réunit les deux (`mergeResults`, un build trouvé
+  deux fois compté une).
 - Merge des top-K en un buffer global, sort final (`compareBuilds`), **collapse des variantes talisman**
   (`collapseTalismanVariants` : max 3 builds par signature 6-gear — les gemmes étant une allocation
   globale, les talismans d'un même gear ne diffèrent quasi que par leur main et noyaient le top-N ;
   chaque heap applique déjà le même plafond et une signature ne s'étend jamais sur deux chunks, la partition
   s'arrêtant à boots ; ce passage garde le merge juste quel que soit le découpage), slice top-N (1000 par
-  défaut), forward à React.
+  défaut), plus les 100 meilleurs de chaque colonne de rating, le tout dans l'ordre du Score ; forward à React.
 - Solve complet vide, aucune combinaison atteinte (`permutations` 0) et des loadouts rejetés par
   « Allow broken sets » off → `onResult` porte la cause `"brokenSets"` (`SolveEmptyCause`), que la table
   affiche (cf. § 4, tableau des résultats).

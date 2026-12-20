@@ -8,6 +8,25 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔎 Optimizer : de meilleurs builds manqués, Re-optimize presets, infobulles (sevih, 20/12) (2026-12-20)
+
+- ✅ **Les meilleurs de chaque colonne sont gardés.** Le solveur ne rendait que les 1000 meilleurs Scores : trier sur
+  Dmg réordonnait ceux-là, et poser un Min d'ATK « trouvait mieux ». Un SOLVE (Score) rend aussi les 100 meilleurs de
+  HpS, Ehp, EhpS, Dmg et DmgS (`RATING_COLUMNS`, `mergeResults`). « Build team » et « Re-optimize presets » choisissent
+  parmi eux.
+- ✅ **Seconde recherche.** Quand le budget laisse des pièces de côté, le solve recommence avec les pièces classées sur
+  la règle du membre, du preset, sinon de la classe (`columnRef`, `SolveArgs.column`, `startSecond`), autour du meilleur
+  build trouvé, et réunit les deux. Environ une recherche de plus ; aucune pour la règle Score.
+- ✅ **Re-optimize presets : minimums.** Un minimum que le preset n'atteint pas descend à sa valeur du jour
+  (`lowerMins` ; pas pour un preset dont une pièce a disparu), sinon la passe refusait des tenues meilleures que lui.
+  Sans mieux dans les minimums, la fenêtre montre la meilleure tenue sans eux et ce qu'on perd (`withoutMins`,
+  `missed`), jamais recommandée. Le CHC ≥ 100 % gardé par la passe reste.
+- ✅ **Re-optimize presets : Chaos porté seul**, comme la fenêtre compare : le solve comptait des pièces que le héros
+  ne porte pas.
+- ✅ **Infobulles** (HoverCard, HoverHint, RichTooltip) : sous l'ancre quand la place manque au-dessus, entières dans
+  la fenêtre (`popoverPlace.ts`). Le (?) du bandeau d'équipe était rogné en haut.
+- Tests : `ratingColumns`, `secondSearch` (contre l'exhaustif), `reoptimizeMins`, `popoverPlace` (nouveaux).
+
 ### 🐞 Talisman d'un résultat sans EE, « Wipe captured data » (2026-12-18)
 
 - ✅ **Carte d'équipe** : le talisman d'un résultat sans EE (pas d'EE, ou EE dans « Empty slots ») s'affiche dans sa
