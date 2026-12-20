@@ -19,7 +19,8 @@
 - ⚠️ **Pas encore confirmé en jeu** : sevih filme des combats d'entraînement. Une correction reste dans `target.ts` et la
   table. Ksai : +50 % aux Defenders selon la table, aux Strikers selon le texte du jeu.
 - Tests : `target` (nouveau, valeurs posées à la main). Hors dépôt : 6 750 cas comparés au calculateur du site (15 boss,
-  EX, éléments, classes, rage), aucun écart ; sur 8 héros et 2 boss, jamais un build moins bon que sans cible.
+  EX, éléments, classes, rage), aucun écart. 8 héros × 2 boss, sans leurs bornes de stats : 15 choix sur 16
+  changent de pièces, +0,7 à +178 % de dégâts contre le boss (Dahlia et Maxie surtout), le dernier est le même.
 
 ### 👥 Teams : les passifs d'équipe comptés (sevih, 20/12) (2026-12-20)
 
