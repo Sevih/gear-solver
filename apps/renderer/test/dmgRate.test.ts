@@ -1,7 +1,7 @@
 /// <reference types="node" />
 // The damage a hero draws from a second stat (sevih, 20/12): each buff adds
 // min(stat × ratio, 1000) ‰ to the damage rate, beside DMG Boost, never to ATK.
-// The kit's (`dmgSec`) and the worn EE's (`eeDmgSec`). Values set by hand from
+// The kit's (`kitDmgSec`) and the worn EE's (`eeDmgSec`). Values set by hand from
 // the game's rule; Tamamo-no-Mae: 500 EFF × 1.2 = 600 ‰ = +60 %.
 import { describe, expect, it } from "vitest";
 import type { CharacterDef, GameData, GearPiece, Inventory } from "@gear-solver/core";
@@ -68,16 +68,21 @@ describe("dmgRatesOf", () => {
     expect(dmgRatesOf({ eeDmgSec: [{ ...EFF, levelThreshold: 1 }] }, 6, null)).toBeUndefined();
     expect(dmgRatesOf({ eeDmgSec: [{ ...EFF, levelThreshold: 1 }] }, 6, ee(0))).toEqual([EFF]);
     expect(dmgRatesOf({ eeDmgSec: [{ ...EFF, levelThreshold: 10 }] }, 6, ee(9))).toBeUndefined();
-    expect(dmgRatesOf({ dmgSec: [SPD], eeDmgSec: [{ ...EFF, levelThreshold: 10 }] }, 6, ee(10))).toEqual([SPD, EFF]);
+    expect(dmgRatesOf({ kitDmgSec: [SPD], eeDmgSec: [{ ...EFF, levelThreshold: 10 }] }, 6, ee(10))).toEqual([SPD, EFF]);
+  });
+
+  it("an older cache: `dmgSec`, never beside `kitDmgSec`", () => {
+    expect(dmgRatesOf({ dmgSec: [SPD] }, 6, null)).toEqual([SPD]);
+    expect(dmgRatesOf({ dmgSec: [SPD], kitDmgSec: [{ ...SPD, skills: ["S2"] }], bestSkill: { slot: "S1", factor: 1000 } }, 6, null)).toBeUndefined();
   });
 
   it("the stars a buff needs; two buffs on one stat stay two", () => {
-    const nella = { dmgSec: [{ ...EFF, minStars: 4 }, { ...EFF, minStars: 6 }] };
+    const nella = { kitDmgSec: [{ ...EFF, minStars: 4 }, { ...EFF, minStars: 6 }] };
     expect([3, 4, 5, 6, 9].map((stars) => dmgRatesOf(nella, stars, null)?.length ?? 0)).toEqual([0, 1, 1, 2, 2]);
   });
 
   it("the skills a buff applies to, on the best skill and on the rotation", () => {
-    const of = (skills: ("S1" | "S2" | "S3" | "burst")[], def: Partial<CharacterDef>) => dmgRatesOf({ dmgSec: [{ ...SPD, skills }], ...def }, 6, null);
+    const of = (skills: ("S1" | "S2" | "S3" | "burst")[], def: Partial<CharacterDef>) => dmgRatesOf({ kitDmgSec: [{ ...SPD, skills }], ...def }, 6, null);
     const rotation = { factorPerTurn: 1000, cycle: 4, uses: { S1: 3, S2: 0, S3: 1 } };
     const S3 = { slot: "S3" as const, factor: 2000 };
     expect(of(["S1"], { bestSkill: S3, rotation })).toEqual([{ ...SPD, hit: 0, turn: 0.75 }]);
@@ -96,25 +101,25 @@ describe("dmgRatesOf", () => {
     const rotation = (S1: number, S2: number, S3: number, u1: number, u2: number, u3: number) =>
       ({ factorPerTurn: 1, cycle: 1, uses: { S1: u1, S2: u2, S3: u3 }, factors: { S1, S2, S3 } });
     // Yuri: an S1 bonus, the best hit is the S2.
-    expect(dmgRatesOf({ dmgSec: [{ stat: "hp", ratio: 0.015, skills: ["S1"] }], bestSkill: { slot: "S2", factor: 1840 }, rotation: rotation(1420, 1840, 0, 2, 1, 0) }, 6, null))
+    expect(dmgRatesOf({ kitDmgSec: [{ stat: "hp", ratio: 0.015, skills: ["S1"] }], bestSkill: { slot: "S2", factor: 1840 }, rotation: rotation(1420, 1840, 0, 2, 1, 0) }, 6, null))
       .toEqual([{ stat: "hp", ratio: 0.015, hit: 0, turn: 2840 / 4680 }]);
     // Idith: neither the best hit nor the rotation has the S1.
-    expect(dmgRatesOf({ dmgSec: [{ stat: "def", ratio: 0.14, skills: ["S1", "burst"] }], bestSkill: { slot: "S3", factor: 2430 }, rotation: rotation(0, 1900, 2430, 0, 2, 1) }, 6, null))
+    expect(dmgRatesOf({ kitDmgSec: [{ stat: "def", ratio: 0.14, skills: ["S1", "burst"] }], bestSkill: { slot: "S3", factor: 2430 }, rotation: rotation(0, 1900, 2430, 0, 2, 1) }, 6, null))
       .toBeUndefined();
     // Cindy: her kit's bonus everywhere, her EE's (S3 and bursts) nowhere.
     expect(dmgRatesOf({
-      dmgSec: [{ stat: "spd", ratio: 1, skills: ["S1", "burst"] }], eeDmgSec: [{ stat: "spd", ratio: 1.5, levelThreshold: 10, skills: ["S3", "burst"] }],
+      kitDmgSec: [{ stat: "spd", ratio: 1, skills: ["S1", "burst"] }], eeDmgSec: [{ stat: "spd", ratio: 1.5, levelThreshold: 10, skills: ["S3", "burst"] }],
       bestSkill: { slot: "S1", factor: 1560 }, rotation: rotation(1560, 0, 0, 1, 0, 0),
     }, 6, ee(10))).toEqual([{ stat: "spd", ratio: 1, hit: 1, turn: 1 }]);
     // Edelweiss: the best hit is a burst of the S1.
-    expect(dmgRatesOf({ dmgSec: [{ stat: "hp", ratio: 0.03, skills: ["S1", "S3", "burst"] }], bestSkill: { slot: "S1", burst: 3, factor: 1874 }, rotation: rotation(1450, 0, 0, 1, 0, 0) }, 6, null))
+    expect(dmgRatesOf({ kitDmgSec: [{ stat: "hp", ratio: 0.03, skills: ["S1", "S3", "burst"] }], bestSkill: { slot: "S1", burst: 3, factor: 1874 }, rotation: rotation(1450, 0, 0, 1, 0, 0) }, 6, null))
       .toEqual([{ stat: "hp", ratio: 0.03, hit: 1, turn: 1 }]);
   });
 });
 
 describe("read where the hero is", () => {
   const charId = String(INV.characters[0]!.charId);
-  const game = { ...GAME, characters: { ...GAME.characters, [charId]: { ...GAME.characters[charId]!, dmgSec: undefined, eeDmgSec: [{ stat: "eff", ratio: 1.2, levelThreshold: 1 }] } } } as GameData;
+  const game = { ...GAME, characters: { ...GAME.characters, [charId]: { ...GAME.characters[charId]!, kitDmgSec: undefined, dmgSec: undefined, eeDmgSec: [{ stat: "eff", ratio: 1.2, levelThreshold: 1 }] } } } as GameData;
   const withEe = { ...INV, gear: [...INV.gear, { ...INV.gear[0]!, uid: "EE", slot: "exclusive", main: [], subs: [], enhanceLevel: 0, equippedBy: "H" } as GearPiece] } as Inventory;
   const solve = (inventory: Inventory, emptySlots: string[] = []) => precomputeContext({
     type: "solve", solveId: 1, mode: "score", heroUid: "H", game, inventory, userGeasLevels: null, userCodexLevel: null, heroPriority: {},

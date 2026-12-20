@@ -1,6 +1,6 @@
 /**
- * The damage a hero gains from a second stat — kit (`characters.json` `dmgSec`)
- * and worn EE (`eeDmgSec`). In game each is a buff that adds
+ * The damage a hero gains from a second stat — kit (`characters.json` `kitDmgSec`,
+ * `dmgSec` in an older cache) and worn EE (`eeDmgSec`). In game each is a buff that adds
  * min(stat × ratio, 1000) ‰ to the damage RATE, next to DMG Boost — +100 % at
  * most per buff, never added to ATK. SPD, EFF, ATK, DEF and HP count as the
  * sheet shows them, CHC in ‰ (100 % = 1000).
@@ -33,14 +33,15 @@ function turnShare(skills: readonly DamageSkill[], rotation: CharacterDef["rotat
 }
 
 /** The damage buffs of a hero with `stars` wearing `ee` (null: none worn).
- *  Undefined when there is none, as `dmgSec` is in the data. */
+ *  Undefined when there is none. */
 export function dmgRatesOf(
-  def: Pick<CharacterDef, "dmgSec" | "eeDmgSec" | "bestSkill" | "rotation">,
+  def: Pick<CharacterDef, "kitDmgSec" | "dmgSec" | "eeDmgSec" | "bestSkill" | "rotation">,
   stars: number,
   ee: Pick<GearPiece, "enhanceLevel"> | null,
 ): DmgRate[] | undefined {
+  const kit: readonly StatDamageBonus[] = def.kitDmgSec ?? def.dmgSec ?? [];
   const active: StatDamageBonus[] = [
-    ...(def.dmgSec ?? []).filter((b) => stars >= (b.minStars ?? 0)),
+    ...kit.filter((b) => stars >= (b.minStars ?? 0)),
     ...(ee ? def.eeDmgSec ?? [] : []).filter((b) => b.levelThreshold <= 1 || ee!.enhanceLevel >= b.levelThreshold),
   ];
   const out = active.flatMap(({ stat, ratio, skills }): DmgRate[] => {

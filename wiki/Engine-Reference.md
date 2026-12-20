@@ -442,7 +442,7 @@ turnFactor  = rotation.factorPerTurn / 1000 ← average factor per turn of the c
 **Stat-driven damage buffs** (`statMod`, `lib/dmgRate.ts`) — some kits and EEs turn a stat into
 damage ("Damage dealt increases proportional to Effectiveness (Max 100%)"). Each buff adds to the
 damage **rate**, never to ATK: 500 EFF × 1.2 = 600 ‰ = +60%. SPD, EFF, ATK, DEF and HP count as the
-sheet shows them, CHC in ‰. `dmgRatesOf` lists the buffs a hero has: the kit's (`dmgSec`, from
+sheet shows them, CHC in ‰. `dmgRatesOf` lists the buffs a hero has: the kit's (`kitDmgSec`, else `dmgSec`, from
 `minStars` on) and the EE's (`eeDmgSec`, only with the EE worn and at `levelThreshold`). A buff limited
 to some `skills` counts in `dmg`/`mcd` when the best skill is one of them, and in `dmgs`/`mcds` for
 their share of the rotation's damage (`rotation.factors`, by casts when absent).

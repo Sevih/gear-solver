@@ -530,7 +530,11 @@ export interface CharacterDef {
    *  [{stat:"hp", ratio:0.03}], Ryu Lion → [{stat:"spd", ratio:2.5}]). Unlike
    *  the main swap, these DO shift ranking (they value a second stat). Read
    *  through `lib/dmgRate.ts`. */
-  dmgSec?: StatDamageBonus[];
+  kitDmgSec?: StatDamageBonus[];
+  /** `kitDmgSec` as the app read it up to 2.7.0: the highest ratio per stat,
+   *  without the skills nor the stars. Read when `kitDmgSec` is absent (older
+   *  cache), never with it. */
+  dmgSec?: Array<Pick<StatDamageBonus, "stat" | "ratio">>;
   /** The same, carried by the hero's EE: counted when it is worn, from
    *  enhancement `levelThreshold` on (1 = from +0), as in `ee-passives.json`.
    *  e.g. K.Tamamo → [{stat:"eff", ratio:1.2, levelThreshold:1}]. */

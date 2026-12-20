@@ -15,7 +15,7 @@
   en ‰ (Regina). Dmg, DmgS, Mcd, McdS, DmgH, le remplissage de gemmes et « Damage / +1% » la lisent.
 - ✅ **L'EE.** Lecture de `eeDmgSec` (Tamamo-no-Mae, Laine, Veronica…) : compté quand l'EE est portée et à son niveau,
   pas avec l'EE dans « Empty slots » (`dmgRatesOf`, `lib/dmgRate.ts`).
-- ✅ **Futur `dmgSec`** : une entrée par buff (plafond chacun), `minStars`, `skills` (meilleure compétence, et part de la
+- ✅ **`kitDmgSec`**, lu à la place de `dmgSec` quand il est là : une entrée par buff (plafond chacun), `minStars`, `skills` (meilleure compétence, et part de la
   rotation avec `rotation.factors`, sinon par lancers).
 - Tests : `dmgRate` (nouveau, valeurs posées à la main).
 
