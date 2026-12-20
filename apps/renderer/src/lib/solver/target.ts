@@ -349,7 +349,8 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
     return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
   });
   const gear = target.gear ? gearEffectLines(piece, { table: target.gear.table, on: target.on, kit: target.kit, broken: target.broken, hp: target.hp, atk: target.atk, eff: target.eff }) : [];
-  const more = [...moduleLines(piece, target.kit), ...(target.twice ? talismanTwice(piece) : []), ...gear].map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
+  const more = [...moduleLines(piece, target.kit), ...(target.twice ? talismanTwice(piece) : []), ...gear, ...launchBuffLines(piece, target)]
+    .map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
   if (prisms.length === 0 && more.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
   const { prisms: _counted, ...rest } = piece;
   return {
@@ -363,6 +364,26 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
       ...more,
     ],
   };
+}
+
+/** The +15 families of the weapons and accessories, by `passiveRowKey`: what
+ *  tells two of their buffs apart. */
+const LAUNCH_FAMILIES = ["ds", "dsult", "fire", "water", "earth", "light", "dark", "target"];
+
+/** A weapon's or an accessory's +15 passive that works against `target` is a
+ *  buff its wearer puts on when the attack starts (the Ultimate one, on the
+ *  Ultimate only), that the game's « per buff on the team » counts. Lines the
+ *  composer turns into a count (`FinalStats.vsSelfBuffs`): the weapon's and the
+ *  accessory's, and a code of each buff, opposite on the two, so that the same
+ *  buff worn twice counts once. */
+function launchBuffLines(piece: GearPiece, target: Pick<DamageTarget, "element">): Array<{ stat: string; value: number }> {
+  if (piece.slot !== "weapon" && piece.slot !== "accessory") return [];
+  const m = piece.main.find((l) => l.source === "singularity");
+  if (!m || !targetStatOf(m, target)) return [];
+  const family = passiveRowKey(passiveOf(m)?.family ?? "");
+  const code = (LAUNCH_FAMILIES.indexOf(family) + 1) * 1e6 + Math.round(m.value * 100);
+  const [n, id] = family === "dsult" ? ["vsSelfUlt", "vsSelfUltId"] : ["vsSelf", "vsSelfId"];
+  return [{ stat: `${n}${piece.slot === "weapon" ? "W" : "A"}`, value: 1 }, { stat: id, value: piece.slot === "weapon" ? code : -code }];
 }
 
 /** The +15 passives `pieces` count against a boss of `element`, as the results

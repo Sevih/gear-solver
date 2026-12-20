@@ -472,7 +472,11 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   s'y ajoutent, pour la cible, les buffs qu'elle porte toujours (`BossTarget.buffs` : `Singularity_check` des boss de DS) et les
   débuffs que l'attaque pose avant de frapper (`CharacterDef.ownDebuffs`, types par attaque, aussi sans cible), sauf ceux
   auxquels le boss est immunisé (`BossTarget.immune`). Target dit combien de buffs du boss sont déjà comptés. `cap` borne ce que
-  l'entrée ajoute (familles plafonnées du jeu). Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
+  l'entrée ajoute (familles plafonnées du jeu). **Par buff de l'équipe** : s'y ajoutent les buffs que le héros se pose au
+  lancement, que le jeu compte sans infobulle : les bonus +15 de l'arme et de l'accessoire du build qui jouent contre le boss
+  (celui d'Ultimate de DS au S3 seulement ; un même buff porté deux fois compte une fois). Ils dépendent du build : lignes
+  `vsSelf*` de `launchBuffLines` (`target.ts`), compte `FinalStats.vsSelfBuffs` / `vsSelfUltBuffs`, appliqué par
+  `selfBuffRate` dans les notes. Pas compté : le quirk d'Awakening en avantage d'élément (absent de la capture), dit dans la bulle. Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
   aucun écart. Une autre valeur de `per` écarte l'entrée ; un passif d'équipe qui porte `per` n'est pas compté.
 - **Effets uniques des armes et accessoires** (`gear-effects.json`, par `setId`, valeur à la percée de la pièce ;
   `lib/solver/gearEffects.ts`, lignes ajoutées par `withTargetCounted`, contre une cible seulement) :

@@ -40,6 +40,8 @@
 - **Par buff ou débuff** (Laplace, Drakhan, Roxie, Fortuna, Eris, Dianne, transcendance de Demiurge Saeran…) : un nombre par
   sorte à saisir dans Target ; comptés d'office les débuffs que l'attaque pose avant de frapper et le buff caché des boss de DS.
   Plafond des familles limitées. Comparé au moteur du site : aucun écart.
+- **Par buff de l'équipe** (H. Dianne, S3) : les bonus +15 de l'arme et de l'accessoire, posés au lancement, s'ajoutent au compte
+  saisi, build par build, comme le moteur du site. Le quirk d'avantage d'élément reste à saisir.
 - **Effet nommé** (R-272) : la plus forte des pièces portées, plus la plus forte du fichier.
 - **Ennemis manquants** (`per: "missing_enemy"`) : sur les attaques de zone, 4 moins les ennemis présents (`enemies` du boss),
   ajouté après le plancher du taux, comme le jeu. **Cumuls propres** (`per: "own_stack"`, `max`) : à saisir dans Target.

@@ -141,7 +141,8 @@ describe("the lines in force against a target", () => {
   const line = (name: string, value: number, more = {}) => ({ stat: "dmgUp", value, percent: true, fromBuff: true, source: "singularity", name, desc: "<color=#F5340E>A</color> …", combatOnly: true, ...more });
   const piece = (...main: unknown[]) => ({ uid: "p", slot: "weapon", main, subs: [] }) as unknown as GearPiece;
   const t = resolveTarget(GAME, choice(HARSHNA), hero("CET_EARTH", "CCT_ATTACKER", "S3"))!;
-  const statOf = (p: GearPiece) => withTargetCounted(p, t).main.map((m) => (m.combatOnly ? null : m.stat));
+  // The lines of the buffs put on at launch aside (`launchBuffLines`).
+  const statOf = (p: GearPiece) => withTargetCounted(p, t).main.filter((m) => !String(m.stat).startsWith("vsSelf")).map((m) => (m.combatOnly ? null : m.stat));
 
   it("Singularity, its Ultimate one and the boss's element count; the others and the armor's don't", () => {
     expect(statOf(piece(line("Increased DMG within Dimensional Singularity", 120)))).toEqual(["vsDmg"]);

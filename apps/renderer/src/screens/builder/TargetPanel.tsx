@@ -191,7 +191,7 @@ const COUNT_TITLE: Readonly<Record<FightCount["per"], string>> = {
   missing_ally: "A place left empty in the team counts as an ally lost.",
   own_stack: "The stacks this hero has when the attack starts.",
   hero_buffs: BUFFS_TITLE, hero_debuffs: BUFFS_TITLE,
-  team_buffs: `${BUFFS_TITLE} The buffs with turns left on every member, fallen ones included.`,
+  team_buffs: `${BUFFS_TITLE} The buffs with turns left on every member, fallen ones included. The +15 bonuses of the build's weapon and accessory that work against this boss are put on when the attack starts: counted for you. With the element advantage, an Awakening Quirk that raises Effectiveness puts one more on: add it if the hero has it.`,
   target_buffs: `${BUFFS_TITLE} Those the boss always has are counted for you: type only the others.`,
   target_debuffs: `${BUFFS_TITLE} The debuffs the attack itself puts on before it hits are counted for you, unless the boss is immune.`,
 };

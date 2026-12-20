@@ -4,12 +4,13 @@
 // outerpedia's tables have them, expected values worked out by hand.
 import { describe, expect, it } from "vitest";
 import type { CharacterDef, GameData, GearPiece, Inventory, LaunchBonus } from "@gear-solver/core";
-import { countKeys, countsOf, launchOf, launchBuffsOf, MOST_COUNT, statesOf } from "../src/lib/launchBonus.js";
+import { countKeys, countsOf, launchOf, launchBuffsOf, MOST_COUNT, selfBuffRate, statesOf } from "../src/lib/launchBonus.js";
+import { computeFinalStats } from "../src/lib/composeBuild.js";
 import { heroBases } from "../src/lib/presets/evaluate.js";
 import { scoredContext } from "../src/lib/presets/reoptimize.js";
 import { gemDmgGains, precomputeContext } from "../src/lib/solver/engine.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
-import { againstBoss, resolveTarget, withCount, withStates, type DamageTarget } from "../src/lib/solver/target.js";
+import { againstBoss, inFight, resolveTarget, withCount, withStates, withTargetCounted, type DamageTarget } from "../src/lib/solver/target.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const sheet = { atk: 1000, def: 500, hp: 8000, spd: 100, critRate: 0, critDmg: 200, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
@@ -309,5 +310,47 @@ describe("per buff or debuff: what the Target says, plus what the fight adds (va
   it("one count per kind in the Target, the strongest value shown; not for an enemy no boss is", () => {
     const buffs = launchBuffsOf({ kitDmg: [laplace, { id: "x", value: 200, per: "target_debuffs" }, { id: "y", value: 100, per: "hero_buffs", target: { class: "CCT_HEALER" } }] } as never, 9, null);
     expect(countsOf(buffs)).toEqual([{ id: countKeys.target_debuffs, value: 300, max: MOST_COUNT, per: "target_debuffs" }]);
+  });
+});
+
+describe("per buff on the team: the +15 buffs the weapon and the accessory put on when the attack starts", () => {
+  const DS = "dimensional-singularity";
+  const game = { bossTargets: { modes: { [DS]: { bosses: { b: { element: "CET_WATER", tiers: { SSS: { def: 1000, dmgRed: 0 } } } } } } } } as unknown as GameData;
+  const line = (name: string, value: number) => ({ stat: "dmgUp", value, percent: true, fromBuff: true, source: "singularity", name, desc: "<color=#F5340E>A</color> …", combatOnly: true });
+  const piece = (slot: "weapon" | "accessory" | "armor", name: string, value: number) => ({ uid: slot, slot, main: [line(name, value)], subs: [] }) as unknown as GearPiece;
+  const DS_DMG = "Increased DMG within Dimensional Singularity", ULT = "Ultimate Skill DMG increases within Dimensional Singularity";
+  const kit = { bestSkill: { slot: "S3" as const, factor: 1000 }, attackRange: {} };
+  const t = resolveTarget(game, { mode: DS, boss: "b", ex: null, on: { [countKeys.team_buffs]: 2 } }, { element: "CET_LIGHT", cls: "CCT_MAGE", ...kit })!;
+  const none = { baseValue: 0, evoValue: 0, awakValue: 0, awakPct: 0, transcendPct: 0, codexPct: 0, buffPct: 0, buffValue: 0 };
+  const scaling = { atk: none, def: none, hp: none, eff: none, res: none } as never;
+  const counts = (...pieces: GearPiece[]) => {
+    const f = computeFinalStats({ spd: 0, chc: 0, chd: 0, pen: 0, dmgInc: 0, dmgRed: 0 } as never, inFight(scaling, t), pieces.map((p) => withTargetCounted(p, t)), null);
+    return [f.vsSelfBuffs ?? 0, f.vsSelfUltBuffs ?? 0];
+  };
+  it("one per +15 that works against the boss; the same one worn twice counts once", () => {
+    expect(counts(piece("weapon", DS_DMG, 160), piece("accessory", DS_DMG, 130))).toEqual([2, 0]);
+    expect(counts(piece("weapon", DS_DMG, 160), piece("accessory", DS_DMG, 160))).toEqual([1, 0]);
+    expect(counts(piece("weapon", DS_DMG, 160), piece("accessory", ULT, 160))).toEqual([1, 1]);
+    expect(counts(piece("accessory", "DMG Increase vs Water", 80))).toEqual([1, 0]);
+  });
+  it("not against another element, not the armor's", () => {
+    expect(counts(piece("weapon", "DMG Increase vs Fire", 80), piece("armor", "Reduced DMG taken within Dimensional Singularity", 50))).toEqual([0, 0]);
+  });
+  it("added to the count said, on the attacks it serves; the Ultimate's only on the Ultimate", () => {
+    const dianne = launchBuffsOf({ kitDmg: [{ id: "d", value: 100, skills: ["S3"], per: "team_buffs" }] } as never, 9, null);
+    const s3 = launchOf(dianne, { element: "CET_LIGHT", cls: null, ...kit }, t)!;
+    expect(s3.dmg).toBeCloseTo(0.2);
+    expect(selfBuffRate(s3, 2, 1)).toBeCloseTo(0.3);
+    const s1 = launchOf(launchBuffsOf({ kitDmg: [{ id: "d", value: 100, skills: ["S1"], per: "team_buffs" }] } as never, 9, null), { element: "CET_LIGHT", cls: null, bestSkill: { slot: "S1", factor: 1000 } }, t)!;
+    expect(selfBuffRate(s1, 2, 1)).toBeCloseTo(0.2);
+    const capped = launchOf(launchBuffsOf({ kitDmg: [{ id: "d", value: 100, per: "team_buffs", cap: 300 }] } as never, 9, null), { element: "CET_LIGHT", cls: null, ...kit }, t)!;
+    expect(selfBuffRate(capped, 2, 1)).toBeCloseTo(0.1);
+  });
+  it("in the rating: two +15 on S3 add 0.2 to the rate", () => {
+    const dianne = launchBuffsOf({ kitDmg: [{ id: "d", value: 100, skills: ["S3"], per: "team_buffs" }] } as never, 9, null);
+    const launch = launchOf(dianne, { element: "CET_LIGHT", cls: null, ...kit }, t);
+    const sheet = { atk: 1000, hp: 1, def: 1, spd: 100, critRate: 0, critDmg: 150, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
+    const at = (n: number) => computeCheapRatings({ ...sheet, ...(n ? { vsSelfBuffs: n } : {}) } as never, "atk", undefined, false, 1, 1, t, launch).dmg;
+    expect(at(2) / at(0)).toBeCloseTo(1.4 / 1.2);
   });
 });

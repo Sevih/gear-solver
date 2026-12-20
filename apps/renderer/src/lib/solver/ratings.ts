@@ -25,7 +25,7 @@
  * implicitly assumed non-crits did zero damage, ranking a CHD=300 / CHC=0
  * build as "dmg = 0" instead of `ATK × 1.0`. PEN was ignored entirely.
  */
-import type { Launch } from "../launchBonus.js";
+import { selfBuffRate, type Launch } from "../launchBonus.js";
 import type { FinalStats } from "../composeBuild.js";
 import type { DmgRate } from "../dmgRate.js";
 import type { DamageTarget } from "./target.js";
@@ -80,9 +80,9 @@ const RATE_BONUS_CAP = 1000;
 const penMultOf = (def: number, pen: number): number => (TARGET_DEF + 1000) / (def * (1 - Math.min(pen, 100) / 100) + 1000);
 
 /** PEN × damage rate over a turn: each skill hits with its own. */
-function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number, late: number) => number): number {
+function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number, late: number) => number, self = 0, selfUlt = 0): number {
   let m = 0;
-  for (const t of launch.turn) m += t.share * t.mult * penMultOf(def, pen + t.pen) * rateOf(t.dmg, t.late ?? 0);
+  for (const t of launch.turn) m += t.share * t.mult * penMultOf(def, pen + t.pen) * rateOf(t.dmg + selfBuffRate(t, self, selfUlt), t.late ?? 0);
   return m;
 }
 
@@ -213,7 +213,7 @@ function targetRatings(
   const ult = (s.vsUltDmg ?? 0) / 100;
   const edge = (s.vsAtkDmg && s.atk >= (target.atk ?? Infinity) ? s.vsAtkDmg : 0) + (s.vsEffDmg && s.eff >= (target.eff ?? Infinity) ? s.vsEffDmg : 0);
   const common = (s.dmgUp + (s.vsDmg ?? 0) + edge) / 100 + target.rate;
-  const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg : 0);
+  const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg + selfBuffRate(launch, s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0) : 0);
   const turn = common + (s.vsTurnDmg ?? 0) / 100 + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
   // Some damage counts on the hits that don't crit only, some past the floor.
   const hitNc = (s.vsNoCritHit ?? 0) / 100, turnNc = (s.vsNoCritTurn ?? 0) / 100;
@@ -230,7 +230,7 @@ function targetRatings(
   const base = stat * mult;
   const late = launch?.late ?? 0;
   const perTurn = (rateOf: (bonus: number, nc: number, late: number) => number) => (launch
-    ? stat * target.final * marked * turnRate(def, pen, launch, (own, l) => rateOf(turn + own, turnNc, l))
+    ? stat * target.final * marked * turnRate(def, pen, launch, (own, l) => rateOf(turn + own, turnNc, l), s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0)
     : base * rateOf(turn, turnNc, 0));
   return {
     dmg: base * mean(hit, hitNc, late) * skillFactor,

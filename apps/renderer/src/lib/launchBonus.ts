@@ -35,6 +35,20 @@ interface Bonus {
   mult: number;
   /** Added to the rate past its floor, like the game's bonus per enemy missing; absent = 0. */
   late?: number;
+  /** Per buff the build's weapon and accessory put on when the attack starts
+   *  (« per buff on the team »): [rate per buff, the most it can still add]. */
+  self?: ReadonlyArray<readonly [number, number]>;
+  /** The attack is the Ultimate: the Ultimate's own +15 buff is put on too. */
+  ult?: true;
+}
+
+/** What the buffs the build puts on when the attack starts add (`Bonus.self`). */
+export function selfBuffRate(b: Pick<Bonus, "self" | "ult">, all: number, ult: number): number {
+  if (!b.self) return 0;
+  const n = all + (b.ult ? ult : 0);
+  let r = 0;
+  for (const [per, room] of b.self) r += Math.min(per * n, room);
+  return r;
 }
 
 /** On the best skill's hit, and on each skill of the rotation with its share of
@@ -203,15 +217,23 @@ export function launchOf(
     }));
     const missing = (b: LaunchBonus) => b.per === "missing_enemy";
     const late = hitsAll(hero, skill) ? sum(buffs.dmg.filter(missing)) / 1000 : 0;
+    // Per buff on the team: the strongest of each id, with the room its cap leaves.
+    const team = new Map<string, readonly [number, number]>();
+    if (target) for (const b of buffs.dmg) {
+      if (b.per !== "team_buffs" || !servesOn(b, skill) || !applies(b, hero, target)) continue;
+      const room = b.cap != null ? Math.max(0, b.cap - b.value * timesOf(b, target, skill, buffs.ownDebuffs)) / 1000 : Infinity;
+      if (b.value > (team.get(b.id)?.[0] ?? -Infinity) * 1000) team.set(b.id, [b.value / 1000, room]);
+    }
     return {
       pen: sum(buffs.pen) / 10,
       dmg: sum(buffs.dmg.filter((b) => !missing(b))) / 1000 + (forced ? target!.forced!.rate : 0),
       mult: forced ? target!.forced!.mult : 1,
       ...(late ? { late } : {}),
+      ...(team.size ? { self: [...team.values()], ...(skill === "S3" ? { ult: true as const } : {}) } : {}),
     };
   };
   const { bestSkill: best } = hero;
   const hit = on(best ? (best.burst ? `B${best.burst}` : best.slot) : null);
   const turn = turnShares(hero.rotation)?.map(({ skill, share }) => ({ share, ...on(skill) })) ?? [{ share: 1, ...hit }];
-  return [hit, ...turn].some((b) => b.pen || b.dmg || b.late || b.mult !== 1) ? { ...hit, turn } : undefined;
+  return [hit, ...turn].some((b) => b.pen || b.dmg || b.late || b.self || b.mult !== 1) ? { ...hit, turn } : undefined;
 }
