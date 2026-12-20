@@ -25,6 +25,7 @@
  * implicitly assumed non-crits did zero damage, ranking a CHD=300 / CHC=0
  * build as "dmg = 0" instead of `ATK × 1.0`. PEN was ignored entirely.
  */
+import type { LaunchPen } from "../launchPen.js";
 import type { FinalStats } from "../composeBuild.js";
 import type { DmgRate } from "../dmgRate.js";
 import type { DamageTarget } from "./target.js";
@@ -75,6 +76,16 @@ const DR_FLOOR = 0.3;
 /** What one stat-driven buff adds at most to the damage rate: +100 %. */
 const RATE_BONUS_CAP = 1000;
 
+/** What PEN makes of a hit on `def`, 1 = no PEN on the reference enemy. */
+const penMultOf = (def: number, pen: number): number => (TARGET_DEF + 1000) / (def * (1 - Math.min(pen, 100) / 100) + 1000);
+
+/** The same over a turn: each skill hits with its own PEN. */
+function turnPenMult(def: number, pen: number, launch: LaunchPen): number {
+  let m = 0;
+  for (const t of launch.turn) m += t.share * penMultOf(def, pen + t.pen);
+  return m;
+}
+
 /** The damage rate the stats bring through `rates`, 1 = +100 %. Each buff is
  *  capped on its own. CHC is in ‰ in the game, the other stats as shown. */
 function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn", critRate = s.critRate): number {
@@ -116,7 +127,11 @@ function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn",
  *  builds is identical for any positive values.
  *
  *  `target`: the offensive ratings score against that boss instead of the
- *  reference enemy (`targetRatings`). */
+ *  reference enemy (`targetRatings`).
+ *
+ *  `pen`: the PEN the hero's attacks add to the sheet's (`launchPenOf`, for the
+ *  same target): the best skill's on the per-hit ratings and `dmgh`, the
+ *  rotation's on the per-turn ones. */
 export function computeCheapRatings(
   s: FinalStats,
   dmgStat: "atk" | "def" | "hp" = "atk",
@@ -125,6 +140,7 @@ export function computeCheapRatings(
   skillFactor = 1,
   turnFactor = skillFactor,
   target?: DamageTarget | null,
+  pen?: LaunchPen,
 ): CheapRatings {
   const hps = s.hp * s.spd;
   // EHP — combines DEF mitigation with the defender's DMGReduceRate
@@ -135,7 +151,7 @@ export function computeCheapRatings(
   const dmgRedTaken = Math.max(DR_FLOOR, 1 - s.dmgReduce / 100);
   const ehp = s.hp * (1 + s.def / 1000) / dmgRedTaken;
   const ehps = ehp * s.spd;
-  if (target) return { hps, ehp, ehps, ...targetRatings(s, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target) };
+  if (target) return { hps, ehp, ehps, ...targetRatings(s, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, pen) };
   // CRC capped at 100% in-game — overflow is wasted. dmgUp (attacker's
   // DMGBoost) folds into the DR rate per §3.2 — dmgRed is the *defender's*
   // stat, so it doesn't reduce a build's own offensive output, only its
@@ -162,21 +178,21 @@ export function computeCheapRatings(
   // Penetration multiplier vs the TARGET_DEF enemy. PPR caps at 100% per
   // §1.2: `min(PPR, 1000)`; we model PEN past 100% as "no extra credit"
   // (the flat PiercePower stat is rare on builds and ignored here).
-  const penPct = Math.min(s.pen, 100) / 100;
-  const effTargetDef = TARGET_DEF * (1 - penPct);
-  const penMult = (TARGET_DEF + 1000) / (effTargetDef + 1000);
+  const penMult = penMultOf(TARGET_DEF, s.pen + (pen ? pen.hit : 0));
   // Offensive ratings scale off the hero's actual damage stat (ATK by default;
   // DEF / HP for the off-ATK exceptions). `dmgh` keeps using HP as a fixed
   // HP-scaling reference.
-  const dmgBase = (dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk) * penMult;
+  const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
+  const dmgBase = stat * penMult;
+  const turnBase = pen ? stat * turnPenMult(TARGET_DEF, s.pen, pen) : dmgBase;
   // Skill factors LAST: per-hero constants on top of the build-trait product
   // (base × crit/dmgUp rate × PEN) — the per-hit columns become "the hero's
   // strongest hit", the per-turn ones its cooldown rotation; the ranking stays
   // exactly the 100 %-factor one.
   const dmg = dmgBase * drFactor * skillFactor;
-  const dmgs = dmgBase * drTurn * turnFactor * s.spd;
+  const dmgs = turnBase * drTurn * turnFactor * s.spd;
   const mcd = dmgBase * mcdFactor * skillFactor;
-  const mcds = dmgBase * mcdTurn * turnFactor * s.spd;
+  const mcds = turnBase * mcdTurn * turnFactor * s.spd;
   const dmgh = s.hp * drFactor * penMult;
   return { hps, ehp, ehps, dmg, dmgs, mcd, mcds, dmgh };
 }
@@ -188,7 +204,7 @@ export function computeCheapRatings(
  *  boss's reduction makes the common case. */
 function targetRatings(
   s: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
-  skillFactor: number, turnFactor: number, target: DamageTarget,
+  skillFactor: number, turnFactor: number, target: DamageTarget, pen: LaunchPen | undefined,
 ): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
   const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + target.critRate, 100));
   const pCrit = noCrit ? 0 : chc / 100;
@@ -200,13 +216,15 @@ function targetRatings(
   const crit = (bonus: number) => Math.max(DR_FLOOR, s.critDmg / 100 + target.critDmg + bonus);
   const mean = (bonus: number) => pCrit * crit(bonus) + (1 - pCrit) * normal(bonus);
   const best = noCrit ? normal : crit;
-  const mult = target.final * (TARGET_DEF + 1000) / (target.def * (1 - Math.min(s.pen, 100) / 100) + 1000);
-  const base = (dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk) * mult;
+  const mult = target.final * penMultOf(target.def, s.pen + (pen ? pen.hit : 0));
+  const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
+  const base = stat * mult;
+  const turnBase = pen ? stat * target.final * turnPenMult(target.def, s.pen, pen) : base;
   return {
     dmg: base * mean(hit) * skillFactor,
-    dmgs: base * mean(turn) * turnFactor * s.spd,
+    dmgs: turnBase * mean(turn) * turnFactor * s.spd,
     mcd: base * best(hit) * skillFactor,
-    mcds: base * best(turn) * turnFactor * s.spd,
+    mcds: turnBase * best(turn) * turnFactor * s.spd,
     dmgh: s.hp * mean(hit) * mult,
   };
 }

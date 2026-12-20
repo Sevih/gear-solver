@@ -2,6 +2,7 @@
  * Builder selected-hero composition — the composed snapshot the right-column
  * panels read.
  */
+import type { LaunchPenBonus } from "@gear-solver/core";
 import type { DamageTarget, TargetHeroDef } from "../../lib/solver/target.js";
 import type { DmgRate } from "../../lib/dmgRate.js";
 import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
@@ -23,6 +24,8 @@ export interface SelectedComposition {
    *  damage drawn from other stats (`dmgRatesOf`) — fed to `computeCheapRatings` for the damage panel. */
   dmgStat: "atk" | "def" | "hp";
   dmgSec?: readonly DmgRate[];
+  /** PEN buffs of the hero's own attacks (`launchPensOf`). */
+  launchPens: readonly LaunchPenBonus[];
   /** Per-stat (1 + buffRate) amplifier: a +1% sub on a scaling stat raises the
    *  final stat by `base × 1% × dmgAmp[stat]`. */
   dmgAmp: { atk: number; def: number; hp: number };

@@ -68,9 +68,12 @@ const BEATS: Record<string, string> = {
   CET_EARTH: "CET_WATER", CET_WATER: "CET_FIRE", CET_FIRE: "CET_EARTH", CET_LIGHT: "CET_DARK", CET_DARK: "CET_LIGHT",
 };
 
+/** Whether `hero`'s element has the advantage on `boss`'s. */
+export const hasAdvantage = (hero: string | null | undefined, boss: string): boolean => !!hero && BEATS[hero] === boss;
+
 /** The element rate: 1.2 with the advantage, 0.8 against it, 1 else. */
 function elementRate(hero: string | null | undefined, boss: string): number {
-  if (hero && BEATS[hero] === boss) return 1.2;
+  if (hasAdvantage(hero, boss)) return 1.2;
   return hero && BEATS[boss] === hero ? 0.8 : 1;
 }
 

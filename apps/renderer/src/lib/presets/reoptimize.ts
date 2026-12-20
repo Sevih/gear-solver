@@ -42,6 +42,7 @@
  * Nothing is written to the game: the preset itself is saved again in-game
  * by the player.
  */
+import { launchPenOf } from "../launchPen.js";
 import { resolveTarget, type TargetChoice } from "../solver/target.js";
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { effectiveCharacter, isChaosSlot } from "@gear-solver/core";
@@ -470,7 +471,7 @@ export function scoredContext(ctx: PresetEvalContext, heroUid: string, priority:
   if (!hero) return ctx;
   const target = choice && ctx.game && hero.profile ? resolveTarget(ctx.game, choice, hero.profile) : null;
   if (!target && !hasPriority(priority)) return ctx;
-  return { ...ctx, heroes: new Map(ctx.heroes).set(heroUid, { ...hero, ...(hasPriority(priority) ? { priority } : {}), ...(target ? { target } : {}) }) };
+  return { ...ctx, heroes: new Map(ctx.heroes).set(heroUid, { ...hero, ...(hasPriority(priority) ? { priority } : {}), ...(target ? { target, pen: launchPenOf(hero.launchPens ?? [], hero.profile!, target) } : {}) }) };
 }
 
 /** The value `rule` reads on an evaluation. */

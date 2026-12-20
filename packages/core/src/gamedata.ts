@@ -539,6 +539,25 @@ export interface StatDamageBonus {
   minStars?: number;
 }
 
+/** An attack, each burst apart. */
+export type LaunchSkill = "S1" | "S2" | "S3" | "B1" | "B2" | "B3";
+
+/** One buff that gives PEN to the attack being launched (`lib/launchPen.ts`). */
+export interface LaunchPenBonus {
+  /** Two entries of one `id` don't add up. */
+  id: string;
+  /** ‰ added to the sheet's PEN, 1000 at most in all; skills at max level. */
+  value: number;
+  /** The attacks it applies to; absent = all. */
+  skills?: LaunchSkill[];
+  /** It is the game's Increased Penetration effect: two of them don't add up. */
+  shared?: boolean;
+  /** What the enemy must be. `weak`: the hero has the element advantage. */
+  target?: { boss?: boolean; element?: string; class?: string; weak?: boolean; singularity?: boolean };
+  /** A state of the fight the player would have to say. */
+  state?: { en: string };
+}
+
 export interface CharacterDef {
   name: string | null;
   /** In-game display prefix for limited/alt-class variants (e.g. "Gnosis"
@@ -576,6 +595,11 @@ export interface CharacterDef {
    *  enhancement `levelThreshold` on (1 = from +0), as in `ee-passives.json`.
    *  e.g. K.Tamamo → [{stat:"eff", ratio:1.2, levelThreshold:1}]. */
   eeDmgSec?: Array<StatDamageBonus & { levelThreshold: number }>;
+  /** PEN the hero's attacks have on their own, the sheet's apart; `minStars` as
+   *  in `kitDmgSec`. Absent = none, or a cache older than the field. */
+  kitPen?: Array<LaunchPenBonus & { minStars?: number }>;
+  /** The same, from the EE worn (`levelThreshold` as in `eeDmgSec`). */
+  eePen?: Array<LaunchPenBonus & { levelThreshold: number }>;
   /** What the hero gives their team for the whole fight (`lib/teams/teamPassives.ts`);
    *  absent = nothing, or a cache older than the field. */
   teamPassives?: TeamPassive[];

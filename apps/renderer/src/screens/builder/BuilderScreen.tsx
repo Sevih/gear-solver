@@ -13,6 +13,7 @@
  *   └────────────────────────────────────────────────────┘
  *
  */
+import { launchPenOf, launchPensOf } from "../../lib/launchPen.js";
 import { resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
@@ -922,7 +923,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const dmgStat = meta.dmgStat ?? "atk";
     const amp = (k: "atk" | "def" | "hp") => 1 + (composed.scaling[k]?.buffPct ?? 0) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile: meta };
+    return { current, currentCp, baseFlat, dmgStat, dmgSec: dmgRatesOf(meta, selected.stars, ee), launchPens: launchPensOf(meta, selected.stars, ee), dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill: dmgSkillInfo(meta.bestSkill, meta.rotation), sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile: meta };
   }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive]);
 
   /** The Compare panel's two sides: the pinned build, and the selected one or
@@ -946,7 +947,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       const side: CompareSide = {
         pieceUids: loadoutUidsOf(selectedUid, pieceByUid),
         finalStats: current,
-        ratings: computeCheapRatings(current, c.dmgStat, c.dmgSec, c.noCrit, c.dmgSkill.factor, c.dmgSkill.turn.factor, target),
+        ratings: computeCheapRatings(current, c.dmgStat, c.dmgSec, c.noCrit, c.dmgSkill.factor, c.dmgSkill.turn.factor, target, launchPenOf(c.launchPens, c.profile, target)),
         score: computeScore(current, resultsReforge.priority),
         cp: c.currentCp,
       };

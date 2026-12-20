@@ -87,7 +87,7 @@ export function withColumnGems(
     const n = build.gemAllocation.talisman.length;
     return {
       ...build, finalStats,
-      ratings: computeCheapRatings(finalStats, ctx.dmgStat, ctx.dmgSec, ctx.noCrit, ctx.skillFactor, ctx.turnFactor, ctx.target),
+      ratings: computeCheapRatings(finalStats, ctx.dmgStat, ctx.dmgSec, ctx.noCrit, ctx.skillFactor, ctx.turnFactor, ctx.target, ctx.pen),
       score: computeScore(finalStats, req.filters.priority),
       gemAllocation: { talisman: of.slice(0, n), ee: of.slice(n) },
     };

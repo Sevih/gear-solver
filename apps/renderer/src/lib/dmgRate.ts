@@ -23,13 +23,19 @@ export interface DmgRate {
 
 const SLOTS = ["S1", "S2", "S3"] as const;
 
-/** Share of a turn's damage dealt by `skills`. Without the skills' own factors
- *  (`rotation.factors`), by casts. No rotation: the ratings use the best skill. */
+/** The share of each skill cast in the rotation, 0 to 1, in a turn's damage.
+ *  Without the skills' own factors (`rotation.factors`), by casts. Null without
+ *  a rotation: the ratings use the best skill. */
+export function turnShares(rotation: CharacterDef["rotation"]): Array<{ skill: (typeof SLOTS)[number]; share: number }> | null {
+  if (!rotation || rotation.factorPerTurn <= 0) return null;
+  const weights = SLOTS.map((skill) => ({ skill, weight: rotation.uses[skill] * (rotation.factors ? rotation.factors[skill] : 1) }));
+  const total = weights.reduce((n, w) => n + w.weight, 0);
+  return total > 0 ? weights.filter((w) => w.weight > 0).map(({ skill, weight }) => ({ skill, share: weight / total })) : null;
+}
+
+/** Share of a turn's damage dealt by `skills`; `hit` without a rotation. */
 function turnShare(skills: readonly DamageSkill[], rotation: CharacterDef["rotation"], hit: number): number {
-  if (!rotation || rotation.factorPerTurn <= 0) return hit;
-  const weight = (s: (typeof SLOTS)[number]) => rotation.uses[s] * (rotation.factors ? rotation.factors[s] : 1);
-  const total = SLOTS.reduce((n, s) => n + weight(s), 0);
-  return total > 0 ? SLOTS.reduce((n, s) => n + (skills.includes(s) ? weight(s) : 0), 0) / total : hit;
+  return turnShares(rotation)?.reduce((n, s) => n + (skills.includes(s.skill) ? s.share : 0), 0) ?? hit;
 }
 
 /** What `skills` weigh on the two hits the ratings score: the best skill (1 or
