@@ -31,6 +31,12 @@ const CHC: TeamPassive[] = [
 ];
 
 describe("teamPassivesReader", () => {
+  it("a line that asks for a count (`per`) isn't counted, and is said", () => {
+    const rows = { 1: { teamPassives: [{ from: "skill", effect: "dmg", ap: "rate", value: 50, to: "team", per: "target_debuffs" }] as unknown as TeamPassive[] }, 2: {} };
+    const r = read([hero("a", 1), hero("b", 2)], [], rows, team("a", "b"), "b");
+    expect([r.rows, r.uncounted]).toEqual([[], ["a"]]);
+  });
+
   it("the highest tier reached replaces the lower ones; below the first, nothing", () => {
     const rows = { 1: { teamPassives: CHC }, 2: {} };
     const at = (stars: number) => read([hero("a", 1, { stars }), hero("b", 2)], [], rows, team("a", "b"), "b").rows;

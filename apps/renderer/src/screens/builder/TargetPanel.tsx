@@ -12,7 +12,7 @@ import {
   SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCount, withCondition, withStates,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
-import { countsOf, launchOf, statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
+import { countsOf, launchOf, statesOf, type FightCount, type LaunchBuffs } from "../../lib/launchBonus.js";
 import { gearConditionsOf, gearForOthers, type GearCondition } from "../../lib/solver/gearEffects.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
 import { Panel } from "./Panel.js";
@@ -75,7 +75,8 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
   const choice = targetInForce(picked, ofTeam);
   const states = kit ? statesOf(kit) : [];
   const counts = kit ? countsOf(kit) : [];
-  const gearRows = gearConditionsOf(game?.gearEffects, gear);
+  // A count the kit asks for already: one input for both.
+  const gearRows = gearConditionsOf(game?.gearEffects, gear).filter((r) => !counts.some((c) => c.id === r.key));
   const forOthers = gearForOthers(game?.gearEffects, gear);
   const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
   const boss = choice ? table?.bosses[choice.boss] : undefined;
@@ -175,6 +176,25 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
   );
 }
 
+/** What each count of the fight asks for. */
+const COUNT_TEXT: Readonly<Record<FightCount["per"], string>> = {
+  missing_ally: "per ally missing, empty places included (hero's own skills)",
+  own_stack: "per stack of the hero's own",
+  hero_buffs: "per buff on the hero",
+  hero_debuffs: "per debuff on the hero",
+  team_buffs: "per buff on the team",
+  target_buffs: "per buff on the boss",
+  target_debuffs: "per debuff on the boss",
+};
+const BUFFS_TITLE = "Count the game's buffs and debuffs, not the icons: some have no icon, some icons aren't one.";
+const COUNT_TITLE: Readonly<Record<FightCount["per"], string>> = {
+  missing_ally: "A place left empty in the team counts as an ally lost.",
+  own_stack: "The stacks this hero has when the attack starts.",
+  hero_buffs: BUFFS_TITLE, hero_debuffs: BUFFS_TITLE, team_buffs: BUFFS_TITLE,
+  target_buffs: `${BUFFS_TITLE} The buff every Dimensional Singularity boss always has is counted for you.`,
+  target_debuffs: `${BUFFS_TITLE} The debuffs the attack itself puts on before it hits are counted for you.`,
+};
+
 /** What changes this hero's damage in the fight: a box or a count for what the
  *  player has to say, a mark for what the team decides. */
 function Conditions({ choice, hero, states, counts, team, game, set }: {
@@ -227,7 +247,7 @@ function Conditions({ choice, hero, states, counts, team, game, set }: {
           </label>
         ))}
         {counts.map((c) => (
-          <label key={c.id} className="flex cursor-pointer items-center gap-2 text-[11px]" title="A place left empty in the team counts as an ally lost.">
+          <label key={c.id} className="flex cursor-pointer items-center gap-2 text-[11px]" title={COUNT_TITLE[c.per]}>
             <span className="flex w-12 justify-center">
               <input
                 type="number" min={0} max={c.max} value={choice.on?.[c.id] ?? 0}
@@ -235,7 +255,7 @@ function Conditions({ choice, hero, states, counts, team, game, set }: {
                 className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
               />
             </span>
-            <span><span className="text-white">{signed(c.value / 10)} DMG</span> <span className="text-white/65">per ally missing, empty places included (hero&apos;s own skills)</span><span className="text-white/45"> (max {c.max})</span></span>
+            <span><span className="text-white">{signed(c.value / 10)} DMG</span> <span className="text-white/65">{COUNT_TEXT[c.per]}</span><span className="text-white/45"> (max {c.max})</span></span>
           </label>
         ))}
         {hero.infusion && (

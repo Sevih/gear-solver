@@ -60,6 +60,8 @@ export interface DamageTarget {
   hp?: number;
   /** Enemies of its wave, itself included; absent = unknown. */
   enemies?: number;
+  /** The buffs it always has that the game counts (`BossTarget.buffs`). */
+  buffs?: number;
   /** Added to the rate of every hit. */
   rate: number;
   /** Added to a critical hit's only. */
@@ -272,6 +274,7 @@ export function resolveTarget(
     ...(tier.eff != null ? { eff: tier.eff } : {}),
     ...(tier.hp != null ? { hp: tier.hp } : {}),
     ...(boss.enemies != null ? { enemies: boss.enemies } : {}),
+    ...(boss.buffs ? { buffs: boss.buffs } : {}),
     rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes + (giftCounted(choice, hero) ? hero.infusion!.value : 0)) / 1000,
     critDmg: sum.crit_dmg / 1000,
     critRate: sum.chc / 10,

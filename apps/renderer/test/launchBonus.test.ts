@@ -4,7 +4,7 @@
 // outerpedia's tables have them, expected values worked out by hand.
 import { describe, expect, it } from "vitest";
 import type { CharacterDef, GameData, GearPiece, Inventory, LaunchBonus } from "@gear-solver/core";
-import { countsOf, launchOf, launchBuffsOf, statesOf } from "../src/lib/launchBonus.js";
+import { countKeys, countsOf, launchOf, launchBuffsOf, MOST_COUNT, statesOf } from "../src/lib/launchBonus.js";
 import { heroBases } from "../src/lib/presets/evaluate.js";
 import { scoredContext } from "../src/lib/presets/reoptimize.js";
 import { gemDmgGains, precomputeContext } from "../src/lib/solver/engine.js";
@@ -271,5 +271,37 @@ describe("read where the hero is", () => {
     const gain = (hit: number) => gemDmgGains(base.baseline, base.scaling, [], GAME, "atk", undefined, false, null, { pen: hit, dmg: 0, mult: 1, turn: [{ share: 1, pen: hit, dmg: 0, mult: 1 }] })("pen", 5, false);
     expect(gain(0)).toBeGreaterThan(0);
     expect(gain(100)).toBe(0);
+  });
+});
+
+describe("per buff or debuff: what the Target says, plus what the fight adds (values as the site's engine counts them)", () => {
+  const boss = (on: Record<string, number> = {}, buffs?: number) =>
+    ({ def: 0, rate: 0, critDmg: 0, critRate: 0, final: 1, element: "CET_WATER", broken: false, on, kit: {}, affinity: {}, ultHit: 0, ultTurn: 0, ...(buffs ? { buffs } : {}) }) as unknown as DamageTarget;
+  const hit = (kitDmg: LaunchBonus[], slot: "S1" | "S3", target: DamageTarget | null, ownDebuffs?: Record<string, number>) =>
+    launchOf(launchBuffsOf({ kitDmg, ...(ownDebuffs ? { ownDebuffs } : {}) } as never, 9, null), { element: "CET_FIRE", cls: null, bestSkill: { slot, factor: 1000 } }, target)?.dmg ?? 0;
+  const laplace: LaunchBonus = { id: "u", value: 300, skills: ["S3"], per: "target_debuffs" };
+
+  it("per debuff on the boss: those said, and those the attack puts on before it hits", () => {
+    expect(hit([laplace], "S3", boss({ [countKeys.target_debuffs]: 2 }))).toBeCloseTo(0.6);
+    expect(hit([laplace], "S3", boss({ [countKeys.target_debuffs]: 2 }), { S3: 1 })).toBeCloseTo(0.9);
+    // Another attack's own debuffs don't count; none said, none counted.
+    expect(hit([{ ...laplace, skills: undefined }], "S1", boss({ [countKeys.target_debuffs]: 2 }), { S3: 1 })).toBeCloseTo(0.6);
+    expect(hit([laplace], "S3", boss())).toBe(0);
+  });
+  it("per buff on the boss: the one every Dimensional Singularity boss always has", () => {
+    const drakhan: LaunchBonus = { id: "d", value: 200, per: "target_buffs" };
+    expect(hit([drakhan], "S3", boss({}, 1))).toBeCloseTo(0.2);
+    expect(hit([drakhan], "S3", boss({ [countKeys.target_buffs]: 2 }, 1))).toBeCloseTo(0.6);
+  });
+  it("a limited family stops at its cap; on the hero and the team, the count alone", () => {
+    const saeran: LaunchBonus = { id: "t", value: 200, per: "target_debuffs", cap: 600 };
+    expect([1, 3, 5].map((n) => hit([saeran], "S1", boss({ [countKeys.target_debuffs]: n })))).toEqual([0.2, 0.6, 0.6].map((v) => expect.closeTo(v)));
+    const on = { [countKeys.hero_buffs]: 4, [countKeys.hero_debuffs]: 1, [countKeys.team_buffs]: 9 };
+    expect(hit([{ id: "a", value: 100, per: "hero_buffs" }, { id: "b", value: 100, per: "hero_debuffs" }, { id: "c", value: 100, per: "team_buffs" }], "S1", boss(on))).toBeCloseTo(1.4);
+    expect(hit([{ id: "a", value: 100, per: "hero_buffs" }], "S1", boss({ [countKeys.hero_buffs]: 99 }))).toBeCloseTo(MOST_COUNT / 10);
+  });
+  it("one count per kind in the Target, the strongest value shown; not for an enemy no boss is", () => {
+    const buffs = launchBuffsOf({ kitDmg: [laplace, { id: "x", value: 200, per: "target_debuffs" }, { id: "y", value: 100, per: "hero_buffs", target: { class: "CCT_HEALER" } }] } as never, 9, null);
+    expect(countsOf(buffs)).toEqual([{ id: countKeys.target_debuffs, value: 300, max: MOST_COUNT, per: "target_debuffs" }]);
   });
 });

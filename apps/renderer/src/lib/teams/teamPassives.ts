@@ -10,7 +10,7 @@
  *  - permanent damage dealt and damage taken, as DMG+ and DMG-: the game adds
  *    them to the same damage rate, so the ratings come out the same.
  *  - damage to bosses, apart (`vsDmg`): the ratings read it against a target.
- * Left out: what needs a condition (`when`) and Dual Attacks only (`dualOnly`).
+ * Left out: what needs a condition (`when`) or a count (`per`), and Dual Attacks only (`dualOnly`).
  *
  * Pure.
  */
@@ -120,7 +120,7 @@ export function teamPassivesReader(
         if ((p.class && p.class !== me.cls) || (p.element && p.element !== me.element)) continue;
         if (p.dualOnly) continue;
         const st = STAT[p.effect];
-        const s = p.when || !st ? null : resolveOption({ st, ap: p.ap === "rate" ? "OAT_RATE" : "OAT_ADD", v: p.value }, 1);
+        const s = p.when || (p as { per?: unknown }).per !== undefined || !st ? null : resolveOption({ st, ap: p.ap === "rate" ? "OAT_RATE" : "OAT_ADD", v: p.value }, 1);
         if (!s) { uncounted.add(m.heroUid); continue; }
         const boss = p.effect === "dmg_boss";
         buffs.push({ stat: boss ? ("vsDmg" as StatType) : s.stat, value: s.value, percent: s.percent, fromBuff: true, stacks: true, heroUid: m.heroUid, ...(p.endsOnDeath && !self ? { endsOnDeath: true } : {}), ...(boss ? { boss } : {}) });

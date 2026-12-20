@@ -37,6 +37,10 @@
   Toujours actifs (Thumping Odyssey, 10 % de l'ATK du boss, mesuré en jeu sur Luna : 4 coups sur 4) comptés d'office ; état,
   cumul, PV perdus, buffs du héros et effets nommés du jeu (Increased Attack… Marked) à cocher ou saisir dans Target, un effet
   nommé une seule fois ; ce qui va aux seuls alliés, pas compté et dit dans le panneau. Death's Hold saisi : Caren et Skadi exactes.
+- **Par buff ou débuff** (Laplace, Drakhan, Roxie, Fortuna, Eris, Dianne, transcendance de Demiurge Saeran…) : un nombre par
+  sorte à saisir dans Target ; comptés d'office les débuffs que l'attaque pose avant de frapper et le buff caché des boss de DS.
+  Plafond des familles limitées. Comparé au moteur du site : aucun écart.
+- **Effet nommé** (R-272) : la plus forte des pièces portées, plus la plus forte du fichier.
 - **Ennemis manquants** (`per: "missing_enemy"`) : sur les attaques de zone, 4 moins les ennemis présents (`enemies` du boss),
   ajouté après le plancher du taux, comme le jeu. **Cumuls propres** (`per: "own_stack"`, `max`) : à saisir dans Target.
 - **Formes transformées** (Saeran, Luna) : « Form rated » dans Target ; la forme notée est écrite sur les colonnes de dégâts.

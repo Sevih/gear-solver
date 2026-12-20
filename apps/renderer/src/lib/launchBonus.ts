@@ -14,8 +14,11 @@
  * says it is met, so never without one; one counted per ally missing or own
  * stack (`per`), as many times as the Target says; one per enemy missing, on
  * the attacks that hit them all, as many times as the boss leaves room for,
- * past the floor of the rate (`late`). The long Increased Penetration effect, chains and Dual
- * Attacks aren't in the data.
+ * past the floor of the rate (`late`). One per buff or debuff (on the hero, the
+ * team, the target) reads the count the Target says (`countKeys`, shared by
+ * every entry of a kind), plus for the target the buffs it always has and the
+ * debuffs the attack puts on before it hits; `cap` bounds what it adds. The
+ * long Increased Penetration effect, chains and Dual Attacks aren't in the data.
  *
  * Pure.
  */
@@ -41,12 +44,27 @@ export interface Launch extends Bonus {
 }
 
 /** `launchBuffsOf`. */
-export interface LaunchBuffs { pen: readonly LaunchBonus[]; dmg: readonly LaunchBonus[]; advantage: readonly LaunchRule[] }
+export interface LaunchBuffs {
+  pen: readonly LaunchBonus[]; dmg: readonly LaunchBonus[]; advantage: readonly LaunchRule[];
+  /** `CharacterDef.ownDebuffs`. */
+  ownDebuffs?: CharacterDef["ownDebuffs"];
+}
 type LaunchRule = Omit<LaunchBonus, "value">;
 
 /** The fields and the enemy's conditions this version reads. */
-const FIELDS = new Set(["id", "value", "skills", "shared", "target", "state", "minStars", "minFusion", "levelThreshold", "per", "max"]);
-const PER = new Set(["missing_ally", "missing_enemy", "own_stack"]);
+const FIELDS = new Set(["id", "value", "skills", "shared", "target", "state", "minStars", "minFusion", "levelThreshold", "per", "max", "cap"]);
+const PER = new Set(["missing_ally", "missing_enemy", "own_stack", "hero_buffs", "hero_debuffs", "team_buffs", "target_buffs", "target_debuffs"]);
+
+/** The counts of buffs and debuffs, one each, that the Target asks for
+ *  (`TargetChoice.on`); the weapons' and accessories' read them too. */
+export const countKeys = {
+  hero_buffs: "count:heroBuffs", hero_debuffs: "count:heroDebuffs", team_buffs: "count:teamBuffs",
+  target_buffs: "count:targetBuffs", target_debuffs: "count:targetDebuffs",
+} as const;
+export type CountKind = keyof typeof countKeys;
+const isCount = (per: LaunchBonus["per"]): per is CountKind => !!per && per in countKeys;
+/** The most a count asks for: the game sets none. */
+export const MOST_COUNT = 20;
 const TARGETS = new Set(["boss", "element", "class", "weak", "singularity", "irregular", "broken"]);
 
 /** Whether every condition of `b` is one we read. Newer data may carry another:
@@ -57,13 +75,16 @@ const known = (b: LaunchRule): boolean =>
 /** The launch buffs of a hero with `stars` wearing `ee` (null: none worn), at
  *  Core Fusion level `fusion`: 0, unknown, reads the top one like the sheet. */
 export function launchBuffsOf(
-  def: Pick<CharacterDef, "kitPen" | "eePen" | "kitDmg" | "eeDmg" | "advantage" | "eeAdvantage">, stars: number, ee: Pick<GearPiece, "enhanceLevel"> | null, fusion = 0,
+  def: Pick<CharacterDef, "kitPen" | "eePen" | "kitDmg" | "eeDmg" | "advantage" | "eeAdvantage" | "ownDebuffs">, stars: number, ee: Pick<GearPiece, "enhanceLevel"> | null, fusion = 0,
 ): LaunchBuffs {
   const active = <T extends LaunchRule>(kit: ReadonlyArray<T & { minStars?: number; minFusion?: number }> = [], own: ReadonlyArray<T & { levelThreshold: number }> = []): T[] => [
     ...kit.filter((b) => known(b) && stars >= (b.minStars ?? 0) && (fusion <= 0 || fusion >= (b.minFusion ?? 0))),
     ...(ee ? own : []).filter((b) => known(b) && (b.levelThreshold <= 1 || ee!.enhanceLevel >= b.levelThreshold)),
   ];
-  return { pen: active(def.kitPen, def.eePen), dmg: active(def.kitDmg, def.eeDmg), advantage: active<LaunchRule>(def.advantage, def.eeAdvantage) };
+  return {
+    pen: active(def.kitPen, def.eePen), dmg: active(def.kitDmg, def.eeDmg), advantage: active<LaunchRule>(def.advantage, def.eeAdvantage),
+    ...(def.ownDebuffs ? { ownDebuffs: def.ownDebuffs } : {}),
+  };
 }
 
 /** Whether `b` adds nothing to an entry of its `id` that is always on: same
@@ -105,17 +126,31 @@ const WAVE = 4;
 const maxOf = (b: Pick<LaunchBonus, "per" | "max">): number =>
   b.per === "missing_ally" ? MOST_MISSING : b.per === "own_stack" ? b.max ?? STACKS : 0;
 
-/** The counts of the fight `buffs` ask for (`per`), one entry per buff. */
-export function countsOf(buffs: LaunchBuffs): Array<{ id: string; value: number; max: number; per: "missing_ally" | "own_stack" }> {
-  const out = new Map<string, { id: string; value: number; max: number; per: "missing_ally" | "own_stack" }>();
-  for (const b of buffs.dmg) if ((b.per === "missing_ally" || b.per === "own_stack") && !out.has(b.id)) out.set(b.id, { id: b.id, value: b.value, max: maxOf(b), per: b.per });
+/** A count of the fight: by buff (`id`, a missing ally or a stack) or one
+ *  per kind of buffs and debuffs (`countKeys`), with its strongest value. */
+export interface FightCount { id: string; value: number; max: number; per: "missing_ally" | "own_stack" | CountKind }
+
+/** The counts of the fight `buffs` ask for (`per`). */
+export function countsOf(buffs: LaunchBuffs): FightCount[] {
+  const out = new Map<string, FightCount>();
+  for (const b of buffs.dmg) {
+    if (b.per === "missing_ally" || b.per === "own_stack") { if (!out.has(b.id)) out.set(b.id, { id: b.id, value: b.value, max: maxOf(b), per: b.per }); continue; }
+    if (!isCount(b.per) || b.target?.class || b.target?.irregular || b.target?.boss === false) continue;
+    const key = countKeys[b.per], had = out.get(key);
+    if (!had || b.value > had.value) out.set(key, { id: key, value: b.value, max: MOST_COUNT, per: b.per });
+  }
   return [...out.values()];
 }
 
-/** How many times `b` counts against `target`: 1 but for a count. */
-const timesOf = (b: Pick<LaunchBonus, "id" | "per" | "max">, target: DamageTarget | null | undefined): number => {
+/** How many times `b` counts on `skill` against `target`: 1 but for a count. */
+const timesOf = (b: Pick<LaunchBonus, "id" | "per" | "max">, target: DamageTarget | null | undefined, skill: LaunchSkill | null, own: LaunchBuffs["ownDebuffs"]): number => {
   if (!b.per) return 1;
   if (b.per === "missing_enemy") return target?.enemies ? Math.max(0, WAVE - target.enemies) : 0;
+  if (isCount(b.per)) {
+    const said = Math.max(0, Math.min(MOST_COUNT, Math.floor(target?.on[countKeys[b.per]] ?? 0)));
+    if (b.per === "target_buffs") return said + (target?.buffs ?? 0);
+    return b.per === "target_debuffs" ? said + (skill ? own?.[skill] ?? 0 : 0) : said;
+  }
   return Math.max(0, Math.min(maxOf(b), Math.floor(target?.on[b.id] ?? 0)));
 };
 
@@ -160,8 +195,9 @@ export function launchOf(
   const on = (skill: LaunchSkill | null): Bonus => {
     const forced = !!target?.forced && buffs.advantage.some((b) => servesOn(b, skill) && applies(b, hero, target));
     const sum = (list: readonly LaunchBonus[]) => sumOn(skill, list.flatMap((b) => {
-      const n = applies(b, hero, target, forced) ? timesOf(b, target) : 0;
-      return n === 0 ? [] : [n === 1 ? b : { ...b, value: b.value * n }];
+      const n = applies(b, hero, target, forced) ? timesOf(b, target, skill, buffs.ownDebuffs) : 0;
+      const value = b.cap != null ? Math.min(b.value * n, b.cap) : b.value * n;
+      return n === 0 ? [] : [value === b.value ? b : { ...b, value }];
     }));
     const missing = (b: LaunchBonus) => b.per === "missing_enemy";
     const late = hitsAll(hero, skill) ? sum(buffs.dmg.filter(missing)) / 1000 : 0;

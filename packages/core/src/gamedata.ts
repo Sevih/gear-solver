@@ -567,14 +567,19 @@ export interface LaunchBonus {
   /** `value` counts once per: ally missing from the team of four, empty places
    *  included (0 to 3, given by the player); enemy missing from the four, on
    *  the attacks that hit them all, added past the rate's floor (4 − the
-   *  boss's `enemies`); stack of the hero's own resource (given, `max`). */
-  per?: "missing_ally" | "missing_enemy" | "own_stack";
+   *  boss's `enemies`); stack of the hero's own resource (given, `max`); buff
+   *  or debuff on the hero, buff on the team, buff or debuff on the target
+   *  (given; the target's buffs it always has and the debuffs the attack
+   *  puts on before it hits are added: `BossTarget.buffs`, `ownDebuffs`). */
+  per?: "missing_ally" | "missing_enemy" | "own_stack" | "hero_buffs" | "hero_debuffs" | "team_buffs" | "target_buffs" | "target_debuffs";
   /** The most stacks, for `own_stack`. */
   max?: number;
+  /** The most it adds in all, ‰ (the game's limited families). */
+  cap?: number;
 }
 
 /** What a combat form brings in place of the hero's own (`CharacterDef.form`). */
-export const FORM_FIELDS = ["dmgSec", "kitDmgSec", "kitPen", "kitDmg", "advantage", "bestSkill", "rotation", "attackRange"] as const;
+export const FORM_FIELDS = ["dmgSec", "kitDmgSec", "kitPen", "kitDmg", "advantage", "bestSkill", "rotation", "attackRange", "ownDebuffs"] as const;
 type FormField = (typeof FORM_FIELDS)[number];
 
 export interface CharacterDef {
@@ -633,6 +638,9 @@ export interface CharacterDef {
   /** How many enemies each damaging attack hits: `ALL`, `SINGLE`, or a `DOUBLE…`
    *  (two) that is neither for a Chaos Module. */
   attackRange?: Partial<Record<LaunchSkill, string>>;
+  /** The debuffs each attack puts on the enemy before it hits, that count for
+   *  its own « per debuff on the target » (`LaunchBonus.per`). */
+  ownDebuffs?: Partial<Record<LaunchSkill, number>>;
   /** The hero transformed in a fight: their kit then. It replaces the hero's own,
    *  a field it lacks counting as none; stats, element, class, affinity and EE
    *  stay the hero's. */
@@ -901,6 +909,8 @@ export interface BossTarget {
   passives?: TargetPassive[];
   /** Enemies of its wave, itself included. */
   enemies?: number;
+  /** The buffs it always has that the game counts, hidden ones included. */
+  buffs?: number;
 }
 
 export interface BossTargetMode {

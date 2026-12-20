@@ -81,6 +81,8 @@ describe("what the Target says", () => {
     expect(lines("1011", { [gearKeys.lostHp]: 50 })[0]!.value).toBe(30);
     expect(lines("2011", { [gearKeys.lostHp]: 33 })).toEqual([{ stat: "vsCritDmg", value: 16.5 }]);
     expect(lines("2036", { [gearKeys.heroBuffs]: 4 })[0]!.value).toBe(80);
+    // The same count as the kits' « per buff on the hero ».
+    expect(gearKeys.heroBuffs).toBe("count:heroBuffs");
   });
   it("a named effect of the game, ticked", () => {
     expect(lines("2004")).toEqual([]);

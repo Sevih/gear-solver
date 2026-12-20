@@ -466,8 +466,13 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   0 à 3 saisis dans « In this fight » (`countsOf`, `TargetChoice.on` par id de buff, 0 par défaut), gardé d'un boss à l'autre.
   Mesuré en jeu : +1 500 ‰ pour Luna seule. **Ennemis manquants** (`per: "missing_enemy"`) : sur les attaques `ALL` seulement,
   `value × (4 − enemies)` (`BossTarget.enemies`, absent = rien), ajouté au taux **après** son plancher (`Launch.late`), comme le
-  client, coups normaux, critiques et ratés. **Cumuls propres** (`per: "own_stack"`, `max`, 10 par défaut) : à saisir. Une autre
-  valeur de `per` écarte l'entrée.
+  client, coups normaux, critiques et ratés. **Cumuls propres** (`per: "own_stack"`, `max`, 10 par défaut) : à saisir.
+  **Par buff ou débuff** (`per: "hero_buffs"`, `hero_debuffs`, `team_buffs`, `target_buffs`, `target_debuffs`) : un nombre par
+  sorte dans Target (`countKeys`, 0 à 20, 0 par défaut), partagé par toutes les entrées de cette sorte et par l'accessoire 2036 ;
+  s'y ajoutent, pour la cible, les buffs qu'elle porte toujours (`BossTarget.buffs` : `Singularity_check` des boss de DS) et les
+  débuffs que l'attaque pose avant de frapper (`CharacterDef.ownDebuffs`, par attaque, aussi sans cible). `cap` borne ce que
+  l'entrée ajoute (familles plafonnées du jeu). Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
+  aucun écart. Une autre valeur de `per` écarte l'entrée ; un passif d'équipe qui porte `per` n'est pas compté.
 - **Effets uniques des armes et accessoires** (`gear-effects.json`, par `setId`, valeur à la percée de la pièce ;
   `lib/solver/gearEffects.ts`, lignes ajoutées par `withTargetCounted`, contre une cible seulement) :
   - toujours actifs, comptés : DMG (sur les attaques nommées ou d'une portée : part du coup et du tour, comme le module), DMG

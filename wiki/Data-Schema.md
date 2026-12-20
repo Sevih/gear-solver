@@ -207,7 +207,10 @@ one `id`, or two `shared`, don't add up. `target` is what the enemy must be (`bo
 `weak`, `singularity`, `irregular`, `broken`); an entry with a `state` counts once its box is ticked under
 Target; `per: "missing_ally"` makes `value` count once per ally missing, a number given there (0 to 3);
 `per: "missing_enemy"` once per enemy missing (4 − the boss's `enemies`), on the attacks that hit all, past the rate's floor;
-`per: "own_stack"` once per stack the hero has, given there (up to `max`, 10 if absent);
+`per: "own_stack"` once per stack the hero has, given there (up to `max`, 10 if absent); `per: "hero_buffs"`, `hero_debuffs`,
+`team_buffs`, `target_buffs` or `target_debuffs` once per buff or debuff, a number given there, plus for the target the boss's
+`buffs` (`boss-targets.json`) and the debuffs the attack puts on itself (`ownDebuffs` `{ S1…B3: n }` on the hero, and in `form`);
+`cap` bounds what such an entry adds, in ‰;
 `minFusion` is the Core Fusion level it needs. An entry with a field or a condition the app doesn't know is left out. `advantage` and `eeAdvantage` (same shape, no
 `value`) are the attacks that always have the element advantage. `trust` `{ stat, steps: [level,
 value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the

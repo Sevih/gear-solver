@@ -35,7 +35,8 @@ export const gearKeys = {
   stacks: (effect: string) => `gear:${effect}`,
   state: (en: string) => `gear:state:${en}`,
   lostHp: "gear:lostHp",
-  heroBuffs: "gear:heroBuffs",
+  /** Shared with the kits' « per buff on the hero » (`countKeys`). */
+  heroBuffs: "count:heroBuffs",
 } as const;
 
 /** Most buffs on a hero the Target asks for. */

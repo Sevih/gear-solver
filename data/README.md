@@ -58,7 +58,7 @@ outerpedia datagen (solver generator)
   `exBuffs[id] { value, element?, class? }`, `bosses[id] { element, tiers.SSS / tiers.EX { def, dmgRed, offElement?, exBuff? },
   passives[] { id, effect: dmg / crit_dmg / chc / def, value, class?, element?, team?, state?, stacks?, per?, unless? } }`, all in
   ‰; `dmgRed` includes the rank's, `team.count` is exact and counts the hero. Tiers may carry the boss's `atk`, `eff` and `hp`,
-  a boss `enemies` (its wave, itself included). Absent, there is no Target button.
+  a boss `enemies` (its wave, itself included) and `buffs` (those it always has that the game counts). Absent, there is no Target button.
 - **`gear-effects.json`** (optional) — the unique effects of weapons and accessories by `setId`, counted against a Target
   (details in the wiki's Data-Schema). Absent, none is counted.
 - **`damage-nodes.json`** (optional) — the damage of the Geas and Personal Gift nodes, off the sheet, read against a
