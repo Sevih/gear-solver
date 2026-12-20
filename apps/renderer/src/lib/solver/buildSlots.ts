@@ -11,6 +11,7 @@
  * Pure.
  */
 import type { GearSlot } from "@gear-solver/core";
+import type { SolveBuild } from "./types.js";
 
 /** The 8 positions of `engineSlotUids`. */
 export const ENGINE_SLOTS: readonly GearSlot[] = [
@@ -34,4 +35,10 @@ export function engineSlotUids(pieceUids: readonly string[]): string[] {
 export function buildSlotUid(pieceUids: readonly string[], slot: GearSlot): string {
   const i = ENGINE_SLOTS.indexOf(slot);
   return i < 0 ? "" : engineSlotUids(pieceUids)[i]!;
+}
+
+/** What tells two results of a solve apart: their pieces, and whether the gems
+ *  were picked for a rating column (`SolveBuild.gemsFor`). */
+export function buildSig(b: Pick<SolveBuild, "pieceUids" | "gemsFor">): string {
+  return `${b.pieceUids.join(",")}|${b.gemsFor ?? ""}`;
 }

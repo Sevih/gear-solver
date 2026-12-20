@@ -179,6 +179,12 @@ large stock with no required set, the pieces that make the most damage weren't t
 146; +35 % damage found on one hero). Skipped in SOLVE CP, at Top % 100, when nothing was cut or when it would add no
 piece. Cost: about one more search; the P / S counters add up.
 
+**e) Gems for the column** (`SolveRequest.column`, `columnGems.ts`): the loop allocates gems by priority. Each
+worker then takes its 20 best builds of the column (`COLUMN_GEMS_KEPT`) and swaps their gems one by one, each
+time the swap that raises the column the most, while the build stays within the filters. The result carries
+`gemsFor` and is listed besides the same pieces with the priority's gems (`buildSig`). DMG RED gems are left out
+unless the priority asks for them: the EHP ratings read it on normal hits only.
+
 Required-set protection: for each required set (a plan's 2pc / 4pc) not already represented
 in the budget slice, `keepTopN` re-adds **its single top-scoring member** outside
 the budget — identically for all three keys and for each slice of `keepTopUnion`. Re-adding *all* members (the old

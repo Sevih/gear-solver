@@ -275,7 +275,10 @@ reforge mode and Transistone potential of **Settings › Solver**).
   enhance (+10 → +15), 5 reforges, 1 to ascend*; hidden with reforge **Off**). The first row is
   selected after a solve.
 - Besides the best Scores, a **Score** solve lists the 100 best builds of each rating column (HpS, Ehp,
-  EhpS, Dmg, DmgS): sort on one to see the best the search found for it.
+  EhpS, Dmg, DmgS): sort on one to see the best the search found for it. For the column the hero is
+  judged on (Dmg for Strikers, Rangers and Mages, Ehp for Defenders, or the **Pick** of the preset or team
+  member), the best builds also get the gems that raise it, within your filters: the same pieces can then show
+  up twice, with the gems of your priority and with those.
 - Click a column header to sort; **right-click** a header (or the **columns** button) to show or
   hide columns. **Right-click a value** (a stat, a rating or CP) → **Min ≥** / **Max ≤** that value:
   the bound lands in the filter popovers and the solve re-runs, the row you clicked kept in the results

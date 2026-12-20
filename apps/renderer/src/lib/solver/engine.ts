@@ -51,6 +51,8 @@ import { presetBlockedUids } from "../presets/presetHolds.js";
 import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemDeltaOf, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem } from "./gems.js";
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { isPctRollWithoutNorm } from "../statRegistry.js";
+import { buildSig } from "./buildSlots.js";
+import { withColumnGems } from "./columnGems.js";
 import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
 import type { PoolSizes, SetPlan, SolveBuild, SolveMode, SolveRequest } from "./types.js";
@@ -2577,11 +2579,42 @@ export async function solveChunk(
   return { builds, columnBuilds, permutations, searched, brokenSetsRejected };
 }
 
+/** Builds of each chunk whose gems are picked again for `SolveRequest.column`. */
+const COLUMN_GEMS_KEPT = 20;
+
+/** A chunk's `columnBuilds`, its best builds of the column the hero is judged
+ *  on with the gems that raise it (`withColumnGems`), within the solve's
+ *  filters. One already there is replaced; one of `builds` stays as it is too. */
+export function withGemsForColumn(ctx: SolveContext, { builds, columnBuilds }: Pick<SolveChunkResult, "builds" | "columnBuilds">): SolveBuild[] {
+  const column = ctx.req.column;
+  if (!column) return columnBuilds;
+  const best = new TopKHeap(COLUMN_GEMS_KEPT, column, TALISMAN_VARIANTS_KEPT);
+  for (const list of [builds, columnBuilds]) for (const b of list) best.push(b);
+  const accepts = filterCheck(ctx);
+  const out = new Set(columnBuilds);
+  for (const b of best.toSorted()) {
+    const g = withColumnGems(ctx, b, column, accepts);
+    if (!g) continue;
+    out.delete(b);
+    out.add(g);
+  }
+  return [...out];
+}
+
+/** Whether a build is within the solve's stat and rating bounds (CP and
+ *  upg aside: `finalizeBuilds`). */
+function filterCheck(ctx: SolveContext): (b: SolveBuild) => boolean {
+  const stats = compileFilterSpecs(ctx.req.filters.statFilters);
+  const ratings = compileFilterSpecs(ctx.req.filters.ratingFilters);
+  return (b) => passesSpecs(b.finalStats, stats) && passesRatingSpecs(b.ratings, b.score, ratings);
+}
+
 /** The first build of each piece combination: a solve's two searches
- *  (`SolveArgs.column`) meet on the combinations their pools share. */
+ *  (`SolveArgs.column`) meet on the combinations their pools share. The one
+ *  with its gems picked for a column counts apart (`gemsFor`). */
 function distinctBuilds(builds: readonly SolveBuild[], seen: Set<string>): SolveBuild[] {
   return builds.filter((b) => {
-    const sig = b.pieceUids.join(",");
+    const sig = buildSig(b);
     return !seen.has(sig) && seen.add(sig) != null;
   });
 }
@@ -2737,7 +2770,7 @@ export async function reevaluateBuilds(req: SolveRequest, builds: readonly Solve
     if (!whole) continue;
     const { builds: found } = await solveChunk({ ...ctx, pools }, 0, 1, 1, { tickEvery: Number.MAX_SAFE_INTEGER });
     const best = [...found].sort((x, y) => compareBuilds(x, y, req.mode))[0];
-    if (best) out.push(best);
+    if (best) out.push((b.gemsFor && withColumnGems(ctx, best, b.gemsFor, filterCheck(ctx))) || best);
   }
   return finalizeBuilds(ctx, out, req.mode).sort((x, y) => compareBuilds(x, y, req.mode));
 }

@@ -204,6 +204,9 @@ export interface SolveRequest {
    *  with that piece in its slot, instead of its priority score. The build is
    *  the best of that column the first search found, or the equipped one. */
   columnRef?: ColumnRef;
+  /** The rating column the hero is judged on (`SolveArgs.column`): the best
+   *  builds of it also get the gems that raise it (`columnGems.ts`). */
+  column?: ColumnRef["column"];
   /** Captured per-character skill levels. `chainPassive` is the auto-leveled
    *  Skill_5 row (not user-controllable) but it contributes additively to
    *  CP via the `skillSum` term, so feeding 0 would under-report CP for any
@@ -299,6 +302,9 @@ export interface SolveBuild {
    *  (length up to 5 each), 0 = empty. Surfaced so the UI can show the
    *  user "to reach this build, socket these gems here". */
   gemAllocation: { talisman: number[]; ee: number[] };
+  /** The gems were picked for this rating column, not by the priority
+   *  (`columnGems.ts`): the same pieces can also be listed with the latter. */
+  gemsFor?: ColumnRef["column"];
   finalStats: FinalStats;
   ratings: CheapRatings;
   /** SOLVE-mode score (Σ priority × normalized stat). */

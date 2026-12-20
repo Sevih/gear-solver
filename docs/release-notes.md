@@ -19,6 +19,8 @@
   rank first and could miss the ones that hit hardest. It now searches again with the best pieces for Damage (Strikers,
   Rangers, Mages) or EHP (Defenders), or for the **Pick** of the preset or team member. A solve takes about twice as
   long.
+- **Gems for what the hero is built for**: the best builds for Damage or EHP now get the gems that raise it, within your
+  filters. The best Scores keep the gems of your priorities, so the same pieces can show up twice.
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers
   change for those heroes, and the builds that win can too.

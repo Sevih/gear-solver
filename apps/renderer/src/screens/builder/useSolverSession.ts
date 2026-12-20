@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { resolveWorkerCount, SolverOrchestrator, type SolveArgs, type SolveDebugInfo } from "../../lib/solver/orchestrator.js";
+import { buildSig } from "../../lib/solver/buildSlots.js";
 import type { PoolSizes, SolveBuild, SolveEmptyCause, SolveMode } from "../../lib/solver/types.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import type { PresetHolds } from "../../lib/presets/presetHolds.js";
@@ -268,12 +269,11 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     getOrchestrator().reevaluate(nextArgs, solveResults).then((next) => {
       if (pass !== regradeRef.current || resultsArgsRef.current !== args) return;
       resultsArgsRef.current = nextArgs;
-      const sig = (b: SolveBuild) => b.pieceUids.join(",");
-      const shape = (list: readonly SolveBuild[]) => JSON.stringify(list.map((b) => [sig(b), b.score, b.cp, b.upg, b.finalStats]));
+      const shape = (list: readonly SolveBuild[]) => JSON.stringify(list.map((b) => [buildSig(b), b.score, b.cp, b.upg, b.finalStats]));
       if (shape(next) === shape(solveResults)) return; // nothing the rows show moved
       setSolveResultsRaw(next);
       setRegraded((was) => ({ dropped: (was?.dropped ?? 0) + solveResults.length - next.length }));
-      setSelectedBuild((cur) => (cur ? next.find((b) => sig(b) === sig(cur)) ?? next[0] ?? null : null));
+      setSelectedBuild((cur) => (cur ? next.find((b) => buildSig(b) === buildSig(cur)) ?? next[0] ?? null : null));
     }, () => { /* a failed pass leaves the rows as they were */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inventory, solving, solveResults]);

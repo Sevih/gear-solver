@@ -19,6 +19,16 @@
   rotation avec `rotation.factors`, sinon par lancers).
 - Tests : `dmgRate` (nouveau, valeurs posées à la main).
 
+### 💎 Optimizer : les gemmes de la règle du héros (sevih, 20/12) (2026-12-20)
+
+- ✅ Les gemmes suivaient la seule priorité : un Min de HP, qui fait poser des gemmes de HP, montrait plus d'EHP que le
+  solve sans lui (Aisla +4,9 %). Les meilleurs builds de la colonne de la règle (20 par processus) voient maintenant leurs
+  gemmes échangées une à une tant que la colonne monte, dans les filtres (`columnGems.ts`, `withGemsForColumn`). Les
+  lignes au Score gardent les leurs : les mêmes pièces peuvent donc apparaître deux fois (`SolveBuild.gemsFor`).
+- Pas de gemme DMG RED hors priorité : l'EHP la compte sur des coups normaux, où elle pèse le plus (Anarky passait de
+  190 000 à 500 000 avec neuf).
+- Tests : `columnGems` (nouveau).
+
 ### 🔎 Optimizer : de meilleurs builds manqués, Re-optimize presets, infobulles (sevih, 20/12) (2026-12-20)
 
 - ✅ **Les meilleurs de chaque colonne sont gardés.** Le solveur ne rendait que les 1000 meilleurs Scores : trier sur
@@ -37,8 +47,6 @@
 - ✅ **Re-optimize presets : gemmes seules.** Sans pièce à changer mais avec de meilleures gemmes, Apply était bloqué
   (« Nothing changes »). Il envoie les seules gemmes dans la Worklist (`ReoptimizeLine.gems`, `gemsOnly`), avec le moins
   d'échanges (`alignToSockets`).
-- Reste connu : les gemmes suivent la priorité, pas la règle. Un Min de HP peut donc encore montrer un peu plus d'EHP
-  (Aisla +4,9 %), parce qu'il fait poser des gemmes de HP.
 - ✅ **Infobulles** (HoverCard, HoverHint, RichTooltip) : sous l'ancre quand la place manque au-dessus, entières dans
   la fenêtre (`popoverPlace.ts`). Le (?) du bandeau d'équipe était rogné en haut.
 - Tests : `ratingColumns`, `secondSearch` (contre l'exhaustif), `reoptimizeMins`, `popoverPlace` (nouveaux).

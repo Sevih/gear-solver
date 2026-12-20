@@ -179,6 +179,12 @@ pièces des plus gros dégâts n'étaient pas essayées (Dahlia : 10 à 12 par s
 Sautée en SOLVE CP, à Top % 100, quand rien n'est coupé ou quand elle n'ajouterait aucune pièce. Coût : à peu près
 une recherche de plus ; les compteurs P / S s'additionnent.
 
+**e) Gemmes de la colonne** (sevih, 20/12) — `SolveRequest.column`, `columnGems.ts` : la boucle pose les gemmes selon
+la priorité. Chaque processus reprend ensuite ses 20 meilleurs builds de la colonne (`COLUMN_GEMS_KEPT`) et échange
+leurs gemmes une à une, chaque fois l'échange qui monte le plus la colonne, tant que le build reste dans les filtres.
+Le résultat porte `gemsFor` et s'ajoute aux mêmes pièces avec les gemmes de la priorité (`buildSig`). Pas de gemme
+DMG RED sans priorité dessus : les EHP ne la comptent que sur des coups normaux.
+
 Protection des sets requis : pour chaque set requis (2pc / 4pc d'un plan) non représenté
 dans la slice budget, `keepTopN` ré-ajoute hors budget **son seul meilleur
 membre** (au score) — identique pour les trois clés et pour chaque tranche de `keepTopUnion`. Ré-ajouter *tous* les

@@ -162,7 +162,7 @@ function fillOrder(a: ScoredGem, b: ScoredGem): number {
  *  exactly 0 with a `fill` key, already in fill order). A negative score is
  *  never walked. Shared by the four allocators so the displayed split and the
  *  composed delta can't diverge. */
-function pickOrder(scored: ScoredGem[]): ScoredGem[] {
+export function pickOrder(scored: ScoredGem[]): ScoredGem[] {
   let n = 0;
   while (n < scored.length && scored[n]!.score > 0) n++;
   const out = scored.slice(0, n);

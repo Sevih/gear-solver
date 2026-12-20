@@ -198,6 +198,7 @@ function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveR
     ...(args.teamTalismanBuffs?.length ? { teamTalismanBuffs: args.teamTalismanBuffs } : {}),
     userSkills: args.userSkills,
     filters: withScorePriority(args.filters, heroCannotCrit(args.game, args.inventory.characters, args.heroUid)),
+    ...(args.mode === "score" && args.column ? { column: args.column } : {}),
     ...(args.pinPieceUids?.length ? { pinPieceUids: args.pinPieceUids } : {}),
     topK,
   };

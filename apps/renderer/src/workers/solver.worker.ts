@@ -29,7 +29,7 @@
  */
 import type { GameData, Inventory } from "@gear-solver/core";
 import type { SolveRequest, WorkerInput, WorkerOutput } from "../lib/solver/types.js";
-import { finalizeBuilds, precomputeContext, prepareContext, solveChunk } from "../lib/solver/engine.js";
+import { finalizeBuilds, precomputeContext, prepareContext, solveChunk, withGemsForColumn } from "../lib/solver/engine.js";
 
 interface WorkerCtx {
   onmessage: ((e: MessageEvent<WorkerInput>) => void) | null;
@@ -163,7 +163,7 @@ async function runSolve(req: SolveRequest, myGen: number): Promise<void> {
     // mismatch if the cancel was a supersede, or merge it as the partial
     // top-N if it was a user cancel between solves).
     const finalBuilds = finalizeBuilds(solveCtx, rawBuilds, req.mode);
-    post({ type: "result", solveId: req.solveId, builds: finalBuilds, columnBuilds: finalizeBuilds(solveCtx, columnBuilds, req.mode), permutations, searched, brokenSetsRejected });
+    post({ type: "result", solveId: req.solveId, builds: finalBuilds, columnBuilds: finalizeBuilds(solveCtx, withGemsForColumn(solveCtx, { builds: rawBuilds, columnBuilds }), req.mode), permutations, searched, brokenSetsRejected });
   } catch (err) {
     if (isStale()) return;
     post({ type: "error", solveId: req.solveId, message: err instanceof Error ? err.message : String(err) });

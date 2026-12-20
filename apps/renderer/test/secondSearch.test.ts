@@ -4,7 +4,7 @@
 // pool played in the test; Top % 0.0000001 keeps one piece per slot, so the
 // first search only walks the SPD pieces the priority asks for.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { finalizeBuilds, solveChunk } from "../src/lib/solver/engine.js";
+import { finalizeBuilds, solveChunk, withGemsForColumn } from "../src/lib/solver/engine.js";
 import { solveArgsOf } from "../src/lib/solver/solveArgs.js";
 import type { SolveArgs } from "../src/lib/solver/orchestrator.js";
 import type { SolveBuild, SolveRequestMsg, WorkerOutput } from "../src/lib/solver/types.js";
@@ -20,7 +20,7 @@ class EngineWorker {
     const ctx = { req: { ...msg, game: GAME, inventory: INV }, ...msg.precomputed! };
     void solveChunk(ctx, msg.chunkIndex, msg.chunkCount, msg.topK).then((r) => this.onmessage?.({ data: {
       ...r, type: "result", solveId: msg.solveId,
-      builds: finalizeBuilds(ctx, r.builds, msg.mode), columnBuilds: finalizeBuilds(ctx, r.columnBuilds, msg.mode),
+      builds: finalizeBuilds(ctx, r.builds, msg.mode), columnBuilds: finalizeBuilds(ctx, withGemsForColumn(ctx, r), msg.mode),
     } } as MessageEvent<WorkerOutput>));
   }
   terminate(): void {}
