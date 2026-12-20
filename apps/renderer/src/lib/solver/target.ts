@@ -128,16 +128,17 @@ export interface HeroFight {
   twice?: FightBonus;
   /** The hero has a combat form (`CharacterDef.form`). */
   transforms?: true;
-  /** The buffs its Geas put on when an attack starts (`DamageNodesTable.launch`). */
+  /** The buffs its Geas put on when an attack starts (`DamageNodesTable.launch`), one per node. */
   launch?: ReadonlyArray<{ buff: string; when?: "advantage" }>;
 }
 
-/** `launchCounts`: the distinct buffs, by whether the element advantage puts them on. */
+/** `launchCounts`: one buff per node taken, by whether the element advantage
+ *  puts it on. Two nodes of one buff put on two: the game adds one per node,
+ *  and the only buff two nodes share builds up (R-273). */
 function launchCounts(list: NonNullable<HeroFight["launch"]>, hero: string | null | undefined, boss: string): { always: number; forced: number } {
   const edge = hasAdvantage(hero, boss);
-  const always = new Set(list.filter((q) => !q.when || edge).map((q) => q.buff));
-  const forced = new Set(list.filter((q) => q.when && !edge && !always.has(q.buff)).map((q) => q.buff));
-  return { always: always.size, forced: forced.size };
+  const always = list.filter((q) => !q.when || edge).length;
+  return { always, forced: list.length - always };
 }
 
 /** `HeroFight` of `c`. `geas`: the account's levels; null = unknown, at their

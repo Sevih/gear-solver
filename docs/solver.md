@@ -478,7 +478,8 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   `vsSelf*` de `launchBuffLines` (`target.ts`), compte `FinalStats.vsSelfBuffs` / `vsSelfUltBuffs`, appliqué par
   `selfBuffRate` dans les notes. Et les quirks pris (`geas`, GiftList de la capture) qui posent un buff au lancement
   (`DamageNodesTable.launch`, par GiftID : `buff`, `hero`, `when: "advantage"`) : `HeroFight.launch`, compté par
-  `DamageTarget.launch` (`always` ; `forced` seulement sur une attaque à avantage forcé), un même buff une fois. Mesuré : les sept
+  `DamageTarget.launch` (`always` ; `forced` seulement sur une attaque à avantage forcé), un buff par nœud pris, même quand deux
+  nœuds portent le même (il se cumule, R-273). Mesuré : les sept
   coups de H. Dianne du site (Harshna et VI=E-11-A) exacts à 0,007 % près ; sans le quirk, son S3 contre VI=E-11-A tombe à −1,3 %. Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
   aucun écart. Une autre valeur de `per` écarte l'entrée ; un passif d'équipe qui porte `per` n'est pas compté.
 - **Effets uniques des armes et accessoires** (`gear-effects.json`, par `setId`, valeur à la percée de la pièce ;

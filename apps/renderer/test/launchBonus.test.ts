@@ -364,7 +364,7 @@ describe("per buff on the team: the Quirks that put one on when the attack start
   } as unknown as GameData;
   const dianne = { cls: "CCT_RANGER", element: "CET_FIRE" } as CharacterDef;
   const fight = (geas: Record<string, number> | null) => heroFightOf(game, { trustExp: 0, stars: 6 } as never, dianne, geas);
-  it("those taken, of the hero's element, whose fields we read; the same buff once", () => {
+  it("those taken, of the hero's element, whose fields we read", () => {
     expect(fight({ 53: 2, 54: 1, 55: 1, 60: 1, 61: 1 }).launch).toEqual([{ buff: "Awakening_Element_Normal_ACCURACY", when: "advantage" }, { buff: "Q" }, { buff: "Q" }]);
     expect(fight({ 54: 0 }).launch).toBeUndefined();
     // Levels unknown: at their maximum, like the sheet.
@@ -373,9 +373,10 @@ describe("per buff on the team: the Quirks that put one on when the attack start
   it("with the element advantage only; on an attack that always has it, too", () => {
     const hero = { element: "CET_FIRE", cls: "CCT_RANGER", bestSkill: { slot: "S3" as const, factor: 1000 }, ...fight({ 53: 2, 54: 1, 55: 1 }) };
     const at = (boss: string) => resolveTarget(game, { mode: DS, boss, ex: null, on: { [countKeys.team_buffs]: 2 } }, hero)!;
-    expect([at("earth").launch, at("water").launch]).toEqual([{ always: 2, forced: 0 }, { always: 1, forced: 1 }]);
+    // Two nodes of one buff put on two (R-273).
+    expect([at("earth").launch, at("water").launch]).toEqual([{ always: 3, forced: 0 }, { always: 2, forced: 1 }]);
     const buffs = launchBuffsOf({ kitDmg: [{ id: "d", value: 100, skills: ["S3"], per: "team_buffs" }] } as never, 9, null);
-    expect(launchOf(buffs, hero, at("earth"))!.dmg).toBeCloseTo(0.4);
-    expect(launchOf(buffs, hero, at("water"))!.dmg).toBeCloseTo(0.3);
+    expect(launchOf(buffs, hero, at("earth"))!.dmg).toBeCloseTo(0.5);
+    expect(launchOf(buffs, hero, at("water"))!.dmg).toBeCloseTo(0.4);
   });
 });

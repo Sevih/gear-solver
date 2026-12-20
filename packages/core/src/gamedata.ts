@@ -940,7 +940,7 @@ export interface DamageNode {
 /** A Geas node that puts a buff on its hero when an attack starts: the game's
  *  « per buff on the team » counts it. */
 export interface LaunchNode {
-  /** The buff, without its level: the same one counts once. */
+  /** The buff, without its level. Each node taken puts one on, the same buff too. */
   buff: string;
   /** The heroes it applies to; absent = all. */
   hero?: { element?: string; class?: string };
