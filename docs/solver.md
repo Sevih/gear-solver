@@ -445,6 +445,9 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - **Ce que l'attaque porte elle-même** (`lib/launchBonus.ts`) : PEN (`kitPen`, `eePen`) et dégâts (`kitDmg`, `eeDmg`), par
   compétence et par burst, compté aussi sans cible contre l'ennemi de référence (un boss sans élément). Une moyenne de
   tour fait la moyenne des coups, pas un coup à la PEN moyenne.
+- **Réacteur et module** (`lib/chaos/chaosPick.ts`) : quand la colonne du solve est Dmg ou DmgS, le réacteur est celui qui fait
+  le plus de dégâts contre ce boss sur l'équipement porté (prismes et lignes ELEM comprises) ; entre deux modules de même
+  niveau, pareil. Les lignes et effets de la reco passent toujours avant.
 - Champ ou table absents : rien de compté.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, états du combat que le kit demande
   (`state`), buffs et débuffs en cours.

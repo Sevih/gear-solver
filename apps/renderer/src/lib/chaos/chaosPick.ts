@@ -10,10 +10,13 @@
  *     over the best value of that line among the candidates; ELEM lines count here (the reco asks for them), though they
  *     apply in battle only;
  *   - without: the reactor that gives the best objective (the solve's
- *     priority score, or the CP) on the hero's equipped build.
+ *     priority score, or the CP; for a hero built for damage against a
+ *     target, that damage, Astral Prisms and ELEM lines counted) on the
+ *     hero's equipped build.
  * Module (sevih, 11/12): with the reco's effects, the first one the hero owns
  * on a module of their class, at its best level owned; without, the module
- * of best level whatever its effect. Level 1 is the strongest.
+ * of best level whatever its effect. Level 1 is the strongest. Against a
+ * target, the damage (the module's prisms) decides between two of one level.
  *
  * Ties keep the worn piece (no needless swap), then the lower uid.
  */
@@ -134,11 +137,13 @@ export interface ChaosPickInput {
    *  reactor in place of the worn one — read without reactor tiers, and to
    *  break a tie between them. */
   reactorObjective: (reactor: GearPiece) => number;
+  /** The same of a module, worn with the reactor picked; absent without a target. */
+  moduleObjective?: (module: GearPiece, reactor: GearPiece | undefined) => number;
 }
 
 /** The reactor and the module to wear (each absent when none is available),
  *  reactor first. */
-export function pickChaos({ candidates, heroUid, prefs, reactorObjective }: ChaosPickInput): GearPiece[] {
+export function pickChaos({ candidates, heroUid, prefs, reactorObjective, moduleObjective }: ChaosPickInput): GearPiece[] {
   const reactors = candidates.filter((p) => p.slot === "chaosReactor");
   const modules = candidates.filter((p) => p.slot === "chaosModule");
   const out: GearPiece[] = [];
@@ -164,7 +169,10 @@ export function pickChaos({ candidates, heroUid, prefs, reactorObjective }: Chao
       const carrying = modules.filter((m) => m.chaosEffect?.effect === effect);
       if (carrying.length > 0) { pool = carrying; break; }
     }
-    const module = bestBy(pool, (m) => -rankOf(m), heroUid);
+    const rank = Math.min(...pool.map(rankOf));
+    const module = moduleObjective
+      ? bestBy(pool.filter((m) => rankOf(m) === rank), (m) => moduleObjective(m, out[0]), heroUid)
+      : bestBy(pool, (m) => -rankOf(m), heroUid);
     if (module) out.push(module);
   }
   return out;

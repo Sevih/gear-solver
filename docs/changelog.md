@@ -21,7 +21,9 @@
   les héros qui en ont déjà.
 - **Gift Infusion du jour** : une case dans Target pour les héros dont l'infusion ajoute des dégâts (`giftInfusion`),
   cochée d'office seulement si la capture est du jour de jeu en cours.
-- Tests : `fightStats`, `launchBonus` (nouveaux).
+- **Réacteur et module choisis pour le boss** : avec une cible et un héros de dégâts, les Astral Prisms du mode décident du
+  réacteur, et entre deux modules de même niveau. La reco garde la main.
+- Tests : `fightStats`, `launchBonus` (nouveaux), `chaosPick`.
 
 ### 🎯 Optimizer : Target, un boss de Dimensional Singularity et son EX (sevih, 20/12) (2026-12-20)
 

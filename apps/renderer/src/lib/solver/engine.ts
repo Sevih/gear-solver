@@ -720,14 +720,24 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const chaosCandidates = availableChaos(inv.gear, {
     ...ownerScope, heroClass, excludedPieceUids: excludedPieces, presetHolds: req.presetHolds, targetPresetNum: req.targetPresetNum,
   }).filter((g) => !emptySlots.has(g.slot!));
-  const withoutReactor = inv.gear.filter((g) => g.equippedBy === heroUid && g.slot !== "chaosReactor");
+  const wornNow = inv.gear.filter((g) => g.equippedBy === heroUid);
+  const withoutReactor = wornNow.filter((g) => g.slot !== "chaosReactor");
+  // Against a target, for a hero built for damage: the damage of the equipped
+  // build with the candidate on.
+  const dmgColumn = target && (req.column === "dmg" || req.column === "dmgs") ? req.column : null;
+  const chaosDmg = dmgColumn ? (pieces: GearPiece[]) => computeCheapRatings(
+    computeFinalStats(composed.noGearStats, composed.scaling, pieces.map((p) => withTargetCounted(p, target)), game),
+    meta.dmgStat ?? "atk", dmgSec, meta.noCrit ?? false, 1, 1, target, launch,
+  )[dmgColumn] : null;
   const chaosCpEval = makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused });
   const chaosTalisman = withoutReactor.find((g) => g.slot === "ooparts") ?? null;
   const picked = pickChaos({
     candidates: chaosCandidates,
     heroUid,
     prefs: filters.chaos,
+    ...(chaosDmg ? { moduleObjective: (m, r) => chaosDmg([...wornNow.filter((g) => !isChaosSlot(g.slot)), ...(r ? [r] : []), m]) } : {}),
     reactorObjective: (r) => {
+      if (chaosDmg) return chaosDmg([...withoutReactor, r]);
       const fs = computeFinalStats(composed.noGearStats, composed.scaling, [...withoutReactor, r], game);
       return req.mode !== "cp" && prioritized ? computeScore(fs, filters.priority) : chaosCpEval(fs, chaosTalisman);
     },

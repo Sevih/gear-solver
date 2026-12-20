@@ -121,10 +121,13 @@ const GAME = {
   buffs: derived("buffs.json"), expCharacter: derived("exp-character.json"), charLevelMax: derived("char-level-max.json"),
   codexCurve: derived("codex-curve.json"), archiveBonus: derived("archive-bonus.json"),
   trustCharacter: derived("trust-character.json"), trustBuffs: derived("trust-buffs.json"), subTicks: derived("sub-ticks.json"),
+  bossTargets: { modes: { "dimensional-singularity": { bosses: { b: { element: "CET_FIRE", tiers: { SSS: { def: 2000, dmgRed: 0 } } } } } } },
 } as unknown as GameData;
 
+const GAME_TARGET = { mode: "dimensional-singularity", boss: "b" } as NonNullable<SolveFilters["target"]>;
+
 /** Hero "H" = charId 2000001, a Defender; "O" another hero. */
-function precompute(gear: GearPiece[], filters: Partial<SolveFilters> = {}, priority: Record<string, number> = { atk: 3 }) {
+function precompute(gear: GearPiece[], filters: Partial<SolveFilters> = {}, priority: Record<string, number> = { atk: 3 }, column?: SolveRequest["column"]) {
   const hero = (uid: string) => ({
     uid, charId: 2000001, name: uid, stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
     skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
@@ -136,7 +139,7 @@ function precompute(gear: GearPiece[], filters: Partial<SolveFilters> = {}, prio
   };
   const h = hero("H");
   const req: SolveRequest = {
-    type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME,
+    type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME, ...(column ? { column } : {}),
     inventory: { characters: [h, hero("O")], gear, presets: [] } as unknown as Inventory,
     userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: h.skills,
     topK: 10, chunkIndex: 0, chunkCount: 1,
@@ -176,5 +179,34 @@ describe("precomputeContext — the solve's Chaos pieces", () => {
   it("the reco's tiers win over the priority", () => {
     const def = reactor("def", [line("defPct", 12)]);
     expect(uids(precompute([def, better], { chaos: { reactor: [["defPct"]], module: [] } }).chaos)).toEqual(["def"]);
+  });
+});
+
+describe("precomputeContext — Chaos pieces against a target", () => {
+  const boss = GAME_TARGET;
+  const prisms = (p: GearPiece, value: number, content = "BT_STAT_SINGULARITY"): GearPiece => {
+    const stat = GAME.characters["2000001"]!.dmgStat ?? "atk";
+    return { ...p, prisms: [1, 2, 3].map((itemId) => ({ itemId, element: "CET_FIRE", level: 3, content, stat: `${stat}Pct`, value, percent: true })) } as GearPiece;
+  };
+  const plain = reactor("plain", [line("atkPct", 14)]);
+  const withPrisms = prisms(reactor("prisms", [line("atkPct", 10)]), 7.5);
+  const against = (gear: GearPiece[], column: SolveRequest["column"], filters: Partial<SolveFilters> = {}) =>
+    uids(precompute(gear, { target: boss, ...filters }, { atk: 3 }, column).chaos);
+
+  it("the prisms of the mode count for a hero built for damage", () => {
+    expect(against([plain, withPrisms], "dmg")).toEqual(["prisms"]);
+    expect(against([plain, prisms(withPrisms, 7.5, "BT_STAT_CHAOS_LIFT")], "dmg")).toEqual(["plain"]);
+  });
+
+  it("not without a target, nor for another rule; the reco's tiers still come first", () => {
+    expect(uids(precompute([plain, withPrisms], {}, { atk: 3 }, "dmg").chaos)).toEqual(["plain"]);
+    expect(against([plain, withPrisms], "ehp")).toEqual(["plain"]);
+    expect(against([plain, withPrisms], "dmg", { chaos: { reactor: [["atkPct"]], module: [] } })).toEqual(["plain"]);
+  });
+
+  it("between two modules of one level, the prisms; a better level stays ahead", () => {
+    const one = module("one", "UO_MODULE_DEFFENDER_01", 2), two = prisms(module("two", "UO_MODULE_DEFFENDER_01", 2), 5);
+    expect(against([one, two], "dmg")).toEqual(["two"]);
+    expect(against([two, module("best", "UO_MODULE_DEFFENDER_01", 1)], "dmg")).toEqual(["best"]);
   });
 });

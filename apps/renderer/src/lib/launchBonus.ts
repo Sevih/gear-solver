@@ -66,7 +66,7 @@ function sumOn(skill: LaunchSkill | null, buffs: readonly LaunchBonus[]): number
   for (const b of buffs) {
     if (b.skills && !(skill && b.skills.includes(skill))) continue;
     const key = b.shared ? "shared" : `id:${b.id}`;
-    best.set(key, Math.max(best.get(key) ?? 0, b.value));
+    best.set(key, Math.max(best.get(key) ?? -Infinity, b.value));
   }
   return [...best.values()].reduce((n, v) => n + v, 0);
 }
