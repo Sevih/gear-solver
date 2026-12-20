@@ -201,11 +201,12 @@ optional in `CharacterDef`: an older cache lacks it and the app then falls back 
 `bestSkill`. `rotation.factors` `{ S1, S2, S3 }` (optional) is each skill's own factor, in ‰.
 
 **What attacks carry (`characters.json`).** `kitPen`, `kitDmg` `{ id, value, skills?, shared?, target?,
-state?, minStars?, minFusion? }[]` and `eePen`, `eeDmg` (with `levelThreshold` in place of `minStars`): PEN, or damage
+state?, minStars?, minFusion?, per? }[]` and `eePen`, `eeDmg` (with `levelThreshold` in place of `minStars`): PEN, or damage
 added to the rate, in ‰, on the attacks of `skills` (`S1`–`S3`, `B1`–`B3`; absent = all). Two entries of
 one `id`, or two `shared`, don't add up. `target` is what the enemy must be (`boss`, `element`, `class`,
 `weak`, `singularity`, `irregular`, `broken`); an entry with a `state` counts once its box is ticked under
-Target; `minFusion` is the Core Fusion level it needs. `advantage` and `eeAdvantage` (same shape, no
+Target; `per: "missing_ally"` makes `value` count once per ally missing, a number given there (0 to 3);
+`minFusion` is the Core Fusion level it needs. An entry with a field or a condition the app doesn't know is left out. `advantage` and `eeAdvantage` (same shape, no
 `value`) are the attacks that always have the element advantage. `trust` `{ stat, steps: [level,
 value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the
 day's Gift Infusion adds for this hero. `attackRange` says how many enemies each attack hits (`ALL`,

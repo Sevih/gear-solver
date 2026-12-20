@@ -66,6 +66,10 @@ describe("the choice", () => {
     expect(html(infused)).toContain("own team bonuses twice");
     expect(html(infused, transformed)).toContain("Gift Infusion given today");
     expect(html(infused, transformed)).not.toContain("own team bonuses twice</span>");
+    const polar = { ...luna, form: { ...luna.form!, kitDmg: [{ id: "m", value: 500, per: "missing_ally" }] } } as CharacterDef;
+    const count = (picked: TargetChoice) => renderToStaticMarkup(createElement(TargetPanel, { picked, hero: polar as TargetHeroDef, kit: heroKitOf(polar, c, null, picked).launchBuffs, team: null, game: GAME, dispatch: () => {} }));
+    expect(count(transformed)).toContain("per ally missing");
+    expect(count(normal)).not.toContain("per ally missing");
     expect(targetLabel(GAME, transformed)).toContain("transformed");
     expect(targetLabel(GAME, normal)).not.toContain("transformed");
     const title = (key: string) => ratingTitle(SOLVER_RATINGS.find((r) => r.key === key)!, heroKitOf(luna, c, null, transformed).dmgSkill);

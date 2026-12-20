@@ -32,6 +32,7 @@
   réacteur, et entre deux modules de même niveau. La reco garde la main.
 - **Chaos Modules offensifs** : comptés contre un boss (attaque nommée, zone ou une cible, ATK / Effectiveness comparée), et
   choisis par les dégâts avant le niveau. Dégâts fixes (Ranger) et Dual Attack : pas comptés, dit dans Target.
+- **Alliés manquants** (Luna en Polar Night) : +50 % par allié manquant, places vides comprises, 0 à 3 à saisir dans Target.
 - **Effets uniques des armes et accessoires** : pas encore comptés dans les dégâts, le panneau le dit.
 - **Formes transformées** (Saeran, Luna) : « Form rated » dans Target ; la forme notée est écrite sur les colonnes de dégâts.
 - Tests : `fightStats`, `launchBonus`, `chaosModuleDamage`, `heroForm`, `infusedTeamBonus` (nouveaux), `chaosPick`.

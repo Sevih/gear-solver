@@ -564,6 +564,9 @@ export interface LaunchBonus {
   target?: { boss?: boolean; element?: string; class?: string; weak?: boolean; singularity?: boolean; irregular?: boolean; broken?: boolean };
   /** A state of the fight the player would have to say. */
   state?: { en: string };
+  /** `value` is per ally missing from the team of four, empty places
+   *  included: 0 to 3, a count the player gives. */
+  per?: "missing_ally";
 }
 
 /** What a combat form brings in place of the hero's own (`CharacterDef.form`). */

@@ -9,10 +9,10 @@ import type { GameData, TargetPassive } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import {
-  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCondition, withStates,
+  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCount, withCondition, withStates,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
-import { launchOf, statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
+import { countsOf, launchOf, statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
 import { Panel } from "./Panel.js";
 import { SOLVER_RATINGS } from "./statColumns.js";
@@ -69,6 +69,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
   const list = bossesOf(game);
   const choice = targetInForce(picked, ofTeam);
   const states = kit ? statesOf(kit) : [];
+  const counts = kit ? countsOf(kit) : [];
   const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
   const boss = choice ? table?.bosses[choice.boss] : undefined;
   const ex = table && choice ? exOf(table, choice) : null;
@@ -98,7 +99,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
           {ofTeam && picked === undefined && <div className="text-[10.5px] text-violet-200/85">The boss the team is placed at.</div>}
           <div className="grid grid-cols-3 gap-1" role="group" aria-label="Boss">
             {list.bosses.map((b) => (
-              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set(againstBoss(choice, b.id, states.flatMap((s) => s.ids)))}>
+              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set(againstBoss(choice, b.id, [...states.flatMap((s) => s.ids), ...counts.map((c) => c.id)]))}>
                 {b.image && <img src={`/img/${b.image}.webp`} alt="" className="h-6 w-6 shrink-0 rounded object-cover" loading="lazy" />}
                 <span className="min-w-0 leading-tight">{bossLabel(b, list.mode)}</span>
               </Choice>
@@ -133,7 +134,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
                   </div>
                 </Section>
               )}
-              {hero && <Conditions choice={choice} hero={hero} states={states} team={team} game={game!} set={set} />}
+              {hero && <Conditions choice={choice} hero={hero} states={states} counts={counts} team={team} game={game!} set={set} />}
               <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
                 The unique effects of weapons and accessories (Thumping Odyssey, Death&apos;s Hold…) aren&apos;t counted in the damage yet.
               </div>
@@ -162,12 +163,12 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
 
 /** What changes this hero's damage in the fight: a box or a count for what the
  *  player has to say, a mark for what the team decides. */
-function Conditions({ choice, hero, states, team, game, set }: {
-  choice: TargetChoice; hero: TargetHeroDef; states: ReturnType<typeof statesOf>; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
+function Conditions({ choice, hero, states, counts, team, game, set }: {
+  choice: TargetChoice; hero: TargetHeroDef; states: ReturnType<typeof statesOf>; counts: ReturnType<typeof countsOf>; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
 }) {
   const table = targetMode(game)!;
   const rows = passivesFor(table, choice, hero, team);
-  if (rows.length === 0 && states.length === 0 && !hero.infusion) return null;
+  if (rows.length === 0 && states.length === 0 && counts.length === 0 && !hero.infusion) return null;
   return (
     <Section title="In this fight">
       <div className="space-y-1">
@@ -209,6 +210,18 @@ function Conditions({ choice, hero, states, team, game, set }: {
               <input type="checkbox" checked={s.ids.some((id) => (choice.on?.[id] ?? 0) > 0)} onChange={(e) => set(withStates(choice, s.ids, e.target.checked))} className="accent-cyan-400" />
             </span>
             <span><span className="text-white">{[s.dmg && `${signed(s.dmg / 10)} DMG`, s.pen && `${signed(s.pen / 10)} PEN`].filter(Boolean).join(", ") || "Element advantage"}</span> <span className="text-white/65">{s.text} (hero&apos;s own skills or EE)</span></span>
+          </label>
+        ))}
+        {counts.map((c) => (
+          <label key={c.id} className="flex cursor-pointer items-center gap-2 text-[11px]" title="A place left empty in the team counts as an ally lost.">
+            <span className="flex w-12 justify-center">
+              <input
+                type="number" min={0} max={c.max} value={choice.on?.[c.id] ?? 0}
+                onChange={(e) => set(withCount(choice, c.id, Math.max(0, Math.min(c.max, Math.floor(Number(e.target.value) || 0)))))}
+                className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
+              />
+            </span>
+            <span><span className="text-white">{signed(c.value / 10)} DMG</span> <span className="text-white/65">per ally missing, empty places included (hero&apos;s own skills)</span><span className="text-white/45"> (max {c.max})</span></span>
           </label>
         ))}
         {hero.infusion && (

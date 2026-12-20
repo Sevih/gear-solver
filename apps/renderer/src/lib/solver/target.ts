@@ -399,9 +399,16 @@ export function withStates(choice: TargetChoice, ids: readonly string[], met: bo
   return Object.keys(on).length > 0 ? { ...rest, on } : rest;
 }
 
-/** `choice` against another boss: what concerns the hero stays (the states
- *  `ids`, the Gift Infusion, the form), what concerned the boss goes. */
+/** `choice` with the hero's own count `id` (`countsOf`) at `n`. */
+export function withCount(choice: TargetChoice, id: string, n: number): TargetChoice {
+  const { on: was = {}, ...rest } = choice;
+  const on = { ...Object.fromEntries(Object.entries(was).filter(([k]) => k !== id)), ...(n > 0 ? { [id]: n } : {}) };
+  return Object.keys(on).length > 0 ? { ...rest, on } : rest;
+}
+
+/** `choice` against another boss: what concerns the hero stays (the states and
+ *  counts `ids`, the Gift Infusion, the form), what concerned the boss goes. */
 export function againstBoss(choice: TargetChoice | null | undefined, boss: string, ids: readonly string[]): TargetChoice {
   const next: TargetChoice = { mode: SINGULARITY_MODE, boss, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}), ...(choice?.form ? { form: true } : {}) };
-  return withStates(next, ids.filter((id) => choice?.on?.[id]), true);
+  return ids.reduce((c, id) => withCount(c, id, choice?.on?.[id] ?? 0), next);
 }

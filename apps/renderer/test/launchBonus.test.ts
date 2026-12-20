@@ -4,12 +4,12 @@
 // outerpedia's tables have them, expected values worked out by hand.
 import { describe, expect, it } from "vitest";
 import type { CharacterDef, GameData, GearPiece, Inventory, LaunchBonus } from "@gear-solver/core";
-import { launchOf, launchBuffsOf, statesOf } from "../src/lib/launchBonus.js";
+import { countsOf, launchOf, launchBuffsOf, statesOf } from "../src/lib/launchBonus.js";
 import { heroBases } from "../src/lib/presets/evaluate.js";
 import { scoredContext } from "../src/lib/presets/reoptimize.js";
 import { gemDmgGains, precomputeContext } from "../src/lib/solver/engine.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
-import { againstBoss, resolveTarget, withStates, type DamageTarget } from "../src/lib/solver/target.js";
+import { againstBoss, resolveTarget, withCount, withStates, type DamageTarget } from "../src/lib/solver/target.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const sheet = { atk: 1000, def: 500, hp: 8000, spd: 100, critRate: 0, critDmg: 200, eff: 0, effRes: 0, dmgUp: 0, dmgReduce: 0, pen: 0, critDmgReduce: 0 };
@@ -193,6 +193,27 @@ describe("states of the fight, and the element advantage", () => {
     expect(of(at("e"), "S1", weak)).toMatchObject({ dmg: 0.2, mult: 1 });
     const dmg = (b: string) => computeCheapRatings(sheet, "atk", undefined, false, 1, 1, at(b), of(at(b), "S1", weak)).dmg;
     expect(dmg("w")).toBeCloseTo(dmg("e"));
+  });
+
+  it("per ally missing: as many times as the Target says, three at most (Luna, Polar Night)", () => {
+    // Measured in game: Luna alone, three places empty, +1 500 ‰.
+    const luna = launchBuffsOf({ kitDmg: [{ id: "m", value: 500, per: "missing_ally" }, { id: "s3", value: 1000, skills: ["S3"] }] }, 9, null);
+    const water = boss("CET_WATER");
+    const dmg = (n?: number) => of(n === undefined ? water : { ...water, on: { m: n } }, "S1", luna)?.dmg ?? 0;
+    expect([dmg(), dmg(0), dmg(1), dmg(3), dmg(7)]).toEqual([0, 0, 0.5, 1.5, 1.5]);
+    expect(of(null, "S1", luna)).toBeUndefined();
+    expect(of({ ...water, on: { m: 3 } }, "S3", luna)!.dmg).toBeCloseTo(2.5);
+    expect(countsOf(luna)).toEqual([{ id: "m", value: 500, max: 3 }]);
+    expect(statesOf(luna)).toEqual([]);
+    // A count of another kind is left out.
+    expect(launchBuffsOf({ kitDmg: [{ id: "e", value: 500, per: "missing_enemy" as never }] }, 9, null).dmg).toEqual([]);
+  });
+
+  it("the count is kept from one boss to the next, and reset", () => {
+    const was = withCount({ mode: "dimensional-singularity", boss: "a", on: { rage: 1 } }, "m", 3);
+    expect(was.on).toEqual({ rage: 1, m: 3 });
+    expect(againstBoss(was, "b", ["m"])).toEqual({ mode: "dimensional-singularity", boss: "b", on: { m: 3 } });
+    expect(withCount(was, "m", 0).on).toEqual({ rage: 1 });
   });
 
   it("another boss keeps the hero's ticks, not the old boss's", () => {
