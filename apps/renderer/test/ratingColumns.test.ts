@@ -7,7 +7,10 @@
 // damage is in A, the DPS between.
 import { describe, expect, it } from "vitest";
 import { finalizeBuilds, mergeResults, precomputeContext, RATING_COLUMNS, solveChunk } from "../src/lib/solver/engine.js";
+import { filterDefaults } from "../src/lib/solver/builderFilters.js";
+import { TABLE_RATINGS } from "../src/screens/builder/statColumns.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
+import type { Inventory } from "@gear-solver/core";
 import type { SolveBuild, SolveFilters, SolveMode, SolveRequest } from "../src/lib/solver/types.js";
 
 /** The rows of a solve keeping `top` builds by its objective, over `chunks`. */
@@ -26,7 +29,47 @@ async function solve(mode: SolveMode, top: number, statFilters: SolveFilters["st
 }
 const best = (rows: readonly SolveBuild[], by: (typeof RATING_COLUMNS)[number]) => Math.max(...rows.map((b) => b.ratings[by]));
 
+/** Twenty pieces per gear slot, from all ATK to all SPD: 64 M combos, over the
+ *  default budget. Same shape as `abfInventory`. */
+const WIDE = {
+  ...INV,
+  gear: [
+    ...INV.gear.filter((g) => g.uid.endsWith("-A")).flatMap((g) => Array.from({ length: 20 }, (_, i) => ({
+      ...g, uid: `${g.slot}-${i}`,
+      subs: [{ ...g.subs[0]!, value: 260 - 12 * i }, { ...g.subs[1]!, value: i }],
+    }))),
+    ...INV.gear.filter((g) => g.slot === "ooparts"),
+  ],
+} as Inventory;
+
+describe("a Min at the default Top % (R-234)", () => {
+  const pools = (statFilters: SolveFilters["statFilters"], columnRef?: SolveRequest["columnRef"]) => {
+    const ctx = precomputeContext({
+      type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME, inventory: WIDE,
+      userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: SKILLS, topK: 5, chunkIndex: 0, chunkCount: 1,
+      filters: { ...FILTERS, topPct: filterDefaults("disable", false).topPct, statFilters }, ...(columnRef ? { columnRef } : {}),
+    });
+    return { pruned: ctx.pruned, uids: Object.values(ctx.pools).map((p) => p.map((g) => g.uid).sort()) };
+  };
+  it("leaves both searches the pieces they had, when the kept pieces reach it", () => {
+    const columnRef = { column: "dmg" as const, pieceUids: ["weapon", "helmet", "armor", "gloves", "boots", "accessory"].map((s) => `${s}-0`) };
+    for (const ref of [undefined, columnRef]) {
+      const free = pools({}, ref);
+      expect(free.pruned).toBe(true);
+      expect(pools({ atk: { min: 1000 } }, ref)).toEqual(free);
+    }
+    // The two searches keep different pieces, and an unreachable Min does change them.
+    expect(pools({}, columnRef)).not.toEqual(pools({}));
+    expect(pools({ atk: { min: 1e6 } })).not.toEqual(pools({}));
+  });
+});
+
 describe("a SOLVE keeps the best builds of each rating column", () => {
+  // R-233. CP is SOLVE CP's own objective: a SOLVE only computes it for the rows it returns.
+  it("every rating the results table shows, CP aside", () => {
+    expect([...RATING_COLUMNS]).toEqual(TABLE_RATINGS.map((r) => r.key).filter((k) => k !== "cp"));
+  });
+
   it("finds the best of every column, as a solve that keeps every build", async () => {
     const every = await solve("score", 1000);
     expect(every.length).toBe(3 ** 6);

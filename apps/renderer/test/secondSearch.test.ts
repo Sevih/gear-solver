@@ -68,6 +68,15 @@ describe("a SOLVE's second search", () => {
     expect([...progress].sort((a, b) => a - b)).toEqual(progress);
   });
 
+  it("R-234: a Min the best build meets neither loses it nor finds better", async () => {
+    const rows = await solve({ column: "dmg" });
+    const top = rows.reduce((m, b) => (b.ratings.dmg > m.ratings.dmg ? b : m));
+    for (const k of [1, 0.9, 0.5]) {
+      const bounded = await solve({ column: "dmg", filters: { ...FILTERS, topPct: ONE_PER_SLOT, statFilters: { atk: { min: top.finalStats.atk * k } } } });
+      expect(best(bounded, "dmg")).toBe(top.ratings.dmg);
+    }
+  });
+
   it("starts from the equipped pieces when the first search finds nothing", async () => {
     const truth = best(await solve({ filters: FILTERS }), "dmg");
     // Only the ATK pieces reach this damage: the first search has no result.
