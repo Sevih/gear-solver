@@ -107,6 +107,12 @@ describe("the pass", () => {
     const { calls } = await run(() => build("good"), { good: { better: true, missed: [] } }, { gear, excluded: new Set(["mine"]) });
     expect([...calls[0]!.exclusion].sort()).toEqual(["free", "other"]);
   });
+
+  it("R-235: a piece the hero wears but the Worklist reserves for another is left out, Chaos or not; their own reservation isn't", async () => {
+    const gear = [piece("mine", "chaosReactor", "h"), piece("module", "chaosModule", "h"), piece("w1", "weapon", "h")];
+    const { calls } = await run(() => build("good"), { good: { better: true, missed: [] } }, { gear, claims: { mine: "x", w1: "x", module: "h" } });
+    expect([...calls[0]!.exclusion].sort()).toEqual(["mine", "w1"]);
+  });
 });
 
 describe("the window", () => {

@@ -361,7 +361,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
       for (const g of pass.gear ?? []) {
         if (!isChaosSlot(g.slot)) continue;
-        if (g.equippedBy === t.heroUid) exclusion.delete(g.uid);
+        // Worn but reserved for another hero: out, like a gear piece (R-235).
+        if (g.equippedBy === t.heroUid && (pass.claims?.[g.uid] ?? t.heroUid) === t.heroUid) exclusion.delete(g.uid);
         else exclusion.add(g.uid);
       }
       const solveWith = (filters: SolverFilters) => pass.solve({
