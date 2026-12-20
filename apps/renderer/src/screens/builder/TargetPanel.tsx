@@ -142,7 +142,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
                   </div>
                 </Section>
               )}
-              {hero && <Conditions choice={choice} hero={hero} states={states} counts={counts} team={team} game={game!} set={set} />}
+              {hero && <Conditions choice={choice} hero={hero} states={states} counts={counts} bossBuffs={numbers?.buffs ?? 0} team={team} game={game!} set={set} />}
               {gearRows.length > 0 && <GearConditions rows={gearRows} choice={choice} set={set} />}
               {!game?.gearEffects ? (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
@@ -190,15 +190,19 @@ const BUFFS_TITLE = "Count the game's buffs and debuffs, not the icons: some hav
 const COUNT_TITLE: Readonly<Record<FightCount["per"], string>> = {
   missing_ally: "A place left empty in the team counts as an ally lost.",
   own_stack: "The stacks this hero has when the attack starts.",
-  hero_buffs: BUFFS_TITLE, hero_debuffs: BUFFS_TITLE, team_buffs: BUFFS_TITLE,
-  target_buffs: `${BUFFS_TITLE} The buff every Dimensional Singularity boss always has is counted for you.`,
-  target_debuffs: `${BUFFS_TITLE} The debuffs the attack itself puts on before it hits are counted for you.`,
+  hero_buffs: BUFFS_TITLE, hero_debuffs: BUFFS_TITLE,
+  team_buffs: `${BUFFS_TITLE} The buffs with turns left on every member, fallen ones included.`,
+  target_buffs: `${BUFFS_TITLE} Those the boss always has are counted for you: type only the others.`,
+  target_debuffs: `${BUFFS_TITLE} The debuffs the attack itself puts on before it hits are counted for you, unless the boss is immune.`,
 };
 
 /** What changes this hero's damage in the fight: a box or a count for what the
  *  player has to say, a mark for what the team decides. */
-function Conditions({ choice, hero, states, counts, team, game, set }: {
-  choice: TargetChoice; hero: TargetHeroDef; states: ReturnType<typeof statesOf>; counts: ReturnType<typeof countsOf>; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
+function Conditions({ choice, hero, states, counts, bossBuffs, team, game, set }: {
+  choice: TargetChoice; hero: TargetHeroDef; states: ReturnType<typeof statesOf>; counts: ReturnType<typeof countsOf>;
+  /** The buffs the boss always has, counted for the player. */
+  bossBuffs: number;
+  team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
 }) {
   const table = targetMode(game)!;
   const rows = passivesFor(table, choice, hero, team);
@@ -255,7 +259,7 @@ function Conditions({ choice, hero, states, counts, team, game, set }: {
                 className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
               />
             </span>
-            <span><span className="text-white">{signed(c.value / 10)} DMG</span> <span className="text-white/65">{COUNT_TEXT[c.per]}</span><span className="text-white/45"> (max {c.max})</span></span>
+            <span><span className="text-white">{signed(c.value / 10)} DMG</span> <span className="text-white/65">{COUNT_TEXT[c.per]}{c.per === "target_buffs" && bossBuffs > 0 && `, besides the ${bossBuffs} it always has (counted)`}</span><span className="text-white/45"> (max {c.max})</span></span>
           </label>
         ))}
         {hero.infusion && (

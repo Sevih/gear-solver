@@ -275,18 +275,24 @@ describe("read where the hero is", () => {
 });
 
 describe("per buff or debuff: what the Target says, plus what the fight adds (values as the site's engine counts them)", () => {
-  const boss = (on: Record<string, number> = {}, buffs?: number) =>
-    ({ def: 0, rate: 0, critDmg: 0, critRate: 0, final: 1, element: "CET_WATER", broken: false, on, kit: {}, affinity: {}, ultHit: 0, ultTurn: 0, ...(buffs ? { buffs } : {}) }) as unknown as DamageTarget;
-  const hit = (kitDmg: LaunchBonus[], slot: "S1" | "S3", target: DamageTarget | null, ownDebuffs?: Record<string, number>) =>
+  const boss = (on: Record<string, number> = {}, buffs?: number, immune?: string[]) =>
+    ({ def: 0, rate: 0, critDmg: 0, critRate: 0, final: 1, element: "CET_WATER", broken: false, on, kit: {}, affinity: {}, ultHit: 0, ultTurn: 0, ...(buffs ? { buffs } : {}), ...(immune ? { immune } : {}) }) as unknown as DamageTarget;
+  const hit = (kitDmg: LaunchBonus[], slot: "S1" | "S3", target: DamageTarget | null, ownDebuffs?: Record<string, string[]>) =>
     launchOf(launchBuffsOf({ kitDmg, ...(ownDebuffs ? { ownDebuffs } : {}) } as never, 9, null), { element: "CET_FIRE", cls: null, bestSkill: { slot, factor: 1000 } }, target)?.dmg ?? 0;
   const laplace: LaunchBonus = { id: "u", value: 300, skills: ["S3"], per: "target_debuffs" };
 
   it("per debuff on the boss: those said, and those the attack puts on before it hits", () => {
     expect(hit([laplace], "S3", boss({ [countKeys.target_debuffs]: 2 }))).toBeCloseTo(0.6);
-    expect(hit([laplace], "S3", boss({ [countKeys.target_debuffs]: 2 }), { S3: 1 })).toBeCloseTo(0.9);
+    expect(hit([laplace], "S3", boss({ [countKeys.target_debuffs]: 2 }), { S3: ["BT_DOT_BURN"] })).toBeCloseTo(0.9);
     // Another attack's own debuffs don't count; none said, none counted.
-    expect(hit([{ ...laplace, skills: undefined }], "S1", boss({ [countKeys.target_debuffs]: 2 }), { S3: 1 })).toBeCloseTo(0.6);
+    expect(hit([{ ...laplace, skills: undefined }], "S1", boss({ [countKeys.target_debuffs]: 2 }), { S3: ["BT_DOT_BURN"] })).toBeCloseTo(0.6);
     expect(hit([laplace], "S3", boss())).toBe(0);
+  });
+  it("not those the boss is immune to; without a target, all of them", () => {
+    const own = { S3: ["BT_DOT_BURN", "BT_DOT_BLEED"] };
+    expect(hit([laplace], "S3", boss({}, 0, ["BT_DOT_BURN"]), own)).toBeCloseTo(0.3);
+    expect(hit([laplace], "S3", boss({}, 0, ["BT_DOT_BURN", "BT_DOT_BLEED", "BT_STUN"]), own)).toBe(0);
+    expect(hit([laplace], "S3", null, own)).toBeCloseTo(0.6);
   });
   it("per buff on the boss: the one every Dimensional Singularity boss always has", () => {
     const drakhan: LaunchBonus = { id: "d", value: 200, per: "target_buffs" };

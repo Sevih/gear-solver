@@ -470,7 +470,8 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   **Par buff ou débuff** (`per: "hero_buffs"`, `hero_debuffs`, `team_buffs`, `target_buffs`, `target_debuffs`) : un nombre par
   sorte dans Target (`countKeys`, 0 à 20, 0 par défaut), partagé par toutes les entrées de cette sorte et par l'accessoire 2036 ;
   s'y ajoutent, pour la cible, les buffs qu'elle porte toujours (`BossTarget.buffs` : `Singularity_check` des boss de DS) et les
-  débuffs que l'attaque pose avant de frapper (`CharacterDef.ownDebuffs`, par attaque, aussi sans cible). `cap` borne ce que
+  débuffs que l'attaque pose avant de frapper (`CharacterDef.ownDebuffs`, types par attaque, aussi sans cible), sauf ceux
+  auxquels le boss est immunisé (`BossTarget.immune`). Target dit combien de buffs du boss sont déjà comptés. `cap` borne ce que
   l'entrée ajoute (familles plafonnées du jeu). Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
   aucun écart. Une autre valeur de `per` écarte l'entrée ; un passif d'équipe qui porte `per` n'est pas compté.
 - **Effets uniques des armes et accessoires** (`gear-effects.json`, par `setId`, valeur à la percée de la pièce ;

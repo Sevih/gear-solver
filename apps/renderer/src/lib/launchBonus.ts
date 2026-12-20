@@ -149,7 +149,9 @@ const timesOf = (b: Pick<LaunchBonus, "id" | "per" | "max">, target: DamageTarge
   if (isCount(b.per)) {
     const said = Math.max(0, Math.min(MOST_COUNT, Math.floor(target?.on[countKeys[b.per]] ?? 0)));
     if (b.per === "target_buffs") return said + (target?.buffs ?? 0);
-    return b.per === "target_debuffs" ? said + (skill ? own?.[skill] ?? 0 : 0) : said;
+    if (b.per !== "target_debuffs") return said;
+    const put = (skill && own?.[skill]) || [];
+    return said + (Array.isArray(put) ? put.filter((t) => !target?.immune?.includes(t)).length : 0);
   }
   return Math.max(0, Math.min(maxOf(b), Math.floor(target?.on[b.id] ?? 0)));
 };

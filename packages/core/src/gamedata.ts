@@ -638,9 +638,10 @@ export interface CharacterDef {
   /** How many enemies each damaging attack hits: `ALL`, `SINGLE`, or a `DOUBLE…`
    *  (two) that is neither for a Chaos Module. */
   attackRange?: Partial<Record<LaunchSkill, string>>;
-  /** The debuffs each attack puts on the enemy before it hits, that count for
-   *  its own « per debuff on the target » (`LaunchBonus.per`). */
-  ownDebuffs?: Partial<Record<LaunchSkill, number>>;
+  /** The debuffs each attack puts on the enemy before it hits, by type (one
+   *  per debuff), that count for its own « per debuff on the target »
+   *  (`LaunchBonus.per`) unless the boss is immune (`BossTarget.immune`). */
+  ownDebuffs?: Partial<Record<LaunchSkill, string[]>>;
   /** The hero transformed in a fight: their kit then. It replaces the hero's own,
    *  a field it lacks counting as none; stats, element, class, affinity and EE
    *  stay the hero's. */
@@ -911,6 +912,8 @@ export interface BossTarget {
   enemies?: number;
   /** The buffs it always has that the game counts, hidden ones included. */
   buffs?: number;
+  /** The types of buffs and debuffs it is immune to. */
+  immune?: string[];
 }
 
 export interface BossTargetMode {
