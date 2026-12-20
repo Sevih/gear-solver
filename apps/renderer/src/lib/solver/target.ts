@@ -295,7 +295,7 @@ export function sanitizeTarget(v: unknown): TargetChoice | undefined {
   const t = v as Partial<TargetChoice> | null | undefined;
   if (!t || typeof t !== "object" || t.mode !== SINGULARITY_MODE || typeof t.boss !== "string" || !t.boss) return undefined;
   const on = Object.entries(t.on && typeof t.on === "object" ? t.on : {}).filter(([id, n]) => id && Number.isInteger(n) && n > 0);
-  return { mode: SINGULARITY_MODE, boss: t.boss, ...(typeof t.ex === "string" || t.ex === null ? { ex: t.ex } : {}), ...(on.length > 0 ? { on: Object.fromEntries(on) } : {}) };
+  return { mode: SINGULARITY_MODE, boss: t.boss, ...(typeof t.ex === "string" || t.ex === null ? { ex: t.ex } : {}), ...(on.length > 0 ? { on: Object.fromEntries(on) } : {}), ...(typeof t.gift === "boolean" ? { gift: t.gift } : {}) };
 }
 
 /** The target a team placed at `place` gives its members. */

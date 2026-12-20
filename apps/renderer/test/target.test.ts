@@ -187,6 +187,8 @@ describe("the choice", () => {
   it("read back from storage; anything else is no target", () => {
     const t = choice(HARSHNA, { ex: null, on: { poison: 1 } });
     expect(sanitizeTarget(JSON.parse(JSON.stringify(t)))).toEqual(t);
+    for (const gift of [true, false]) expect(sanitizeTarget({ ...t, gift })).toEqual({ ...t, gift });
+    expect(sanitizeTarget({ ...t, gift: 1 })).toEqual(t);
     expect(sanitizeTarget({ ...t, on: { poison: "x", mages: -1 } })).toEqual(choice(HARSHNA, { ex: null }));
     for (const bad of [null, 3, {}, { mode: "world-boss", boss: "1" }, { mode: DS }]) expect(sanitizeTarget(bad)).toBeUndefined();
   });
