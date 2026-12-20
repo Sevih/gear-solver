@@ -12,13 +12,13 @@
  *
  * Positioning: portal-mounted on document.body via fixed positioning so the
  * tooltip ALWAYS clears parent `overflow: hidden` / clipping containers
- * (the ItemDetail aside being the original offender). Centered above the
- * icon, then clamped to the viewport with a small edge padding — long
- * labels near the screen edges stay fully readable.
+ * (the ItemDetail aside being the original offender). Above the icon or
+ * below it, whole inside the viewport (`popoverPlace.ts`).
  */
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "./cx.js";
+import { usePopoverPlace } from "./popoverPlace.js";
 
 export interface HoverHintProps {
   /** Visible label rendered first (e.g. "Quality"). Inherits parent styling. */
@@ -37,42 +37,11 @@ export interface HoverHintProps {
 }
 
 const TOOLTIP_MAX_W = 240;   // px — default popover max width.
-const EDGE_PADDING = 8;      // px — gap kept from the viewport edges.
 const ANCHOR_GAP = 8;        // px — gap between the icon and the popover.
 
 export function HoverHint({ name, text, className, maxWidth = TOOLTIP_MAX_W }: HoverHintProps) {
-  const triggerRef = useRef<HTMLSpanElement | null>(null);
   const [open, setOpen] = useState(false);
-  // `pos` is the viewport-relative anchor point: the popover is centered
-  // horizontally around `left` and bottom-aligned to `top - ANCHOR_GAP`
-  // via the `translate(-50%, -100%)` transform on the portal element.
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-
-  const recompute = useCallback(() => {
-    const el = triggerRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const half = maxWidth / 2;
-    let left = r.left + r.width / 2;
-    if (left - half < EDGE_PADDING) left = half + EDGE_PADDING;
-    if (left + half > window.innerWidth - EDGE_PADDING) {
-      left = window.innerWidth - half - EDGE_PADDING;
-    }
-    setPos({ top: r.top - ANCHOR_GAP, left });
-  }, [maxWidth]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    recompute();
-    // Keep the popover anchored if the page scrolls / resizes while open.
-    const handle = () => recompute();
-    window.addEventListener("scroll", handle, true);
-    window.addEventListener("resize", handle);
-    return () => {
-      window.removeEventListener("scroll", handle, true);
-      window.removeEventListener("resize", handle);
-    };
-  }, [open, recompute]);
+  const { triggerRef, popRef, style } = usePopoverPlace(open, maxWidth, ANCHOR_GAP);
 
   return (
     <span className={cx("inline-flex items-center gap-1", className)}>
@@ -94,17 +63,12 @@ export function HoverHint({ name, text, className, maxWidth = TOOLTIP_MAX_W }: H
           ?
         </span>
       </span>
-      {open && pos && createPortal(
+      {open && createPortal(
         <div
           id="hover-hint"
+          ref={popRef}
           role="tooltip"
-          style={{
-            position: "fixed",
-            top: pos.top,
-            left: pos.left,
-            maxWidth,
-            transform: "translate(-50%, -100%)",
-          }}
+          style={style}
           className="pointer-events-none z-9999 whitespace-normal rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[11px] font-normal leading-snug tracking-normal text-white normal-case shadow-lg shadow-black/40"
         >
           {text}

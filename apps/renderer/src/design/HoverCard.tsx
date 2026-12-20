@@ -6,15 +6,15 @@
  * description on hover.
  *
  * Portal-mounted on document.body (fixed positioning) so the popover clears the
- * sidebar's `overflow-y-auto` clipping; centered above the trigger and clamped
- * to the viewport. Positioning logic mirrors `HoverHint`.
+ * sidebar's `overflow-y-auto` clipping; above the trigger or below it, whole
+ * inside the viewport (`popoverPlace.ts`).
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "./cx.js";
+import { usePopoverPlace } from "./popoverPlace.js";
 
 const DEFAULT_MAX_W = 260;
-const EDGE_PADDING = 8;
 const ANCHOR_GAP = 8;
 
 export function HoverCard({
@@ -32,8 +32,8 @@ export function HoverCard({
   /** The `?` cursor over the trigger — off for a whole card. */
   helpCursor?: boolean;
 }) {
-  const triggerRef = useRef<HTMLSpanElement | null>(null);
   const [open, setOpen] = useState(false);
+  const { triggerRef, popRef, style } = usePopoverPlace(open, maxWidth, ANCHOR_GAP);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearTimer = () => {
     if (timerRef.current != null) clearTimeout(timerRef.current);
@@ -49,30 +49,6 @@ export function HoverCard({
     clearTimer();
     setOpen(false);
   };
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-
-  const recompute = useCallback(() => {
-    const el = triggerRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const half = maxWidth / 2;
-    let left = r.left + r.width / 2;
-    if (left - half < EDGE_PADDING) left = half + EDGE_PADDING;
-    if (left + half > window.innerWidth - EDGE_PADDING) left = window.innerWidth - half - EDGE_PADDING;
-    setPos({ top: r.top - ANCHOR_GAP, left });
-  }, [maxWidth]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    recompute();
-    const handle = () => recompute();
-    window.addEventListener("scroll", handle, true);
-    window.addEventListener("resize", handle);
-    return () => {
-      window.removeEventListener("scroll", handle, true);
-      window.removeEventListener("resize", handle);
-    };
-  }, [open, recompute]);
 
   return (
     <span
@@ -85,10 +61,11 @@ export function HoverCard({
       className={cx("block outline-none", helpCursor && "cursor-help", className)}
     >
       {children}
-      {open && pos && createPortal(
+      {open && createPortal(
         <div
+          ref={popRef}
           role="tooltip"
-          style={{ position: "fixed", top: pos.top, left: pos.left, maxWidth, transform: "translate(-50%, -100%)" }}
+          style={style}
           className="pointer-events-none z-9999 whitespace-normal rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[11px] font-normal leading-snug tracking-normal text-white normal-case shadow-lg shadow-black/40"
         >
           {content}
