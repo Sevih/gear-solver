@@ -207,11 +207,11 @@ function Conditions({ choice, hero, states, team, game, set }: {
           </label>
         ))}
         {hero.infusion && (
-          <label className="flex cursor-pointer items-center gap-2 text-[11px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it.">
+          <label className="flex cursor-pointer items-center gap-2 text-[11px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it. In a fight it also counts twice, for this hero alone, the stats they give the team: their Talisman's main stat and their transcendence bonus.">
             <span className="flex w-12 justify-center">
               <input type="checkbox" checked={giftCounted(choice, hero)} onChange={(e) => set({ ...choice, gift: e.target.checked })} className="accent-cyan-400" />
             </span>
-            <span><span className="text-white">{signed(hero.infusion.value / 10)} DMG</span> <span className="text-white/65">Gift Infusion given today</span></span>
+            <span><span className="text-white">{signed(hero.infusion.value / 10)} DMG</span> <span className="text-white/65">Gift Infusion given today, and this hero&apos;s own team bonuses twice</span></span>
           </label>
         )}
       </div>

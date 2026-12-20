@@ -37,7 +37,7 @@ const rateWith = (fight: HeroFight, boss?: string, on?: Record<string, number>) 
   Math.round((at(fight, boss, on).rate - at({ affinity: {}, nodes: [] }, boss, on).rate) * 1000);
 
 describe("heroFightOf", () => {
-  const hero = { trustExp: 250, personalGift: { "1003": 2 } };
+  const hero = { stars: 6, trustExp: 250, personalGift: { "1003": 2 } };
   it("adds the affinity levels reached", () => {
     expect(heroFightOf(game, hero, earth, {}).affinity).toEqual({ def: 80 });
     expect(heroFightOf(game, hero, { ...earth, trust: undefined }, {}).affinity).toEqual({});
@@ -48,10 +48,10 @@ describe("heroFightOf", () => {
     expect(rateWith(fight, "2")).toBe(180);
   });
   it("takes the geas at their maximum when the levels are unknown, the gift never", () => {
-    expect(rateWith(heroFightOf(game, { trustExp: 0 }, earth, null))).toBe(300 + 500);
+    expect(rateWith(heroFightOf(game, { stars: 6, trustExp: 0 }, earth, null))).toBe(300 + 500);
   });
   it("counts a break node only on a broken boss", () => {
-    const fight = heroFightOf(game, { trustExp: 0 }, earth, { "234": 1 });
+    const fight = heroFightOf(game, { stars: 6, trustExp: 0 }, earth, { "234": 1 });
     expect(rateWith(fight, "2")).toBe(0);
     expect(rateWith(fight, "2", { BID_BREAK_1: 1 })).toBe(50);
   });
@@ -64,7 +64,7 @@ describe("heroFightOf", () => {
     const rate = (time: string, gift?: boolean) => Math.round(resolveTarget(game, { mode: "dimensional-singularity", boss: "1", ...(gift === undefined ? {} : { gift }) },
       { element: "CET_EARTH", affinity: {}, nodes: [], infusion: giftOf(time)! }, null)!.rate * 1000);
     expect([rate(day(0)), rate(day(1)), rate(day(0), false), rate(day(1), true)]).toEqual([-100, -500, -500, -100]);
-    expect(heroFightOf(game, { trustExp: 0 }, earth, {}).infusion).toBeUndefined();
+    expect(heroFightOf(game, { stars: 6, trustExp: 0 }, earth, {}).infusion).toBeUndefined();
   });
   it("counts nothing without the table", () => {
     expect(heroFightOf({ ...game, damageNodes: undefined }, hero, earth, null).nodes).toEqual([]);

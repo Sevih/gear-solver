@@ -25,6 +25,7 @@ import {
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
+import { ownTeamBonus, talismanTwice, type FightBonus } from "./infusedTeamBonus.js";
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
 export const SINGULARITY_MODE = "dimensional-singularity";
@@ -78,6 +79,8 @@ export interface DamageTarget {
   forced?: { rate: number; mult: number };
   /** Added to the hero's stats in the fight (`ScalingMap.fight`). */
   affinity: FightFlats;
+  /** The infusion is counted, with what it counts twice. */
+  twice?: FightBonus;
 }
 
 /** The bosses the Target offers; undefined without the data. */
@@ -107,13 +110,15 @@ export interface HeroFight {
   /** The Gift Infusion that would add damage, ‰, and whether the capture shows
    *  it given today. */
   infusion?: { value: number; today: boolean };
+  /** What the infusion counts twice (`infusedTeamBonus.ts`), the Talisman apart. */
+  twice?: FightBonus;
 }
 
 /** `HeroFight` of `c`. `geas`: the account's levels; null = unknown, at their
  *  maximum like on the sheet. */
 export function heroFightOf(
-  game: Pick<GameData, "damageNodes" | "trustCharacter">, c: Pick<Character, "trustExp" | "personalGift" | "giftDay">,
-  def: Pick<CharacterDef, "cls" | "element" | "trust" | "giftInfusion">, geas: UserGeasLevels | null,
+  game: Pick<GameData, "damageNodes" | "trustCharacter">, c: Pick<Character, "trustExp" | "personalGift" | "giftDay" | "stars">,
+  def: Pick<CharacterDef, "cls" | "element" | "trust" | "giftInfusion" | "teamPassives">, geas: UserGeasLevels | null,
 ): HeroFight {
   const nodes: Array<HeroFight["nodes"][number]> = [];
   const read = (table: Record<string, DamageNode> | undefined, levels: Record<string, number> | null) => {
@@ -131,7 +136,7 @@ export function heroFightOf(
   const flat = trust ? trust.steps.reduce((n, [at, v]) => n + (at <= level ? v : 0), 0) : 0;
   return {
     affinity: trust && flat ? { [trust.stat]: flat } : {}, nodes,
-    ...(def.giftInfusion ? { infusion: { value: def.giftInfusion, today: c.giftDay === gameDayOf(Date.now()) } } : {}),
+    ...(def.giftInfusion ? { infusion: { value: def.giftInfusion, today: c.giftDay === gameDayOf(Date.now()) }, twice: ownTeamBonus(def, c) } : {}),
   };
 }
 
@@ -266,13 +271,14 @@ export function resolveTarget(
       forced: { rate: (hero.nodes ?? []).reduce((n, x) => n + (x.when === "advantage" ? x.value : 0), 0) / 1000, mult: ADVANTAGE / final },
     }),
     affinity: hero.affinity ?? {},
+    ...(giftCounted(choice, hero) ? { twice: hero.twice ?? {} } : {}),
   };
 }
 
 /** `scaling` for a build composed against `target`: its `FinalStats` then carry
  *  the fight's stats. */
 export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined): ScalingMap =>
-  target ? { ...scaling, fight: target.affinity } : scaling;
+  target ? { ...scaling, fight: target.twice ? { ...target.affinity, bonus: target.twice } : target.affinity } : scaling;
 
 /** The stat a piece's line that only works in some fights becomes against
  *  `target`: `vsDmg`, `vsUltDmg`, or null when it stays out. Damage taken is
@@ -320,8 +326,8 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
     const stat = p.content === PRISM_CONTENT ? PRISM_STAT[p.stat] : undefined;
     return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
   });
-  const module = moduleLines(piece, target.kit).map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
-  if (prisms.length === 0 && module.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
+  const more = [...moduleLines(piece, target.kit), ...(target.twice ? talismanTwice(piece) : [])].map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
+  if (prisms.length === 0 && more.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
   const { prisms: _counted, ...rest } = piece;
   return {
     ...(prisms.length > 0 ? rest : piece),
@@ -331,7 +337,7 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
         return stat ? { ...m, stat: stat as StatType, ...counted } : m;
       }),
       ...prisms,
-      ...module,
+      ...more,
     ],
   };
 }

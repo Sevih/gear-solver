@@ -442,6 +442,9 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - **Gift Infusion** (`giftInfusion` ‰, un héros par jour) : une case « In this fight » (`TargetChoice.gift`). Non touchée, elle
   suit la capture, seulement si `DailyGiftCharUIDList` est du jour de jeu en cours (reset 00:00 UTC ; l'heure vient de
   `user_info.json › UserInfo.ServerLocalTime`, même connexion). Donnée après la connexion : à cocher.
+  Cochée, elle compte aussi deux fois, pour le héros seul et en combat seulement, les bonus de stats qu'il donne à l'équipe : stat
+  principale de son talisman et bonus d'équipe de sa transcendance. Mesuré en jeu sur les PV (62 042 → 67 353 avec un talisman à
+  17,5 %), étendu aux autres stats ; sans doute un bug du jeu. Tout est dans `lib/solver/infusedTeamBonus.ts`, à supprimer s'il est corrigé.
 - **Ce que l'attaque porte elle-même** (`lib/launchBonus.ts`) : PEN (`kitPen`, `eePen`) et dégâts (`kitDmg`, `eeDmg`), par
   compétence et par burst, compté aussi sans cible contre l'ennemi de référence (un boss sans élément). Une moyenne de
   tour fait la moyenne des coups, pas un coup à la PEN moyenne. `minFusion` : niveau de Core Fusion requis (0 = inconnu :
@@ -462,7 +465,7 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
 - Champ ou table absents : rien de compté.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
   qui dépend d'un compte (cumuls, kills).
-- Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 3 de Skadi (PV, avantage forcé), tous à 0,004 % près une
+- Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 6 de Skadi (PV, avantage forcé, avec et sans Gift Infusion), tous à 0,004 % près une
   fois les cumuls du combat saisis et, pour Caren, la DEF et la réduction de son rang.
 
 ### Popovers de filtres (`BuilderToolbar.tsx`, `PopoverButton`)

@@ -208,7 +208,7 @@ function targetRatings(
   skillFactor: number, turnFactor: number, target: DamageTarget, launch: Launch | undefined,
 ): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
   const s: FinalStats = sheet.fight ? { ...sheet, ...sheet.fight } : sheet;
-  const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + target.critRate, 100));
+  const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + (s.vsCritRate ?? 0) + target.critRate, 100));
   const pCrit = noCrit ? 0 : chc / 100;
   const ult = (s.vsUltDmg ?? 0) / 100;
   const edge = (s.vsAtkDmg && s.atk >= (target.atk ?? Infinity) ? s.vsAtkDmg : 0) + (s.vsEffDmg && s.eff >= (target.eff ?? Infinity) ? s.vsEffDmg : 0);
@@ -216,14 +216,15 @@ function targetRatings(
   const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg : 0);
   const turn = common + (s.vsTurnDmg ?? 0) / 100 + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
   const normal = (bonus: number) => Math.max(DR_FLOOR, 1 + bonus);
-  const crit = (bonus: number) => Math.max(DR_FLOOR, s.critDmg / 100 + target.critDmg + bonus);
+  const crit = (bonus: number) => Math.max(DR_FLOOR, (s.critDmg + (s.vsCritDmg ?? 0)) / 100 + target.critDmg + bonus);
   const mean = (bonus: number) => pCrit * crit(bonus) + (1 - pCrit) * normal(bonus);
   const best = noCrit ? normal : crit;
-  const mult = target.final * (launch ? launch.mult : 1) * penMultOf(target.def, s.pen + (launch ? launch.pen : 0));
+  const pen = s.pen + (s.vsPen ?? 0);
+  const mult = target.final * (launch ? launch.mult : 1) * penMultOf(target.def, pen + (launch ? launch.pen : 0));
   const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
   const base = stat * mult;
   const perTurn = (rateOf: (bonus: number) => number) => (launch
-    ? stat * target.final * turnRate(target.def, s.pen, launch, (own) => rateOf(turn + own))
+    ? stat * target.final * turnRate(target.def, pen, launch, (own) => rateOf(turn + own))
     : base * rateOf(turn));
   return {
     dmg: base * mean(hit) * skillFactor,
