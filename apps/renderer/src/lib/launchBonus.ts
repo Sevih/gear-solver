@@ -62,13 +62,20 @@ export function launchBuffsOf(
   return { pen: active(def.kitPen, def.eePen), dmg: active(def.kitDmg, def.eeDmg), advantage: active<LaunchRule>(def.advantage, def.eeAdvantage) };
 }
 
+/** Whether `b` adds nothing to an entry of its `id` that is always on: same
+ *  enemy, its attacks among those, no more. Dahlia at 9★ has her state for good. */
+const always = (b: LaunchRule, list: readonly LaunchRule[]): boolean => list.some((c) =>
+  c.id === b.id && !c.state && !c.per && JSON.stringify(c.target ?? {}) === JSON.stringify(b.target ?? {})
+  && (!c.skills || (!!b.skills && b.skills.every((s) => c.skills!.includes(s))))
+  && ((c as Partial<LaunchBonus>).value ?? 0) >= ((b as Partial<LaunchBonus>).value ?? 0));
+
 /** The states of the fight `buffs` ask for and a Dimensional Singularity boss can
- *  meet, one entry per state. */
+ *  meet, one entry per state; none for what is always on anyway. */
 export function statesOf(buffs: LaunchBuffs): Array<{ text: string; ids: string[]; pen: number; dmg: number }> {
   const out = new Map<string, { text: string; ids: string[]; pen: number; dmg: number }>();
   const read = (list: readonly LaunchRule[], on: "pen" | "dmg" | null) => {
     for (const b of list) {
-      if (!b.state || b.target?.class || b.target?.irregular || b.target?.boss === false) continue;
+      if (!b.state || b.target?.class || b.target?.irregular || b.target?.boss === false || always(b, list)) continue;
       const row = out.get(b.state.en) ?? { text: b.state.en, ids: [], pen: 0, dmg: 0 };
       if (!row.ids.includes(b.id)) row.ids.push(b.id);
       const value = (b as Partial<LaunchBonus>).value ?? 0;

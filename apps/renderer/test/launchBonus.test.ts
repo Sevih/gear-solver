@@ -195,6 +195,19 @@ describe("states of the fight, and the element advantage", () => {
     expect(dmg("w")).toBeCloseTo(dmg("e"));
   });
 
+  it("a state the hero always has from a tier on: counted once, no box (Dahlia at 9★)", () => {
+    const state = { en: "Self has Hubris's Dominion" };
+    const dahlia = { kitDmg: [{ id: "h", value: 300, state }, { id: "h", value: 300, minStars: 9 }] };
+    const water = boss("CET_WATER");
+    const at = (stars: number, on: Record<string, number> = {}) => of({ ...water, on }, "S1", launchBuffsOf(dahlia, stars, null))?.dmg ?? 0;
+    expect([at(6), at(6, { h: 1 }), at(9), at(9, { h: 1 })]).toEqual([0, 0.3, 0.3, 0.3]);
+    expect(statesOf(launchBuffsOf(dahlia, 6, null)).map((s) => s.text)).toEqual([state.en]);
+    expect(statesOf(launchBuffsOf(dahlia, 9, null))).toEqual([]);
+    // Skadi: always on her S3, a state on the others — the box stays.
+    const skadi = { kitPen: [{ id: "p", value: 300, skills: ["S3" as const] }, { id: "p", value: 300, skills: ["S1" as const, "S2" as const], state }] };
+    expect(statesOf(launchBuffsOf(skadi, 9, null)).map((s) => s.text)).toEqual([state.en]);
+  });
+
   it("per ally missing: as many times as the Target says, three at most (Luna, Polar Night)", () => {
     // Measured in game: Luna alone, three places empty, +1 500 ‰.
     const luna = launchBuffsOf({ kitDmg: [{ id: "m", value: 500, per: "missing_ally" }, { id: "s3", value: 1000, skills: ["S3"] }] }, 9, null);

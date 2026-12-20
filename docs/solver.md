@@ -452,7 +452,8 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   le plus haut, comme la fiche). Une valeur négative est un malus et baisse le taux. Un
   champ ou une condition que l'app ne connaît pas écarte l'entrée.
 - **États que le kit demande** (`state`, ex. Rush) : une case par état sous « In this fight » (`statesOf`), dans `TargetChoice.on`
-  par id de buff ; gardée quand on change de boss. Non cochée, ou sans cible : rien. `irregular` n'est jamais un boss du mode.
+  par id de buff ; gardée quand on change de boss. Pas de case quand une entrée du même id, sans état, couvre déjà ces attaques
+  (Dahlia dès 9★). Non cochée, ou sans cible : rien. `irregular` n'est jamais un boss du mode.
 - **Avantage d'élément forcé** (`advantage`, `eeAdvantage`) : ×1,2 et pas de ×0,3, plus les nœuds d'avantage et les bonus
   `weak`, pour les attaques que l'entrée nomme ; rien de plus si l'élément a déjà l'avantage (`DamageTarget.forced`).
 - **Réacteur et module** (`lib/chaos/chaosPick.ts`) : quand la colonne du solve est Dmg ou DmgS, le réacteur est celui qui fait
