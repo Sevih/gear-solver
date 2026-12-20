@@ -9,7 +9,7 @@ import type { GameData, TargetPassive } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import {
-  SINGULARITY_MODE, exBuffHits, exOf, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, withCondition,
+  SINGULARITY_MODE, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, withCondition,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
@@ -91,7 +91,7 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = 
           {ofTeam && picked === undefined && <div className="text-[10.5px] text-violet-200/85">The boss the team is placed at.</div>}
           <div className="grid grid-cols-3 gap-1" role="group" aria-label="Boss">
             {list.bosses.map((b) => (
-              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set({ mode: SINGULARITY_MODE, boss: b.id })}>
+              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set({ mode: SINGULARITY_MODE, boss: b.id, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}) })}>
                 {b.image && <img src={`/img/${b.image}.webp`} alt="" className="h-6 w-6 shrink-0 rounded object-cover" loading="lazy" />}
                 <span className="min-w-0 leading-tight">{bossLabel(b, list.mode)}</span>
               </Choice>
@@ -136,11 +136,11 @@ export function TargetPanel({ picked, ofTeam, hero, team, game, ratingFilters = 
 /** What changes this hero's damage in the fight: a box or a count for what the
  *  player has to say, a mark for what the team decides. */
 function Conditions({ choice, hero, team, game, set }: {
-  choice: TargetChoice; hero: TargetHero; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
+  choice: TargetChoice; hero: TargetHeroDef; team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
 }) {
   const table = targetMode(game)!;
   const rows = passivesFor(table, choice, hero, team);
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !hero.infusion) return null;
   return (
     <Section title="In this fight">
       <div className="space-y-1">
@@ -176,6 +176,14 @@ function Conditions({ choice, hero, team, game, set }: {
             </label>
           );
         })}
+        {hero.infusion && (
+          <label className="flex cursor-pointer items-center gap-2 text-[11px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it.">
+            <span className="flex w-12 justify-center">
+              <input type="checkbox" checked={giftCounted(choice, hero)} onChange={(e) => set({ ...choice, gift: e.target.checked })} className="accent-cyan-400" />
+            </span>
+            <span><span className="text-white">{signed(hero.infusion.value / 10)} DMG</span> <span className="text-white/65">Gift Infusion given today</span></span>
+          </label>
+        )}
       </div>
     </Section>
   );

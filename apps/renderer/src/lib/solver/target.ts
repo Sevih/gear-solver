@@ -11,7 +11,7 @@
  *   final damage  × 1.2 with the element advantage, 1 or 0.8 without, then
  *                   ×0.3 when there is none
  * DMG+ also holds the account's Geas and the hero's Personal Gift that add
- * damage (`damage-nodes.json`); the stats are the fight's (`FinalStats.fight`):
+ * damage (`damage-nodes.json`), and the day's Gift Infusion; the stats are the fight's (`FinalStats.fight`):
  * the sheet's, the affinity and the Astral Prisms of the mode.
  * Without an EX Buff the fight is at rank SSS, with one at EX: the first rank
  * that gives it. Higher EX ranks change nothing a hero's damage reads.
@@ -19,7 +19,7 @@
  * Pure.
  */
 import {
-  trustExpToLevel,
+  gameDayOf, trustExpToLevel,
   type BossTarget, type BossTargetMode, type Character, type CharacterDef, type DamageNode, type GameData, type GearPiece, type StatType,
   type TargetPassive, type UserGeasLevels,
 } from "@gear-solver/core";
@@ -42,6 +42,8 @@ export interface TargetChoice {
   ex?: string | null;
   /** The conditions the player says are met, by passive id: 1, or the stacks. */
   on?: Record<string, number>;
+  /** The hero has the day's Gift Infusion; absent = as the capture of today says. */
+  gift?: boolean;
 }
 
 /** What the ratings read of a target. Rates as fractions, 1 = +100 %. */
@@ -79,13 +81,16 @@ export interface HeroFight {
   affinity: FightFlats;
   /** Damage of the Geas and Personal Gift nodes, ‰. */
   nodes: ReadonlyArray<{ value: number; when?: DamageNode["when"] }>;
+  /** The Gift Infusion that would add damage, ‰, and whether the capture shows
+   *  it given today. */
+  infusion?: { value: number; today: boolean };
 }
 
 /** `HeroFight` of `c`. `geas`: the account's levels; null = unknown, at their
  *  maximum like on the sheet. */
 export function heroFightOf(
-  game: Pick<GameData, "damageNodes" | "trustCharacter">, c: Pick<Character, "trustExp" | "personalGift">,
-  def: Pick<CharacterDef, "cls" | "element" | "trust">, geas: UserGeasLevels | null,
+  game: Pick<GameData, "damageNodes" | "trustCharacter">, c: Pick<Character, "trustExp" | "personalGift" | "giftDay">,
+  def: Pick<CharacterDef, "cls" | "element" | "trust" | "giftInfusion">, geas: UserGeasLevels | null,
 ): HeroFight {
   const nodes: Array<HeroFight["nodes"][number]> = [];
   const read = (table: Record<string, DamageNode> | undefined, levels: Record<string, number> | null) => {
@@ -101,8 +106,14 @@ export function heroFightOf(
   const { trust } = def;
   const level = trust ? trustExpToLevel(game.trustCharacter, c.trustExp) : 0;
   const flat = trust ? trust.steps.reduce((n, [at, v]) => n + (at <= level ? v : 0), 0) : 0;
-  return { affinity: trust && flat ? { [trust.stat]: flat } : {}, nodes };
+  return {
+    affinity: trust && flat ? { [trust.stat]: flat } : {}, nodes,
+    ...(def.giftInfusion ? { infusion: { value: def.giftInfusion, today: c.giftDay === gameDayOf(Date.now()) } } : {}),
+  };
 }
+
+/** Whether `choice` counts the hero's Gift Infusion. */
+export const giftCounted = (choice: TargetChoice, hero: Partial<HeroFight>): boolean => !!hero.infusion && (choice.gift ?? hero.infusion.today);
 
 /** The element each beats; Light and Dark beat each other. */
 const BEATS: Record<string, string> = {
@@ -213,7 +224,7 @@ export function resolveTarget(
   const nodes = (hero.nodes ?? []).reduce((n, x) => n + (!x.when || counts[x.when] ? x.value : 0), 0);
   return {
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
-    rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes) / 1000,
+    rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes + (giftCounted(choice, hero) ? hero.infusion!.value : 0)) / 1000,
     critDmg: sum.crit_dmg / 1000,
     critRate: sum.chc / 10,
     final: element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000),

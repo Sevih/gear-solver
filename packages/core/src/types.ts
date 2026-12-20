@@ -208,6 +208,9 @@ export interface Character {
    *  `/gift/info` PersonalGiftList (`withPersonalGift`). Absent when the
    *  capture has none for this hero: no Personal Gift is counted. */
   personalGift?: Record<string, number>;
+  /** The game day (UTC, `2026-12-20`) the capture shows this hero's Gift
+   *  Infusion for: it ends at that day's reset (`withDailyGift`). */
+  giftDay?: string;
 }
 
 /** Saved equipment preset (PresetList from /user/item). Name is decoded from

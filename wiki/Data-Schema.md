@@ -205,7 +205,8 @@ state?, minStars? }[]` and `eePen`, `eeDmg` (with `levelThreshold` in place of `
 added to the rate, in ‰, on the attacks of `skills` (`S1`–`S3`, `B1`–`B3`; absent = all). Two entries of
 one `id`, or two `shared`, don't add up. `target` is what the enemy must be (`boss`, `element`, `class`,
 `weak`, `singularity`, `broken`); an entry with a `state` isn't counted. `trust` `{ stat, steps: [level,
-value][] }` is the hero's affinity stat, counted in a fight only. All are optional.
+value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the
+day's Gift Infusion adds for this hero. All are optional.
 
 **Stat-driven damage (`characters.json`).** `kitDmgSec` `{ stat, ratio, skills?, minStars? }[]`: the
 kit's buffs that add min(stat × ratio, 1000) ‰ to the damage rate, one entry per buff, never summed

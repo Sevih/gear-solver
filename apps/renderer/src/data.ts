@@ -8,6 +8,7 @@ import {
   accountStock,
   parseInventory,
   resolveCodexLevel,
+  withDailyGift,
   withPersonalGift,
   type AccountStock,
   type RawPersonalGift,
@@ -171,20 +172,24 @@ export function keptGameData(version: DataVersion | null, kept: KeptGameData | n
  *  present. `keptGame` (see `keptGameData`) skips the 19 `/gamedata/*` tables:
  *  only the captured account is read again. */
 export async function autoImport(keptGame?: GameData): Promise<LoadResult> {
-  const [game, userItem, userChar, userGift, userArchive, userAsset] = await Promise.all([
+  const [game, userItem, userChar, userGift, userArchive, userAsset, userInfo] = await Promise.all([
     keptGame ?? loadGameData(),
     getJSON<RawUserItem>("/captured/user_item.json"),
     getJSON<RawUserCharacter>("/captured/user_character.json"),
     getJSON<RawUserGift>("/captured/user_gift.json"),
     getJSON<RawUserArchive>("/captured/user_archive.json"),
     getJSON<RawUserAsset>("/captured/user_asset.json"),
+    getJSON<{ UserInfo?: { ServerLocalTime?: string } }>("/captured/user_info.json"),
   ]);
   const userGeasLevels = toUserGeasLevels(userGift);
   const userCodexLevel = toUserCodexLevel(userArchive, game);
   if (!userItem) return { game, inventory: null, userGeasLevels, userCodexLevel, stock: null, source: "none" };
   return {
     game,
-    inventory: withPersonalGift(parseInventory(userItem, userChar ?? undefined, game ?? undefined), userGift?.PersonalGiftList),
+    inventory: withDailyGift(
+      withPersonalGift(parseInventory(userItem, userChar ?? undefined, game ?? undefined), userGift?.PersonalGiftList),
+      userChar?.DailyGiftCharUIDList, userInfo?.UserInfo?.ServerLocalTime,
+    ),
     userGeasLevels,
     userCodexLevel,
     stock: accountStock(userItem, userAsset, game ?? undefined),

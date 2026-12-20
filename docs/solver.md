@@ -439,6 +439,9 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   `BT_STAT_SINGULARITY`). Lues par les notes de dégâts seules ; fiche, CP, Score, bornes et EHP inchangés.
 - **Taux de dégâts du compte** (`damage-nodes.json`, `heroFightOf`) : nœuds de Geas et de Personal Gift, selon l'élément,
   l'avantage et le break (case « Boss broken »). Geas inconnues = au maximum, comme sur la fiche ; cadeau inconnu = rien.
+- **Gift Infusion** (`giftInfusion` ‰, un héros par jour) : une case « In this fight » (`TargetChoice.gift`). Non touchée, elle
+  suit la capture, seulement si `DailyGiftCharUIDList` est du jour de jeu en cours (reset 00:00 UTC ; l'heure vient de
+  `user_info.json › UserInfo.ServerLocalTime`, même connexion). Donnée après la connexion : à cocher.
 - **Ce que l'attaque porte elle-même** (`lib/launchBonus.ts`) : PEN (`kitPen`, `eePen`) et dégâts (`kitDmg`, `eeDmg`), par
   compétence et par burst, compté aussi sans cible contre l'ennemi de référence (un boss sans élément). Une moyenne de
   tour fait la moyenne des coups, pas un coup à la PEN moyenne.

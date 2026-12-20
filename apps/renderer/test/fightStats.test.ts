@@ -1,6 +1,6 @@
 /** What a fight adds to the sheet against a target: the affinity, the Astral
  *  Prisms of the mode, the Geas and Personal Gift damage. */
-import type { GameData, GearPiece } from "@gear-solver/core";
+import { withDailyGift, type GameData, type GearPiece, type Inventory } from "@gear-solver/core";
 import { describe, expect, it } from "vitest";
 import { computeFinalStats, type ScalingMap } from "../src/lib/composeBuild.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
@@ -54,6 +54,17 @@ describe("heroFightOf", () => {
     const fight = heroFightOf(game, { trustExp: 0 }, earth, { "234": 1 });
     expect(rateWith(fight, "2")).toBe(0);
     expect(rateWith(fight, "2", { BID_BREAK_1: 1 })).toBe(50);
+  });
+  it("counts the Gift Infusion of today's capture, or as said", () => {
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    const inv = { characters: [{ uid: "7" }, { uid: "8" }] } as unknown as Inventory;
+    const giftOf = (time: string | undefined, uid = 0) =>
+      heroFightOf(game, { ...withDailyGift(inv, [7], time).characters[uid]!, trustExp: 0 }, { ...earth, giftInfusion: 400 }, {}).infusion;
+    expect([giftOf(day(0)), giftOf(day(1)), giftOf(undefined), giftOf(day(0), 1)].map((g) => g?.today)).toEqual([true, false, false, false]);
+    const rate = (time: string, gift?: boolean) => Math.round(resolveTarget(game, { mode: "dimensional-singularity", boss: "1", ...(gift === undefined ? {} : { gift }) },
+      { element: "CET_EARTH", affinity: {}, nodes: [], infusion: giftOf(time)! }, null)!.rate * 1000);
+    expect([rate(day(0)), rate(day(1)), rate(day(0), false), rate(day(1), true)]).toEqual([-100, -500, -500, -100]);
+    expect(heroFightOf(game, { trustExp: 0 }, earth, {}).infusion).toBeUndefined();
   });
   it("counts nothing without the table", () => {
     expect(heroFightOf({ ...game, damageNodes: undefined }, hero, earth, null).nodes).toEqual([]);

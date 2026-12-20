@@ -19,6 +19,8 @@
   `kitDmg`, `eeDmg`. Sans elles, rien ne change.
 - Effet sans cible : la PEN et les dégâts propres à l'attaque baissent la valeur de la PEN et du DMG+ de l'équipement chez
   les héros qui en ont déjà.
+- **Gift Infusion du jour** : une case dans Target pour les héros dont l'infusion ajoute des dégâts (`giftInfusion`),
+  cochée d'office seulement si la capture est du jour de jeu en cours.
 - Tests : `fightStats`, `launchBonus` (nouveaux).
 
 ### 🎯 Optimizer : Target, un boss de Dimensional Singularity et son EX (sevih, 20/12) (2026-12-20)

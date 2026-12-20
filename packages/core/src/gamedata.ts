@@ -600,6 +600,9 @@ export interface CharacterDef {
   /** Affinity: the stat it raises in a fight, never on the sheet, and by how
    *  much at each affinity level of `steps` (they add up). */
   trust?: { stat: "atk" | "def" | "hp"; steps: Array<[level: number, value: number]> };
+  /** Damage the day's Gift Infusion adds to the rate, ‰, for the one hero given
+   *  it; absent for a hero whose infusion does something else. */
+  giftInfusion?: number;
   /** PEN the hero's attacks have on their own, the sheet's apart; `minStars` as
    *  in `kitDmgSec`. Absent = none, or a cache older than the field. */
   kitPen?: Array<LaunchBonus & { minStars?: number }>;
