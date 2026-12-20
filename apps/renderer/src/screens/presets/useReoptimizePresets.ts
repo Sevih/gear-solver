@@ -16,8 +16,9 @@ import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
+import { lowerMins } from "../../lib/presets/reoptimizeMins.js";
 import {
-  chcFloorFilters, heroLookups, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize,
+  chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeQueue, runPresetsReoptimize, scoredContext,
   type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -165,13 +166,18 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
               },
             });
             // Today's stats (sevih 16/12): real rolls, picked as the window reads them.
-            const filters = realRollsFilters(base);
+            const asked = realRollsFilters(base);
+            const today = evaluatePresetFor(t.heroUid, row?.presentPieces ?? [], scoredContext(evalCtx, t.heroUid, asked.priority));
+            // An outfit with a piece gone says nothing of what the preset had:
+            // its minimums stay.
+            const { filters, lowered } = lowerMins(asked, row && row.missingCount === 0 ? today : null);
             // CHC at 100 % in real rolls today: kept (sevih, 16/12 15:44).
-            const currentChc = evaluatePresetFor(t.heroUid, row?.presentPieces ?? [], evalCtx)?.finalStats.critRate ?? null;
-            const floored = chcFloorFilters(filters, currentChc, noCrit);
-            return floored ? { filters, floored } : { filters };
+            const floored = chcFloorFilters(filters, today?.finalStats.critRate ?? null, noCrit);
+            return { filters, lowered, ...(floored ? { floored } : {}) };
           },
           pick: (t, priority) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx),
+          gear: inventory.gear,
+          judge: (t, build, filters) => judgeOutfit(t, rowOf.get(t.presetNum)?.presentPieces ?? [], build, filters, evalCtx),
           solve: solver.solve,
           shouldStop: () => stopRef.current,
           onStart: (_t, index) => setPass((p) => (p ? { ...p, index, phase: "solving", current: null } : p)),

@@ -26,8 +26,9 @@ import {
   CHC_FLOOR, canApply, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
   type ReoptimizeLine, type ReoptimizeOutcome, type ReoptimizeRecord,
 } from "../../lib/presets/reoptimize.js";
-import { pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
-import { SOLVER_STATS } from "../builder/statColumns.js";
+import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
+import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
+import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
 import type { ReoptimizeState } from "./useReoptimizePresets.js";
 
 /** What App hands the Presets tab for the pass (`useReoptimizePresets`). */
@@ -143,7 +144,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
   const lost = lostNote(o.lost, line.currentLabels);
   const lostSlots = o.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
   const appliable = canApply(o) && line.changed > 0;
-  const recommendApply = appliable && (o.lost.length > 0 || checkedByDefault(line));
+  const recommendApply = appliable && !line.underMins && (o.lost.length > 0 || checkedByDefault(line));
   const appliedFor = o.sameHero ? records.find((r) => r.decision === "apply" && r.heroUid === o.heroUid) : undefined;
   // Applied with nothing to queue: the hero already wore that outfit (R-163).
   const inWorklist = appliedFor == null || queued.includes(appliedFor.presetNum);
@@ -191,6 +192,9 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
           : <Banner tone="amber"><strong className="text-amber-50">{heroName} already wears the outfit applied for {appliedName}</strong>, above: one preset per hero in a pass, so this preset isn't solved and can only be skipped. Save that one in-game, then run Re-optimize again.</Banner>
       )}
       {!o.build && !o.sameHero && <Banner tone="amber"><strong className="text-amber-50">No new outfit</strong>{o.reason ? ` — ${o.reason}` : ""}.</Banner>}
+      {o.missed && o.missed.length > 0 && (
+        <Banner tone="amber"><strong className="text-amber-50">No better outfit within this preset's minimums.</strong> Without them: {gainText(o.rule, line)}, but {missedText(o.missed)}.</Banner>
+      )}
       <div className="flex flex-wrap justify-center gap-4">
         <Outfit title="Before · today" tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
         {view.after && <Outfit title="After · new outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set()} game={game} />}
@@ -216,6 +220,8 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
     title: kept ? PRESET_KEPT_NOTE.rule : "same rules applied",
     details: [
       ...(kept ? PRESET_KEPT_NOTE.details : ["Same weapon / accessory / talisman effects required; substats and sets from the preset and outerpedia's reco, as Optimize preset →."]),
+      "A minimum this preset doesn't reach today is lowered to what it has. With nothing better within the minimums, the best outfit without them is shown, with what it gives up.",
+      "Only the Chaos reactor and module the hero wears count.",
       "Pieces of the presets applied before it in this pass are left out, and those the Worklist reserves for other heroes.",
       "Presets come in the Re-optimize order (Presets tab).",
     ],
@@ -232,6 +238,28 @@ function KeptTag() {
   );
 }
 
+/** A minimum's stat or rating, and one of its values, in words. */
+function minText(m: MinOf, value: number): { label: string; value: string } {
+  if (m.kind === "rating") {
+    return { label: isPickRule(m.key) ? pickRuleLabel(m.key) : SOLVER_RATINGS.find((r) => r.key === m.key)?.label ?? m.key, value: fmt(value) };
+  }
+  const stat = SOLVER_STATS.find((s) => s.key === m.key);
+  return { label: stat?.label.replace(/%$/, "") ?? m.key, value: fmt(value, stat?.unit) };
+}
+
+/** « SPD 183 (minimum 260) and CHC 72% (minimum 90%) ». */
+function missedText(missed: NonNullable<ReoptimizeOutcome["missed"]>): string {
+  const parts = missed.map((m) => `${minText(m, m.value).label} ${minText(m, m.value).value} (minimum ${minText(m, m.min).value})`);
+  return parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
+
+/** « +67% EHP » — the rule's value against today's. */
+function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
+  if (before == null || after == null || !(before > 0)) return `${pickRuleLabel(rule)} ${fmt(after)}`;
+  const pct = Math.round((after / before - 1) * 1000) / 10;
+  return `${pct >= 0 ? "+" : "−"}${Math.abs(pct)}% ${pickRuleLabel(rule)}`;
+}
+
 /** The notes under the stats: what changes, the CHC kept or not. */
 function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
   const out: string[] = [];
@@ -239,6 +267,7 @@ function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
   if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% without its lost piece: solved without the floor`);
   else if (chcFallsShort(line)) out.push(`Falls to ${fmt(line.chcAfter, "%")} CHC in real rolls: below ${CHC_FLOOR}%`);
   else if (line.chcKept && o.build) out.push(`CHC kept at ${CHC_FLOOR}%`);
+  for (const m of o.lowered ?? []) out.push(`${minText(m, m.to).label} minimum lowered from ${minText(m, m.from).value} to ${minText(m, m.to).value}: what this preset has today`);
   if (canApply(o) && line.changed > 0) out.push("Apply queues this outfit in the Worklist; its pieces are held for the presets after it");
   return out;
 }

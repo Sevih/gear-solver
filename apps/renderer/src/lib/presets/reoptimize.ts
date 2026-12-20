@@ -14,6 +14,12 @@
  *   lost a piece can't stay as it is: with no outfit at 100 %, it is solved
  *   again without the floor (`chcDropped`, R-157).
  *
+ * - Minimums (sevih, 20/12; `reoptimizeMins.ts`): one the current outfit
+ *   doesn't reach goes down to what it has; with nothing better within them,
+ *   the best outfit without them is shown with what it gives up (`missed`).
+ * - Chaos: only the reactor and module the hero wears count, as the window
+ *   reads both sides (sevih, 20/12).
+ *
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
  * - Pieces: never the never-use pieces, those an
  *   unapplied Worklist entry claims for another hero, nor those an earlier
@@ -37,7 +43,7 @@
  * by the player.
  */
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
-import { effectiveCharacter } from "@gear-solver/core";
+import { effectiveCharacter, isChaosSlot } from "@gear-solver/core";
 import { diffBuildVsLoadout, takeOffsOf } from "../buildDiff.js";
 import { displayNameOf } from "../heroes/heroName.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
@@ -54,6 +60,7 @@ import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
 import { evaluateOutfitFor, evaluatePresetFor, withGearIndex, type PresetEval, type PresetEvalContext } from "./evaluate.js";
+import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
 import { unwearablePieces, type PresetRow } from "./presetRows.js";
 import { CLASSES } from "../gear/overviewStats.js";
 
@@ -245,6 +252,11 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
   /** Its current outfit had 100 % CHC, but it lost a piece and no outfit
    *  kept 100 %: solved again without the floor (R-157). */
   chcDropped?: boolean;
+  /** The minimums brought down to what its current outfit has. */
+  lowered?: LoweredMin[];
+  /** Nothing better within the minimums: this outfit was found without them,
+   *  and doesn't reach these. Shown, never recommended. */
+  missed?: MissedMin[];
   /** Pieces of its current outfit a preset applied before it took (uid, that
    *  preset's name): it can't stay as it is (R-144). */
   lost: Array<{ uid: string; by: string }>;
@@ -267,6 +279,26 @@ export function canApply(o: Pick<ReoptimizeOutcome, "build" | "sameHero">): bool
   return o.build != null && !o.sameHero;
 }
 
+/** A new outfit against the preset's current one. */
+export interface OutfitVerdict {
+  /** More of the preset's rule than today. */
+  better: boolean;
+  /** The minimums it doesn't reach. */
+  missed: MissedMin[];
+}
+
+/** `build` against preset `t`'s outfit today (`pieces`), both in real rolls,
+ *  as the window reads them. Unknown values count as better. */
+export function judgeOutfit(
+  t: Pick<ReoptimizeTarget, "heroUid" | "rule">, pieces: readonly GearPiece[], build: SolveBuild, filters: SolverFilters, ctx: PresetEvalContext,
+): OutfitVerdict {
+  const scored = scoredContext(ctx, t.heroUid, filters.priority);
+  const now = ruleValue(evaluatePresetFor(t.heroUid, pieces, scored), t.rule);
+  const e = evaluateOutfitFor(t.heroUid, build.pieceUids, scored, build.gemAllocation);
+  const next = ruleValue(e, t.rule);
+  return { better: now == null || next == null || next > now * (1 + 1e-6), missed: missedMins(filters, e) };
+}
+
 export interface ReoptimizePass {
   targets: readonly ReoptimizeTarget[];
   /** Pieces every solve leaves out (never-use). */
@@ -285,7 +317,13 @@ export interface ReoptimizePass {
   presetPieces: ReadonlyMap<number, readonly GearPiece[]>;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged), null when they can't be made (with the reason). */
-  filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters; floored?: SolverFilters } | { reason: string }>;
+  filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters; floored?: SolverFilters; lowered?: LoweredMin[] } | { reason: string }>;
+  /** The inventory's pieces: of the Chaos ones, a solve takes those its hero
+   *  wears and no other. Absent: the solver picks them. */
+  gear?: readonly GearPiece[];
+  /** How `build` compares with preset `t` today (`judgeOutfit`). Absent: no
+   *  solve without the minimums. */
+  judge?: (t: ReoptimizeTarget, build: SolveBuild, filters: SolverFilters) => OutfitVerdict;
   /** How preset `t`'s build is picked among the results, scored with
    *  `priority` (absent: its rule on the solver's ratings, `pickByRule`). */
   pick?: (t: ReoptimizeTarget, priority: Priority) => (builds: readonly SolveBuild[]) => SolveBuild | null;
@@ -321,6 +359,11 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
     } else {
       const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
+      for (const g of pass.gear ?? []) {
+        if (!isChaosSlot(g.slot)) continue;
+        if (g.equippedBy === t.heroUid) exclusion.delete(g.uid);
+        else exclusion.add(g.uid);
+      }
       const solveWith = (filters: SolverFilters) => pass.solve({
         heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
         exclusion, gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
@@ -336,9 +379,23 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         chcKept = false;
         chcDropped = true;
       }
+      // Nothing better within the minimums: the best outfit without them,
+      // when it beats today's, or when today's can't stay (a lost piece).
+      let missed: MissedMin[] = [];
+      const open = pass.judge && !(build && pass.judge(t, build, made.filters).better) ? withoutMins(made.filters) : null;
+      if (pass.judge && open && !pass.shouldStop()) {
+        const free = (await solveWith((chcKept ? chcFloorFilters(open, CHC_FLOOR, false) : null) ?? open)).build;
+        const verdict = free && pass.judge(t, free, made.filters);
+        if (free && verdict && (verdict.better || (!build && lost.length > 0))) {
+          build = free;
+          reason = null;
+          missed = verdict.missed;
+        }
+      }
       outcome = {
         ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority },
         ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
+        ...(made.lowered?.length ? { lowered: made.lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
         lost, sameHero: false,
       };
     }
@@ -390,6 +447,8 @@ export interface ReoptimizeLine {
   chcAfter: number | null;
   /** Its 100 % CHC dropped: it lost a piece and no outfit kept it (R-157). */
   chcDropped: boolean;
+  /** The new outfit is under some minimums (`ReoptimizeOutcome.missed`). */
+  underMins: boolean;
 }
 
 const SLOT_LABEL: Record<string, string> = {
@@ -428,13 +487,14 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, 
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
     newUids: o.build ? o.build.pieceUids.filter((u) => u && slotOf.get(u) !== "exclusive") : [],
     chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null, chcDropped: o.chcDropped ?? false,
+    underMins: (o.missed?.length ?? 0) > 0,
   };
 }
 
 /** Worth applying: a new outfit that changes something and doesn't do worse
  *  on the rule — the window then recommends Apply (a lost piece too). */
 export function checkedByDefault(line: ReoptimizeLine): boolean {
-  if (!line.build || line.changed === 0) return false;
+  if (!line.build || line.changed === 0 || line.underMins) return false;
   // Below 100 % CHC: never by default — a lost piece alone adopts it (R-159).
   if (chcFallsShort(line) || line.chcDropped) return false;
   return line.before == null || line.after == null || line.after >= line.before;
