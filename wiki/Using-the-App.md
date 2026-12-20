@@ -593,9 +593,17 @@ first, « Live now » on the current one (Chaos Rift and the Pursuit Operation h
   the hero's own gear only). The banner of **Optimize →** lists them (*Team talismans: ATK% +15%
   (Akarie)*), and its Current column counts them too. **Build team** uses the Talismans just kept
   for the members before and the current ones of the members after.
+- A member's stats also count the **passives the team gives them**: what the other members'
+  transcendence, skills and EE give everyone for the whole fight, most of it even once they are dead.
+  Unlike Talismans they stack, two heroes with the same one included. Some serve one class or element
+  only. Permanent damage bonuses show in DMG+, permanent damage reductions in DMG-. The CP doesn't
+  count them, like the game's, and the in-game sheet doesn't show them either: a minimum or a maximum
+  typed for a member, SPD included, is compared with the stat **in the fight**. The banner of
+  **Optimize →** lists them (*Team passives: CHC +12% (Maxwell, Titia)*) and names the members whose
+  passives are left out: the ones that need a condition (a barrier, a burning target…) or a boss.
 - **CHC from team +…%** on a member's line: the crit chance the rest of the fight brings them that
   the app can't read (another member's skill buff…), typed by hand. It counts in full, on top of the
-  team's Talismans: the Optimizer aims for 100 % minus it, the damage columns count it (capped at
+  team's Talismans and passives, so leave those out of it: the Optimizer aims for 100 % minus it, the damage columns count it (capped at
   100 %), the banner says it (*CHC from the team +41%*); the CP doesn't, like the game's.
 - **Optimize →** on a member opens the Optimizer on them with their filters for this team, under a
   banner (**Team: ‹name› · ‹hero› (2/4)**, **← Back to Teams**). Every filter you change goes to the

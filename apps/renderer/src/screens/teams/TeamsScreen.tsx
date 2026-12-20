@@ -786,7 +786,7 @@ function MemberRow({
         />
         <label
           className="inline-flex h-7 items-center gap-1 rounded-md border border-white/8 bg-black/25 px-1.5 text-[11px] text-zinc-300"
-          title="Crit chance the rest of the fight brings this member (another member's buff…), counted on top of the team's Talismans: the Optimizer aims for 100% minus this, and the damage counts it"
+          title="Crit chance the rest of the fight brings this member (another member's skill…), counted on top of the team's Talismans and passives, which are already in: the Optimizer aims for 100% minus this, and the damage counts it"
         >
           <span>CHC from team +</span>
           <input

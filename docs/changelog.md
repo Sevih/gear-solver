@@ -8,6 +8,21 @@
 
 ## Items de backlog clôturés (index)
 
+### 👥 Teams : les passifs d'équipe comptés (sevih, 20/12) (2026-12-20)
+
+- ✅ **Quoi.** `characters.json › teamPassives` (datagen, facultatif) : ce que transcendance, compétences, classe, Core
+  Fusion et EE donnent à l'équipe pour tout le combat, dont l'essentiel reste après la mort du porteur. Ils s'ajoutent,
+  deux porteurs du même compris. `teamPassivesReader` (`lib/teams/teamPassives.ts`) : plus haut palier atteint par ligne,
+  receveurs par classe et élément, EE du build retenu sinon l'EE portée ; `inSheet` est déjà dans la fiche du porteur.
+- ✅ **Comment.** Par le canal des Talismans d'équipe (`TeamBuff`, `stacks: true`) : stats, bornes, Score, colonnes et
+  Current, jamais le CP. `dmg` et `dmg_taken` passent par DMG+ et DMG- : même taux additif dans le jeu, mêmes notes.
+- Laissés dehors : ce qui demande une condition, les Dual Attacks, les dégâts contre les boss (en attendant la cible). La
+  bannière nomme les membres concernés.
+- À savoir : une borne se compare à la stat en combat. Un maximum de SPD lu sur la fiche du jeu peut ne plus laisser de
+  build avec Iota (+15 aux Dark) ; un passif déjà saisi dans « CHC from team » compterait deux fois.
+- Tests : `teamPassives` (nouveau). Vérifié hors dépôt : 481 des 482 lignes de transcendance valent la stat que la fiche
+  donne au porteur (la dernière, Saeran, a en plus un bonus à soi).
+
 ### 🧮 Dégâts tirés d'une seconde stat : au taux de dégâts, EE comprise (sevih, 20/12) (2026-12-20)
 
 - ✅ **La formule.** Un buff « dégâts selon une stat » ajoute min(stat × ratio, 1000) ‰ au taux de dégâts, à côté de

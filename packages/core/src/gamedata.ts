@@ -489,6 +489,42 @@ export interface PersonalGiftTable { byNode: Record<string, AwakeningNode> }
  *  into each `geasByNode`. */
 export type UserGeasLevels = Record<string, number>;
 
+/** A permanent passive a hero gives their team (`characters.json`
+ *  `teamPassives`). Two lines of a hero that differ by their tier only
+ *  (`minStars`, `level`, `eeLevel`) replace each other, the highest reached
+ *  counts; all the others add up, between heroes too. */
+export interface TeamPassive {
+  from: "transcend" | "skill" | "ee";
+  /** `transcend`: the stars it needs, a `transcendByStar` key; absent = always on. */
+  minStars?: number;
+  /** `skill`: the skill, with the level it needs (`fusion`: the Core Fusion
+   *  tier; absent = always on). */
+  skill?: "S1" | "S2" | "S3" | "class" | "fusion";
+  level?: number;
+  /** `ee`: the enhancement it needs. */
+  eeLevel?: number;
+  /** A stat, `dmg` (damage dealt), `dmg_boss` (to bosses) or `dmg_taken`
+   *  (positive = LESS damage taken). An effect the app doesn't know is ignored. */
+  effect: string;
+  /** `add` adds to the stat, `rate` multiplies it. */
+  ap: "add" | "rate";
+  /** Raw: ‰, but points for SPD, EFF and RES in `add`. */
+  value: number;
+  /** `team` = the bearer too, `others` = all but them. */
+  to: "team" | "others";
+  /** The members it serves, as `cls` / `element`; absent = all. */
+  class?: string;
+  element?: string;
+  /** The condition it needs; absent = none. */
+  when?: string;
+  /** Dual Attacks only. */
+  dualOnly?: true;
+  /** Already on the bearer's own sheet (never on the others'). */
+  inSheet?: true;
+  /** Lost when the bearer dies; absent = stays. */
+  endsOnDeath?: true;
+}
+
 /** A skill a damage bonus can be limited to: the base skill without its burst
  *  states, or the three burst states. */
 export type DamageSkill = "S1" | "S2" | "S3" | "burst";
@@ -540,6 +576,9 @@ export interface CharacterDef {
    *  enhancement `levelThreshold` on (1 = from +0), as in `ee-passives.json`.
    *  e.g. K.Tamamo → [{stat:"eff", ratio:1.2, levelThreshold:1}]. */
   eeDmgSec?: Array<StatDamageBonus & { levelThreshold: number }>;
+  /** What the hero gives their team for the whole fight (`lib/teams/teamPassives.ts`);
+   *  absent = nothing, or a cache older than the field. */
+  teamPassives?: TeamPassive[];
   /** True when the hero's passive permanently zeroes crit (`crit_rate -100
    *  always` — Rhona / K.Tamamo / G.Nella): they can never crit, so CHD is dead
    *  and the dmg model must NOT assume the crit cap. */

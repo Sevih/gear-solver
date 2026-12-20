@@ -7,7 +7,8 @@
  * without the main stats of the earlier members' Talismans; and the member's
  * stats count the main stats of the Talismans the other members retain (a
  * fixed input of the solve: its stats, bounds and Score, not its CP — the
- * in-game CP doesn't count them — nor its pools). So the scope is pinned to
+ * in-game CP doesn't count them — nor its pools), and the passives the members
+ * give each other (`teamPassives.ts`), counted the same way. So the scope is pinned to
  * "all", and neither the Worklist reservations, the in-game presets' holds nor
  * the hero ranks reach the solve.
  *
@@ -19,6 +20,7 @@ import type { SolverFilters } from "../solver/builderFilters.js";
 import type { PickRule } from "../solver/pickRule.js";
 import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
+import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
 import { memberExclusion, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, type Team, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 
 /** The member the Optimizer is open on, as App hands it to the Builder. */
@@ -43,17 +45,21 @@ export interface TeamContext {
   /** The main stats of the other members' Talismans the member's stats count,
    *  with the member bringing each (`teamTalismanBuffs`). */
   talismanBuffs: readonly TeamTalismanBuff[];
+  /** The team passives the member receives (`teamPassivesReader`). */
+  passives?: TeamPassives;
 }
 
 /** The context of member `target.heroUid` of team `target.teamId`; null when
  *  there is no target or it no longer exists (team deleted, hero removed).
  *  `pieces`: the inventory's pieces by uid (the Talisman rule reads the
- *  retained Talismans' main stats there). */
+ *  retained Talismans' main stats there). `passivesOf`: the roster's team
+ *  passives, none counted without it. */
 export function teamContextOf(
   teams: readonly Team[],
   target: { teamId: string; heroUid: string } | null,
   excludedPieces: ReadonlySet<string>,
   pieces: TeamPieces,
+  passivesOf?: TeamPassivesOf,
 ): TeamContext | null {
   if (!target) return null;
   const team = teams.find((t) => t.id === target.teamId);
@@ -71,6 +77,7 @@ export function teamContextOf(
     gemReserved: reservedGemPieces(team, target.heroUid),
     talismanMains: reservedTalismanMains(team, target.heroUid, pieces),
     talismanBuffs: teamTalismanBuffs(team, target.heroUid, pieces),
+    ...(passivesOf ? { passives: passivesOf(team, target.heroUid) } : {}),
   };
 }
 
@@ -88,8 +95,8 @@ export interface SolveScope {
   /** Talisman main stats out of the Talisman pool (a team member's solve
    *  only: the earlier members' Talisman mains). */
   reservedTalismanMains?: ReadonlySet<string>;
-  /** The other members' Talisman mains the member's stats count (a team
-   *  member's solve only, `teamTalismanBuffs`). */
+  /** The other members' Talisman mains, then the team passives, the member's
+   *  stats count (a team member's solve only, `teamBuffsOf`). */
   teamTalismanBuffs?: readonly TeamBuff[];
 }
 
@@ -137,13 +144,21 @@ export interface TeamSolveRule {
   talismanMains: ReadonlyMap<string, string>;
   /** The other members' Talisman mains the member's stats count. */
   talismanBuffs: readonly TeamTalismanBuff[];
+  /** The team passives the member's stats count. */
+  passives?: TeamPassives;
+}
+
+/** Everything the team adds to a member's sheet: the Talisman mains, then the
+ *  passives — the order the solve and the Current column both add them in. */
+export function teamBuffsOf(team: Pick<TeamSolveRule, "talismanBuffs" | "passives">): readonly TeamTalismanBuff[] {
+  return team.passives?.buffs.length ? [...team.talismanBuffs, ...team.passives.buffs] : team.talismanBuffs;
 }
 
 /** `scope` as a team member's solve sees it: the equipped scope "all", the
  *  member's exclusion, the gems of the other members' retained pieces out of
  *  the gem pool, the earlier members' Talisman mains out of the Talisman pool
  *  (not written to the member's `mainExcludes`), the other members' Talisman
- *  mains counted in its stats, and no hero rank, Worklist claim, preset hold
+ *  mains and the team passives counted in its stats, and no hero rank, Worklist claim, preset hold
  *  or target preset. Without a team, `scope` as is. */
 export function teamSolveScope(
   scope: SolveScope,
@@ -160,6 +175,6 @@ export function teamSolveScope(
     targetPresetNum: null,
     gemReservedPieceUids: team.gemReserved,
     reservedTalismanMains: new Set(team.talismanMains.keys()),
-    teamTalismanBuffs: team.talismanBuffs.map((b) => ({ stat: b.stat, value: b.value, percent: b.percent, ...(b.fromBuff ? { fromBuff: true } : {}), ...(b.stacks ? { stacks: true } : {}) })),
+    teamTalismanBuffs: teamBuffsOf(team).map((b) => ({ stat: b.stat, value: b.value, percent: b.percent, ...(b.fromBuff ? { fromBuff: true } : {}), ...(b.stacks ? { stacks: true } : {}) })),
   };
 }

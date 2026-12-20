@@ -13,6 +13,7 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { recoPriorityOf } from "../../lib/reco/recoPriority.js";
 import { runTeamBuild, teamBuildNotice } from "../../lib/teams/buildTeam.js";
+import { teamPassivesReader } from "../../lib/teams/teamPassives.js";
 import { clearBuild, retainBuild, setMemberFilters, updateTeam, type Team } from "../../lib/teams/teams.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
@@ -77,6 +78,7 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
           excludedPieces,
           pieces: new Map(inventory.gear.map((g) => [g.uid, g])),
           solve: solver.solve,
+          passivesOf: teamPassivesReader(inventory, game.characters),
           recoPriority: async (uid) => {
             const charId = charIdOf(uid);
             if (charId == null) return null;

@@ -60,12 +60,12 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
     onError: (message) => settle({ build: null, reason: `Solve failed: ${message}` }),
   });
 
-  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, talismanMains, talismanBuffs, rule, pick }) => {
+  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, talismanMains, talismanBuffs, passives, rule, pick }) => {
     const hero = ctx.inventory.characters.find((c) => c.uid === heroUid);
     if (!hero) return Promise.resolve({ build: null, reason: "No longer in the roster" });
     const scope = teamSolveScope(
       { filters, heroPriority: {}, excludedPieceUids: undefined, worklistClaims: undefined, presetHolds: undefined, targetPresetNum: null },
-      { exclusion, gemReserved, talismanMains, talismanBuffs },
+      { exclusion, gemReserved, talismanMains, talismanBuffs, ...(passives ? { passives } : {}) },
     );
     return new Promise<MemberSolveOutcome>((resolve) => {
       pending = { resolve, poolSizes: null, setsReason: emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans), rule, ...(pick ? { pick } : {}) };

@@ -1015,7 +1015,8 @@ fort de la team, son propre Talisman compris (`teamBuffTopUp` : max(team, le sie
 CalcFinalStat). C'est une entrée fixe du solve (`SolveRequest.teamTalismanBuffs`) : elle change ses stats, ses
 bornes et son Score, pas son pool ni son **CP** (le `CalcBattlePower` du jeu lit la fiche du héros seul, sans
 les buffs des autres membres : le moteur recompose la combinaison sans eux pour le CP, SOLVE CP les ignore
-donc). Un build
+donc). Les **passifs d'équipe** des membres (`characters.json › teamPassives`, `teamPassivesReader`) suivent le même
+chemin, à la suite des Talismans (`teamBuffsOf`), mais s'ajoutent en entier (`stacks`). Un build
 est **périmé** (`buildStaleness`) quand une de ses pièces n'est plus dans l'inventaire, qu'un membre placé
 avant lui (après un réordonnancement ou un nouveau build) a retenu une de ses pièces, ou que son Talisman a la
 main stat du Talisman d'un membre placé avant lui (« same talisman main stat as ‹héros› (member n) », le
@@ -1329,6 +1330,7 @@ apps/renderer/src/
 │   │   └── optimize.ts             ← presetOptimizePatch + presetOptimizeNote : « Optimize preset → » (effets requis, sous-stats prioritaires, sets au choix)
 │   ├── teams/
 │   │   ├── teams.ts                ← modèle des teams : membres ordonnés (1 à 4), filtres et build retenu par membre, memberExclusion, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, buildStaleness, teamWorklistPlan
+│   │   ├── teamPassives.ts         ← passifs que les membres se donnent (transcendance, compétences, EE) : paliers, receveurs, ligne de la bannière
 │   │   ├── teamContext.ts          ← teamContextOf + teamSolveScope : l'Optimizer en contexte de team (scope all, exclusion du membre, buffs de Talisman des autres membres)
 │   │   ├── buildTeam.ts            ← runTeamBuild + teamBuildNotice + buildTeamBlockedReason : « Build team », chaque membre dans l'ordre
 │   │   ├── teamSolver.ts           ← createTeamSolver : les solves d'un passage sur le SolverOrchestrator (règle de la team)

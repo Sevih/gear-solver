@@ -44,7 +44,8 @@ import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/prese
 import { PRESET_KEPT_NOTE, setPlanLabel, type BuilderPatch } from "../../lib/presets/optimize.js";
 import { heroRuleNote, presetHead, PRESET_RANK_DETAIL, type RuleNote } from "../../lib/optimizerHeadline.js";
 import { RuleHelp } from "../../design/RuleHelp.js";
-import { talismanBuffsNotice, talismanMainsNotice, type TeamContext } from "../../lib/teams/teamContext.js";
+import { teamPassivesNotice } from "../../lib/teams/teamPassives.js";
+import { talismanBuffsNotice, talismanMainsNotice, teamBuffsOf, type TeamContext } from "../../lib/teams/teamContext.js";
 import { teamBuildOf, type TeamBuild } from "../../lib/teams/teams.js";
 import { priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
 import { recoPriorityOf, samePriority, solveDecision } from "../../lib/reco/recoPriority.js";
@@ -230,8 +231,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // filters loaded follow it (`sourceKey`: the member, else the preset, else
   // the hero).
   const teamActive = team && team.heroUid === selectedUid ? team : null;
-  // Team context: the other members' Talisman mains the stats count.
-  const teamBuffs: readonly TeamBuff[] = teamActive?.talismanBuffs ?? NO_TEAM_BUFFS;
+  // Team context: the other members' Talisman mains and the team passives the stats count.
+  const teamBuffs: readonly TeamBuff[] = useMemo(() => (teamActive ? teamBuffsOf(teamActive) : NO_TEAM_BUFFS), [teamActive]);
   // The preset "Optimize preset →" aims at, tied to the hero it opened — set
   // with the patch below, dropped as soon as the user switches heroes.
   const [targetPreset, setTargetPreset] = useState<{ uid: string; num: number; key: string } | null>(null);
@@ -1032,11 +1033,19 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const c = inventory?.characters.find((x) => x.uid === uid);
     return c ? displayNameOf(c, effectiveCharacter(c, game?.characters).def) : uid;
   }, statLabelFor) : null, [teamActive, inventory, game]);
-  // …and the other members' Talisman mains its stats count (banner).
-  const teamBuffsNotice = useMemo(() => teamActive ? talismanBuffsNotice(teamActive.talismanBuffs, (uid) => {
-    const c = inventory?.characters.find((x) => x.uid === uid);
-    return c ? displayNameOf(c, effectiveCharacter(c, game?.characters).def) : uid;
-  }, statLabelFor) : null, [teamActive, inventory, game]);
+  // …the other members' Talisman mains its stats count, the team passives they
+  // count, and the members whose passives are left out (banner).
+  const { teamBuffsNotice, passivesNotice, passivesLeftOut } = useMemo(() => {
+    const nameOf = (uid: string) => {
+      const c = inventory?.characters.find((x) => x.uid === uid);
+      return c ? displayNameOf(c, effectiveCharacter(c, game?.characters).def) : uid;
+    };
+    return {
+      teamBuffsNotice: teamActive ? talismanBuffsNotice(teamActive.talismanBuffs, nameOf, statLabelFor) : null,
+      passivesNotice: teamActive?.passives ? teamPassivesNotice(teamActive.passives, nameOf, statLabelFor) : null,
+      passivesLeftOut: teamActive?.passives?.uncounted.map(nameOf) ?? [],
+    };
+  }, [teamActive, inventory, game]);
 
   if (!inventory) {
     return <Empty title="No capture yet" subtitle="Install the capture plugin (Settings, top right) and play OUTERPLANE to the lobby: your roster imports by itself, then pick a hero here." />;
@@ -1058,6 +1067,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                 "Pieces: any (All), but the never-use ones and the builds of the members placed before.",
                 ...(teamTalismanNotice ? [`${teamTalismanNotice}: a Talisman's main stat applies to the whole team and doesn't stack, so this member's Talisman pool leaves out the ones the members before bring.`] : []),
                 ...(teamBuffsNotice ? [`${teamBuffsNotice}: counted in this member's stats, bounds and Score, not in CP (a Talisman main applies to the whole team and doesn't stack: the strongest of each).`] : []),
+                ...(passivesNotice ? [`${passivesNotice}: what the members' transcendence, skills and EE give the whole team. They stack, and are counted in this member's stats, bounds and Score, not in CP.`] : []),
+                ...(passivesLeftOut.length > 0 ? [`Team passives left out, because they need a condition or a boss: ${passivesLeftOut.join(", ")}.`] : []),
               ]}
             />
           </span>

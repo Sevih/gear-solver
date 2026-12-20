@@ -38,6 +38,7 @@ import { cloneFilters, loadHeroFilters, persistHeroFilters, type HeroFiltersMap 
 import { loadTeams, persistTeams } from "./lib/storage/teams.js";
 import { retainBuild, setMemberFilters, updateTeam, type Team, type TeamBuild } from "./lib/teams/teams.js";
 import { teamContextOf } from "./lib/teams/teamContext.js";
+import { teamPassivesReader } from "./lib/teams/teamPassives.js";
 import { teamWorklistNotice, upsertWorklistEntries } from "./lib/teams/teamWorklist.js";
 import { useTeamBuild } from "./screens/teams/useTeamBuild.js";
 import { useReoptimizePresets } from "./screens/presets/useReoptimizePresets.js";
@@ -332,7 +333,8 @@ export function App() {
   usePersistOnChange(teams, persistTeams);
   // The inventory's pieces by uid — the team rule reads the retained Talismans' main stats there.
   const pieceByUid = useMemo(() => new Map<string, GearPiece>(inv?.gear.map((g) => [g.uid, g]) ?? []), [inv]);
-  const builderTeamContext = useMemo(() => teamContextOf(teams, builderTeam, excludedPieces, pieceByUid), [teams, builderTeam, excludedPieces, pieceByUid]);
+  const teamPassivesOf = useMemo(() => (inv ? teamPassivesReader(inv, game?.characters) : undefined), [inv, game]);
+  const builderTeamContext = useMemo(() => teamContextOf(teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf), [teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf]);
   const optimizeTeamMember = useCallback((teamId: string, heroUid: string) => {
     setBuilderHero(heroUid);
     setBuilderPatch(null);
