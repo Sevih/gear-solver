@@ -200,7 +200,7 @@ export function CellMenu({
 }
 
 export function ResultsTable({
-  builds, selectedIdx, onSelect, solving, error, emptyReason, setsReason = null, brokenSetsEmpty, filteredOut, statFilters, rows, onRowsChange,
+  builds, selectedIdx, onSelect, solving, error, emptyReason, setsReason = null, solvedEmpty = false, passivesReason = null, brokenSetsEmpty, filteredOut, statFilters, rows, onRowsChange,
   pieceByUid, heroUid, armorSets, game, heatmap, dmgSkill, reforge, onThreshold, pinned = null, onTogglePin, onUseForTeam,
 }: {
   builds: SolveBuild[];
@@ -217,6 +217,11 @@ export function ResultsTable({
   /** The sets required can't fit in the armor slots left empty
    *  (`emptySlotsSetsReason`). */
   setsReason?: string | null;
+  /** A solve ran and found nothing (`passivesReason` may say why). */
+  solvedEmpty?: boolean;
+  /** The last solve found nothing while the team passives count in some
+   *  maximums (`passivesOverMax`). */
+  passivesReason?: string | null;
   /** The last solve searched every slot but "Allow broken sets" off rejected
    *  every armor loadout (`SolveEmptyCause`) — says so instead of the hint. */
   brokenSetsEmpty: boolean;
@@ -570,6 +575,11 @@ export function ResultsTable({
                   <span className="text-amber-300/80">
                     No builds — no armor combination completes its sets with “Allow broken sets” off.<br />
                     <span className="not-italic text-[10.5px]">Turn it on, or raise Top % so more set pieces stay in the pools.</span>
+                  </span>
+                ) : solvedEmpty ? (
+                  <span className="text-amber-300/80">
+                    No build found within the filters.
+                    {passivesReason && <><br /><span className="not-italic text-[10.5px]">The team passives count in these maximums: {passivesReason}</span></>}
                   </span>
                 ) : filteredOut ? (
                   <span className="text-white/65">No build passes the current filter.</span>

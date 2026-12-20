@@ -20,6 +20,10 @@
   bannière nomme les membres concernés.
 - À savoir : une borne se compare à la stat en combat. Un maximum de SPD lu sur la fiche du jeu peut ne plus laisser de
   build avec Iota (+15 aux Dark) ; un passif déjà saisi dans « CHC from team » compterait deux fois.
+- ✅ R-247 : « +15 from team » sous les bornes d'une stat touchée (Stat filters) ; une recherche vide nomme les maximums où
+  les passifs comptent (Optimizer et Build team). L'Optimizer ne dit plus « Pick a hero » après une recherche sans build. R-248 : la bannière dit « lost if Eliza dies ».
+- ✅ L'EE d'un membre : aucune si son build la laisse vide exprès (`emptySlots`), sinon celle du build, sinon la portée
+  (lineup sauvegardé en partie).
 - Tests : `teamPassives` (nouveau). Vérifié hors dépôt : 481 des 482 lignes de transcendance valent la stat que la fiche
   donne au porteur (la dernière, Saeran, a en plus un bonus à soi).
 

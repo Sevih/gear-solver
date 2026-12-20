@@ -44,7 +44,7 @@ import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/prese
 import { PRESET_KEPT_NOTE, setPlanLabel, type BuilderPatch } from "../../lib/presets/optimize.js";
 import { heroRuleNote, presetHead, PRESET_RANK_DETAIL, type RuleNote } from "../../lib/optimizerHeadline.js";
 import { RuleHelp } from "../../design/RuleHelp.js";
-import { teamPassivesNotice } from "../../lib/teams/teamPassives.js";
+import { passivesByStat, passivesOverMax, teamPassivesNotice } from "../../lib/teams/teamPassives.js";
 import { talismanBuffsNotice, talismanMainsNotice, teamBuffsOf, type TeamContext } from "../../lib/teams/teamContext.js";
 import { teamBuildOf, type TeamBuild } from "../../lib/teams/teams.js";
 import { priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
@@ -491,6 +491,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // Sets out of reach of the armor slots left empty (R-134): said before any
   // solve, the solve itself can only come back empty.
   const setsReason = useMemo(() => emptySlotsSetsReason(filters.options.emptySlots, filters.setPlans), [filters.options.emptySlots, filters.setPlans]);
+
+  // Team context: what the passives add to each stat a filter bounds, and the
+  // maximums they count in once a solve came back empty.
+  const statsFromTeam = useMemo(() => (teamActive?.passives ? passivesByStat(teamActive.passives) : undefined), [teamActive]);
+  const solvedEmpty = livePoolSizes != null && solveResults.length === 0;
+  const passivesReason = solvedEmpty ? passivesOverMax(teamActive?.passives, filters) : null;
 
   // Guard-rail — rough size of the cartesian the solver walks (∏ of the
   // partitionable per-slot pools, post-prune; EE isn't partitioned). While
@@ -1107,6 +1113,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         onUseCp={solveByCp}
         canFilter={solveResults.length > 0 && hasAnyBand}
         filterActive={displayFilter != null}
+        statsFromTeam={statsFromTeam}
         onFilter={applyClientFilter}
         onClearFilter={() => setDisplayFilter(null)}
         dmgSkill={composition?.dmgSkill ?? null}
@@ -1175,6 +1182,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
               error={solveError}
               emptyReason={emptyReason}
               setsReason={setsReason}
+              solvedEmpty={solvedEmpty}
+              passivesReason={passivesReason}
               brokenSetsEmpty={!emptyReason && emptyCause === "brokenSets"}
               filteredOut={solveResults.length > 0 && displayedResults.length === 0}
               statFilters={filters.statFilters}

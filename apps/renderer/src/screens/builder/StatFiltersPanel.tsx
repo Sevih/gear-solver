@@ -11,7 +11,12 @@ import { SOLVER_STATS } from "./statColumns.js";
 /* ─────────────────────────────────────────────────────────────────────────
  * Stat filters panel — min ≤ X ≤ max per raw stat
  * ───────────────────────────────────────────────────────────────────────── */
-export function StatFiltersPanel({ filters, dispatch }: { filters: Record<string, MinMax>; dispatch: Dispatch<SolverAction> }) {
+export function StatFiltersPanel({ filters, dispatch, fromTeam }: {
+  filters: Record<string, MinMax>;
+  dispatch: Dispatch<SolverAction>;
+  /** Team context: what the team passives add to each stat (`passivesByStat`). */
+  fromTeam?: Record<string, string>;
+}) {
   return (
     <Panel
       title="Stat filters"
@@ -29,6 +34,7 @@ export function StatFiltersPanel({ filters, dispatch }: { filters: Record<string
               maxValue={cur.max}
               onMin={(v) => dispatch({ type: "setStatFilter", stat: s.key, bound: "min", value: v })}
               onMax={(v) => dispatch({ type: "setStatFilter", stat: s.key, bound: "max", value: v })}
+              fromTeam={fromTeam?.[s.key]}
             />
           );
         })}
@@ -38,7 +44,7 @@ export function StatFiltersPanel({ filters, dispatch }: { filters: Record<string
 }
 
 function FilterRow({
-  iconKey, label, minValue, maxValue, onMin, onMax,
+  iconKey, label, minValue, maxValue, onMin, onMax, fromTeam,
 }: {
   iconKey?: string;
   label?: string;
@@ -46,6 +52,7 @@ function FilterRow({
   maxValue: number | undefined;
   onMin: (v: number | undefined) => void;
   onMax: (v: number | undefined) => void;
+  fromTeam?: string;
 }) {
   // Inverted bound (min > max) silently returns zero builds — surface it as
   // a rose tint on both inputs so the user sees the misconfig at a glance.
@@ -58,6 +65,14 @@ function FilterRow({
       </div>
       <FilterInput value={minValue} onChange={onMin} invalid={inverted} title={inverted ? "Min > Max — no build can match." : undefined} />
       <FilterInput value={maxValue} onChange={onMax} invalid={inverted} title={inverted ? "Min > Max — no build can match." : undefined} />
+      {fromTeam && (
+        <div
+          className="col-span-3 -mt-0.5 text-right text-[9.5px] text-violet-200/80"
+          title="Team passives, counted in the stat these bounds apply to. The in-game sheet doesn't show them."
+        >
+          {fromTeam} from team
+        </div>
+      )}
     </>
   );
 }

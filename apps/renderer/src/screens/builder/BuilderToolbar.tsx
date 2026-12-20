@@ -46,7 +46,7 @@ export function BuilderToolbar({
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
   solving, canSolve, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
   priorityBanner, onLoadReco, onUseCp,
-  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null,
+  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam,
 }: {
   heroes: Inventory["characters"];
   game: GameData | null;
@@ -102,6 +102,8 @@ export function BuilderToolbar({
   /** Why the "Equipped items" scope is pinned to All (team context), null
    *  when it is editable. */
   scopeLock?: string | null;
+  /** Team context: what the team passives add to each stat (Stat filters). */
+  statsFromTeam?: Record<string, string>;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const close = () => setOpenKey(null);
@@ -187,7 +189,7 @@ export function BuilderToolbar({
          *  their left edge. */}
         <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <PopoverButton label="Stat filters" count={statCount} openKey={openKey} myKey="stat" onToggle={toggle} onClose={close}>
-            <StatFiltersPanel filters={filters.statFilters} dispatch={dispatch} />
+            <StatFiltersPanel filters={filters.statFilters} dispatch={dispatch} fromTeam={statsFromTeam} />
           </PopoverButton>
           <PopoverButton label="Ratings" count={ratingCount} openKey={openKey} myKey="rating" onToggle={toggle} onClose={close}>
             <RatingFiltersPanel filters={filters.ratingFilters} dispatch={dispatch} dmgSkill={dmgSkill} />

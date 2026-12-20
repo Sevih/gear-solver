@@ -596,10 +596,13 @@ first, « Live now » on the current one (Chaos Rift and the Pursuit Operation h
 - A member's stats also count the **passives the team gives them**: what the other members'
   transcendence, skills and EE give everyone for the whole fight, most of it even once they are dead.
   Unlike Talismans they stack, two heroes with the same one included. Some serve one class or element
-  only. Permanent damage bonuses show in DMG+, permanent damage reductions in DMG-. The CP doesn't
+  only. Permanent damage bonuses show in DMG UP%, permanent damage reductions in DMG RED%. The CP doesn't
   count them, like the game's, and the in-game sheet doesn't show them either: a minimum or a maximum
-  typed for a member, SPD included, is compared with the stat **in the fight**. The banner of
-  **Optimize →** lists them (*Team passives: CHC +12% (Maxwell, Titia)*) and names the members whose
+  typed for a member, SPD included, is compared with the stat **in the fight**. **Stat filters** shows
+  what the team adds under each stat (*+15 from team*), and a search that finds nothing names the
+  maximums concerned. The banner of
+  **Optimize →** lists them (*Team passives: CHC +12% (Maxwell, Titia)*), says which ones are *lost if* their hero
+  dies, and names the members whose
   passives are left out: the ones that need a condition (a barrier, a burning target…) or a boss.
 - **CHC from team +…%** on a member's line: the crit chance the rest of the fight brings them that
   the app can't read (another member's skill buff…), typed by hand. It counts in full, on top of the

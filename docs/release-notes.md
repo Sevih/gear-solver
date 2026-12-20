@@ -27,7 +27,7 @@
   filters. The best Scores keep the gems of your priorities, so the same pieces can show up twice.
 - **Team passives count in Teams**: a member's stats now include what the rest of the team gives them through
   transcendence, skills and EE (ATK, DEF, SPD, Crit Chance, damage…), even from a hero who may die. The banner lists
-  them. Your minimums and maximums are compared with these stats, SPD included, so check them, and lower **CHC from
+  them. Your minimums and maximums are compared with these stats, SPD included (**Stat filters** shows what the team adds), so check them, and lower **CHC from
   team** if you had typed a passive there. The CP is unchanged, like in the game.
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers

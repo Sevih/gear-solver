@@ -47,11 +47,12 @@ export function deadSlotsReason(ps: PoolSizes | null | undefined): string | null
 
 /** One line for a completed solve without a build: an emptied slot first,
  *  then sets out of reach of the slots left empty (`emptySlotsSetsReason`),
- *  then the broken-sets rule, else the stat / rating bands. */
-export function emptySolveReason(ps: PoolSizes | null | undefined, cause: SolveEmptyCause | null, setsReason: string | null = null): string {
+ *  then the broken-sets rule, else the stat / rating bands, with the maximums
+ *  the team passives count in (`passivesOverMax`). */
+export function emptySolveReason(ps: PoolSizes | null | undefined, cause: SolveEmptyCause | null, setsReason: string | null = null, passivesReason: string | null = null): string {
   const dead = deadSlotsReason(ps);
   if (dead) return `A slot has no pieces left after filtering — ${dead}`;
   if (setsReason) return `The sets required can't fit — ${setsReason}`;
   if (cause === "brokenSets") return "No armor combination completes its sets with “Allow broken sets” off";
-  return "No build passes the filters";
+  return `No build passes the filters${passivesReason ? ` — the team passives count in these maximums: ${passivesReason}` : ""}`;
 }

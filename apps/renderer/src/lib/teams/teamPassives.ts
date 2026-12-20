@@ -15,11 +15,18 @@
  * Pure.
  */
 import { effectiveCharacter, resolveOption, type Character, type CharactersTable, type GearPiece, type TeamPassive } from "@gear-solver/core";
+import type { MinMax } from "../solver/builderFilters.js";
 import { buildPieces, type Team, type TeamMember, type TeamTalismanBuff } from "./teams.js";
+
+/** A passive a member receives. */
+export interface TeamPassiveBuff extends TeamTalismanBuff {
+  /** Lost when the OTHER member bringing it dies. */
+  endsOnDeath?: true;
+}
 
 export interface TeamPassives {
   /** What the member's sheet counts, with the member bringing each. */
-  buffs: readonly TeamTalismanBuff[];
+  buffs: readonly TeamPassiveBuff[];
   /** The members whose passives for this one are left out, at least in part:
    *  a condition, or damage to bosses. */
   uncounted: readonly string[];
@@ -68,17 +75,19 @@ export function activeTeamPassives(
   return [...best.values()].map((b) => b.p);
 }
 
-/** The EE a member brings: the one of their retained build, else the one they
- *  wear. `solved` (the member being solved): the one they wear, the only one a
+/** The EE a member brings: none when their retained build leaves the slot empty
+ *  on purpose (`emptySlots`), the one of that build, else the one they wear (no
+ *  build, or a build that doesn't say: a saved lineup the game kept in part, an
+ *  EE gone since). `solved` (the member being solved): the one they wear, the only one a
  *  solve takes, unless their filters leave its slot empty. */
 function eeOf(m: TeamMember, solved: boolean, pieces: ReadonlyMap<string, GearPiece>, worn: ReadonlyMap<string, GearPiece>): GearPiece | null {
   if (solved) return m.filters.options.emptySlots?.includes("exclusive") ? null : worn.get(m.heroUid) ?? null;
-  if (!m.build) return worn.get(m.heroUid) ?? null;
-  for (const uid of buildPieces(m.build)) {
+  if (m.build?.emptySlots?.includes("exclusive")) return null;
+  for (const uid of m.build ? buildPieces(m.build) : []) {
     const p = pieces.get(uid);
     if (p?.slot === "exclusive") return p;
   }
-  return null;
+  return worn.get(m.heroUid) ?? null;
 }
 
 /** The reader of a roster's team passives. In team order; a line `inSheet` is
@@ -93,7 +102,7 @@ export function teamPassivesReader(
   return (team, heroUid) => {
     const receiver = heroes.get(heroUid);
     const me = receiver ? effectiveCharacter(receiver, characters).def : null;
-    const buffs: TeamTalismanBuff[] = [];
+    const buffs: TeamPassiveBuff[] = [];
     const uncounted = new Set<string>();
     if (!me) return { buffs, uncounted: [] };
     for (const m of team.members) {
@@ -108,27 +117,83 @@ export function teamPassivesReader(
         const st = STAT[p.effect];
         const s = p.when || !st ? null : resolveOption({ st, ap: p.ap === "rate" ? "OAT_RATE" : "OAT_ADD", v: p.value }, 1);
         if (!s) { uncounted.add(m.heroUid); continue; }
-        buffs.push({ stat: s.stat, value: s.value, percent: s.percent, fromBuff: true, stacks: true, heroUid: m.heroUid });
+        buffs.push({ stat: s.stat, value: s.value, percent: s.percent, fromBuff: true, stacks: true, heroUid: m.heroUid, ...(p.endsOnDeath && !self ? { endsOnDeath: true } : {}) });
       }
     }
     return { buffs, uncounted: [...uncounted] };
   };
 }
 
+const amount = (b: { value: number; percent: boolean }) => `+${Math.round(b.value * 10) / 10}${b.percent ? "%" : ""}`;
+
+/** What the passives add to each stat a filter bounds (`atkPct` on `atk`):
+ *  « +15 », « +150 +6% » (points, then a rate). */
+export function passivesByStat({ buffs }: TeamPassives): Record<string, string> {
+  const sums = new Map<string, { stat: string; percent: boolean; value: number }>();
+  for (const b of buffs) {
+    const stat = b.stat.replace(/Pct$/, "");
+    const key = `${stat}|${b.percent}`;
+    const cur = sums.get(key) ?? { stat, percent: b.percent, value: 0 };
+    cur.value += b.value;
+    sums.set(key, cur);
+  }
+  const out: Record<string, string> = {};
+  for (const s of [...sums.values()].sort((a, b) => Number(a.percent) - Number(b.percent))) {
+    out[s.stat] = out[s.stat] ? `${out[s.stat]} ${amount(s)}` : amount(s);
+  }
+  return out;
+}
+
+/** Labels as the Optimizer's filter panels have them (`SOLVER_STATS`, a test
+ *  keeps them equal: the lib doesn't import `screens/`). */
+export const BOUND_LABEL: Record<string, string> = {
+  atk: "ATK", def: "DEF", hp: "HP", spd: "SPD", critRate: "CHC", critDmg: "CHD", pen: "PEN%", dmgUp: "DMG UP%", dmgReduce: "DMG RED%", eff: "EFF", effRes: "RES",
+};
+
+/** The ratings a passive raises, by the stats they read. Labels as
+ *  `SOLVER_RATINGS`. */
+export const RATINGS: Record<string, { label: string; stats: readonly string[] }> = {
+  hps: { label: "HpS", stats: ["hp", "spd"] },
+  ehp: { label: "Ehp", stats: ["hp", "def", "dmgReduce"] },
+  ehps: { label: "EhpS", stats: ["hp", "def", "dmgReduce", "spd"] },
+  dmg: { label: "Dmg", stats: ["atk", "critRate", "critDmg", "dmgUp", "pen"] },
+  dmgs: { label: "DmgS", stats: ["atk", "critRate", "critDmg", "dmgUp", "pen", "spd"] },
+  mcd: { label: "Mcd", stats: ["atk", "critDmg", "dmgUp", "pen"] },
+  mcds: { label: "McdS", stats: ["atk", "critDmg", "dmgUp", "pen", "spd"] },
+  dmgh: { label: "DmgH", stats: ["hp", "critRate", "critDmg", "dmgUp", "pen"] },
+};
+
+/** The maximums the passives push the member's stats towards — « SPD +15 from
+ *  team (max 162) · Ehp (max 40000) » —, why a solve may come back empty (a
+ *  minimum, they only help); null when there is none. */
+export function passivesOverMax(
+  passives: TeamPassives | undefined,
+  filters: { statFilters: Record<string, MinMax>; ratingFilters: Record<string, MinMax> },
+): string | null {
+  if (!passives) return null;
+  const by = passivesByStat(passives);
+  const parts = [
+    ...Object.entries(filters.statFilters).flatMap(([k, b]) => (b?.max != null && by[k] ? [`${BOUND_LABEL[k] ?? k} ${by[k]} from team (max ${b.max})`] : [])),
+    ...Object.entries(filters.ratingFilters).flatMap(([k, b]) => (b?.max != null && RATINGS[k]?.stats.some((s) => by[s]) ? [`${RATINGS[k]!.label} (max ${b.max})`] : [])),
+  ];
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 /** The Optimizer banner's line on the team passives — « Team passives: CHC +12%
- *  (Maxwell, Ame), SPD +10 (Valentine) », one part per stat, summed, in order of
- *  appearance; null when nothing is counted. */
+ *  (Maxwell, Ame), DMG- +34% (Eliza, Skadi; +30% lost if Eliza dies) », one part
+ *  per stat, summed, in order of appearance; null when nothing is counted. */
 export function teamPassivesNotice(
   { buffs }: TeamPassives, nameOf: (heroUid: string) => string, labelOf: (stat: string) => string,
 ): string | null {
-  const byStat = new Map<string, { stat: string; percent: boolean; value: number; from: Set<string> }>();
+  const byStat = new Map<string, { stat: string; percent: boolean; value: number; from: Set<string>; lost: string[] }>();
   for (const b of buffs) {
     const key = `${b.stat}|${b.percent}`;
-    const cur = byStat.get(key) ?? { stat: b.stat, percent: b.percent, value: 0, from: new Set<string>() };
+    const cur = byStat.get(key) ?? { stat: b.stat, percent: b.percent, value: 0, from: new Set<string>(), lost: [] };
     cur.value += b.value;
     cur.from.add(nameOf(b.heroUid));
+    if (b.endsOnDeath) cur.lost.push(`; ${amount(b)} lost if ${nameOf(b.heroUid)} dies`);
     byStat.set(key, cur);
   }
   if (byStat.size === 0) return null;
-  return `Team passives: ${[...byStat.values()].map((s) => `${labelOf(s.stat)} +${Math.round(s.value * 10) / 10}${s.percent ? "%" : ""} (${[...s.from].join(", ")})`).join(", ")}`;
+  return `Team passives: ${[...byStat.values()].map((s) => `${labelOf(s.stat)} ${amount(s)} (${[...s.from].join(", ")}${s.lost.join("")})`).join(", ")}`;
 }

@@ -1,10 +1,15 @@
 // The team passives a member receives (`teamPassives.ts`): tiers, bearer,
 // receivers, EE of the retained build, and their way into the solve.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Character, CharactersTable, GearPiece, TeamPassive } from "@gear-solver/core";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
-import { teamPassivesNotice, teamPassivesReader } from "../src/lib/teams/teamPassives.js";
+import { BOUND_LABEL, RATINGS, passivesByStat, passivesOverMax, teamPassivesNotice, teamPassivesReader } from "../src/lib/teams/teamPassives.js";
 import { teamContextOf, teamSolveScope } from "../src/lib/teams/teamContext.js";
+import { StatFiltersPanel } from "../src/screens/builder/StatFiltersPanel.js";
+import { SOLVER_RATINGS, SOLVER_STATS } from "../src/screens/builder/statColumns.js";
+import { emptySolveReason } from "../src/lib/solver/emptyReason.js";
 import { addMember, createTeam, retainBuild, type Team } from "../src/lib/teams/teams.js";
 
 const hero = (uid: string, charId: number, over: Partial<Character> = {}) => ({
@@ -91,7 +96,11 @@ describe("teamPassivesReader", () => {
     expect(read(cs, [ee("e", "a", 10)], rows, t, "b").rows).toEqual([chd, spd]);
     const built = (...pieceUids: string[]) => retainBuild(t, "a", { pieceUids, mode: "score", cp: 1, at: 1 });
     expect(read(cs, [ee("e", null, 10)], rows, built("", "", "", "", "", "", "e", ""), "b").rows).toEqual([chd, spd]);
-    expect(read(cs, [ee("e", "a", 10)], rows, built("", "", "", "", "", "", ""), "b").rows).toEqual([]);
+    // A build that doesn't say (saved in part by the game, EE gone since): the worn one; left empty on purpose: none.
+    expect(read(cs, [ee("e", "a", 9)], rows, built("", "", "", "", "", "", ""), "b").rows).toEqual([chd]);
+    expect(read(cs, [ee("e", "a", 9)], rows, built("", "", "", "", "", "", "gone", ""), "b").rows).toEqual([chd]);
+    const emptied = retainBuild(t, "a", { pieceUids: ["", "", "", "", "", "", ""], emptySlots: ["exclusive"], mode: "score", cp: 1, at: 1 });
+    expect(read(cs, [ee("e", "a", 9)], rows, emptied, "b").rows).toEqual([]);
     // The bearer themselves: the one they wear, unless their filters empty the slot.
     expect(read(cs, [ee("e", "a", 9)], rows, t, "a").rows).toEqual([chd]);
     t.members[0]!.filters.options.emptySlots = ["exclusive"];
@@ -135,5 +144,40 @@ describe("team passives in the Optimizer", () => {
     const name = (u: string) => u.toUpperCase();
     expect(teamPassivesNotice(of(team("a", "b", "c"), "c"), name, () => "CHC")).toBe("Team passives: CHC +12% (A, B)");
     expect(teamPassivesNotice(of(team("c"), "c"), name, () => "CHC")).toBeNull();
+  });
+
+  it("a passive lost with its bearer says so, but not to the bearer", () => {
+    const eliza: TeamPassive[] = [{ from: "skill", skill: "class", effect: "dmg_red", ap: "add", value: 300, to: "team", endsOnDeath: true }];
+    const skadi: TeamPassive[] = [{ from: "transcend", effect: "dmg_red", ap: "add", value: 40, to: "team" }];
+    const r = teamPassivesReader({ characters: cs, gear: [] }, table({ 1: { teamPassives: eliza }, 2: { teamPassives: skadi }, 3: {} }));
+    const name = (u: string) => ({ a: "Eliza", b: "Skadi" })[u] ?? u;
+    expect(teamPassivesNotice(r(team("a", "b", "c"), "c"), name, () => "DMG RED%")).toBe("Team passives: DMG RED% +34% (Eliza, Skadi; +30% lost if Eliza dies)");
+    expect(teamPassivesNotice(r(team("a", "b", "c"), "a"), name, () => "DMG RED%")).toBe("Team passives: DMG RED% +34% (Eliza, Skadi)");
+  });
+
+  it("near the bounds and in the empty-solve reason: what the passives add, for the maximums they count in (R-247)", () => {
+    const p = { uncounted: [], buffs: [
+      { stat: "effRes", value: 6, percent: true, heroUid: "a" }, { stat: "effRes", value: 150, percent: false, heroUid: "a" },
+      { stat: "spd", value: 15, percent: false, heroUid: "a" }, { stat: "spd", value: 10, percent: false, heroUid: "b" },
+      { stat: "defPct", value: 20, percent: true, heroUid: "b" },
+    ] } as unknown as Parameters<typeof passivesByStat>[0];
+    expect(passivesByStat(p)).toEqual({ effRes: "+150 +6%", spd: "+25", def: "+20%" });
+    const over = (statFilters = {}, ratingFilters = {}) => passivesOverMax(p, { statFilters, ratingFilters });
+    expect(over({ spd: { max: 162 }, atk: { max: 9000 }, def: { min: 2000 } }, { ehp: { max: 40000 }, dmg: { max: 1 }, cp: { max: 1 } }))
+      .toBe("SPD +25 from team (max 162) · Ehp (max 40000)");
+    expect(over({ spd: { min: 162 } })).toBeNull();
+    expect(passivesOverMax(undefined, { statFilters: { spd: { max: 1 } }, ratingFilters: {} })).toBeNull();
+    expect(emptySolveReason(null, null, null, over({ spd: { max: 162 } })))
+      .toBe("No build passes the filters — the team passives count in these maximums: SPD +25 from team (max 162)");
+    const panel = (fromTeam?: Record<string, string>) => renderToStaticMarkup(createElement(StatFiltersPanel, { filters: {}, dispatch: () => {}, fromTeam }));
+    expect(panel(passivesByStat(p)).match(/from team/g)).toHaveLength(3);
+    expect(panel(passivesByStat(p))).toContain("+25 from team");
+    expect(panel()).not.toContain("from team");
+  });
+
+  it("labels: the filter panels' own", () => {
+    const labels = (xs: ReadonlyArray<{ key: string; label: string }>) => Object.fromEntries(xs.map((x) => [x.key, x.label]));
+    expect(labels(SOLVER_STATS)).toMatchObject(BOUND_LABEL);
+    expect(labels(SOLVER_RATINGS)).toMatchObject(Object.fromEntries(Object.entries(RATINGS).map(([k, r]) => [k, r.label])));
   });
 });
