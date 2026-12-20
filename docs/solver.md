@@ -464,11 +464,29 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
   `eff`, sans ses hausses temporaires). Jamais comptés, et dit dans le panneau : les dégâts fixes (Ranger) et la Dual Attack.
 - **Alliés manquants** (`per: "missing_ally"` sur `kitDmg`, Luna en Polar Night) : `value` par allié manquant, places vides comprises,
   0 à 3 saisis dans « In this fight » (`countsOf`, `TargetChoice.on` par id de buff, 0 par défaut), gardé d'un boss à l'autre.
-  Mesuré en jeu : +1 500 ‰ pour Luna seule. Une autre valeur de `per` écarte l'entrée.
+  Mesuré en jeu : +1 500 ‰ pour Luna seule. **Ennemis manquants** (`per: "missing_enemy"`) : sur les attaques `ALL` seulement,
+  `value × (4 − enemies)` (`BossTarget.enemies`, absent = rien), ajouté au taux **après** son plancher (`Launch.late`), comme le
+  client, coups normaux, critiques et ratés. **Cumuls propres** (`per: "own_stack"`, `max`, 10 par défaut) : à saisir. Une autre
+  valeur de `per` écarte l'entrée.
+- **Effets uniques des armes et accessoires** (`gear-effects.json`, par `setId`, valeur à la percée de la pièce ;
+  `lib/solver/gearEffects.ts`, lignes ajoutées par `withTargetCounted`, contre une cible seulement) :
+  - toujours actifs, comptés : DMG (sur les attaques nommées ou d'une portée : part du coup et du tour, comme le module), DMG
+    sur les coups non critiques (`vsNoCritHit` / `vsNoCritTurn`, lus par le coup normal seul), baisse de la réduction de dégâts
+    du boss (`vsDmg`), DMG proportionnel aux PV max (`tiers.hp`), à l'ATK ou à l'Effectiveness du boss : ⌊stat × valeur / 1000⌋ ‰,
+    plafonné (`scale.cap`, 1 000 ‰). Thumping Odyssey mesuré en jeu sur Luna : +446 / 460 / 489 ‰ aux niveaux 100 / 103 / 109.
+  - selon Target (`TargetChoice.on`, clés `gearKeys`) : un état (`gear:state:<texte>`), un boss brisé (case Broken), un cumul ou
+    un déclencheur (`gear:<setId>`, jusqu'à `stacks`), les PV perdus (`gear:lostHp`, %), les buffs du héros (`gear:heroBuffs`),
+    un effet nommé du jeu (`gear:tt<tooltipId>` : Increased Attack / Defense / Effectiveness / Speed / CHC / CHD / PEN, Marked
+    ×1,15, Decreased Defense du boss). Un effet nommé ne se cumule pas : son seau est plafonné à sa plus forte valeur
+    (`gearCaps`, `FightFlats.caps`).
+  - jamais : contre un boss Irregular, sur la stat du porteur (`scale.of: "wearer"`), ce qui va aux seuls alliés (`to: "others"`,
+    dit dans le panneau). Champ ou valeur inconnus : l'entrée est écartée.
+  - le panneau pose les questions des armes et accessoires de l'inventaire que la classe du héros peut porter
+    (`gearConditionsOf`), une ligne par clé.
 - **Forme transformée** (`CharacterDef.form`, Saeran et Luna) : `TargetChoice.form` note le héros avec le kit de la forme
   (`lib/heroKit.ts`), sinon avec le sien ; jamais un mélange. La forme notée est écrite sur les colonnes de dégâts.
 - Champ ou table absents : rien de compté.
-- Pas compté, et dit dans le panneau : les effets uniques des armes et des accessoires.
+- Pas compté, et dit dans le panneau : ce que les armes et accessoires donnent aux seuls alliés ; sans `gear-effects.json`, aucun effet unique.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
   qui dépend d'un compte (cumuls, kills).
 - Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 6 de Skadi (PV, avantage forcé, avec et sans Quirk Infusion), tous à 0,004 % près une

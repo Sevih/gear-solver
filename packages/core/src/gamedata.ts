@@ -564,9 +564,13 @@ export interface LaunchBonus {
   target?: { boss?: boolean; element?: string; class?: string; weak?: boolean; singularity?: boolean; irregular?: boolean; broken?: boolean };
   /** A state of the fight the player would have to say. */
   state?: { en: string };
-  /** `value` is per ally missing from the team of four, empty places
-   *  included: 0 to 3, a count the player gives. */
-  per?: "missing_ally";
+  /** `value` counts once per: ally missing from the team of four, empty places
+   *  included (0 to 3, given by the player); enemy missing from the four, on
+   *  the attacks that hit them all, added past the rate's floor (4 − the
+   *  boss's `enemies`); stack of the hero's own resource (given, `max`). */
+  per?: "missing_ally" | "missing_enemy" | "own_stack";
+  /** The most stacks, for `own_stack`. */
+  max?: number;
 }
 
 /** What a combat form brings in place of the hero's own (`CharacterDef.form`). */
@@ -791,6 +795,9 @@ export interface GameData {
   /** The Geas and Personal Gift damage nodes (`damage-nodes.json`), read
    *  against a target. Optional: without it, they aren't counted. */
   damageNodes?: DamageNodesTable;
+  /** The unique effects of the weapons and accessories (`gear-effects.json`),
+   *  read against a target. Optional: without it, they aren't counted. */
+  gearEffects?: GearEffectsTable;
   /** What raising a hero costs (`hero-growth.json`) and what the inventory
    *  chests hold (`chests.json`), for Heroes › Progress. Optional: without the
    *  first, no cost is shown; without the second, no chest is counted. */
@@ -874,6 +881,8 @@ export interface TargetPassive {
 /** A boss at one rank. */
 export interface BossTargetTier {
   def: number;
+  /** Its Max HP in the fight, for the effects that read it. */
+  hp?: number;
   /** Its ATK and Effectiveness, for the Chaos Modules that compare them. */
   atk?: number;
   eff?: number;
@@ -890,6 +899,8 @@ export interface BossTarget {
   element: string;
   tiers: Record<string, BossTargetTier>;
   passives?: TargetPassive[];
+  /** Enemies of its wave, itself included. */
+  enemies?: number;
 }
 
 export interface BossTargetMode {
@@ -915,6 +926,41 @@ export interface DamageNode {
 
 /** `damage-nodes.json`, by node id. */
 export interface DamageNodesTable { geas: Record<string, DamageNode>; personalGift: Record<string, DamageNode> }
+
+/** One buff of a weapon's or accessory's unique effect (`gear-effects.json`). */
+export interface GearEffect {
+  buff: string;
+  effect: "dmg" | "atk" | "def" | "spd" | "chc" | "crit_dmg" | "pen" | "eff" | "dmg_red" | "marked";
+  apply: "add" | "rate" | "mult";
+  /** By breakthrough, 0 to 4: ‰, or one stack's. */
+  values: number[];
+  /** The attacks it serves, or that set it off with a `trigger`. */
+  skills?: string[];
+  range?: "single" | "all";
+  /** Absent: the wearer. `team`: every member, the wearer too; `others`: but the
+   *  wearer; `target`: the enemy hit. */
+  to?: "team" | "others" | "target";
+  /** ⌊stat × value / 1000⌋ ‰, `cap` at most. */
+  scale?: { of: "target" | "wearer"; stat: "hp" | "atk" | "def" | "eff"; cap: number };
+  /** `value` × the share of Health lost, or per buff on the wearer. */
+  per?: "lost_hp" | "hero_buffs";
+  /** On the hits that don't crit only. */
+  notCritical?: boolean;
+  target?: { boss?: boolean; broken?: boolean; irregular?: boolean };
+  state?: { en: string };
+  /** What sets it off; absent: on every hit it serves. */
+  trigger?: string;
+  turns?: number;
+  chances?: number[];
+  cooldowns?: number[];
+  /** The most stacks, `values` being one. */
+  stacks?: number;
+  /** The game's named effect: two of one id don't add up. */
+  tooltipId?: number;
+}
+
+/** `gear-effects.json`: by effect id, the `setId` of the pieces. */
+export type GearEffectsTable = Record<string, GearEffect[]>;
 
 /** One fight window of a boss: `start` ≤ t < `end` (ISO 8601, UTC). */
 export interface TeamBossWindow { start: string; end: string }

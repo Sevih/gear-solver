@@ -13,6 +13,7 @@ import {
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
 import { countsOf, launchOf, statesOf, type LaunchBuffs } from "../../lib/launchBonus.js";
+import { gearConditionsOf, gearForOthers, type GearCondition } from "../../lib/solver/gearEffects.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
 import { Panel } from "./Panel.js";
 import { SOLVER_RATINGS } from "./statColumns.js";
@@ -30,7 +31,7 @@ const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: 
 /** The ratings counted against the target. */
 const DAMAGE_RATINGS = new Set(["dmg", "dmgs", "mcd", "mcds", "dmgh"]);
 
-type Targets = Pick<GameData, "bossTargets" | "teamBosses" | "chaosModuleOptions">;
+type Targets = Pick<GameData, "bossTargets" | "teamBosses" | "chaosModuleOptions" | "gearEffects">;
 
 /** The bosses of the mode the data has numbers for, as the Teams tab names them. */
 function bossesOf(game: Targets | null | undefined): { mode: ModeView; bosses: ModeView["bosses"] } | null {
@@ -50,7 +51,9 @@ export function targetLabel(game: Targets | null | undefined, choice: TargetChoi
   return `${bossLabel(boss, list.mode)} · ${buff ? `EX ${kindLabel(buff)} ${signed(buff.value / 10)}` : "no EX Buff"}${choice.form ? " · transformed" : ""}`;
 }
 
-export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilters = {}, dispatch }: {
+const NO_GEAR: ReadonlyMap<string, string> = new Map();
+
+export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, game, ratingFilters = {}, dispatch }: {
   /** `SolverFilters.target`. */
   picked: TargetChoice | null | undefined;
   /** The target of the team's place, if any. */
@@ -58,6 +61,8 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
   hero: TargetHeroDef | null;
   /** What the hero's attacks carry, for the states of the fight it asks for. */
   kit?: LaunchBuffs | null;
+  /** The unique effects the hero's weapons and accessories could bring: id → a piece's name. */
+  gear?: ReadonlyMap<string, string>;
   /** The team's members, null outside one. */
   team: readonly TargetHero[] | null;
   game?: Targets | null;
@@ -70,6 +75,8 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
   const choice = targetInForce(picked, ofTeam);
   const states = kit ? statesOf(kit) : [];
   const counts = kit ? countsOf(kit) : [];
+  const gearRows = gearConditionsOf(game?.gearEffects, gear);
+  const forOthers = gearForOthers(game?.gearEffects, gear);
   const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
   const boss = choice ? table?.bosses[choice.boss] : undefined;
   const ex = table && choice ? exOf(table, choice) : null;
@@ -99,7 +106,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
           {ofTeam && picked === undefined && <div className="text-[10.5px] text-violet-200/85">The boss the team is placed at.</div>}
           <div className="grid grid-cols-3 gap-1" role="group" aria-label="Boss">
             {list.bosses.map((b) => (
-              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set(againstBoss(choice, b.id, [...states.flatMap((s) => s.ids), ...counts.map((c) => c.id)]))}>
+              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set(againstBoss(choice, b.id, [...states.flatMap((s) => s.ids), ...counts.map((c) => c.id), ...gearRows.map((r) => r.key)]))}>
                 {b.image && <img src={`/img/${b.image}.webp`} alt="" className="h-6 w-6 shrink-0 rounded object-cover" loading="lazy" />}
                 <span className="min-w-0 leading-tight">{bossLabel(b, list.mode)}</span>
               </Choice>
@@ -135,9 +142,16 @@ export function TargetPanel({ picked, ofTeam, hero, kit, team, game, ratingFilte
                 </Section>
               )}
               {hero && <Conditions choice={choice} hero={hero} states={states} counts={counts} team={team} game={game!} set={set} />}
-              <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
-                The unique effects of weapons and accessories (Thumping Odyssey, Death&apos;s Hold…) aren&apos;t counted in the damage yet.
-              </div>
+              {gearRows.length > 0 && <GearConditions rows={gearRows} choice={choice} set={set} />}
+              {!game?.gearEffects ? (
+                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
+                  The unique effects of weapons and accessories aren&apos;t counted: they come with the game data.
+                </div>
+              ) : forOthers.length > 0 && (
+                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
+                  {`What ${forOthers.join(", ")} give${forOthers.length > 1 ? "" : "s"} the other members only isn't counted.`}
+                </div>
+              )}
               {uncounted.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-uncounted="">
                   {`Chaos Modules: ${uncounted.join(" and ")} ${uncounted.length > 1 ? "aren't" : "isn't"} counted, so ${uncounted.length > 1 ? "those modules are" : "that module is"} never picked for the damage.`}
@@ -232,6 +246,38 @@ function Conditions({ choice, hero, states, counts, team, game, set }: {
             <span><span className="text-white">{signed(hero.infusion.value / 10)} DMG</span> <span className="text-white/65">Quirk Infusion given today{twiceCounted({ ...choice, gift: true }, hero) && ", and this hero's own team bonuses twice"}</span></span>
           </label>
         )}
+      </div>
+    </Section>
+  );
+}
+
+/** The unique effects of the weapons and accessories that wait for the player:
+ *  a box, or a count. Counted for whichever piece the build wears. */
+function GearConditions({ rows, choice, set }: { rows: readonly GearCondition[]; choice: TargetChoice; set: (t: TargetChoice) => void }) {
+  return (
+    <Section title="Weapon and accessory effects">
+      <div className="space-y-1" data-target-gear="">
+        {rows.map((r) => {
+          const n = choice.on?.[r.key] ?? 0;
+          return (
+            <label key={r.key} className="flex cursor-pointer items-center gap-2 text-[11px]" title={r.effects.join(", ")}>
+              <span className="flex w-12 justify-center">
+                {r.max === 1
+                  ? <input type="checkbox" checked={n > 0} onChange={(e) => set(withCount(choice, r.key, e.target.checked ? 1 : 0))} className="accent-cyan-400" />
+                  : <input
+                      type="number" min={0} max={r.max} value={n}
+                      onChange={(e) => set(withCount(choice, r.key, Math.max(0, Math.min(r.max, Math.floor(Number(e.target.value) || 0)))))}
+                      className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
+                    />}
+              </span>
+              <span className="min-w-0">
+                <span className="text-white">{r.what}</span> <span className="text-white/65">{r.when}</span>
+                {r.max > 1 && <span className="text-white/45"> (max {r.max})</span>}
+                <span className="text-white/45"> · {r.effects.join(", ")}</span>
+              </span>
+            </label>
+          );
+        })}
       </div>
     </Section>
   );

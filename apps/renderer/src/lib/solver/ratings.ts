@@ -80,9 +80,9 @@ const RATE_BONUS_CAP = 1000;
 const penMultOf = (def: number, pen: number): number => (TARGET_DEF + 1000) / (def * (1 - Math.min(pen, 100) / 100) + 1000);
 
 /** PEN × damage rate over a turn: each skill hits with its own. */
-function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number) => number): number {
+function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number, late: number) => number): number {
   let m = 0;
-  for (const t of launch.turn) m += t.share * t.mult * penMultOf(def, pen + t.pen) * rateOf(t.dmg);
+  for (const t of launch.turn) m += t.share * t.mult * penMultOf(def, pen + t.pen) * rateOf(t.dmg, t.late ?? 0);
   return m;
 }
 
@@ -215,23 +215,29 @@ function targetRatings(
   const common = (s.dmgUp + (s.vsDmg ?? 0) + edge) / 100 + target.rate;
   const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg : 0);
   const turn = common + (s.vsTurnDmg ?? 0) / 100 + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
-  const normal = (bonus: number) => Math.max(DR_FLOOR, 1 + bonus);
-  const crit = (bonus: number) => Math.max(DR_FLOOR, (s.critDmg + (s.vsCritDmg ?? 0)) / 100 + target.critDmg + bonus);
-  const mean = (bonus: number) => pCrit * crit(bonus) + (1 - pCrit) * normal(bonus);
+  // Some damage counts on the hits that don't crit only, some past the floor.
+  const hitNc = (s.vsNoCritHit ?? 0) / 100, turnNc = (s.vsNoCritTurn ?? 0) / 100;
+  const normal = (bonus: number, nc = 0, late = 0) => Math.max(DR_FLOOR, 1 + bonus + nc) + late;
+  const crit = (bonus: number, _nc = 0, late = 0) => Math.max(DR_FLOOR, (s.critDmg + (s.vsCritDmg ?? 0)) / 100 + target.critDmg + bonus) + late;
+  const mean = (bonus: number, nc = 0, late = 0) => pCrit * crit(bonus, nc, late) + (1 - pCrit) * normal(bonus, nc, late);
   const best = noCrit ? normal : crit;
   const pen = s.pen + (s.vsPen ?? 0);
-  const mult = target.final * (launch ? launch.mult : 1) * penMultOf(target.def, pen + (launch ? launch.pen : 0));
+  // Marked: the game's ×1.15 on the final damage; Decreased Defense off the boss's.
+  const def = target.def * (1 - Math.min(s.vsTargetDef ?? 0, 100) / 100);
+  const marked = 1 + (s.vsMarked ?? 0) / 100;
+  const mult = target.final * marked * (launch ? launch.mult : 1) * penMultOf(def, pen + (launch ? launch.pen : 0));
   const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
   const base = stat * mult;
-  const perTurn = (rateOf: (bonus: number) => number) => (launch
-    ? stat * target.final * turnRate(target.def, pen, launch, (own) => rateOf(turn + own))
-    : base * rateOf(turn));
+  const late = launch?.late ?? 0;
+  const perTurn = (rateOf: (bonus: number, nc: number, late: number) => number) => (launch
+    ? stat * target.final * marked * turnRate(def, pen, launch, (own, l) => rateOf(turn + own, turnNc, l))
+    : base * rateOf(turn, turnNc, 0));
   return {
-    dmg: base * mean(hit) * skillFactor,
+    dmg: base * mean(hit, hitNc, late) * skillFactor,
     dmgs: perTurn(mean) * turnFactor * s.spd,
-    mcd: base * best(hit) * skillFactor,
+    mcd: base * best(hit, hitNc, late) * skillFactor,
     mcds: perTurn(best) * turnFactor * s.spd,
-    dmgh: s.hp * mean(hit) * mult,
+    dmgh: s.hp * mean(hit, hitNc, late) * mult,
   };
 }
 

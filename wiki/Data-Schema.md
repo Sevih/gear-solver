@@ -206,6 +206,8 @@ added to the rate, in ‰, on the attacks of `skills` (`S1`–`S3`, `B1`–`B3`;
 one `id`, or two `shared`, don't add up. `target` is what the enemy must be (`boss`, `element`, `class`,
 `weak`, `singularity`, `irregular`, `broken`); an entry with a `state` counts once its box is ticked under
 Target; `per: "missing_ally"` makes `value` count once per ally missing, a number given there (0 to 3);
+`per: "missing_enemy"` once per enemy missing (4 − the boss's `enemies`), on the attacks that hit all, past the rate's floor;
+`per: "own_stack"` once per stack the hero has, given there (up to `max`, 10 if absent);
 `minFusion` is the Core Fusion level it needs. An entry with a field or a condition the app doesn't know is left out. `advantage` and `eeAdvantage` (same shape, no
 `value`) are the attacks that always have the element advantage. `trust` `{ stat, steps: [level,
 value][] }` is the hero's affinity stat, counted in a fight only. `giftInfusion` is the damage, in ‰, the
@@ -213,7 +215,17 @@ day's Quirk Infusion adds for this hero. `attackRange` says how many enemies eac
 `SINGLE`, or two). `form` is the kit of a hero who transforms in a fight: it replaces `dmgSec`, `kitDmgSec`,
 `kitPen`, `kitDmg`, `advantage`, `bestSkill`, `rotation` and `attackRange`, one it lacks counting as none. All
 are optional. In `chaos-module-options.json`, a combat effect's `skills`, `dualOnly` and `condStat` say which
-attacks it works on and which stat it compares; in `boss-targets.json`, `atk` and `eff` are the boss's.
+attacks it works on and which stat it compares; in `boss-targets.json`, `atk`, `eff` and `hp` are the boss's (`hp`: its Max HP in
+the fight, the width of the rank's band), `enemies` how many there are in its wave, itself included.
+
+**Unique effects (`gear-effects.json`, optional).** By a weapon's or an accessory's `setId`, a list of `{ buff, effect, apply,
+values, skills?, range?, to?, scale?, per?, notCritical?, target?, state?, trigger?, turns?, chances?, cooldowns?, stacks?,
+tooltipId? }`. `values` holds the value at each breakthrough (0 to 4), in ‰ (`mult`: ×1000). `effect` is `dmg`, `atk`, `def`,
+`spd`, `chc`, `crit_dmg`, `pen`, `eff`, `dmg_red` or `marked`; `to` `team` (the wearer), `others` (the allies but the wearer,
+never counted) or `target` (the boss); `scale { of: target, stat: hp / atk / eff, cap }` makes it ⌊stat × value / 1000⌋ ‰, at most
+`cap`; `per` `lost_hp` or `hero_buffs`; `target { broken, irregular }` what the boss must be; `state { en }`, `trigger`, `stacks`
+and `tooltipId` (the game's named effect, which doesn't add up with itself) are asked under Target. An entry with a field or a
+value the app doesn't know is left out. Absent, no unique effect is counted.
 
 **Stat-driven damage (`characters.json`).** `kitDmgSec` `{ stat, ratio, skills?, minStars? }[]`: the
 kit's buffs that add min(stat × ratio, 1000) ‰ to the damage rate, one entry per buff, never summed

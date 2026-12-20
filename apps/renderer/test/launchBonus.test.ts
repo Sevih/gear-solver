@@ -216,10 +216,10 @@ describe("states of the fight, and the element advantage", () => {
     expect([dmg(), dmg(0), dmg(1), dmg(3), dmg(7)]).toEqual([0, 0, 0.5, 1.5, 1.5]);
     expect(of(null, "S1", luna)).toBeUndefined();
     expect(of({ ...water, on: { m: 3 } }, "S3", luna)!.dmg).toBeCloseTo(2.5);
-    expect(countsOf(luna)).toEqual([{ id: "m", value: 500, max: 3 }]);
+    expect(countsOf(luna)).toEqual([{ id: "m", value: 500, max: 3, per: "missing_ally" }]);
     expect(statesOf(luna)).toEqual([]);
     // A count of another kind is left out.
-    expect(launchBuffsOf({ kitDmg: [{ id: "e", value: 500, per: "missing_enemy" as never }] }, 9, null).dmg).toEqual([]);
+    expect(launchBuffsOf({ kitDmg: [{ id: "e", value: 500, per: "missing_boss" as never }] }, 9, null).dmg).toEqual([]);
   });
 
   it("the count is kept from one boss to the next, and reset", () => {

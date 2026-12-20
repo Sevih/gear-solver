@@ -71,7 +71,7 @@ describe("against a target", () => {
     const gain = (m: GearPiece, own: Partial<FinalStats>, boss?: string) => ratings(m, own, boss).dmg / ratings(moduleOf(), own, boss).dmg;
     expect([4999, 5000, 6000].map((a) => gain(atk, { atk: a }))).toEqual([1, expect.closeTo(1.5), expect.closeTo(1.5)]);
     // The fight's ATK, not the sheet's.
-    expect(gain(atk, { fight: { atk: 5000, def: 0, hp: 0, spd: 100 } })).toBeCloseTo(1.5);
+    expect(gain(atk, { fight: { atk: 5000, def: 0, hp: 0, spd: 100, eff: 0 } })).toBeCloseTo(1.5);
     expect([299, 300].map((e) => gain(eff, { eff: e }))).toEqual([1, expect.closeTo(1.8)]);
     expect(gain(atk, { atk: 9999 }, "old")).toBe(1);
   });

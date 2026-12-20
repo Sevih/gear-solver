@@ -25,6 +25,7 @@ import {
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
+import { gearCaps, gearEffectLines, type GearCaps } from "./gearEffects.js";
 import { ownTeamBonus, talismanTwice, type FightBonus } from "./infusedTeamBonus.js";
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
@@ -53,9 +54,12 @@ export interface TargetChoice {
 /** What the ratings read of a target. Rates as fractions, 1 = +100 %. */
 export interface DamageTarget {
   def: number;
-  /** Its own ATK and Effectiveness; absent = unknown. */
+  /** Its own ATK, Effectiveness and Max HP; absent = unknown. */
   atk?: number;
   eff?: number;
+  hp?: number;
+  /** Enemies of its wave, itself included; absent = unknown. */
+  enemies?: number;
   /** Added to the rate of every hit. */
   rate: number;
   /** Added to a critical hit's only. */
@@ -81,6 +85,9 @@ export interface DamageTarget {
   affinity: FightFlats;
   /** The infusion is counted, with what it counts twice. */
   twice?: FightBonus;
+  /** The unique effects of the weapons and accessories (`gearEffects.ts`),
+   *  with what each named one holds at most. */
+  gear?: { table: NonNullable<GameData["gearEffects"]>; caps: GearCaps };
 }
 
 /** The bosses the Target offers; undefined without the data. */
@@ -240,7 +247,7 @@ const BROKEN = "BID_BREAK_1";
 /** The numbers of `choice` for a hero; null without a target, or with one the
  *  data doesn't know. `team`: see `timesOf`. */
 export function resolveTarget(
-  game: Pick<GameData, "bossTargets">,
+  game: Pick<GameData, "bossTargets" | "gearEffects">,
   choice: TargetChoice | null | undefined,
   hero: TargetHeroDef,
   team: readonly TargetHero[] | null = null,
@@ -264,6 +271,8 @@ export function resolveTarget(
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
     ...(tier.atk != null ? { atk: tier.atk } : {}),
     ...(tier.eff != null ? { eff: tier.eff } : {}),
+    ...(tier.hp != null ? { hp: tier.hp } : {}),
+    ...(boss.enemies != null ? { enemies: boss.enemies } : {}),
     rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes + (giftCounted(choice, hero) ? hero.infusion!.value : 0)) / 1000,
     critDmg: sum.crit_dmg / 1000,
     critRate: sum.chc / 10,
@@ -279,13 +288,14 @@ export function resolveTarget(
     }),
     affinity: hero.affinity ?? {},
     ...(twiceCounted(choice, hero) ? { twice: hero.twice ?? {} } : {}),
+    ...(game.gearEffects ? { gear: { table: game.gearEffects, caps: gearCaps(game.gearEffects) } } : {}),
   };
 }
 
 /** `scaling` for a build composed against `target`: its `FinalStats` then carry
  *  the fight's stats. */
 export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined): ScalingMap =>
-  target ? { ...scaling, fight: target.twice ? { ...target.affinity, bonus: target.twice } : target.affinity } : scaling;
+  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice ? { bonus: target.twice } : {}), ...(target.gear ? { caps: target.gear.caps } : {}) } } : scaling;
 
 /** The stat a piece's line that only works in some fights becomes against
  *  `target`: `vsDmg`, `vsUltDmg`, or null when it stays out. Damage taken is
@@ -333,7 +343,8 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
     const stat = p.content === PRISM_CONTENT ? PRISM_STAT[p.stat] : undefined;
     return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
   });
-  const more = [...moduleLines(piece, target.kit), ...(target.twice ? talismanTwice(piece) : [])].map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
+  const gear = target.gear ? gearEffectLines(piece, { table: target.gear.table, on: target.on, kit: target.kit, broken: target.broken, hp: target.hp, atk: target.atk, eff: target.eff }) : [];
+  const more = [...moduleLines(piece, target.kit), ...(target.twice ? talismanTwice(piece) : []), ...gear].map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
   if (prisms.length === 0 && more.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
   const { prisms: _counted, ...rest } = piece;
   return {

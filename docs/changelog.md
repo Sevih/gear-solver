@@ -33,9 +33,14 @@
 - **Chaos Modules offensifs** : comptés contre un boss (attaque nommée, zone ou une cible, ATK / Effectiveness comparée), et
   choisis par les dégâts avant le niveau. Dégâts fixes (Ranger) et Dual Attack : pas comptés, dit dans Target.
 - **Alliés manquants** (Luna en Polar Night) : +50 % par allié manquant, places vides comprises, 0 à 3 à saisir dans Target.
-- **Effets uniques des armes et accessoires** : pas encore comptés dans les dégâts, le panneau le dit.
+- **Effets uniques des armes et accessoires** (`gear-effects.json`, à leur percée) : comptés contre un boss (`lib/solver/gearEffects.ts`).
+  Toujours actifs (Thumping Odyssey, 10 % de l'ATK du boss, mesuré en jeu sur Luna : 4 coups sur 4) comptés d'office ; état,
+  cumul, PV perdus, buffs du héros et effets nommés du jeu (Increased Attack… Marked) à cocher ou saisir dans Target, un effet
+  nommé une seule fois ; ce qui va aux seuls alliés, pas compté et dit dans le panneau. Death's Hold saisi : Caren et Skadi exactes.
+- **Ennemis manquants** (`per: "missing_enemy"`) : sur les attaques de zone, 4 moins les ennemis présents (`enemies` du boss),
+  ajouté après le plancher du taux, comme le jeu. **Cumuls propres** (`per: "own_stack"`, `max`) : à saisir dans Target.
 - **Formes transformées** (Saeran, Luna) : « Form rated » dans Target ; la forme notée est écrite sur les colonnes de dégâts.
-- Tests : `fightStats`, `launchBonus`, `chaosModuleDamage`, `heroForm`, `infusedTeamBonus` (nouveaux), `chaosPick`.
+- Tests : `fightStats`, `launchBonus`, `chaosModuleDamage`, `heroForm`, `infusedTeamBonus`, `gearEffects` (nouveaux), `chaosPick`.
 
 ### 🎯 Optimizer : Target, un boss de Dimensional Singularity et son EX (sevih, 20/12) (2026-12-20)
 

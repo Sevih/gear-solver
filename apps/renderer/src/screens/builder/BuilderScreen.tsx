@@ -350,6 +350,19 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     return selectedUid ? inventory.characters.find((c) => c.uid === selectedUid) ?? null : null;
   }, [inventory, selectedUid]);
 
+  // The unique effects the hero's weapons and accessories could bring, by
+  // effect id, with a piece's name: what the Target asks about.
+  const targetGear = useMemo(() => {
+    const out = new Map<string, string>();
+    const cls = selected && game ? effectiveCharacter(selected, game.characters).def?.cls ?? null : null;
+    if (!inventory || !game?.gearEffects || !cls) return out;
+    for (const g of inventory.gear) {
+      if ((g.slot !== "weapon" && g.slot !== "accessory") || !g.setId || !game.gearEffects[g.setId] || (g.classLimit && g.classLimit !== cls)) continue;
+      if (!out.has(g.setId)) out.set(g.setId, (g.name ?? g.setId).trim());
+    }
+    return new Map([...out].sort((a, b) => a[1].localeCompare(b[1])));
+  }, [inventory, game, selected]);
+
   // Solver session — orchestrator, solves, pre-solve estimate, progress and
   // results (`useSolverSession`).
   const {
@@ -1140,6 +1153,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         teamMembers={teamActive?.passives?.roster ?? null}
         targetHero={composition?.profile}
         targetKit={composition?.launchBuffs}
+        targetGear={targetGear}
         onFilter={applyClientFilter}
         onClearFilter={() => setDisplayFilter(null)}
         dmgSkill={composition?.dmgSkill ?? null}
