@@ -66,7 +66,10 @@ describe("artShape / bossCardShape (the site's hubs, 21/12)", () => {
     const b = (image: string | null) => ({ id: "x", name: "x", element: null, image, windows: [] });
     expect(bossCardShape({ bosses: [b("ui/guides/T_GuildRaid_001"), b("ui/guides/T_GuildRaid_002")] })).toBe("banner");
     expect(bossCardShape({ bosses: [b("ui/chaos-rift/boss/T_Chaos_Lift_1"), b("ui/guides/T_GuildRaid_002")] })).toBe("icon");
-    expect(bossCardShape({ bosses: [b("ui/chaos-rift/boss/T_Chaos_Lift_1"), b(null)] })).toBe("icon");
+    // A boss without art (a new one, its image not yet out) keeps the mode's shape (R-287).
+    expect(bossCardShape({ bosses: [b("ui/guides/T_Banner_World_Boss_01"), b(null), b("ui/guides/T_Banner_World_Boss_02")] })).toBe("banner");
+    expect(bossCardShape({ bosses: [b("ui/chaos-rift/boss/T_Chaos_Lift_1"), b(null)] })).toBe("portrait");
+    expect(bossCardShape({ bosses: [b(null), b(null)] })).toBe("icon");
     expect(bossCardShape({ bosses: [] })).toBe("icon");
   });
 });

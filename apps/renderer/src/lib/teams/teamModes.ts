@@ -86,9 +86,10 @@ export function artShape(path: string | null): ArtShape {
 }
 
 /** The shape of a mode's boss cards: the one all its bosses' art shares, so
- *  the cards line up; "icon" when they differ or none has art. */
+ *  the cards line up; "icon" when they differ or none has art. A boss without
+ *  art doesn't count: its card shows its initials in any shape (R-287). */
 export function bossCardShape(mode: Pick<ModeView, "bosses">): ArtShape {
-  const shapes = new Set(mode.bosses.map((b) => artShape(b.image)));
+  const shapes = new Set(mode.bosses.filter((b) => b.image).map((b) => artShape(b.image)));
   return shapes.size === 1 ? [...shapes][0]! : "icon";
 }
 
