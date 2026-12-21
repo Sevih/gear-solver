@@ -51,6 +51,11 @@
 - **Re-optimize presets** can now be applied when only the gems change: the gems alone go to the Worklist.
 - **Re-optimize presets** only counts the Chaos reactor and module the hero wears.
 
+### Teams
+- **Game modes and bosses look like Outerpedia's hubs**: each boss art is shown whole in its own shape (the World Boss
+  and Guild Raid banners, the Chaos Rift portraits, the Dimensional Singularity icons) instead of cut to a square, with
+  the boss's element in the corner.
+
 ## [2.7.0] — 2026-12-18
 
 ### Heroes

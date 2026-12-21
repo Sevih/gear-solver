@@ -67,6 +67,31 @@ export interface BossView {
   windows: TeamBoss["windows"];
 }
 
+/** How a place's art is drawn, by the game's image families (as the site's
+ *  hubs do): the lobby banners of World Boss and Guild Raid (300 × 128), Chaos
+ *  Rift's standing portraits (240 × 480); anything else (mode icons,
+ *  Singularity's round icons, an image the list doesn't know yet) is an icon,
+ *  drawn whole whatever its size. */
+export type ArtShape = "banner" | "portrait" | "icon";
+
+/** Width over height of each shape's art. */
+export const ART_RATIO: Record<ArtShape, number> = { banner: 300 / 128, portrait: 240 / 480, icon: 1 };
+
+/** The shape of an image path's art; "icon" when there is none. */
+export function artShape(path: string | null): ArtShape {
+  const file = path?.slice(path.lastIndexOf("/") + 1) ?? "";
+  if (/^T_Banner_|^T_GuildRaid_/.test(file)) return "banner";
+  if (/^T_Chaos_Lift_/.test(file)) return "portrait";
+  return "icon";
+}
+
+/** The shape of a mode's boss cards: the one all its bosses' art shares, so
+ *  the cards line up; "icon" when they differ or none has art. */
+export function bossCardShape(mode: Pick<ModeView, "bosses">): ArtShape {
+  const shapes = new Set(mode.bosses.map((b) => artShape(b.image)));
+  return shapes.size === 1 ? [...shapes][0]! : "icon";
+}
+
 /** Every mode, the game ones first (in the table's order), then the custom
  *  ones (oldest first). */
 export function modesOf(table: TeamBossesTable | null | undefined, custom: readonly CustomMode[]): ModeView[] {

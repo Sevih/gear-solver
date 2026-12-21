@@ -3,25 +3,54 @@
  * (`lib/teams/teamModes.ts`): the breadcrumb, the hub of mode cards (the game
  * modes with their art, the custom ones, Unsorted, "+ Custom mode") and a
  * mode's boss cards ("Live now" on the boss of the current rotation, "+ Add
- * boss" in a custom mode).
+ * boss" in a custom mode). The cards follow the site's hubs (sevih, 21/12): a
+ * mode is a guide category's card (its icon whole in a tinted tile), a boss
+ * card takes its art's own shape — a banner for World Boss and Guild Raid, a
+ * standing portrait for Chaos Rift, an icon tile for the rest.
  */
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../../design/cx.js";
-import { MODE_NAME_MAX, bossLabel, liveWindow, validModeName, type BossView, type ModeView } from "../../lib/teams/teamModes.js";
+import {
+  ART_RATIO, MODE_NAME_MAX, artShape, bossCardShape, bossLabel, liveWindow, validModeName, type BossView, type ModeView,
+} from "../../lib/teams/teamModes.js";
 
-/** `<img>` of an image path under the image root (`/img/<path>.webp`, the
- *  app's image cache); the initials when there is none or it fails. */
+/** `/img/<path>.webp` (the app's image cache). */
+const imgSrc = (path: string) => `/img/${path}.webp`;
+
+/** `<img>` of an image path under the image root, `size` px high, drawn by
+ *  its shape (`artShape`): a banner at its own width, a portrait cut to a
+ *  square on its upper part (the boss's head), an icon whole; the initials
+ *  when there is none or it fails. */
 export function PlaceArt({ path, name, size, className }: { path: string | null; name: string; size: number; className?: string }) {
   const [failed, setFailed] = useState(false);
-  const box = { width: size, height: size };
   if (!path || failed) {
     return (
-      <span style={box} className={cx("grid shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 font-display text-[13px] font-semibold text-white/80", className)} aria-hidden>
+      <span style={{ width: size, height: size }} className={cx("grid shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 font-display text-[13px] font-semibold text-white/80", className)} aria-hidden>
         {initialsOf(name)}
       </span>
     );
   }
-  return <img src={`/img/${path}.webp`} alt="" style={box} className={cx("shrink-0 rounded-lg object-cover", className)} loading="lazy" draggable={false} onError={() => setFailed(true)} />;
+  const shape = artShape(path);
+  const box = { width: shape === "banner" ? Math.round(size * ART_RATIO.banner) : size, height: size };
+  const fit = shape === "icon" ? "object-contain" : shape === "portrait" ? "object-cover object-[50%_22%]" : "object-cover";
+  return <img src={imgSrc(path)} alt="" style={box} className={cx("shrink-0 rounded-lg", fit, className)} loading="lazy" draggable={false} onError={() => setFailed(true)} />;
+}
+
+/** A boss's element, the game's turn icon (`light` → `IG_Turn_Element_Light`). */
+function ElementMark({ element, className }: { element: string | null; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!element || failed) return null;
+  const file = element.charAt(0).toUpperCase() + element.slice(1).toLowerCase();
+  return (
+    <img
+      src={imgSrc(`ui/elem/IG_Turn_Element_${file}`)}
+      alt={element}
+      title={element}
+      className={cx("h-5 w-5 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]", className)}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 /** « The Frost Legion » → « FL »; brackets left out. */
@@ -83,11 +112,10 @@ export function NameForm({ placeholder, label, onSubmit, taken }: {
   );
 }
 
-const cardClass = "flex min-h-[88px] items-center gap-3 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5 text-left transition-colors hover:border-cyan-400/40 hover:bg-white/4";
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-/** A mode's colour (the hub's banner, as the mock-up has it); grey for a
- *  custom mode or a game mode the list doesn't know. */
+/** A mode's colour (its card's accent); grey for a custom mode or a game mode
+ *  the list doesn't know. */
 const MODE_COLORS: Record<string, string> = {
   "world-boss": "#fbbf24",
   "guild-raid": "#34d399",
@@ -99,34 +127,47 @@ export function modeColor(m: Pick<ModeView, "id" | "custom">): string {
   return (!m.custom && MODE_COLORS[m.id]) || "#a1a1aa";
 }
 
-/** A hub card: a 96 px banner tinted with the mode's colour (its art on the
- *  left, its kind on the right), then its name and counts. */
-function HubCard({ color, art, kind, name, stats, live, onOpen }: {
-  /** Null: the neutral banner (Unsorted). */
-  color: string | null;
+/** A hub card, as the site's guide categories: the mode's icon whole in a
+ *  48 px tile tinted with its colour, its name and team count, a line under;
+ *  the border and a glow take the colour on hover. */
+function HubCard({ color, art, name, count, stats, live, onOpen }: {
+  color: string;
+  /** The tile's content: the icon, or a mark. */
   art: ReactNode;
-  kind: string;
   name: string;
+  /** « 2 teams ». */
+  count: string;
   stats: string;
   live: string | null;
   onOpen: () => void;
 }) {
-  const banner = color
-    ? { background: `${color}24`, borderBottom: `1px solid ${color}55` }
-    : { background: "rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.10)" };
   return (
-    <button type="button" onClick={onOpen} className="flex flex-col overflow-hidden rounded-xl border border-white/8 bg-bg-elev-2 text-left transition-colors hover:border-cyan-400/40">
-      <span style={banner} className="flex h-24 w-full items-end justify-between px-3.5 py-3">
+    <button
+      type="button"
+      onClick={onOpen}
+      style={{ "--accent": color } as CSSProperties}
+      className="group relative flex items-start gap-4 overflow-hidden rounded-xl border border-white/8 bg-bg-elev-2 p-4 text-left transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-px hover:border-(--accent)/55 hover:shadow-[0_0_22px_-8px_var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+    >
+      <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-(--accent)/40 bg-linear-to-br from-(--accent)/22 to-transparent">
         {art}
-        <span className="text-[10px] uppercase tracking-[0.12em] text-white/75">{kind}</span>
       </span>
-      <span className="flex flex-col gap-1 px-3.5 pb-3 pt-2.5">
-        <span className="truncate text-[14px] text-white">{name}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-[13.5px] font-semibold text-white">{name}</span>
+          <span className="shrink-0 rounded-full border border-(--accent)/40 bg-(--accent)/12 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-(--accent)">{count}</span>
+        </span>
         <span className="text-[11px] text-zinc-400">{stats}</span>
         {live && <span className="truncate text-[10.5px] text-amber-200/90">{live}</span>}
       </span>
     </button>
   );
+}
+
+/** A mode's icon in a hub tile: whole, whatever its size. */
+function TileArt({ path, name }: { path: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!path || failed) return <span className="font-display text-[14px] font-semibold text-white/85" aria-hidden>{initialsOf(name)}</span>;
+  return <img src={imgSrc(path)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" draggable={false} onError={() => setFailed(true)} />;
 }
 
 /** The hub: one card per mode, Unsorted when it holds teams, "+ Custom mode". */
@@ -152,7 +193,7 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
           The game modes and their bosses arrive with a game data update (Settings › Data). Until then, use custom modes; teams already placed under a boss wait under Unsorted.
         </p>
       )}
-      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
+      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
         {modes.map((m) => {
           const n = teamCount(m.id);
           const withTeams = m.bosses.filter((b) => teamCount(m.id, b.id) > 0).length;
@@ -161,10 +202,12 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
             <HubCard
               key={m.id}
               color={modeColor(m)}
-              art={<PlaceArt path={m.icon} name={m.name} size={64} />}
-              kind={m.custom ? "Custom" : "Game mode"}
+              art={<TileArt path={m.icon} name={m.name} />}
               name={m.name}
-              stats={m.custom && m.bosses.length === 0 ? plural(n, "team") : `${plural(n, "team")} · ${withTeams} of ${m.bosses.length} boss${m.bosses.length === 1 ? "" : "es"}`}
+              count={plural(n, "team")}
+              stats={m.bosses.length === 0
+                ? (m.custom ? "Custom mode · its teams sit in it" : "No boss yet")
+                : `${m.custom ? "Custom mode · " : ""}${withTeams} of ${m.bosses.length} boss${m.bosses.length === 1 ? "" : "es"} with a team`}
               live={live ? `Live now: ${bossLabel(live, m)}` : null}
               onOpen={() => onOpenMode(m.id)}
             />
@@ -172,16 +215,16 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
         })}
         {unsortedCount > 0 && (
           <HubCard
-            color={null}
-            art={<span className="font-mono text-[30px] leading-none text-zinc-400">—</span>}
-            kind="No boss"
+            color="#a1a1aa"
+            art={<span className="font-mono text-[22px] leading-none text-zinc-400" aria-hidden>—</span>}
             name="Unsorted"
-            stats={`${plural(unsortedCount, "team")} without a boss · move each to its own`}
+            count={plural(unsortedCount, "team")}
+            stats="Teams without a boss · move each to its own"
             live={null}
             onOpen={onOpenUnsorted}
           />
         )}
-        <div className="flex min-h-[150px] flex-col justify-center gap-1.5 rounded-xl border border-dashed border-white/12 px-3.5 py-3">
+        <div className="flex min-h-[80px] flex-col justify-center gap-1.5 rounded-xl border border-dashed border-white/12 p-4">
           <span className="text-[12px] text-white">+ Custom mode</span>
           <span className="text-[10.5px] text-zinc-400">For a fight the list doesn't have (Arena, a tower floor…). Add bosses to it, or keep its teams in it directly.</span>
           <NameForm placeholder="Mode name" label="Custom mode name" onSubmit={onAddMode} taken={modes.map((m) => m.name)} />
@@ -191,7 +234,110 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
   );
 }
 
-/** A mode's boss cards, "+ Add boss" in a custom mode. */
+/** One boss card's content, whatever its shape. */
+interface BossCardProps {
+  boss: BossView;
+  label: string;
+  teams: number;
+  live: boolean;
+  onOpen: () => void;
+}
+
+const teamsLine = (n: number) => (n > 0 ? plural(n, "team") : "No team yet");
+const LiveBadge = ({ className }: { className?: string }) => (
+  <span className={cx("rounded bg-amber-400/90 px-1.5 py-px text-[9.5px] font-semibold uppercase tracking-wider text-zinc-950", className)}>Live now</span>
+);
+
+/** A banner card (World Boss, Guild Raid), as the site's banner hubs: the
+ *  banner at its own 300 × 128, a veil from the foot, the name and the teams
+ *  over it; the boss of the rotation ringed. */
+function BannerBossCard({ boss, label, teams, live, onOpen }: BossCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title={label}
+      className={cx(
+        "group relative block aspect-300/128 w-[300px] max-w-full shrink-0 overflow-hidden rounded-lg text-left transition-shadow",
+        live ? "shadow-lg shadow-amber-400/20 ring-2 ring-amber-400/80" : "ring-1 ring-white/10 hover:ring-cyan-400/60",
+      )}
+    >
+      <BossImage path={boss.image} name={boss.name} className="transition-transform duration-300 group-hover:scale-105" />
+      <span className="absolute inset-0 bg-linear-to-t from-bg-app/95 via-bg-app/40 to-bg-app/5" aria-hidden />
+      <span className="absolute left-2 top-1.5"><ElementMark element={boss.element} /></span>
+      {live && <LiveBadge className="absolute right-2 top-2" />}
+      <span className="absolute inset-x-0 bottom-0 flex flex-col px-3 pb-2">
+        <span className="truncate text-[13px] font-semibold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{label}</span>
+        <span className={cx("text-[11px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]", teams > 0 ? "text-zinc-200" : "text-zinc-400")}>{teamsLine(teams)}</span>
+      </span>
+    </button>
+  );
+}
+
+/** A portrait card (Chaos Rift), as the site's Chaos Rift hub: the standing
+ *  portrait at 1 : 2, the element in the top corner, the name on a scrim. */
+function PortraitBossCard({ boss, label, teams, live, onOpen }: BossCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title={label}
+      className={cx(
+        "group relative block aspect-1/2 w-28 shrink-0 overflow-hidden rounded-md border text-left transition-colors",
+        live ? "border-amber-400/80 shadow-lg shadow-amber-400/20" : "border-white/10 hover:border-cyan-400/60",
+      )}
+    >
+      <BossImage path={boss.image} name={boss.name} className="transition-transform duration-200 group-hover:scale-[1.03]" />
+      <span className="absolute right-1 top-1"><ElementMark element={boss.element} /></span>
+      {live && <LiveBadge className="absolute left-1 top-1.5" />}
+      <span className="absolute inset-x-0 bottom-0 flex flex-col items-center bg-linear-to-t from-black/90 via-black/60 to-transparent px-1 pb-1.5 pt-6 text-center">
+        <span className="text-[11.5px] font-semibold leading-tight text-white wrap-break-word">{label}</span>
+        <span className={cx("text-[10px]", teams > 0 ? "text-zinc-200" : "text-zinc-400")}>{teamsLine(teams)}</span>
+      </span>
+    </button>
+  );
+}
+
+/** An icon card (Dimensional Singularity, a custom boss, any art the list
+ *  doesn't know): the art whole in a tile, the name and teams beside it. */
+function IconBossCard({ boss, label, teams, live, onOpen }: BossCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title={label}
+      className={cx(
+        "flex min-h-[80px] w-full items-center gap-3 rounded-xl border bg-bg-elev-2 px-3 py-2.5 text-left transition-colors hover:border-cyan-400/40 hover:bg-white/4",
+        live ? "border-amber-400/35" : "border-white/7",
+      )}
+    >
+      <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-white/10 bg-linear-to-br from-white/8 to-transparent">
+        <TileArt path={boss.image} name={boss.name} />
+        <span className="absolute -right-1.5 -top-1.5"><ElementMark element={boss.element} className="h-4 w-4" /></span>
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="truncate text-[13px] font-semibold text-white">{label}</span>
+        <span className={cx("text-[11px]", teams > 0 ? "text-zinc-300" : "text-zinc-500")}>{teamsLine(teams)}</span>
+        {live && <LiveBadge className="self-start" />}
+      </span>
+    </button>
+  );
+}
+
+/** A boss card's art filling the card; its initials on a plain ground when
+ *  there is none or it fails. */
+function BossImage({ path, name, className }: { path: string | null; name: string; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!path || failed) {
+    return <span className="absolute inset-0 grid place-items-center bg-white/5 font-display text-[20px] font-semibold text-white/60" aria-hidden>{initialsOf(name)}</span>;
+  }
+  return <img src={imgSrc(path)} alt="" aria-hidden className={cx("absolute inset-0 h-full w-full object-cover", className)} loading="lazy" draggable={false} onError={() => setFailed(true)} />;
+}
+
+const BOSS_CARD = { banner: BannerBossCard, portrait: PortraitBossCard, icon: IconBossCard } as const;
+
+/** A mode's boss cards, in the shape of their art (`bossCardShape`), "+ Add
+ *  boss" in a custom mode. */
 export function BossGrid({ mode, teamCount, now, onOpenBoss, onAddBoss, onRemoveBoss }: {
   mode: ModeView;
   teamCount: (bossId: string) => number;
@@ -205,37 +351,30 @@ export function BossGrid({ mode, teamCount, now, onOpenBoss, onAddBoss, onRemove
   if (mode.bosses.length === 0 && !onAddBoss) {
     return <p className="text-[11.5px] italic text-zinc-400">No boss in this mode.</p>;
   }
+  const shape = bossCardShape(mode);
+  const Card = BOSS_CARD[shape];
   return (
-    <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
+    <div
+      className={shape === "icon" ? "grid gap-2.5" : cx("flex flex-wrap", shape === "banner" ? "gap-3" : "gap-2")}
+      style={shape === "icon" ? { gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" } : undefined}
+    >
       {/* The bosses with a team first (the mock-up), the list's order kept within. */}
-      {[...mode.bosses].sort((x, y) => Number(teamCount(y.id) > 0) - Number(teamCount(x.id) > 0)).map((b: BossView) => {
-        const n = teamCount(b.id);
-        const live = !!liveWindow(b, now);
-        const label = bossLabel(b, mode);
-        return (
-          <div key={b.id} className="relative">
-            <button type="button" onClick={() => onOpenBoss(b.id)} className={cx(cardClass, "w-full", live && "border-amber-400/35")}>
-              <PlaceArt path={b.image} name={b.name} size={56} />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-[13px] font-semibold text-white" title={label}>{label}</span>
-                <span className={cx("text-[11px]", n > 0 ? "text-zinc-300" : "text-zinc-500")}>{n > 0 ? plural(n, "team") : "No team yet"}</span>
-                {live && <span className="self-start rounded bg-amber-400/14 px-1.5 py-px text-[9.5px] uppercase tracking-wider text-amber-200">Live now</span>}
-              </span>
-            </button>
-            {onRemoveBoss && (
-              <button
-                type="button"
-                onClick={() => { if (confirm === b.id) onRemoveBoss(b.id); else setConfirm(b.id); }}
-                onBlur={() => setConfirm(null)}
-                title={confirm === b.id ? "Click again to delete this boss" : "Delete this boss (its teams go to Unsorted)"}
-                className={cx("absolute right-1.5 top-1.5 rounded px-1.5 text-[10px]", confirm === b.id ? "bg-rose-500/20 text-rose-200" : "text-zinc-500 hover:text-rose-300")}
-              >{confirm === b.id ? "Delete?" : "✕"}</button>
-            )}
-          </div>
-        );
-      })}
+      {[...mode.bosses].sort((x, y) => Number(teamCount(y.id) > 0) - Number(teamCount(x.id) > 0)).map((b: BossView) => (
+        <div key={b.id} className="relative">
+          <Card boss={b} label={bossLabel(b, mode)} teams={teamCount(b.id)} live={!!liveWindow(b, now)} onOpen={() => onOpenBoss(b.id)} />
+          {onRemoveBoss && (
+            <button
+              type="button"
+              onClick={() => { if (confirm === b.id) onRemoveBoss(b.id); else setConfirm(b.id); }}
+              onBlur={() => setConfirm(null)}
+              title={confirm === b.id ? "Click again to delete this boss" : "Delete this boss (its teams go to Unsorted)"}
+              className={cx("absolute right-1.5 top-1.5 rounded px-1.5 text-[10px]", confirm === b.id ? "bg-rose-500/20 text-rose-200" : "text-zinc-500 hover:text-rose-300")}
+            >{confirm === b.id ? "Delete?" : "✕"}</button>
+          )}
+        </div>
+      ))}
       {onAddBoss && (
-        <div className="flex min-h-[88px] flex-col justify-center gap-1.5 rounded-xl border border-dashed border-white/12 px-3 py-2.5">
+        <div className="flex min-h-[80px] flex-col justify-center gap-1.5 rounded-xl border border-dashed border-white/12 px-3 py-2.5">
           <span className="text-[12px] text-white">+ Add boss</span>
           <span className="text-[10.5px] text-zinc-400">Optional in a custom mode: without bosses, its teams sit in the mode itself.</span>
           <NameForm placeholder="Boss name" label="Boss name" onSubmit={onAddBoss} taken={mode.bosses.map((b) => b.name)} />

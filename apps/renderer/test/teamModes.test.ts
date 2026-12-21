@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import type { TeamBossesTable } from "@gear-solver/core";
 import {
-  addCustomBoss, addCustomMode, bossLabel, liveWindow, modesOf, moveTargets, removeCustomBoss, removeCustomMode, resolvePlace, samePlace,
-  type CustomMode,
+  addCustomBoss, addCustomMode, artShape, bossCardShape, bossLabel, liveWindow, modesOf, moveTargets, removeCustomBoss, removeCustomMode,
+  resolvePlace, samePlace, type CustomMode,
 } from "../src/lib/teams/teamModes.js";
 import { createTeam, freeTeamName, moveTeam } from "../src/lib/teams/teams.js";
 import { isReadableTeamMode, parseTeamModes } from "../src/lib/storage/teamModes.js";
@@ -50,6 +50,24 @@ describe("modesOf / liveWindow / bossLabel", () => {
   it("a boss sharing its name with another of the mode gets its element", () => {
     const ds = modes[1]!;
     expect(ds.bosses.map((b) => bossLabel(b, ds))).toEqual(["Skuld (light)", "Skuld (dark)", "Shichifuja's Shadow"]);
+  });
+});
+
+describe("artShape / bossCardShape (the site's hubs, 21/12)", () => {
+  it("banners, Chaos Rift portraits, everything else an icon", () => {
+    expect(artShape("ui/guides/T_Banner_World_Boss_05")).toBe("banner");
+    expect(artShape("ui/guides/T_GuildRaid_003")).toBe("banner");
+    expect(artShape("ui/chaos-rift/boss/T_Chaos_Lift_4024001")).toBe("portrait");
+    expect(artShape("ui/singularity/MT_Singularity_4014005")).toBe("icon");
+    expect(artShape("ui/guides/CM_Adventure_WorldBoss")).toBe("icon");
+    expect(artShape(null)).toBe("icon");
+  });
+  it("a mode's cards: the shape its bosses share, else icons", () => {
+    const b = (image: string | null) => ({ id: "x", name: "x", element: null, image, windows: [] });
+    expect(bossCardShape({ bosses: [b("ui/guides/T_GuildRaid_001"), b("ui/guides/T_GuildRaid_002")] })).toBe("banner");
+    expect(bossCardShape({ bosses: [b("ui/chaos-rift/boss/T_Chaos_Lift_1"), b("ui/guides/T_GuildRaid_002")] })).toBe("icon");
+    expect(bossCardShape({ bosses: [b("ui/chaos-rift/boss/T_Chaos_Lift_1"), b(null)] })).toBe("icon");
+    expect(bossCardShape({ bosses: [] })).toBe("icon");
   });
 });
 

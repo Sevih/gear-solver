@@ -97,7 +97,8 @@ describe("TeamsScreen — mode › boss › teams", () => {
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain('src="/img/ui/guides/CM_Adventure_WorldBoss.webp"');
-    expect(html).toContain("1 team · 1 of 2 bosses");
+    expect(html).toContain(">1 team<");
+    expect(html).toContain("1 of 2 bosses with a team");
     expect(html).toContain("Live now: Drakhan");
     expect(html).not.toContain(">Unsorted<");
     expect(html).not.toContain("+ New team");
@@ -114,7 +115,10 @@ describe("TeamsScreen — mode › boss › teams", () => {
     stubStorage({});
     const old = createTeam("Old", "a", 0)!;
     const gone = createTeam("Gone", "b", 0, { mode: "world-boss", boss: "nope" })!;
-    expect(render([old, gone], GAME)).toContain("2 teams without a boss");
+    const hub = render([old, gone], GAME);
+    expect(hub).toContain(">Unsorted<");
+    expect(hub).toContain(">2 teams<");
+    expect(hub).toContain("Teams without a boss");
     stubStorage({ unsorted: true });
     const html = render([old, gone], GAME);
     expect(html).toContain(">Old<");
@@ -135,12 +139,24 @@ describe("TeamsScreen — mode › boss › teams", () => {
     expect(ds).toContain("Skuld (dark)");
   });
 
-  it("the hub cards: a 96 px banner tinted with the mode's colour, the site's icon in it", () => {
+  it("the hub cards, as the site's guide categories: the mode's colour, its icon whole in a tile", () => {
     stubStorage({});
     const html = render([], GAME);
-    expect(html).toContain("background:#fbbf2424");
-    expect(html).toContain("background:#f472b624");
-    expect(html).toMatch(/class="flex h-24 w-full[^"]*"><img src="\/img\/ui\/guides\/CM_Adventure_WorldBoss.webp"/);
+    expect(html).toContain('style="--accent:#fbbf24"');
+    expect(html).toContain('style="--accent:#f472b6"');
+    expect(html).toMatch(/<span class="relative grid h-12 w-12[^"]*"><img src="\/img\/ui\/guides\/CM_Adventure_WorldBoss.webp"[^>]*class="[^"]*object-contain/);
+  });
+
+  it("a mode's boss cards take their art's shape: World Boss banners at 300 × 128", () => {
+    stubStorage({ mode: "world-boss" });
+    const html = render([], GAME);
+    expect(html.match(/aspect-300\/128/g)).toHaveLength(2);
+    expect(html).toContain('src="/img/ui/guides/T_Banner_World_Boss_05.webp"');
+    stubStorage({ mode: "dimensional-singularity" });
+    const ds = render([], GAME);
+    expect(ds).not.toContain("aspect-300/128");
+    expect(ds).toMatch(/<img src="\/img\/ui\/singularity\/MT_Singularity_13.webp"[^>]*class="[^"]*object-contain/);
+    expect(ds).toContain('src="/img/ui/elem/IG_Turn_Element_Light.webp"');
   });
 
   it("a mode lists its bosses with a team first", () => {
