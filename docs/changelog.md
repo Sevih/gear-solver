@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Optimizer : `useHeroLibrary`, les builds et jeux de filtres gardés (audit 29, 2026-12-22)
+
+- ✅ Lecture, écriture et relecture après un import ou un patch de données passent par `useStored`, comme les listes d'App ; `BuilderScreen` n'a plus que l'affichage.
+- ✅ Essayé dans l'app construite : enregistrer, reprendre un build, importer une sauvegarde (la liste se met à jour), supprimer.
+
 ### 🧩 Solveur : `comboBudget.ts`, la coupe au budget (audit 29, 2026-12-22)
 
 - ✅ La coupe des pools selon Top % (classement par objectif, planchers des Min, pièces épinglées) sort de `precomputeContext`, qui passe de 780 à moins de 500 lignes ;

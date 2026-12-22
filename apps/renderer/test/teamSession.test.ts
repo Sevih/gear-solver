@@ -89,6 +89,11 @@ const runtime = vi.hoisted(() => {
       },
       useEffect: effect(() => passive),
       useLayoutEffect: effect(() => layout),
+      useSyncExternalStore(subscribe: (listener: () => void) => () => void, get: () => unknown) {
+        const s = slot();
+        s.set ??= (subscribe(() => { dirty = true; }), () => undefined);
+        return get();
+      },
     },
   };
 });

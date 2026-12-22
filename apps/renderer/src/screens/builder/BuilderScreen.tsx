@@ -52,16 +52,9 @@ import { priorityOf, type Priority } from "../../lib/heroPriority/weights.js";
 import { recoPriorityOf, samePriority, solveDecision } from "../../lib/reco/recoPriority.js";
 import { deltaCpLabel } from "../../lib/deltaCp.js";
 import { diffBuildVsLoadout, takeOffsOf } from "../../lib/buildDiff.js";
-import {
-  addSavedBuild, loadSavedBuilds, persistSavedBuilds, removeSavedBuild,
-  type SavedBuild, type SavedBuildsMap,
-} from "../../lib/storage/savedBuilds.js";
-import {
-  addFilterPreset, loadFilterPresets, persistFilterPresets, removeFilterPreset,
-  type FilterPreset, type FilterPresetsMap,
-} from "../../lib/storage/filterPresets.js";
+import type { SavedBuild, SavedBuildsMap } from "../../lib/storage/savedBuilds.js";
+import type { FilterPreset } from "../../lib/storage/filterPresets.js";
 import { addLocalPreset, wireUidsFromBuild } from "../../lib/storage/localPresets.js";
-import { onBackupImported } from "../../lib/storage/transfer.js";
 import { onDataPruned, pruneFilters } from "../../lib/storage/dataHash.js";
 import { migrateReforge, REFORGE_MODES } from "../../lib/solver/reforge.js";
 import type { SelectedComposition } from "./composition.js";
@@ -88,6 +81,7 @@ import { RecoBuildPicker } from "./RecoBuildPicker.js";
 import type { PriorityBannerState } from "./PriorityBanner.js";
 import { FilterFooter } from "./FilterFooter.js";
 import { PromptDialog } from "./PromptDialog.js";
+import { useHeroLibrary } from "./useHeroLibrary.js";
 import { useSolverSession } from "./useSolverSession.js";
 import { clampSetting, settingDefault } from "../../lib/settings.js";
 import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
@@ -249,11 +243,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // App persists it (`resultRows`, lib/settings.ts); the slider's value is held
   // within the setting's bounds.
   const setResultRows = (n: number) => onResultRowsChange?.(clampSetting("resultRows", n));
-  // Persistence — loaded once on mount, mutated via the add/remove helpers
-  // and re-persisted explicitly (vs hooking into a useEffect that fires
-  // on every render, which would re-write the blob on hero switch etc.).
-  const [savedBuildsMap, setSavedBuildsMap] = useState<SavedBuildsMap>(() => loadSavedBuilds());
-  const [filterPresetsMap, setFilterPresetsMap] = useState<FilterPresetsMap>(() => loadFilterPresets());
+  // The hero's saved builds and filter sets, kept in localStorage.
+  const library = useHeroLibrary(selectedUid);
+  const { savedBuildsMap } = library;
   // Per-hero filter memory (App's `heroFilters`, durable — see
   // `startFiltersFor`). `prevSourceRef` tracks whose filters are currently
   // loaded and `loadedFiltersRef` the set they were loaded with (not written
@@ -301,18 +293,11 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
    *  button. */
   const [worklistAdded, setWorklistAdded] = useState<"added" | "replaced" | null>(null);
 
-  // A backup import (Settings) writes localStorage behind this mounted screen:
-  // reload both maps, or the next persist would overwrite the imported entries.
-  useEffect(() => onBackupImported(() => {
-    setSavedBuildsMap(loadSavedBuilds());
-    setFilterPresetsMap(loadFilterPresets());
-  }), []);
-  // A data patch pruned the stored filters behind this mounted screen: reload
-  // the presets (already pruned on disk; App reloads the per-hero map), and
-  // prune the live filters too — the next write would otherwise put the dead
-  // refs back. Solve results are left as they are.
+  // A data patch pruned the stored filters behind this mounted screen (the
+  // library and App's maps read theirs again): prune the live ones too, the
+  // next write would otherwise put the dead refs back. Solve results are left
+  // as they are.
   useEffect(() => onDataPruned((known) => {
-    setFilterPresetsMap(loadFilterPresets());
     const pruned = pruneFilters(filtersRef.current, known);
     if (pruned !== filtersRef.current) dispatch({ type: "loadPreset", filters: pruned });
   }), []);
@@ -545,51 +530,19 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // Saved-builds handlers — `selectedUid` gates everything; the UI hides /
   // disables the controls when no hero is picked so we don't have to thread
   // null-checks past these helpers' callers.
-  // Save build AND its filter preset in one action — a build is only meaningful
-  // alongside the filters that produced it, so the two are persisted together
-  // under the same name (no separate "save preset" step).
+  // Save build AND its filter preset in one action (`useHeroLibrary`).
   const saveCurrentBuild = () => {
     if (!selectedBuild || !selectedUid) return;
-    const placeholder = `Build ${(savedBuildsMap[selectedUid]?.length ?? 0) + 1}`;
+    const placeholder = `Build ${library.savedBuilds.length + 1}`;
     setNamePrompt({
       title: "Save build + filter set",
       placeholder,
       onConfirm: (name) => {
-        const finalName = name.trim() || placeholder;
-        const createdAt = Date.now();
-        const buildEntry: SavedBuild = {
-          id: crypto.randomUUID(),
-          name: finalName,
-          heroUid: selectedUid,
-          mode: lastSolveMode,
-          build: selectedBuild,
-          reforge: resultsReforge,
-          createdAt,
-        };
-        const nextBuilds = addSavedBuild(savedBuildsMap, buildEntry);
-        setSavedBuildsMap(nextBuilds);
-        persistSavedBuilds(nextBuilds);
-        // Filter preset snapshot (same name). `excludedHeroes` is copied into a
-        // fresh Set; a shallow copy is enough because the reducer never mutates
-        // its Sets in place (it always builds a new one).
-        const presetEntry: FilterPreset = {
-          id: crypto.randomUUID(),
-          name: finalName,
-          heroUid: selectedUid,
-          filters: { ...filters, excludedHeroes: new Set(filters.excludedHeroes) },
-          createdAt,
-        };
-        const nextPresets = addFilterPreset(filterPresetsMap, presetEntry);
-        setFilterPresetsMap(nextPresets);
-        persistFilterPresets(nextPresets);
+        library.saveBuild({
+          name: name.trim() || placeholder, heroUid: selectedUid, mode: lastSolveMode, build: selectedBuild, reforge: resultsReforge,
+        }, filters);
       },
     });
-  };
-  const removeBuildById = (id: string) => {
-    if (!selectedUid) return;
-    const next = removeSavedBuild(savedBuildsMap, selectedUid, id);
-    setSavedBuildsMap(next);
-    persistSavedBuilds(next);
   };
   const restoreBuild = (b: SavedBuild) => {
     // Push the saved build to the results table (visual confirmation) AND
@@ -612,21 +565,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     setLastSolveMode(b.mode);
   };
 
-  // Filter-preset handlers. Presets are created alongside builds (see
-  // `saveCurrentBuild`); these handle loading and removal.
   const loadPreset = (p: FilterPreset) => {
     dispatch({ type: "loadPreset", filters: { ...p.filters, excludedHeroes: new Set(p.filters.excludedHeroes) } });
   };
-  const removePresetById = (id: string) => {
-    if (!selectedUid) return;
-    const next = removeFilterPreset(filterPresetsMap, selectedUid, id);
-    setFilterPresetsMap(next);
-    persistFilterPresets(next);
-  };
-
-  const savedBuildsForHero = selectedUid ? savedBuildsMap[selectedUid] ?? [] : [];
-  const presetsForHero = selectedUid ? filterPresetsMap[selectedUid] ?? [] : [];
-
   // "Load reco" — fetch this hero's outerpedia build reco and overlay it on
   // the current filters (mergePreset). Multiple named builds → a small picker.
   const [recoBusy, setRecoBusy] = useState(false);
@@ -1381,12 +1322,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
             onGetPreset={() => void getPreset()}
             recoBusy={recoBusy}
             recoStatus={recoStatus}
-            savedBuilds={savedBuildsForHero}
+            savedBuilds={library.savedBuilds}
             onRestoreBuild={restoreBuild}
-            onRemoveBuild={removeBuildById}
-            presets={presetsForHero}
+            onRemoveBuild={library.removeBuild}
+            presets={library.filterPresets}
             onLoadPreset={loadPreset}
-            onRemovePreset={removePresetById}
+            onRemovePreset={library.removeFilterPreset}
           />
         </div>
         </SidePanelsContext.Provider>
