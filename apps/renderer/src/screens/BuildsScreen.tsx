@@ -19,7 +19,9 @@ import { toUiPiece } from "../design/adapter.js";
 import { presetSignature } from "../lib/presets/presetRows.js";
 import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
 import { heroListOrder } from "../lib/heroes/heroListOrder.js";
+import { SLOT_LABEL } from "../lib/heroes/slotChoices.js";
 import { FirstCapture } from "./FirstCapture.js";
+import { SlotPicker } from "./heroes/SlotPicker.js";
 import type { SteamStatus } from "../steam.js";
 
 /** Per-stat-axis dump spec — pairs the engine stat key with its `*Pct` /
@@ -526,6 +528,8 @@ interface BuildCardProps {
   onChangeNote: (uid: string, value: string) => void;
   /** Jump to the Builder tab with this card's hero preselected. */
   onOptimize: (heroUid: string) => void;
+  /** Open the equip window of a slot. Stable. */
+  onSlot: (heroUid: string, slot: SlotId) => void;
   /** This hero's rank (null = unranked = lowest), taken from the presets —
    *  shown, never edited here (sevih, 16/12). */
   rank: number | null;
@@ -591,7 +595,7 @@ function AdviceList({ items }: { items: AdviceItem[] }) {
  *  lock toggles, so unaffected cards skip the render entirely). All handlers
  *  use the functional updater form of `setLocks` so they never depend on
  *  the current `locks` map and stay referentially stable. */
-const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, rank }: BuildCardProps) {
+const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, onSlot, rank }: BuildCardProps) {
   const { char, equipped, stats, baseline, scaling, rawPieces, level, bp, meta, displayCharId, displayName, presetName } = entry;
   // Auto-detected observations — recomputed only when the entry identity
   // changes (composedRoster ref stays stable across filter/lock toggles).
@@ -714,11 +718,16 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
           className={cx(equipped.size === 0 && "opacity-40")}
           cell={(id) => {
             const p = equipped.get(id);
-            const mini = <SlotMini slot={id} piece={p?.iconPiece ?? null} size={55} />;
-            // Filled slots become inspectable on hover (main/subs/gems), the way
-            // the Inventory tab lets you click a tile. Empty slots stay inert.
+            // A click opens the slot's equip window; a filled slot shows its
+            // piece on hover (main/subs/gems).
+            const mini = (
+              <button type="button" onClick={() => onSlot(char.uid, id)} aria-label={`${SLOT_LABEL[id]}: ${p ? "change or take off" : "equip"}`}
+                className="block cursor-pointer rounded-md hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-400">
+                <SlotMini slot={id} piece={p?.iconPiece ?? null} size={55} />
+              </button>
+            );
             return p
-              ? <RichTooltip placement="right" className="cursor-help" content={<GearCardBody piece={p} game={game} effects="card" inTooltip />}>{mini}</RichTooltip>
+              ? <RichTooltip placement="right" content={<GearCardBody piece={p} game={game} effects="card" inTooltip />}>{mini}</RichTooltip>
               : <span>{mini}</span>;
           }}
         />
@@ -830,13 +839,22 @@ export interface BuildsScreenProps {
   /** Unapplied Worklist reservations, pieceUid → claiming heroUid — the
    *  advice doesn't call a piece promised to another hero "free". */
   worklistClaims: Readonly<Record<string, string>>;
+  /** After a piece was equipped or taken off: read the snapshot again. */
+  onAfterEquip: () => void;
+  /** Why the snapshot can't be edited now (`applyBlockedReason`), else null. */
+  applyBlockedReason: string | null;
   /** The Steam capture plugin's last status poll, for the first-capture steps. */
   steam: SteamStatus | null;
   /** Opens Settings on Setup (the first-capture steps' link). */
   onOpenSetup: () => void;
 }
 
-export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, debug, onOptimize, worklistClaims, steam, onOpenSetup }: BuildsScreenProps) {
+export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, debug, onOptimize, worklistClaims, onAfterEquip, applyBlockedReason, steam, onOpenSetup }: BuildsScreenProps) {
+  // The slot whose equip window is open.
+  const [picking, setPicking] = useState<{ heroUid: string; slot: SlotId } | null>(null);
+  const openSlot = useCallback((heroUid: string, slot: SlotId) => setPicking({ heroUid, slot }), []);
+  const closeSlot = useCallback(() => setPicking(null), []);
+  const pickingHero = picking && inventory?.characters.find((c) => c.uid === picking.heroUid);
   // Roster filter state — name search + element/class multi-toggles. Empty
   // sets mean "no filter on this axis". Session-scoped (sessionStorage): stable
   // while tab-hopping but reset to "no filter" on the next app launch, so the
@@ -1052,11 +1070,15 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
               note={notes[entry.char.uid] ?? ""}
               onChangeNote={setNote}
               onOptimize={onOptimize}
+              onSlot={openSlot}
               rank={heroPriority[entry.char.uid] ?? null}
             />
           ))
         )}
       </div>
+      {picking && pickingHero && inventory && game && (
+        <SlotPicker hero={pickingHero} slot={picking.slot} inventory={inventory} game={game} claimedBy={worklistClaims} blockedReason={applyBlockedReason} onDone={onAfterEquip} onClose={closeSlot} />
+      )}
     </div>
   );
 }

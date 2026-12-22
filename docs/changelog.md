@@ -8,6 +8,15 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧤 Heroes : équiper ou retirer une pièce par emplacement (22/12) (2026-12-22)
+
+- ✅ **Quoi.** Dans Stats and gear, un clic sur un emplacement ouvre sa fenêtre (`screens/heroes/SlotPicker.tsx`) : la pièce portée, celles
+  que le héros peut porter (`lib/heroes/slotChoices.ts` : sa classe, son propre EE), la pièce choisie. « Equip » et « Take off ».
+  Le porteur actuel et une réservation de la Worklist sont annoncés avant. Seul l'instantané local est réécrit ; grisé
+  quand le jeu est ouvert.
+- `equipItem` (core) connaît l'emplacement des pièces du Chaos : la pièce remplacée retourne bien au sac.
+- Tests : `slotChoices.test.ts` (4), `equip.test.ts` (+1).
+
 ### 🏅 SOLVE CP : les pièces notées avec leur set (22/12) (2026-12-22)
 
 - ✅ **Quoi.** Sans priorité, l'élagage note une pièce dans la meilleure tenue dont elle peut faire partie, sets formés, au lieu

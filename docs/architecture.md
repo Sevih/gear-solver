@@ -35,7 +35,8 @@ by hand (manual import).
   from a Web Worker, a CLI, or the desktop shell. (The combination solver itself lives
   in `apps/renderer/src/lib/solver/`, not in core.)
 - **apps/renderer** — Vite + React. Loads the JSON, drives the engine, renders results.
-  Screens: **Heroes** (equipped/composed roster + Optimize→, the landing tab; with
+  Screens: **Heroes** (equipped/composed roster + Optimize→, the landing tab; a click on a gear
+  slot equips or takes off a piece, `screens/heroes/SlotPicker.tsx`; with
   Gear, it shows the first-capture steps, `screens/FirstCapture.tsx`, until a snapshot
   imports), **Gear** (`screens/gear/GearScreen.tsx`, three views: **Overview** — the account
   dashboard + gear-quality distribution, `screens/gear/OverviewView.tsx` and

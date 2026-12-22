@@ -143,7 +143,7 @@ describe("Heroes without a capture", () => {
     const html = renderToStaticMarkup(createElement(BuildsScreen, {
       inventory: null, game: null, userGeasLevels: null, userCodexLevel: null,
       heroPriority: {}, debug: false, onOptimize: noop,
-      worklistClaims: {}, steam: null, onOpenSetup: noop,
+      worklistClaims: {}, onAfterEquip: noop, applyBlockedReason: null, steam: null, onOpenSetup: noop,
     }));
     expect(html).toContain("No account captured yet");
     expect(html).toContain("Step by step in Settings › Setup");

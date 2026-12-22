@@ -13,6 +13,7 @@ const game = {
     30: { slot: "weapon" },
     // 99 deliberately absent → a non-gear / unknown template.
   },
+  chaosEquipment: { reactors: { 40: {}, 41: {} }, modules: { 50: {} } },
 } as unknown as GameData;
 
 function mkItem(p: Partial<RawItem> & Pick<RawItem, "ItemUID" | "ItemID">): RawItem {
@@ -45,6 +46,18 @@ describe("equipItem", () => {
     const out = equipItem(raw, game, "new", "hero1");
     expect(uid(out, "new")).toBe("hero1");
     expect(uid(out, "old")).toBe("0"); // displaced
+  });
+
+  it("moves a Chaos reactor, displacing the one worn, not the module", () => {
+    const raw: RawUserItem = {
+      ItemList: [
+        mkItem({ ItemUID: "old", ItemID: 40, CharUID: "hero1" }),
+        mkItem({ ItemUID: "mod", ItemID: 50, CharUID: "hero1" }),
+        mkItem({ ItemUID: "new", ItemID: 41, CharUID: "hero2" }),
+      ],
+    };
+    const out = equipItem(raw, game, "new", "hero1");
+    expect([uid(out, "new"), uid(out, "old"), uid(out, "mod")]).toEqual(["hero1", "0", "hero1"]);
   });
 
   it("only displaces the SAME slot on the SAME char", () => {

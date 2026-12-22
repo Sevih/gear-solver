@@ -32,8 +32,8 @@
 
 ### Persistence
 - [~] **Equip / Unequip** — Optimizer « Apply to snapshot » et Worklist livrés ; les déplacements faits en jeu suivis en direct
-      (journal `item/equip` du plugin 0.2.0, G37). **Reste** : valider G37 en jeu sur le fixe ; (optionnel) un
-      déclencheur côté **Heroes** (unequip / assignation par slot).
+      (journal `item/equip` du plugin 0.2.0, G37), pièce par pièce dans Heroes (22/12). **Reste** : valider G37 en jeu sur
+      le fixe.
 
 ### Externe — vérifs sur la version installée
 - [~] 🟢 **Capture no-root** — livrée par la source Steam (plugin BepInEx, validé en jeu le 2026-09-05). **Reste** :

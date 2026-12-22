@@ -37,7 +37,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const screen = (tracked: TrackedHeroes, inv: Inventory | null = inventory, data: GameData | null = game, stock: AccountStock | null = { items: {}, gold: 0 }, goals: HeroGoals = NO_GOALS) => renderToStaticMarkup(createElement(HeroesScreen, {
   inventory: inv, game: data, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, presetRank: {}, presetHeroes: {}, stock, debug: false, onOptimize: noop,
-  worklistClaims: {}, steam: null, onOpenSetup: noop, tracked, goals, onGoalsChange: noop, onOpenHeroSettings: noop,
+  worklistClaims: {}, onAfterEquip: noop, applyBlockedReason: null, steam: null, onOpenSetup: noop, tracked, goals, onGoalsChange: noop, onOpenHeroSettings: noop,
 }));
 
 describe("HeroesScreen", () => {

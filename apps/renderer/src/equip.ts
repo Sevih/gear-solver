@@ -9,7 +9,8 @@
  * afterwards (e.g. `refreshInventory` in App.tsx) to pick the edit up.
  *
  * Wired to the Builder via "Apply to snapshot" (applies a solved build's pieces to
- * the selected hero in one atomic snapshot rewrite — see `equipPieces`) and to
+ * the selected hero in one atomic snapshot rewrite — see `equipPieces`), to a gear
+ * slot of Heroes › Stats and gear (`SlotPicker`: one piece equipped or taken off) and to
  * the Worklist's Apply locally / Apply all (`equipPieces`, `equipAssignments`).
  */
 import { equipItem, unequipItem, type GameData, type RawUserItem } from "@gear-solver/core";

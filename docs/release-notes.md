@@ -54,6 +54,8 @@
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers
   change for those heroes, and the builds that win can too.
+- **Equip or take off a piece from Heroes**: in Stats and gear, click a slot to pick another piece for it or take off the one
+  worn. Like "Apply to snapshot", it changes the app's copy of your account, never the game.
 - **New advice in Heroes**: a weapon or accessory whose ATK%, DEF% or HP% main stat isn't the one the hero's damage scales on.
 - The team rules tooltip is no longer cut off at the top of the window.
 

@@ -12,15 +12,17 @@
  * transformation methods, fully testable in isolation.
  */
 import type { GameData } from "./gamedata.js";
+import { chaosSlotOf } from "./parse.js";
 import type { RawItem, RawUserItem } from "./raw.js";
 
 /** Unequipped sentinel — the game stores a free piece's `CharUID` as "0". */
 const UNEQUIPPED = "0";
 
-/** Resolve an item's gear slot via the equipment table. `null` for a
- *  stackable / unknown template (not a wearable piece). */
+/** Resolve an item's gear slot via the equipment table, a Chaos reactor's or
+ *  module's via theirs. `null` for a stackable / unknown template (not a
+ *  wearable piece). */
 function slotOfItem(item: RawItem, game: GameData): string | null {
-  return game.equipment[item.ItemID]?.slot ?? null;
+  return game.equipment[item.ItemID]?.slot ?? chaosSlotOf(item.ItemID, game);
 }
 
 /**
