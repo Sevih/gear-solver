@@ -97,9 +97,10 @@ function parseChaosPiece(item: RawItem, slot: ChaosSlot, game: GameData): GearPi
   if (slot === "chaosReactor") {
     const reactor = chaos.reactors[id];
     grade = reactor?.grade;
-    // A line's rank: its entry in one of the reactor's slot groups.
+    // A line's rank: its entry in one of the reactor's slot groups, else in
+    // any other (a line rolled before a patch moved the reactor's groups).
     const rankOf = (oid: number): { chaosGrade: number } | Record<string, never> => {
-      for (const group of reactor?.slots ?? []) {
+      for (const group of [...(reactor?.slots ?? []), ...Object.keys(chaos.reactorGroups)]) {
         const e = chaos.reactorGroups[group]?.find((x) => x.id === String(oid));
         if (e && Number.isFinite(e.grade)) return { chaosGrade: e.grade };
       }

@@ -194,6 +194,16 @@ describe("Chaos equipment — with chaos-equipment.json", () => {
     ]);
   });
 
+  it("a line rolled before a patch moved the reactor's groups keeps its rank; the reactor's own groups come first", () => {
+    const chaos = chaosGame.chaosEquipment!;
+    const ranksWith = (moved: string) => parseGearPiece(reactor, {
+      ...chaosGame,
+      chaosEquipment: { ...chaos, reactors: { "300000": { ...chaos.reactors["300000"]!, slots: ["32000"] } }, reactorGroups: { "30000": [{ id: "320019", grade: 6, weight: 1 }], "32000": chaos.reactorGroups["32000"]!.filter((x) => x.id !== moved) } },
+    } as GameData).main.map((m) => m.chaosGrade);
+    expect(ranksWith("320019")).toEqual([6, 4, 1]);
+    expect(ranksWith("")).toEqual([9, 4, 1]);
+  });
+
   it("a module effect keeps its rank when the table carries it, not its level (335001: level 1, rank 6)", () => {
     const game = {
       ...chaosGame,
