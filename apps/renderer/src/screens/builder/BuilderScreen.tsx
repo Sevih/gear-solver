@@ -13,20 +13,14 @@
  *   └────────────────────────────────────────────────────┘
  *
  */
-import { heroKitOf } from "../../lib/heroKit.js";
-import { launchOf } from "../../lib/launchBonus.js";
-import { heroFightOf, inFight, ratedDef, resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
+import { effectiveCharacter } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { deadSlotsReason, emptySlotsSetsReason } from "../../lib/solver/emptyReason.js";
-import { computeFinalStats, computeFinalStatsInTeam, type TeamBuff } from "../../lib/composeBuild.js";
-import { calcBattlePower } from "../../lib/solver/cp.js";
+import type { TeamBuff } from "../../lib/composeBuild.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
 import type { SolveBuild, SolveMode } from "../../lib/solver/types.js";
-import { computeCheapRatings, computeScore } from "../../lib/solver/ratings.js";
-import { loadoutUidsOf, type CompareSide } from "../../lib/solver/compareBuilds.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { defaultRuleOfHero, type PickRule } from "../../lib/solver/pickRule.js";
 import { storedPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
@@ -53,7 +47,8 @@ import type { FilterPreset } from "../../lib/storage/filterPresets.js";
 import { addLocalPreset, wireUidsFromBuild } from "../../lib/storage/localPresets.js";
 import { onDataPruned, pruneFilters } from "../../lib/storage/dataHash.js";
 import { migrateReforge, REFORGE_MODES } from "../../lib/solver/reforge.js";
-import type { SelectedComposition } from "./composition.js";
+import { composeSelected } from "./composition.js";
+import { compareSidesOf } from "./compareSides.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import { armorSetCatalogFromInventory, passiveCatalogFromInventory } from "./catalogs.js";
@@ -65,7 +60,7 @@ import { BuilderToolbar } from "./BuilderToolbar.js";
 import { ResultsTable, RESULT_ROW_H } from "./ResultsTable.js";
 import { EquipBuildButton } from "./EquipBuildButton.js";
 import { BottomGearBand } from "./BottomGearBand.js";
-import { ComparePanel, type ComparePanelSide } from "./ComparePanel.js";
+import { ComparePanel } from "./ComparePanel.js";
 import { StatsPanel } from "./StatsPanel.js";
 import { BuildEffectsPanel } from "./BuildEffectsPanel.js";
 import { SubValuePanel } from "./SubValuePanel.js";
@@ -699,102 +694,18 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceKey, resetSolveProgress]);
 
-  /** Compose the picked hero's full stats (gear included) via the shared
-   *  composeBuild helpers, on the hero's effective character (the Core Fusion
-   *  variant when fused). Same pipeline the Builds tab uses — so a hero's
-   *  Current column here matches their card there. */
-  const composition = useMemo<SelectedComposition | null>(() => {
-    if (!inventory || !game || !selected) return null;
-    const meta = effectiveCharacter(selected, game.characters).def;
-    if (!meta?.ingredients || !game.codexCurve) return null;
-    const level = expToLevel(game.expCharacter, selected.exp);
-    const lbKey = meta.star != null && selected.levelMaxStep > 0 ? `${meta.star}|${selected.levelMaxStep}` : null;
-    const levelMaxModifier = lbKey ? (game.charLevelMax[lbKey]?.statModifierAfter100 ?? 0) : 0;
-    const composed = composeCharStats(meta.ingredients, game.codexCurve, {
-      transStar: selected.stars,
-      fusionLevel: selected.fusionLevel,
-      level,
-      levelMaxModifier,
-      levelMaxStep: selected.levelMaxStep,
-      evoUnlockLevel: gameRulesOf(game).evoUnlockLevel,
-      userGeasLevels,
-      personalGift: personalGiftOf(game, selected),
-      userSkillLevels: { first: selected.skills.first, second: selected.skills.second, ultimate: selected.skills.ultimate },
-      ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
-    });
-    const choice = targetInForce(filters.target, teamActive?.target);
-    const fight = heroFightOf(game, selected, meta, userGeasLevels);
-    const profile = { ...ratedDef(meta, choice), ...fight };
-    const target = resolveTarget(game, choice, profile, teamActive?.passives?.roster ?? null);
-    const scaling = inFight(composed.scaling, target);
-    const equippedPieces = inventory.gear.filter((g) => g.equippedBy === selected.uid).map((g) => withTargetCounted(g, target));
-    // The CP reads the hero's own sheet; in team context the Current column
-    // counts the other members' Talisman mains, as the results do.
-    const own = computeFinalStats(composed.noGearStats, scaling, equippedPieces, game);
-    const current = teamBuffs.length > 0
-      ? computeFinalStatsInTeam(composed.noGearStats, scaling, equippedPieces, game, teamBuffs)
-      : own;
-    // Current-loadout Battle Power — same CalcBattlePower the Builds tab computes,
-    // so ΔCP in the gear-band header reads against a faithful baseline. Needs the
-    // TransStar UI metadata (showUIStar/starPlus) + equipped EE/Talisman.
-    const transRow = meta.ingredients.transcendByStar?.[String(selected.stars)] ?? null;
-    const ee = equippedPieces.find((p) => p.slot === "exclusive") ?? null;
-    const ooparts = equippedPieces.find((p) => p.slot === "ooparts") ?? null;
-    const currentCp = transRow
-      ? calcBattlePower({
-          stats: own,
-          showUIStar: transRow.showUIStar ?? 0,
-          starPlus: transRow.starPlus ?? 0,
-          skills: selected.skills,
-          ee,
-          ooparts,
-          fused: selected.fusionCharId !== 0,
-        })
-      : null;
-    const sumFlat = (s: { baseValue: number; evoValue: number; awakValue: number }) => s.baseValue + s.evoValue + s.awakValue;
-    const baseFlat = { atk: sumFlat(composed.scaling.atk), def: sumFlat(composed.scaling.def), hp: sumFlat(composed.scaling.hp) };
-    const dmgStat = meta.dmgStat ?? "atk";
-    const { dmgSec, launchBuffs, dmgSkill } = heroKitOf(meta, selected, ee, choice);
-    // The Astral Prisms in force against the target amplify like the hero's own rates.
-    const prisms = (k: string) => (target?.twice?.[k as "vsAtkPct"] ?? 0) + (target?.bonus?.[k as "vsAtkPct"] ?? 0) + equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
-    const amp = (k: "atk" | "def" | "hp") => 1 + ((composed.scaling[k]?.buffPct ?? 0) + prisms(`vs${k[0]!.toUpperCase()}${k.slice(1)}Pct`)) / 100;
-    const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-    return { current, currentCp, baseFlat, dmgStat, dmgSec, launchBuffs, dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill, sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile, kitAgainst: (c) => heroKitOf(meta, selected, ee, c), fight };
-  }, [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive]);
+  const composition = useMemo(
+    () => composeSelected({ inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, targetChoice: filters.target, team: teamActive }),
+    [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive],
+  );
 
-  /** The Compare panel's two sides: the pinned build, and the selected one or
-   *  the current loadout — as captured (no reforge projection), its ratings
-   *  and score computed the engine's way (`computeCheapRatings` with the
-   *  hero's damage profile, `computeScore` in the solve's priority). */
-  const compareSides = useMemo<{ pinned: ComparePanelSide; other: ComparePanelSide; vsLoadout: boolean; canPickSelected: boolean } | null>(() => {
-    if (!pinnedBuild || !selectedUid) return null;
-    const swapsOf = (b: SolveBuild) => diffBuildVsLoadout(b.pieceUids, selectedUid, pieceByUid).filter((d) => d.changed).length;
-    const rankOf = (b: SolveBuild) => solveResults.indexOf(b) + 1;
-    const canPickSelected = selectedBuild != null && selectedBuild !== pinnedBuild;
-    const vsLoadout = compareVsLoadout || selectedBuild == null;
-    let other: ComparePanelSide;
-    if (vsLoadout) {
-      if (!composition) return null;
-      const c = composition;
-      // Against the boss of the solve, not of a later edit of the filters.
-      const kit = c.kitAgainst(resultsReforge.target);
-      const profile = { ...kit.def, ...c.fight };
-      const target = game ? resolveTarget(game, resultsReforge.target, profile, teamActive?.passives?.roster ?? null) : null;
-      const worn = (inventory?.gear ?? []).filter((g) => g.equippedBy === selectedUid).map((g) => withTargetCounted(g, target));
-      const current = computeFinalStatsInTeam(c.sheet.baseline, inFight(c.sheet.scaling, target), worn, game, teamBuffs);
-      const side: CompareSide = {
-        pieceUids: loadoutUidsOf(selectedUid, pieceByUid),
-        finalStats: current,
-        ratings: computeCheapRatings(current, c.dmgStat, kit.dmgSec, c.noCrit, kit.dmgSkill.factor, kit.dmgSkill.turn.factor, target, launchOf(kit.launchBuffs, profile, target)),
-        score: computeScore(current, resultsReforge.priority),
-        cp: c.currentCp,
-      };
-      other = { title: "Current loadout", side, swaps: 0 };
-    } else {
-      other = { title: `Selected #${rankOf(selectedBuild!)}`, side: selectedBuild!, swaps: swapsOf(selectedBuild!) };
-    }
-    return { pinned: { title: `Pinned #${rankOf(pinnedBuild)}`, side: pinnedBuild, swaps: swapsOf(pinnedBuild) }, other, vsLoadout, canPickSelected };
-  }, [pinnedBuild, selectedBuild, selectedUid, pieceByUid, solveResults, compareVsLoadout, composition, resultsReforge.priority, resultsReforge.target, inventory, game, teamActive, teamBuffs]);
+  const compareSides = useMemo(
+    () => compareSidesOf({
+      pinnedBuild, selectedBuild, heroUid: selectedUid, pieceByUid, results: solveResults, compareVsLoadout, composition,
+      priority: resultsReforge.priority, targetChoice: resultsReforge.target, inventory, game, team: teamActive, teamBuffs,
+    }),
+    [pinnedBuild, selectedBuild, selectedUid, pieceByUid, solveResults, compareVsLoadout, composition, resultsReforge.priority, resultsReforge.target, inventory, game, teamActive, teamBuffs],
+  );
 
   /** Battle-Power swing of the selected build vs the hero's current loadout —
    *  the headline number for "is this swap worth it?". Null until both a build

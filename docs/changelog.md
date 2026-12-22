@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Optimizer : `composeSelected` et `compareSidesOf` (audit 29, 2026-12-22)
+
+- ✅ Le calcul de la fiche du héros (panneaux de droite) et celui des deux côtés de Compare deviennent des fonctions sans React (`composition.ts`, `compareSides.ts`).
+  `BuilderScreen.tsx` passe de 1 430 à 1 155 lignes en trois étapes.
+- ✅ Comparé dans l'app construite avant et après : épingler, comparer à une autre ligne puis à l'équipement porté, « Current → Projected » : mêmes nombres.
+
 ### 🧩 Optimizer : `useReco.ts` (audit 29, 2026-12-22)
 
 - ✅ « Load reco » (`useRecoLoad`) et le SOLVE qui prend les poids de la reco pour un héros sans priorité (`useRecoSolve`) sortent de `BuilderScreen`.
