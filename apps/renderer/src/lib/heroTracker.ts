@@ -86,14 +86,16 @@ export function buildHeroTrackerExport(inventory: Inventory, game: GameData): He
     // reads 3, not 0) — clamp against it so a zeroed capture field can't
     // export a value the tracker would read as "below base rarity".
     const baseStar = game.characters[String(c.charId)]?.star ?? 1;
+    // The tracker follows the hero underneath a Core Fusion.
+    const skills = c.ownSkills ?? c.skills;
     const entry: HeroTrackerEntry = {
       owned: true,
       level: clamp(expToLevel(game.expCharacter, c.exp), LEVEL_MIN, LEVEL_MAX),
       skills: {
-        s1: clamp(c.skills.first, SKILL_MIN, SKILL_MAX),
-        s2: clamp(c.skills.second, SKILL_MIN, SKILL_MAX),
-        s3: clamp(c.skills.ultimate, SKILL_MIN, SKILL_MAX),
-        chain_passive: clamp(c.skills.chainPassive, SKILL_MIN, SKILL_MAX),
+        s1: clamp(skills.first, SKILL_MIN, SKILL_MAX),
+        s2: clamp(skills.second, SKILL_MIN, SKILL_MAX),
+        s3: clamp(skills.ultimate, SKILL_MIN, SKILL_MAX),
+        chain_passive: clamp(skills.chainPassive, SKILL_MIN, SKILL_MAX),
       },
       affinity: clamp(trustExpToLevel(game.trustCharacter, c.trustExp), AFFINITY_MIN, AFFINITY_MAX),
       transcend_star: clamp(c.stars, clamp(baseStar, 1, TRANSCEND_MAX), TRANSCEND_MAX),

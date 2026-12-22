@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseInventory, isGear, projectMainToCeiling, comparePresets, levelFromExp } from "../src/parse.js";
-import type { RawUserItem } from "../src/raw.js";
+import type { RawUserCharacter, RawUserItem } from "../src/raw.js";
 import type { GameData } from "../src/gamedata.js";
 import eePassivesJson from "../../../data/derived/ee-passives.json";
 import enhanceJson from "../../../data/derived/enhance.json";
@@ -474,5 +474,22 @@ describe("EE Hit AP / Kill AP line (m_ExclusiveStatOption) from +1", () => {
       }],
     }, undefined, old).gear[0]!;
     expect(g.main.filter((m) => m.stat === "killAp")).toEqual([]);
+  });
+});
+
+describe("a fused hero's skill levels", () => {
+  const raw = (over: object) => ({ CharList: [{ CharUID: "1", CharID: 2000003, TransStar: 9, IsLock: 0, Exp: 0, LevelMaxStep: 0, TrustExp: 0, First: 3, Second: 3, Ultimate: 4, ChainPassive: 3, ...over }] }) as unknown as RawUserCharacter;
+  const skills = (over: object) => parseInventory({ ItemList: [] }, raw(over)).characters[0]!;
+
+  it("are the Core Fusion tier's, the captured ones kept aside", () => {
+    const c = skills({ FusionCharID: 2700003, FusionLevel: 5 });
+    expect(c.skills).toEqual({ first: 5, second: 5, ultimate: 5, chainPassive: 5 });
+    expect(c.ownSkills).toEqual({ first: 3, second: 3, ultimate: 4, chainPassive: 3 });
+    expect(skills({ FusionCharID: 2700003, FusionLevel: 1 }).skills.ultimate).toBe(1);
+  });
+
+  it("stay the captured ones without a fusion", () => {
+    expect(skills({})).toMatchObject({ skills: { first: 3, second: 3, ultimate: 4, chainPassive: 3 } });
+    expect(skills({}).ownSkills).toBeUndefined();
   });
 });

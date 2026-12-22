@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧬 Core Fusion : les niveaux de compétence du rang (22/12, M5) (2026-12-22)
+
+- ✅ Un héros fusionné a les compétences de son rang de fusion (`CharacterFusionLevelTemplet`), pas celles du héros d'origine que donne la capture :
+  jusqu'à 1 600 CP de moins affichés, et ses passifs de skill lus trop bas. `Character.ownSkills` garde les niveaux d'origine (suivi des héros).
+- **Preuve** : le CP total du compte enregistré par le jeu (`UserInfo.BattlePower`), 4 230 188, retrouvé à l'unité sur les 126 héros ;
+  avant, 3 900 de moins, les 39 niveaux de trois fusionnés. La fiche et le CP sont donc justes pour tout le compte.
+
 ### 🎁 Capture : toutes les récompenses suivies en direct (22/12) (2026-12-22)
 
 - ✅ Les pièces du Chaos d'une fin de Rift ou des Depths, les récompenses de missions, passes, Pursuit Operation, Terminus Isle… n'entraient

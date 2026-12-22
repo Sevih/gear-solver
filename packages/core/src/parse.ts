@@ -2,7 +2,7 @@
  * Map captured wire payloads (raw.ts) + static game data (gamedata.ts) into the
  * domain model (types.ts). Stat values are fully resolved here.
  */
-import type { RawItem, RawUserItem, RawUserCharacter } from "./raw.js";
+import type { RawCharacter, RawItem, RawUserItem, RawUserCharacter } from "./raw.js";
 import type { Character, ChaosDamage, ChaosEffect, ChaosPrism, ChaosSlot, GameTeam, GearPiece, Inventory, Preset, RolledStat, Rarity, GearSlot } from "./types.js";
 import { isChaosSlot } from "./types.js";
 import type { ChaosModuleEffect, EnhanceData, EquipmentDef, GameData } from "./gamedata.js";
@@ -558,6 +558,18 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
   };
 }
 
+/** The hero's four skill levels. A fused hero's come from the Core Fusion tier,
+ *  not from the hero underneath: the client rebuilds its skills on the tier's
+ *  row (`CWebRES_CharacterFusion`: `Skill_1_Level` … `Skill_4_Level`), whose
+ *  four levels are the tier itself, on every row. Checked on 22/12 against the
+ *  account's total CP: exact over 126 heroes, 3 900 short with the captured
+ *  levels of three fused heroes (1/1/1/1, 1/1/1/1, 3/3/4/3 at tier 5). */
+function skillsOf(c: RawCharacter): Pick<Character, "skills" | "ownSkills"> {
+  const tier = Number(c.FusionCharID ?? 0) ? Number(c.FusionLevel ?? 0) || 0 : 0;
+  const own = { first: c.First, second: c.Second, ultimate: c.Ultimate, chainPassive: c.ChainPassive };
+  return tier > 0 ? { skills: { first: tier, second: tier, ultimate: tier, chainPassive: tier }, ownSkills: own } : { skills: own };
+}
+
 export function parseInventory(
   userItem: RawUserItem,
   userCharacter?: RawUserCharacter,
@@ -573,12 +585,7 @@ export function parseInventory(
     exp: c.Exp,
     levelMaxStep: c.LevelMaxStep,
     trustExp: c.TrustExp,
-    skills: {
-      first: c.First,
-      second: c.Second,
-      ultimate: c.Ultimate,
-      chainPassive: c.ChainPassive,
-    },
+    ...skillsOf(c),
     fusionCharId: Number(c.FusionCharID ?? 0) || 0,
     fusionLevel: Number(c.FusionLevel ?? 0) || 0,
   }));
