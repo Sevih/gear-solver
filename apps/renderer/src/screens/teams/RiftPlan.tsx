@@ -49,10 +49,18 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
   const kind: RiftKind = (depths ? tab ?? state.run?.kind : null) ?? "rift";
   const draw = state?.draws[kind];
   const waves = useMemo(() => wavesOf(table, draw?.group), [table, draw?.group]);
+  const tabs = depths && (
+    <div role="group" aria-label="Rift or Depths" className="flex h-7 items-center gap-0.5 rounded-lg border border-white/10 bg-white/4 p-0.5">
+      {(["rift", "depths"] as const).map((k) => (
+        <button key={k} type="button" aria-pressed={k === kind} onClick={() => setTab(k)} className={cx("h-full rounded px-3 text-[11.5px]", k === kind ? "bg-cyan-400/18 text-cyan-100" : "text-zinc-400 hover:text-zinc-200")}>{KIND_NAME[k]}</button>
+      ))}
+    </div>
+  );
   if (!state || !draw || waves.length === 0) {
     return (
       <>
         <Frame>
+          {tabs && <div className="flex">{tabs}</div>}
           <p className="text-[11.5px] text-zinc-400">
             {!draw
               ? "The bosses of your current Rift show here once the capture plugin is up to date (Settings › Setup) and the game has reached the lobby."
@@ -88,13 +96,7 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
       <Frame>
         <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="font-display text-[14px] font-semibold text-white">Rift plan</h3>
-          {depths && (
-            <div role="group" aria-label="Rift or Depths" className="flex h-7 items-center gap-0.5 rounded-lg border border-white/10 bg-white/4 p-0.5">
-              {(["rift", "depths"] as const).map((k) => (
-                <button key={k} type="button" aria-pressed={k === kind} onClick={() => setTab(k)} className={cx("h-full rounded px-3 text-[11.5px]", k === kind ? "bg-cyan-400/18 text-cyan-100" : "text-zinc-400 hover:text-zinc-200")}>{KIND_NAME[k]}</button>
-              ))}
-            </div>
-          )}
+          {tabs}
           <span className="text-[11.5px] text-zinc-400">
             {run
               ? run.wave > lastWave ? "Every wave cleared" : `In progress: tier ${run.tier}, wave ${run.wave}`

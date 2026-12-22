@@ -111,6 +111,11 @@ describe("the panel", () => {
     expect(html(state(), { rift: { group: 41, picks } })).not.toContain("Heroes of the plan");
   });
   it("nothing captured, or a draw newer than the data", () => {
+    // The Depths open without a draw: the tabs stay, to go back to the Rift.
+    const lost = html(state({ gauge: 0, run: { kind: "depths", tier: 1, wave: 1 }, draws: { rift: state().draws.rift! } }));
+    expect(lost).toContain("Rift or Depths");
+    expect(lost).toContain("[none]");
+    expect(html(null)).not.toContain("Rift or Depths");
     expect(html(null)).toContain("once the capture plugin is up to date");
     expect(html(state({ draws: { rift: { group: 999, highest: 0, effects: {} } } }))).toMatch(/update it in Settings.*\[none\]/);
   });
