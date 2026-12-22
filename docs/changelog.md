@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧹 npm audit : plus d'alerte dans l'app livrée (22/12) (2026-12-22)
+
+- ✅ De 21 alertes à 9. Aucune ne touche plus ce qui part chez les joueurs : `semver`, tiré par electron-updater, est forcé en 7.8.6 (`overrides`, même version majeure),
+  sans rétrograder electron-updater ni electron-builder. ESLint et typescript-eslint montés pour la même raison.
+- **Restent** 9 alertes des seuls outils de construction (`minimatch`, `plist`, `tar` sous electron-builder), à lever par une version d'electron-builder.
+  L'installeur est à construire et essayer avant une release, comme après toute montée d'outil.
+
 ### 🔐 data-sync : le jeton d'écriture loin de npm (22/12) (2026-12-22)
 
 - ✅ `npm ci` et les tests tournaient avec, sur le disque, un jeton qui peut écrire sur `main` : une dépendance compromise aurait pu y pousser. Deux jobs maintenant :
