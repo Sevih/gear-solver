@@ -45,6 +45,7 @@ import { useMountedRef } from "./useConfirmClick.js";
 import { SteamSetupPane } from "./SteamSetupPane.js";
 import { DataPane } from "./DataPane.js";
 import { BackupPane } from "./BackupPane.js";
+import { Modal } from "../Modal.js";
 import { AdvancedPane } from "./AdvancedPane.js";
 
 type SettingsTab = SettingsPane;
@@ -191,10 +192,7 @@ export function SettingsModal({
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+    <Modal label="Settings" onBackdrop={onClose} tint="bg-black/65 backdrop-blur-sm">
       <div
         className="flex h-150 max-h-[88vh] w-full max-w-220 flex-col overflow-hidden rounded-xl border border-white/9 bg-zinc-950 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
@@ -282,7 +280,7 @@ export function SettingsModal({
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 

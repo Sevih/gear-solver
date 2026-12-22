@@ -13,6 +13,7 @@ import type { SlotId } from "../../design/tokens.js";
 import { EQUIP_FAILURE, equipPieces, type EquipOutcome } from "../../equip.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { SLOT_LABEL, slotChoices } from "../../lib/heroes/slotChoices.js";
+import { Modal } from "../../design/Modal.js";
 import { VirtualGearGrid } from "../inventory/VirtualGearGrid.js";
 
 const BUTTON = "rounded-md border px-3 py-1.5 text-[11.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-40";
@@ -61,9 +62,8 @@ export function SlotPicker({ hero, slot, inventory, game, claimedBy, blockedReas
   const off = busy || blockedReason != null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => { if (!busy) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label={`${nameOf(hero)}: ${SLOT_LABEL[slot]}`}
-        className="flex h-[min(680px,90vh)] w-full max-w-6xl flex-col rounded-xl border border-white/10 bg-zinc-950 p-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]" onClick={(e) => e.stopPropagation()}>
+    <Modal label={`${nameOf(hero)}: ${SLOT_LABEL[slot]}`} onBackdrop={() => { if (!busy) onClose(); }}>
+      <div className="flex h-[min(680px,90vh)] w-full max-w-6xl flex-col rounded-xl border border-white/10 bg-zinc-950 p-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3">
           <h3 className="font-display text-[14px] font-semibold text-white">{nameOf(hero)}: {SLOT_LABEL[slot]}</h3>
           <label className="flex cursor-pointer items-center gap-1.5 text-[11.5px] text-white/80">
@@ -106,7 +106,7 @@ export function SlotPicker({ hero, slot, inventory, game, claimedBy, blockedReas
           </button>
         </div>
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }

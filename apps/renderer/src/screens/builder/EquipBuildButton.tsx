@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { cx } from "../../design/cx.js";
+import { Modal } from "../../design/Modal.js";
 import { EQUIP_FAILURE, type EquipOutcome } from "../../equip.js";
 
 /** "Apply to snapshot" action — applies the selected build's pieces to the
@@ -64,7 +65,7 @@ function EquipConfirm({ moving, steal, heroName, onEquip, onClose }: {
     if (outcome === "ok") onClose(); else setFailed(outcome);
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => { if (!busy) onClose(); }}>
+    <Modal label="Apply this build to the snapshot?" onBackdrop={() => { if (!busy) onClose(); }}>
       <div className="w-full max-w-sm rounded-xl border border-white/10 bg-zinc-950 p-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-1.5 flex items-center justify-between">
           <h3 className="font-display text-[13px] font-semibold text-white">Apply this build to the snapshot?</h3>
@@ -98,6 +99,6 @@ function EquipConfirm({ moving, steal, heroName, onEquip, onClose }: {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -2,6 +2,7 @@
  * Builder reco picker — choose one of a hero's recommended builds.
  */
 import { useEffect } from "react";
+import { Modal } from "../../design/Modal.js";
 import type { StructuredCharacterReco, StructuredRecoBuild } from "../../lib/reco/translateReco.js";
 
 /** Modal shown when a reco carries more than one named build — lets the user
@@ -30,7 +31,7 @@ export function RecoBuildPicker({ reco, onPick, onClose }: {
     return parts.join(" · ") || "empty build";
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+    <Modal label="Choose a build" onBackdrop={onClose}>
       <div className="w-full max-w-sm rounded-xl border border-white/10 bg-zinc-950 p-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-1.5 flex items-center justify-between">
           <h3 className="font-display text-[13px] font-semibold text-white">Choose a build</h3>
@@ -57,6 +58,6 @@ export function RecoBuildPicker({ reco, onPick, onClose }: {
           })}
         </ul>
       </div>
-    </div>
+    </Modal>
   );
 }

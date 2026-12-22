@@ -1,6 +1,7 @@
 /**
  * Builder name prompt — in-app replacement for `window.prompt`.
  */
+import { Modal } from "../../design/Modal.js";
 import { useState } from "react";
 
 /** Minimal modal prompt replacing `window.prompt`. Esc cancels, Enter
@@ -23,7 +24,7 @@ export function PromptDialog({
     onClose();
   };
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60" onClick={onClose}>
+    <Modal label={prompt.title} onBackdrop={onClose}>
       <div
         className="w-80 rounded-lg border border-white/10 bg-zinc-900 p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
@@ -54,6 +55,6 @@ export function PromptDialog({
           >Save</button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

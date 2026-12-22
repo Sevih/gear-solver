@@ -17,6 +17,7 @@ import {
   CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
 } from "../../lib/chaos/chaosFilter.js";
 import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
+import { Modal } from "../../design/Modal.js";
 import {
   PRESET_NAME_MAX, SCRAP_BUILTINS, addScrapDefault, builtinScrapSet, deleteInventoryFilterPreset, loadInventoryFilterPresets,
   removeScrapDefault, saveInventoryFilterPreset, scrapDefaultPresets, validPresetName, type InventoryFilterPreset,
@@ -495,7 +496,7 @@ export function FilterModal({
   const showChaos = chaosLinePills.length > 0 || chaosEffectGroupsList.length > 0 || chaosCriteriaActive(draft);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
+    <Modal label="Gear filters" onBackdrop={onClose} tint="bg-black/70 backdrop-blur-sm">
       <div
         className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-bg-elev-2 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -893,7 +894,7 @@ export function FilterModal({
           </div>
         </div>
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }

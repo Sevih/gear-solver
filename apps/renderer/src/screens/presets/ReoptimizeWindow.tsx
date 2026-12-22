@@ -31,6 +31,7 @@ import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickR
 import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
 import type { ReoptimizeState } from "./useReoptimizePresets.js";
 import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
+import { Modal } from "../../design/Modal.js";
 import { num } from "../../lib/format.js";
 
 /** What App hands the Presets tab for the pass (`useReoptimizePresets`). */
@@ -82,11 +83,8 @@ export function ReoptimizeWindow({ hook, game, hero }: {
   const at = pass.phase === "done" ? total : pass.index;
   const target = pass.targets[pass.index];
   const body = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <Modal label="Re-optimize presets" tint="bg-black/70 backdrop-blur-sm">
       <section
-        role="dialog"
-        aria-modal="true"
-        aria-label="Re-optimize presets"
         data-reoptimize-window={pass.phase}
         className="flex max-h-[92vh] w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-xl border border-white/10 bg-bg-elev-2 p-5 text-[12px] shadow-2xl"
       >
@@ -114,7 +112,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
         )}
         {pass.phase === "done" && <Summary pass={pass} rows={rows} ctx={ctx} hero={hero} onClose={hook.onClose} />}
       </section>
-    </div>
+    </Modal>
   );
   return typeof document === "undefined" ? body : createPortal(body, document.body);
 }

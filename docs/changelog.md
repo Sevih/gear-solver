@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### ⌨️ Le clavier reste dans la fenêtre ouverte (22/12) (2026-12-22)
+
+- ✅ Dans une fenêtre modale, Tab parcourait l'écran caché derrière. Les sept fenêtres passent par `design/Modal.tsx` : le focus y entre, y tourne, et revient au bouton de départ à la fermeture.
+  Essayé aux vraies touches sur Settings dans l'app construite ; les six autres partagent le composant.
+
 ### 🧽 Exports morts, version de Node, tests de synchro (22/12) (2026-12-22)
 
 - ✅ Huit exports jamais utilisés retirés du renderer. `engines` et README disent Node 22.12, ce que demandent Electron et Vitest ; README à jour (Electron 45, plus de nombre de tests figé).
