@@ -107,6 +107,7 @@ import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js"
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
 import { scrollOnDragOver } from "../../lib/ui/dragAutoScroll.js";
+import { presetId } from "../../lib/presets/presetId.js";
 import { num } from "../../lib/format.js";
 
 interface PresetsScreenProps {
@@ -233,7 +234,7 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
     return withGearIndex({ inventory, game, heroes: bases, savedBuilds, worklistClaims });
   }, [inventory, game, userGeasLevels, userCodexLevel, heroFilters, savedBuilds, worklistClaims]);
   const cards = useMemo(() => rows.map((row) => {
-    const stored = presetHeroesFor(presetHeroes, row.preset.num, roster);
+    const stored = presetHeroesFor(presetHeroes, presetId(row.preset), roster);
     return { row, stored, classes: presetClasses(row, stored, (uid) => heroes.get(uid)?.cls ?? null) };
   }), [rows, presetHeroes, roster, heroes]);
   const shown = useMemo(() => filterPresets(cards, classFilter), [cards, classFilter]);
@@ -383,7 +384,7 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
           : shown.length === 0 && <span className="text-[11.5px] italic text-zinc-400">No preset of the selected classes.</span>}
         {shown.map(({ row, stored, classes }) => (
           <PresetCard
-            key={row.preset.num}
+            key={presetId(row.preset)}
             row={row}
             classes={classes}
             game={game}
@@ -393,17 +394,17 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
             stored={stored}
             lossWarnPct={lossWarnPct}
             forced={forced}
-            choice={cardChoice(choices, String(row.preset.num), forced)}
-            onChoose={(open) => chooseOpen(String(row.preset.num), open)}
+            choice={cardChoice(choices, String(presetId(row.preset)), forced)}
+            onChoose={(open) => chooseOpen(String(presetId(row.preset)), open)}
             worklist={{ heroUids: worklistHeroUids, onAdd: onAddToWorklist }}
             onOptimize={onOptimize}
             onOptimizePreset={onOptimizePreset}
             presetFilters={presetFilters}
-            rule={storedPresetRule(presetRules, row.preset.num)}
-            onSetRule={onPresetRulesChange ? (rule) => onPresetRulesChange((r) => withPresetRule(r, row.preset.num, rule)) : undefined}
-            onSetReference={(uid) => setPresetHeroes((m) => setPresetReference(m, row.preset.num, uid))}
-            onAddAssociated={(uid) => setPresetHeroes((m) => addPresetAssociated(m, row.preset.num, uid))}
-            onRemoveAssociated={(uid) => setPresetHeroes((m) => removePresetAssociated(m, row.preset.num, uid))}
+            rule={storedPresetRule(presetRules, presetId(row.preset))}
+            onSetRule={onPresetRulesChange ? (rule) => onPresetRulesChange((r) => withPresetRule(r, presetId(row.preset), rule)) : undefined}
+            onSetReference={(uid) => setPresetHeroes((m) => setPresetReference(m, presetId(row.preset), uid))}
+            onAddAssociated={(uid) => setPresetHeroes((m) => addPresetAssociated(m, presetId(row.preset), uid))}
+            onRemoveAssociated={(uid) => setPresetHeroes((m) => removePresetAssociated(m, presetId(row.preset), uid))}
             onCopyLocal={(heroUid) => copyAsLocal(row, heroUid)}
           />
         ))}
@@ -529,7 +530,7 @@ function PresetCard({
   const associatedUids = stored.associatedUids.filter((u) => u !== referenceUid);
   // Associated heroes: the same class rule as the reference (sevih 16/12).
   const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));
-  const sharedWith = [...new Map(pieces.flatMap((p) => p.sharedWith).map((r) => [r.num, r])).values()];
+  const sharedWith = [...new Map(pieces.flatMap((p) => p.sharedWith).map((r) => [r.id, r])).values()];
 
   return (
     // No backdrop-filter on the card: it would make it a stacking context, and

@@ -306,7 +306,7 @@ export function App() {
   const solverWorklistClaims = useMemo(() => worklistClaims(worklist, inv, equipped), [worklist, inv, equipped]);
   // Default ranks for the presets never offered one (the in-game order), on
   // each imported inventory — the Builder reads them without Presets opened.
-  useRankDefaults({ inventory: inv, presetRank: ownPresetRank, onPresetRankChange: setOwnPresetRank });
+  useRankDefaults({ inventory: inv, presetRank: ownPresetRank, onPresetRankChange: setOwnPresetRank, setPresetRules, setPresetHeroes });
   // The presets' pieces with their ranks, for the solver.
   const solverPresetHolds = useMemo(() => (inv ? presetHolds(inv, presetRank) : undefined), [inv, presetRank]);
   // Pending (not-yet-applied) gear changes across all queued builds — the

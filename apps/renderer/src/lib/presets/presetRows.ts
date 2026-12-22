@@ -12,6 +12,7 @@
  *
  * Pure: no React, no storage — the screen feeds it the inventory.
  */
+import { presetId } from "./presetId.js";
 import { CHAOS_WIRE_SLOTS, comparePresets, isChaosSlot, type GearPiece, type GearSlot, type Inventory, type Preset } from "@gear-solver/core";
 
 /** Wire order of `ItemUIDList` (see `RawPreset` in core's raw.ts). Used for
@@ -45,6 +46,8 @@ export function presetSignature(uids: Iterable<string>, slotByUid: ReadonlyMap<s
 
 /** A preset that holds a given piece. */
 export interface PresetRef {
+  /** `presetId`. */
+  id: number;
   num: number;
   name: string;
 }
@@ -92,12 +95,12 @@ export function presetRows(inventory: Inventory): PresetRow[] {
   presets.forEach((p, i) => {
     for (const { uid } of [...slotsOf[i]!, ...presetChaosSlots(p)]) {
       const list = holders.get(uid);
-      const ref = { num: p.num, name: p.name };
+      const ref = { id: presetId(p), num: p.num, name: p.name };
       if (list) list.push(ref);
       else holders.set(uid, [ref]);
     }
   });
-  return presets.map((preset, i) => toRow(preset, slotsOf[i]!, index, (uid) => (holders.get(uid) ?? []).filter((r) => r.num !== preset.num)));
+  return presets.map((preset, i) => toRow(preset, slotsOf[i]!, index, (uid) => (holders.get(uid) ?? []).filter((r) => r.id !== presetId(preset))));
 }
 
 /** A local preset (`lib/storage/localPresets.ts`) to show on a preset card. */

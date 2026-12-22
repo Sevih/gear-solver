@@ -65,9 +65,10 @@ import { alignToSockets } from "./eeGems.js";
 import { evaluateOutfitFor, evaluatePresetFor, withGearIndex, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
 import { unwearablePieces, type PresetRow } from "./presetRows.js";
+import { presetId } from "./presetId.js";
 import { CLASSES } from "../gear/overviewStats.js";
 
-/** Preset num (as a string) → its rule (`gs.presets.rules`). Absent = the
+/** Preset id (`presetId`, as a string) → its rule (`gs.presets.rules`). Absent = the
  *  class default of its reference hero. */
 export type PresetRules = Record<string, PickRule>;
 
@@ -108,7 +109,7 @@ export function reoptimizeHeroOf(
   // The current wearer only of the preset's class (sevih, 16/12); a reference
   // picked by hand stays, its line saying why it can't be solved.
   const wearer = row.wearerUids.length === 1 && unwearablePieces(row, classOf(row.wearerUids[0]!)).length === 0 ? row.wearerUids[0]! : null;
-  const heroUid = presetHeroes[String(row.preset.num)]?.referenceUid ?? wearer;
+  const heroUid = presetHeroes[String(presetId(row.preset))]?.referenceUid ?? wearer;
   return heroUid && roster.has(heroUid) ? heroUid : null;
 }
 
@@ -167,9 +168,9 @@ export function reoptimizeQueue(input: {
   input.rows.forEach((row, at) => {
     const heroUid = reoptimizeHeroOf(row, input.presetHeroes, input.roster, input.classOf);
     if (!heroUid) return;
-    const rule = storedPresetRule(input.rules, row.preset.num) ?? input.defaultRule(heroUid);
+    const rule = storedPresetRule(input.rules, presetId(row.preset)) ?? input.defaultRule(heroUid);
     const blocked = input.classOf ? classMismatchReason(row, input.nameOf?.(heroUid) ?? "This hero", input.classOf(heroUid)) : null;
-    out.push({ presetNum: row.preset.num, presetName: row.preset.name, heroUid, rule, ...(blocked ? { blocked } : {}), at });
+    out.push({ presetNum: presetId(row.preset), presetName: row.preset.name, heroUid, rule, ...(blocked ? { blocked } : {}), at });
   });
   const order = (t: ReoptimizeTarget & { at: number }) => [
     rankOrder(input.heroPriority, t.heroUid), rankOrder(input.presetRank, String(t.presetNum)), t.at,

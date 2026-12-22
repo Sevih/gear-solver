@@ -80,11 +80,11 @@ describe("default preset rank = the in-game order", () => {
     preset(5, []),
   ];
   it("favorites first, then sortOrder descending, then num; Master League last", () => {
-    expect(presetGameOrder(presets)).toEqual(["2", "3", "1", "5", "4"]);
+    expect(presetGameOrder(presets)).toEqual(["2", "3", "1", "5", "1000004"]);
   });
   it("fills the presets never offered a rank below the ranked ones, a cleared one stays cleared", () => {
-    expect(fillUnrankedByOrder({}, presetGameOrder(presets))).toEqual({ 2: 1, 3: 2, 1: 3, 5: 4, 4: 5 });
-    expect(fillUnrankedByOrder({ 5: 1 }, presetGameOrder(presets), new Set(["3"]))).toEqual({ 5: 1, 2: 2, 1: 3, 4: 4 });
+    expect(fillUnrankedByOrder({}, presetGameOrder(presets))).toEqual({ 2: 1, 3: 2, 1: 3, 5: 4, 1000004: 5 });
+    expect(fillUnrankedByOrder({ 5: 1 }, presetGameOrder(presets), new Set(["3"]))).toEqual({ 5: 1, 2: 2, 1: 3, 1000004: 4 });
   });
 });
 

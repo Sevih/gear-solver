@@ -2,7 +2,7 @@
  * Preset priority ranking — account-global, persisted, on the model
  * of the hero ranks (`heroPriority`, same `rankPriority` operations).
  *
- * - Rank: a UNIQUE integer per preset (key = `preset.num` as a string), rank 1
+ * - Rank: a UNIQUE integer per preset (key = `presetId` as a string), rank 1
  *   = highest priority, unranked = lowest. A preset never offered a rank gets
  *   one in the in-game order (`presetGameOrder`); clearing it sticks.
  * - No lock any more (sevih, 16/12 17:23): `gs.presets.locked` is no longer
@@ -21,17 +21,29 @@ import { loadSeen, persistSeen, type PriorityRank } from "./rankPriority.js";
 export const PRESET_RANK_KEY = "gs.presets.rank";
 /** `boolean`, absent = true: the Re-optimize order is the preset order. */
 export const PRESET_RANK_FOLLOWS_KEY = "gs.presets.rankFollowsOrder";
-/** Every preset num (as a string) already offered a default rank. */
+/** Every preset id (as a string) already offered a default rank. */
 export const PRESET_SEEN_KEY = "gs.presets.seen";
 /** Locked preset nums (`number[]`) — no longer read (the preset lock is
  *  gone, 16/12); kept known so an old backup imports as before. */
 export const PRESET_LOCKED_KEY = "gs.presets.locked";
-/** Preset num (string) → how « Re-optimize presets » picks its outfit
+/** Preset id (string) → how « Re-optimize presets » picks its outfit
  *  (`PresetRules`, `lib/presets/reoptimize.ts`). */
 export const PRESET_RULES_KEY = "gs.presets.rules";
 
-/** preset num (string) → unique integer rank. Absent = unranked (lowest). */
+/** preset id (string) → unique integer rank. Absent = unranked (lowest). */
 export type PresetRank = PriorityRank;
+
+/** `true` once the tables keyed by the number alone gave the typed presets
+ *  their own keys (`withTypedPresetKeys`). */
+export const PRESET_TYPED_KEYS_KEY = "gs.presets.typedKeys";
+
+export function typedPresetKeysDone(): boolean {
+  try { return localStorage.getItem(PRESET_TYPED_KEYS_KEY) === "true"; } catch { return true; }
+}
+
+export function markTypedPresetKeysDone(): void {
+  try { localStorage.setItem(PRESET_TYPED_KEYS_KEY, "true"); } catch { /* full or locked storage: tried again next launch */ }
+}
 
 export function loadSeenPresets(): Set<string> {
   return loadSeen(PRESET_SEEN_KEY);

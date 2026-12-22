@@ -29,6 +29,7 @@ import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/prese
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
 import type { PriorityRank } from "../../lib/storage/rankPriority.js";
+import { presetId } from "../../lib/presets/presetId.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
 
 /** The pass, step by step: the presets it solves, the one at hand (solving,
@@ -94,7 +95,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     } = inputs.current;
     if (runningRef.current || !inventory || !game) return;
     const rows = presetRows(inventory);
-    const presetOf = new Map(rows.map((r) => [r.preset.num, r.preset]));
+    const presetOf = new Map(rows.map((r) => [presetId(r.preset), r.preset]));
     const keptOf = (t: ReoptimizeTarget) => {
       const preset = presetOf.get(t.presetNum);
       return preset && presetFilters[presetFiltersKey(preset, t.heroUid)];
@@ -112,7 +113,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     runningRef.current = true;
     stopRef.current = false;
     setRunId((n) => n + 1);
-    const rowOf = new Map(rows.map((r) => [r.preset.num, r]));
+    const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
     const excluded = new Set(excludedPieces);
     const savedBuilds = loadSavedBuilds();
     // The window's footing (real rolls, the hero's evaluation): the pass
@@ -146,7 +147,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
               setPass((p) => (p ? { ...p, queued: [...p.queued, o.presetNum] } : p));
             }
           }),
-          presetPieces: new Map(rows.map((r) => [r.preset.num, r.presentPieces])),
+          presetPieces: new Map(rows.map((r) => [presetId(r.preset), r.presentPieces])),
           filtersOf: async (t) => {
             const hero = inventory.characters.find((c) => c.uid === t.heroUid);
             if (!hero) return { reason: "No longer in the roster" };

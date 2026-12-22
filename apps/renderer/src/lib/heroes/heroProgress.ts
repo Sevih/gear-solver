@@ -13,6 +13,7 @@ import { axisTarget, giftExcluded, isAxisExcluded, NO_GOALS, type HeroGoals } fr
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
 import { displayNameOf } from "./heroName.js";
+import { presetId } from "../presets/presetId.js";
 import { giftNodes, type GiftNodeState } from "./personalGift.js";
 
 export const GOAL = { level: 120, skill: 5, fusion: 5, affinity: 100, transcend: 9, ee: 10 } as const;
@@ -84,7 +85,7 @@ export function presetHeroPlaces(
   // An EE's item id is its hero's id, the Core Fusion's own one included.
   const heroOfEe = new Map(inventory.characters.flatMap((c) => [[c.charId, c.uid] as const, ...(c.fusionCharId ? [[c.fusionCharId, c.uid] as const] : [])]));
   const rows = presetRows(inventory)
-    .map((row, i) => ({ row, i, rank: rankOrder(presetRank, String(row.preset.num)) }))
+    .map((row, i) => ({ row, i, rank: rankOrder(presetRank, String(presetId(row.preset))) }))
     .sort((a, b) => (a.rank === b.rank ? a.i - b.i : a.rank - b.rank));
   const places: PriorityRank = {};
   let next = 1;

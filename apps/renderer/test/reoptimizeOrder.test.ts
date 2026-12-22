@@ -72,8 +72,8 @@ describe("effectivePresetRank, orderDiffers (sevih 17/12)", () => {
     expect(effectivePresetRank(false, own, presets)).toBe(own);
   });
 
-  it("a Master League preset with a regular one's number doesn't take its place", () => {
-    expect(effectivePresetRank(true, {}, [p(1, 99, { presetType: 1 }), ...presets])).toEqual({ 1: 1, 18: 2, 16: 3 });
+  it("a Master League preset with a regular one's number has its own place, after it", () => {
+    expect(effectivePresetRank(true, {}, [p(1, 99, { presetType: 1 }), ...presets])).toEqual({ 1: 1, 18: 2, 16: 3, 1000001: 4 });
   });
 
   it("says when the two orders differ, local presets aside", () => {
@@ -81,13 +81,14 @@ describe("effectivePresetRank, orderDiffers (sevih 17/12)", () => {
     expect(orderDiffers(rowsOf({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 }), ROWS)).toBe(false);
   });
 
-  it("a Master League preset sharing a regular one's number is no difference (R-198)", () => {
-    const rows = [...ROWS.slice(0, 6), row(4)]; // listed last in the game, next to its twin by rank
+  it("a Master League preset sharing a regular one's number is ranked apart (R-198)", () => {
+    const twin = row(4);
+    const rows = [...ROWS.slice(0, 6), { ...twin, preset: { ...twin.preset, presetType: 1 } }];
     const ordered = (rank: Record<string, number>) => reoptimizeOrderRows(rows, rank, {}, new Set());
-    const game = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 };
-    expect(ordered(game).map((r) => r.num)).toEqual([1, 2, 3, 4, 4, 5, 6]);
+    const game = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 1000004: 7 };
+    expect(ordered(game).map((r) => r.num)).toEqual([1, 2, 3, 4, 5, 6, 1000004]);
     expect(orderDiffers(ordered(game), rows)).toBe(false);
-    expect(orderDiffers(ordered({ ...game, 4: 5, 5: 4 }), rows)).toBe(true);
+    expect(orderDiffers(ordered({ ...game, 4: 7, 1000004: 4 }), rows)).toBe(true);
   });
 });
 

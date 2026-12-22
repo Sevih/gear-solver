@@ -17,12 +17,13 @@
 import { comparePresets, isChaosSlot, type Inventory, type Preset } from "@gear-solver/core";
 import { isLowerPriority, rankOrder } from "../storage/rankPriority.js";
 import type { PresetRank } from "../storage/presetPriority.js";
+import { presetId } from "./presetId.js";
 import { isEmptyUid } from "./presetRows.js";
 
 export interface PresetHolds {
-  /** pieceUid → nums of the presets holding it (EE, Chaos and empty slots left out). */
+  /** pieceUid → ids (`presetId`) of the presets holding it (EE, Chaos and empty slots left out). */
   holders: Record<string, number[]>;
-  /** Preset ranks (`gs.presets.rank`, key = num as a string). */
+  /** Preset ranks (`gs.presets.rank`, key = id as a string). */
   rank: PresetRank;
 }
 
@@ -34,7 +35,8 @@ export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank
     for (const uid of p.itemUids) {
       if (isEmptyUid(uid) || slotByUid.get(uid) === "exclusive" || isChaosSlot(slotByUid.get(uid))) continue;
       const list = (holders[uid] ??= []);
-      if (!list.includes(p.num)) list.push(p.num);
+      const id = presetId(p);
+      if (!list.includes(id)) list.push(id);
     }
   }
   return { holders, rank };
@@ -71,8 +73,8 @@ export function presetHoldersOf(holds: PresetHolds | undefined, uid: string, tar
     .sort((a, b) => rankOrder(holds!.rank, String(a)) - rankOrder(holds!.rank, String(b)) || a - b);
 }
 
-/** Preset keys (num as a string) in the in-game order (`comparePresets`) — the
+/** Preset keys (id as a string) in the in-game order (`comparePresets`) — the
  *  default rank order of the presets never offered one (`fillUnrankedByOrder`). */
 export function presetGameOrder(presets: readonly Preset[]): string[] {
-  return [...presets].sort(comparePresets).map((p) => String(p.num));
+  return [...presets].sort(comparePresets).map((p) => String(presetId(p)));
 }

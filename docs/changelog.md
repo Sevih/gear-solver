@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🪪 Presets : le type compte dans l'identité (22/12) (2026-12-22)
+
+- ✅ Rang, héros de référence, règle et pièces tenues étaient rangés par numéro seul : un preset normal 3 et un preset Master League 3 partageaient tout.
+  Chacun a maintenant les siens (`lib/presets/presetId.ts`) ; un preset normal garde ses clés, celles d'un preset Master League seul à porter son numéro le suivent une fois.
+  Vérifié par les tests seulement : aucune capture n'a encore deux presets de même numéro.
+
 ### 🧪 Le vrai worker du solveur est testé (22/12) (2026-12-22)
 
 - ✅ Les tests jouaient le worker eux-mêmes. `solverWorker.test.ts` lance le vrai fichier : une réponse par recherche, aucune d'une recherche remplacée ou annulée,

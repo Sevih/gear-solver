@@ -90,6 +90,7 @@ import { FilterFooter } from "./FilterFooter.js";
 import { PromptDialog } from "./PromptDialog.js";
 import { useSolverSession } from "./useSolverSession.js";
 import { clampSetting, settingDefault } from "../../lib/settings.js";
+import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
 import { hasScorePriority, heroCannotCrit, scoreRecoPriority } from "../../lib/solver/noCrit.js";
 
 interface BuilderScreenProps {
@@ -657,7 +658,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   useEffect(() => {
     if (initialHeroUid) {
       const pending = initialPatch ? { uid: initialHeroUid, key: presetFiltersKey(initialPatch.preset, initialHeroUid), ...initialPatch } : null;
-      setTargetPreset(pending ? { uid: initialHeroUid, num: pending.preset.num, key: pending.key } : null);
+      setTargetPreset(pending ? { uid: initialHeroUid, num: presetId(pending.preset), key: pending.key } : null);
       pendingPatchRef.current = pending;
       // Same hero: the hero-change effect below won't say where they come from.
       if (selectedUidRef.current === initialHeroUid) {
@@ -691,17 +692,17 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   }, [selectedUid]);
   // Names of the in-game presets, for the target's status line and the
   // result cards' "from preset ‹name›".
-  const presetNames = useMemo(() => new Map((inventory?.presets ?? []).map((p) => [p.num, p.name || `#${p.num}`])), [inventory]);
+  const presetNames = useMemo(() => new Map((inventory?.presets ?? []).map((p) => [presetId(p), p.name || `#${p.num}`])), [inventory]);
   // The one line above the results (sevih 18/12): what is optimized, the
   // rule in a few words, the detail in its (?). A team member's is the team
   // banner's.
   const headline = useMemo(() => {
     if (!selected || teamActive) return null;
     if (targetPresetNum != null) {
-      const preset = inventory?.presets?.find((p) => p.num === targetPresetNum);
+      const preset = inventory?.presets?.find((p) => presetId(p) === targetPresetNum);
       const note = presetNote ?? PRESET_KEPT_NOTE;
       return {
-        head: presetHead(preset?.name ? `#${targetPresetNum} ${preset.name}` : `#${targetPresetNum}`, presetHolds?.rank[String(targetPresetNum)]),
+        head: presetHead(preset?.name ? `#${presetIdNum(targetPresetNum)} ${preset.name}` : `#${presetIdNum(targetPresetNum)}`, presetHolds?.rank[String(targetPresetNum)]),
         rule: note.rule,
         details: [...note.details, PRESET_RANK_DETAIL],
       };
@@ -710,7 +711,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     return { head: `Optimizing ${displayNameOf(selected, effectiveCharacter(selected, game?.characters).def)}`, ...note };
   }, [selected, teamActive, targetPresetNum, inventory, presetNote, presetHolds, filters.options.equippedScope, filters.setPlans, game]);
   const presetsOf = useCallback(
-    (uid: string) => presetHoldersOf(presetHolds, uid, targetPresetNum).map((n) => presetNames.get(n) ?? `#${n}`),
+    (uid: string) => presetHoldersOf(presetHolds, uid, targetPresetNum).map((n) => presetNames.get(n) ?? `#${presetIdNum(n)}`),
     [presetHolds, targetPresetNum, presetNames],
   );
 

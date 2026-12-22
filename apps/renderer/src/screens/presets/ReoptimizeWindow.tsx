@@ -30,6 +30,7 @@ import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
 import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
 import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
 import type { ReoptimizeState } from "./useReoptimizePresets.js";
+import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
 import { num } from "../../lib/format.js";
 
 /** What App hands the Presets tab for the pass (`useReoptimizePresets`). */
@@ -109,7 +110,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
           </p>
         )}
         {pass.phase === "deciding" && pass.current && (
-          <PresetStep hook={hook} o={pass.current} row={rows.find((r) => r.preset.num === pass.current!.presetNum)} ctx={ctx} game={game} hero={hero} records={pass.records} queued={pass.queued} />
+          <PresetStep hook={hook} o={pass.current} row={rows.find((r) => presetId(r.preset) === pass.current!.presetNum)} ctx={ctx} game={game} hero={hero} records={pass.records} queued={pass.queued} />
         )}
         {pass.phase === "done" && <Summary pass={pass} rows={rows} ctx={ctx} hero={hero} onClose={hook.onClose} />}
       </section>
@@ -171,7 +172,7 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
     <div className="flex flex-col gap-4" data-reoptimize-preset={o.presetNum}>
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <span className="font-mono text-[12px] text-zinc-400">#{o.presetNum}</span>
+          <span className="font-mono text-[12px] text-zinc-400">#{presetIdNum(o.presetNum)}</span>
           <h2 className="font-display text-[19px] font-bold text-white">{o.presetName || "Unnamed preset"}</h2>
           <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
           <span className="rounded-md border border-white/12 px-2 py-0.5 text-[11px] text-zinc-300">Rule: {pickRuleLabel(o.rule)}</span>
@@ -372,7 +373,7 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
   onClose: () => void;
 }) {
   const lines = useMemo(() => {
-    const rowOf = new Map(rows.map((r) => [r.preset.num, r]));
+    const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
     const queued = new Set(pass.queued);
     const recordOf = (t: { presetNum: number }) => pass.records.find((r) => r.presetNum === t.presetNum);
     return pass.targets.map((t) => {

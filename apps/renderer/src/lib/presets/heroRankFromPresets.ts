@@ -12,6 +12,7 @@ import { effectiveCharacter, type GameData, type Inventory } from "@gear-solver/
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
 import { presetRows, type PresetRow } from "./presetRows.js";
+import { presetId } from "./presetId.js";
 import { reoptimizeHeroOf } from "./reoptimize.js";
 
 export function heroRankFromPresets(input: {
@@ -24,7 +25,7 @@ export function heroRankFromPresets(input: {
   /** hero → the best place of their ranked presets. */
   const best = new Map<string, number>();
   for (const row of input.rows) {
-    const place = rankOrder(input.presetRank, String(row.preset.num));
+    const place = rankOrder(input.presetRank, String(presetId(row.preset)));
     if (!Number.isFinite(place)) continue;
     const hero = reoptimizeHeroOf(row, input.presetHeroes, input.roster, input.classOf);
     if (hero && place < (best.get(hero) ?? Number.POSITIVE_INFINITY)) best.set(hero, place);

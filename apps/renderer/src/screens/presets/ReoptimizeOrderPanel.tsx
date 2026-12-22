@@ -9,6 +9,7 @@ import { useState, type DragEvent, type KeyboardEvent } from "react";
 import { cx } from "../../design/cx.js";
 import { Switch } from "../../design/settings/SettingsControls.js";
 import { dropsBelow, rankAfterDrop, rankAfterStep, type OrderRow } from "../../lib/presets/reoptimizeOrder.js";
+import { presetIdNum } from "../../lib/presets/presetId.js";
 import { reorderRank, type PriorityRank } from "../../lib/storage/rankPriority.js";
 
 export const REOPTIMIZE_ORDER_HINT =
@@ -65,7 +66,7 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
         <div role="list" className="flex max-w-xl flex-col gap-1">
           {rows.map((r) => {
             const target = markerOf(r.key);
-            const label = `${r.num}. ${r.name || "(unnamed)"}`;
+            const label = `${presetIdNum(r.num)}. ${r.name || "(unnamed)"}`;
             const onKey = (e: KeyboardEvent) => {
               if (e.key === "ArrowUp") { e.preventDefault(); apply(rankAfterStep(rank, rows, r.key, -1)); }
               else if (e.key === "ArrowDown") { e.preventDefault(); apply(rankAfterStep(rank, rows, r.key, 1)); }

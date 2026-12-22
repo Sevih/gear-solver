@@ -18,28 +18,27 @@ import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { rankOrder, reorderRank, type PriorityRank } from "../storage/rankPriority.js";
 import { presetGameOrder } from "./presetHolds.js";
 import type { PresetRow } from "./presetRows.js";
+import { presetId } from "./presetId.js";
 import { reoptimizeHeroOf } from "./reoptimize.js";
 
 /** The ranks everything reads: the in-game order while `follows`, else the
  *  player's own (`custom`). */
 export function effectivePresetRank(follows: boolean, custom: PriorityRank, presets: readonly Preset[]): PriorityRank {
   if (!follows) return custom;
-  // A number can be in both lists: the regular preset, listed first, keeps its place.
-  return Object.fromEntries([...new Set(presetGameOrder(presets))].map((key, i) => [key, i + 1]));
+  return Object.fromEntries(presetGameOrder(presets).map((key, i) => [key, i + 1]));
 }
 
 /** Are the presets processed in another order than the game's? `ordered` from
- *  `reoptimizeOrderRows`, `rows` in the game's order. Each number counts once,
- *  at its first place: a Master League preset shares the rank of the regular
- *  one with its number, the player can't set them apart (R-198). */
+ *  `reoptimizeOrderRows`, `rows` in the game's order. */
 export function orderDiffers(ordered: readonly OrderRow[], rows: readonly PresetRow[]): boolean {
-  const game = [...new Set(rows.filter((r) => !r.localId).map((r) => r.preset.num))];
-  return [...new Set(ordered.map((r) => r.num))].some((num, i) => num !== game[i]);
+  const game = rows.filter((r) => !r.localId).map((r) => presetId(r.preset));
+  return ordered.some((r, i) => r.num !== game[i]);
 }
 
 export interface OrderRow {
-  /** Rank key: the preset's `num` as a string. */
+  /** Rank key: the preset's id (`presetId`) as a string. */
   key: string;
+  /** The id, not the number shown. */
   num: number;
   name: string;
   /** The stored rank, null when unranked. */
@@ -62,12 +61,12 @@ export function reoptimizeOrderRows(
     .map((row, at) => ({ row, at }))
     .filter(({ row }) => !row.localId)
     .map(({ row, at }) => {
-      const key = String(row.preset.num);
+      const key = String(presetId(row.preset));
       return {
         at,
         out: {
           key,
-          num: row.preset.num,
+          num: presetId(row.preset),
           name: row.preset.name,
           rank: rank[key] ?? null,
           heroUid: reoptimizeHeroOf(row, presetHeroes, roster, classOf),

@@ -28,7 +28,7 @@ import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, builtinScrapSet, expan
 import { LOCAL_PRESETS_KEY, isReadableLocalPreset } from "./localPresets.js";
 import { EXCLUDED_PIECES_KEY } from "./excludedPieces.js";
 import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
-import { PRESET_LOCKED_KEY, PRESET_RANK_FOLLOWS_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, PRESET_SEEN_KEY } from "./presetPriority.js";
+import { PRESET_LOCKED_KEY, PRESET_RANK_FOLLOWS_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, PRESET_SEEN_KEY, PRESET_TYPED_KEYS_KEY } from "./presetPriority.js";
 import { TRACKED_HEROES_KEY, normalizeTrackedHeroes } from "./trackedHeroes.js";
 import { HERO_GOALS_KEY, isHeroGoal } from "./heroGoals.js";
 import { WORKLIST_KEY, isReadableWorklistEntry } from "./worklist.js";
@@ -193,6 +193,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   // ── The app's own state: localStorage, never backed up ─────────────────
   // The tab the app reopens on — where this install left off, Heroes on a
   // fresh install.
+  appState(PRESET_TYPED_KEYS_KEY, "Preset keys by type", "lib/storage/presetPriority.ts"),
   appState("gs.tab", "Open tab", "App.tsx"),
   // Setup (plugin, capture) is per machine: a new install runs it again.
   appState("gs.onboarding.done", "Onboarding done", "App.tsx"),
