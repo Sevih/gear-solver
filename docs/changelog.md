@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔠 Polices embarquées (22/12) (2026-12-22)
+
+- ✅ La fenêtre attendait la feuille de Google Fonts : 0,2 à 1,4 s quand Google répond, 30 s de fenêtre vide quand la connexion pend. Geist et Geist Mono sont
+  maintenant dans l'app (`@fontsource-variable`, licence OFL livrée avec), et la CSP n'autorise plus aucun site extérieur.
+
 ### 📓 Journal sur disque dans l'app installée (22/12) (2026-12-22)
 
 - ✅ Fenêtre morte, mise à jour ou synchro échouée : l'app installée n'a pas de console, rien ne restait. Tout part maintenant aussi dans `logs/main.log`

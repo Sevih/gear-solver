@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Shipped with the app: the first paint never waits for the network. */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
 /* gear-solver design tokens — ported from outerpedia/project/gs-data.jsx + data.jsx
    Visual language matches the outerpedia site for brand consistency:
@@ -18,9 +21,9 @@
 }
 
 @theme {
-  --font-sans: "Paybooc", "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Paybooc", "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Paybooc", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Paybooc", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
   /* surfaces (oklch indigo-black) */
   --color-bg-app: oklch(0.135 0.012 270);

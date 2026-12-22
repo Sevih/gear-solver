@@ -41,9 +41,8 @@ import { getStatus as getUpdateStatus, triggerCheck as triggerUpdateCheck, insta
  * Content-Security-Policy for the renderer document. The prod build ships only
  * external module scripts (no inline/eval — that's a dev-only Vite thing), so
  * `script-src 'self'` is safe and silences Electron's insecure-CSP warning for
- * good. The few cross-origin holes are exactly the renderer's real needs:
- *   - style-src/font-src → Google Fonts (Geist + Geist Mono, loaded from
- *     index.html). 'unsafe-inline' on styles covers React's `style={{…}}` attrs.
+ * good. No cross-origin hole: the fonts ship with the renderer (theme.css).
+ *   - 'unsafe-inline' on styles covers React's `style={{…}}` attrs.
  *   - img-src is same-origin only: every image goes through the `/img/*`
  *     route (bundled/cache/R2 proxying happens server-side, img-cache.ts).
  *     data:/blob: cover canvas/capture-derived images.
@@ -53,8 +52,8 @@ import { getStatus as getUpdateStatus, triggerCheck as triggerUpdateCheck, insta
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob:",
   "connect-src 'self'",
   "worker-src 'self' blob:",

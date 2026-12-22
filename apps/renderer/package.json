@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@gear-solver/core": "*",
     "@tanstack/react-virtual": "^3.14.24",
     "react": "^18.3.1",
