@@ -63,6 +63,10 @@
 - **New advice in Heroes**: a weapon or accessory whose ATK%, DEF% or HP% main stat isn't the one the hero's damage scales on.
 - The team rules tooltip is no longer cut off at the top of the window.
 
+- **"No build" when there was one**: with several minimums at once, the search could drop the pieces that reach them
+  together. It now searches again with those. Rating and CP minimums don't guide that second search yet.
+- **A minimum or maximum CP** no longer hides the best build of a column.
+
 ### Worklist
 - **Apply all no longer empties the list**: it changes the app's copy only, so the lines stay, marked **to do in game**, until your
   next login shows them done.
@@ -73,6 +77,8 @@
   up.
 - **Re-optimize presets** can now be applied when only the gems change: the gems alone go to the Worklist.
 - **Re-optimize presets** only counts the Chaos reactor and module the hero wears.
+- **Master League presets are their own**: one with the same number as a regular preset no longer shares its rank, hero
+  and rule.
 
 ### Teams
 - **Game modes and bosses look like Outerpedia's hubs**: each boss art is shown whole in its own shape (the World Boss
@@ -82,6 +88,14 @@
 ### Startup
 - **Never opens empty any more**: when another program held the app's port, Gear Solver opened without your builds, teams and
   Worklist. It now says so, with **Retry** and **Quit**.
+- **Opens faster on a slow connection**: the fonts are in the app, nothing is asked of the internet to show the window.
+
+### Comfort
+- **Heroes** keeps your search and your place in the list when you come back to it, and shows a long roster at once.
+- **Deleting a saved build or a filter set** takes a second click.
+- **A message when a solve ends** while you are on another tab, and when **Reload** is done.
+- **Keyboard**: Tab stays inside the open window.
+- **Help › Open logs folder**: a log file to send along when something goes wrong.
 
 ### Capture (plugin 0.7.0)
 - **Rewards followed live**: the Chaos gear of a Rift, and what missions, passes, Pursuit Operation or Terminus Isle give, reach
@@ -90,6 +104,9 @@
   without a word. The plugin now tries again.
 - **Capture broken by a game update**: the header now says **Capture broken** instead of **Live** when a patch stops the plugin
   from reading the game, and **Apply to snapshot** works again meanwhile.
+- **A change made in the app is no longer undone** by a move made in the game just before it.
+- **The inventory no longer goes blank** when another program holds the capture file: the app keeps it and tries again.
+- **A stalled download of the plugin's loader** stops after 30 seconds with a message, instead of hanging.
 - **A failed plugin install says why** (game still open, download refused…), and its button is greyed out while the game runs.
 
 ## [2.7.0] — 2026-12-18
