@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔒 BepInEx : une version changée à la source attend une relecture (audit 33, 22/12) (2026-12-22)
+
+- ✅ `data-sync` recopie chaque jour l'adresse et le SHA-256 de BepInEx depuis outerpedia : changés ensemble là-bas, l'empreinte ne protégeait de rien. Ils sont aussi écrits dans
+  un test : un changement arrête `data-sync` (rien n'est poussé, tables comprises) et la release, jusqu'à ce que quelqu'un vérifie et modifie le test.
+- ✅ La release oubliait `game-client.json` dans son commit alors qu'elle le livre. Une seule liste sert au script et aux commandes de secours.
+
 ### 🔁 Un import de réglages et une synchro ne se croisent plus (audit 32, 22/12) (2026-12-22)
 
 - ✅ Une passe de synchro partie juste avant « Import » ou « Not now » pouvait reproposer pendant 30 s ce qui venait d'être choisi. Passes, imports et retours en arrière se font l'un

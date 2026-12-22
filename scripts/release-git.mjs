@@ -26,13 +26,17 @@ export function unpushedWorkflowCommits(cwd) {
   return gitRead(cwd, "log", "--format=%h", "HEAD", "--not", "--remotes=origin", "--", ".github/workflows").split("\n").filter(Boolean);
 }
 
+/** What a release commits: the version, both journals and all that
+ *  `data/sync.mjs` rewrites. */
+export const RELEASE_FILES = ["apps/desktop/package.json", "apps/desktop/src/game-client.json", "data/derived", "docs/release-notes.md", "docs/changelog.md"];
+
 /** What to type to finish a release whose files are already on GitHub.
  *  `committed`: the release commit was made before the failure. The rebase
  *  takes what origin got meanwhile; the tag follows the rebased commit. */
 export function rescueCommands({ tag, branch, committed }) {
   return [
     ...(committed ? [] : [
-      "git add apps/desktop/package.json data/derived docs/release-notes.md docs/changelog.md",
+      `git add ${RELEASE_FILES.join(" ")}`,
       `git commit -m "chore: release ${tag}"`,
     ]),
     `git pull --rebase origin ${branch}`,

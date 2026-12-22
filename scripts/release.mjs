@@ -51,7 +51,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { behindOrigin, rescueCommands, unpushedWorkflowCommits } from "./release-git.mjs";
+import { behindOrigin, RELEASE_FILES, rescueCommands, unpushedWorkflowCommits } from "./release-git.mjs";
 import { findReleaseToken, GIT_TOKEN_OPTIONS, TOKEN_HINT, withoutToken, withToken } from "./release-token.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -444,7 +444,7 @@ try {
   // no-op unless the game data genuinely changed since the last commit — in
   // which case the whole consistent `data/derived` set lands in the release
   // commit instead of being left dirty in the tree.
-  run(`git add apps/desktop/package.json data/derived docs/release-notes.md docs/changelog.md`);
+  run(`git add ${RELEASE_FILES.join(" ")}`);
   const commitMsg = `chore: release ${tag}`;
   run(`git commit -m "${commitMsg}"`);
   committed = true;

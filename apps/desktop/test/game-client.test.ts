@@ -19,6 +19,19 @@ describe("game-client.json", () => {
     expect(copy).toEqual(reference);
   });
 
+  // The app downloads this and puts it in the player's game. Its SHA-256 comes
+  // from the same file as its URL, copied every day by data-sync.yml: written
+  // here too, a change made in outerpedia stops the sync and the release until
+  // someone checks it on BepInEx's own release page and edits this block.
+  it("installs the BepInEx release checked by hand", () => {
+    expect(copy.bepinex).toEqual({
+      version: "5.4.23.5",
+      asset: "BepInEx_win_x64_5.4.23.5.zip",
+      url: "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
+      sha256: "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4",
+    });
+  });
+
   it("feeds steam-capture.ts's exports", () => {
     expect(OUTERPLANE_APPID).toBe(String(copy.steam.appId));
     expect(GAME_EXE).toBe(copy.steam.exe);

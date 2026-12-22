@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { behindOrigin, rescueCommands, unpushedWorkflowCommits } from "../../../scripts/release-git.mjs";
 
-const RELEASED = ["apps/desktop/package.json", "data/derived/a.json", "docs/release-notes.md", "docs/changelog.md"];
+const RELEASED = ["apps/desktop/package.json", "apps/desktop/src/game-client.json", "data/derived/a.json", "docs/release-notes.md", "docs/changelog.md"];
 
 function repos() {
   const root = mkdtempSync(join(tmpdir(), "gs-release-"));
