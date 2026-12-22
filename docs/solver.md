@@ -511,6 +511,11 @@ Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; 
   - Geas : des passifs de plus ; deux geas du même buff comptent une fois. Un état partagé avec le boss reste une seule case.
   - Passifs +15 « Dimensional Singularity » et `target.singularity` des kits : sans effet ici, même exigés dans les filtres.
     Prismes : `BT_STAT_WORLD_BOSS` en World Boss, aucun en Guild Raid.
+  - États lus à leur texte : « Boss broken » (l'id du passif change d'un boss à l'autre), « All heroes share the same element »
+    (calculé quand l'équipe est connue), « Effectiveness no higher than the target's » (`effShort` : comparé build par build à
+    l'EFF du boss dans `targetRatings`). Un texte changé redevient une case à cocher.
+  - Comparé au moteur du site : `test/targetRaidSite.test.ts`, 335 cas sur les 51 combats, identiques à l'arrondi de la DEF près.
+  - `uncounted` d'un boss : ce que la forme ne sait pas dire (renfort des buffs chez Drakhan, plafond de Dahlia), affiché au joueur.
   - Pas compté : SPD, jauge, DoT, chain et Dual Attack, plafond de dégâts par tour (Dahlia). Rien n'est mesuré en jeu.
 - Champ ou table absents : rien de compté.
 - Pas compté, et dit dans le panneau : ce que les armes et accessoires donnent aux seuls alliés ; sans `gear-effects.json`, aucun effet unique.

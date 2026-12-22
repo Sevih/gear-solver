@@ -227,9 +227,10 @@ the fight, the width of the rank's band), `enemies` how many there are in its wa
 **World Boss and Guild Raid (`boss-targets.json`).** `modes["world-boss"]` and `modes["guild-raid"]` hold one entry per
 fight, not per boss: `place` is the boss of `team-bosses.json`, with `name`, `league` and `phase` (World Boss) or `role`
 `main` / `sub` (Guild Raid); `tiers` go by rank or stage, the hardest last. `geas` `[{ id, desc: { en }, passives }]`: those
-that can be taken. A passive may also have `effect` `pen`, `atk`, `hp`, `hero_def`, `eff` (‰), `eff_flat` (points) or
+that can be taken. A passive may also have `effect` `chc_rate` (‰ of the hero's CHC), `pen`, `atk`, `hp`, `hero_def`, `eff` (‰), `eff_flat` (points) or
 `advantage`, `each { class | element, max }` (once per member, for all), `skills`, `range` `all` / `single`, `when`
-`advantage` / `equal` / `disadvantage`, `needs { class }`, `per: "target_debuffs"`. One with a field or a value the app
+`advantage` / `equal` / `disadvantage`, `needs { class }`, `turns` (of the state), `per: "target_debuffs"`. `uncounted`
+`[{ element?, class?, what: { en } }]` on a boss: shown to the player for these heroes, never counted. A passive with a field or a value the app
 doesn't know is left out.
 
 **Unique effects (`gear-effects.json`, optional).** By a weapon's or an accessory's `setId`, a list of `{ buff, effect, apply,

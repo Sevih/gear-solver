@@ -28,7 +28,7 @@ const kindLabel = (k: { element?: string; class?: string }): string => {
   return el ? el[0]!.toUpperCase() + el.slice(1) : CLASS_LABEL[k.class ?? ""] ?? "";
 };
 const signed = (pct: number): string => `${pct < 0 ? "−" : "+"}${Math.round(Math.abs(pct) * 10) / 10}%`;
-const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: "CHD", chc: "CHC", def: "boss DEF", pen: "PEN", atk: "ATK", hp: "HP", hero_def: "DEF", eff: "EFF", eff_flat: "EFF", advantage: "Element advantage" };
+const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: "CHD", chc: "CHC", chc_rate: "of the CHC", def: "boss DEF", pen: "PEN", atk: "ATK", hp: "HP", hero_def: "DEF", eff: "EFF", eff_flat: "EFF", advantage: "Element advantage" };
 /** What a passive gives, as text. Past −900 % nothing the hero has makes up for it. */
 const gives = (p: TargetPassive): string => {
   const v = p.value ?? 0;
@@ -47,12 +47,14 @@ function whenOf(p: TargetPassive): string {
     p.per && (p.per === "hero_buffs" ? "per buff on the hero" : "per debuff on the hero"), p.stacks && "per stack",
     p.when && WHEN[p.when], p.skills && `on ${p.skills.join(", ")}`,
     p.range && (p.range === "all" ? "on attacks that hit all enemies" : "on attacks that hit one enemy"),
+    p.turns && `for ${p.turns} turns`,
   ].filter(Boolean).join(", ") || "always";
 }
 
-/** « Extreme League, phase 2 », « Main boss: Gornolf ». */
-const fightLabel = (b: BossTarget): string =>
-  b.role ? `${b.role === "main" ? "Main boss" : "Sub-boss"}: ${b.name ?? ""}` : [b.league, b.phase && `phase ${b.phase}`].filter(Boolean).join(", ") || b.name || "";
+/** « Extreme League, phase 2 », « Main boss: Gornolf ». `all`: the boss's fights, a
+ *  league of one phase doesn't say it. */
+const fightLabel = (b: BossTarget, all: readonly { boss: BossTarget }[]): string =>
+  b.role ? `${b.role === "main" ? "Main boss" : "Sub-boss"}: ${b.name ?? ""}` : [b.league, b.phase && all.filter((f) => f.boss.league === b.league).length > 1 && `phase ${b.phase}`].filter(Boolean).join(", ") || b.name || "";
 const elementOf = (b: BossTarget): string => kindLabel({ element: b.element });
 
 /** The ratings counted against the target. */
@@ -77,7 +79,7 @@ export function targetLabel(game: Targets | null | undefined, choice: TargetChoi
   if (choice.mode !== SINGULARITY_MODE) {
     const fight = fightOf(table, choice)!.boss, geas = (fight.geas ?? []).filter((g) => choice.geas?.includes(g.id)).length;
     return [
-      ...(fight.role ? [fight.name ?? boss.name] : [bossLabel(boss, list.mode), fightLabel(fight)]), `${tierWord(choice.mode)} ${tierOf(fight, choice)}`,
+      ...(fight.role ? [fight.name ?? boss.name] : [bossLabel(boss, list.mode), fightLabel(fight, fightsOf(table, choice.boss))]), `${tierWord(choice.mode)} ${tierOf(fight, choice)}`,
       geas > 0 && `${geas} Geas`, choice.form && "transformed",
     ].filter(Boolean).join(" · ");
   }
@@ -172,7 +174,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
                   <div className="grid grid-cols-2 gap-1" role="group" aria-label="Fight">
                     {fights.map((f) => (
                       <Choice key={f.key} on={f.key === fight!.key} onClick={() => set(againstBoss(choice, choice.boss, kept, { fight: f.key }))} title={f.boss.name}>
-                        <span className="min-w-0 leading-tight">{fightLabel(f.boss)} <span className="text-white/55">· {elementOf(f.boss)}</span></span>
+                        <span className="min-w-0 leading-tight">{fightLabel(f.boss, fights)} <span className="text-white/55">· {elementOf(f.boss)}</span></span>
                       </Choice>
                     ))}
                   </div>
@@ -195,7 +197,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
                           <span className="flex w-12 justify-center">
                             <input type="checkbox" checked={on} onChange={() => { const { geas = [], ...rest } = choice, next = on ? geas.filter((id) => id !== g.id) : [...geas, g.id]; set(next.length > 0 ? { ...rest, geas: next } : rest); }} className="accent-cyan-400" />
                           </span>
-                          <span>{g.desc.en.replaceAll("\\n", ", ")}</span>
+                          <span>{g.desc.en.replace(/\s*(\\n|\n)\s*/g, ", ")}</span>
                         </label>
                       );
                     })}
@@ -240,6 +242,9 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
                   {`What ${forOthers.join(", ")} give${forOthers.length > 1 ? "" : "s"} the other members only isn't counted.`}
                 </div>
               )}
+              {hero && (boss.uncounted ?? []).filter((u) => (!u.element || u.element === hero.element) && (!u.class || u.class === hero.cls)).map((u) => (
+                <div key={u.what.en} className="text-[10.5px] leading-snug text-amber-200/90" data-target-boss-uncounted="">{`Not counted: ${u.what.en}`}</div>
+              ))}
               {uncounted.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-uncounted="">
                   {`Chaos Modules: ${uncounted.join(" and ")} ${uncounted.length > 1 ? "aren't" : "isn't"} counted, so ${uncounted.length > 1 ? "those modules are" : "that module is"} never picked for the damage.`}
@@ -296,8 +301,8 @@ function Conditions({ table, choice, hero, states, counts, bossBuffs, team, set 
   return (
     <Section title="In this fight">
       <div className="space-y-1">
-        {rows.map(({ passives, declared, times, members }) => {
-          const p = passives[0];
+        {rows.map(({ passives, declared, times, members, ofBuild }) => {
+          const p = passives.find((q) => q.turns) ?? passives[0];
           const value = passives.map(gives).join(", ");
           const max = maxTimes(p);
           const what = whenOf(p);
@@ -308,8 +313,8 @@ function Conditions({ table, choice, hero, states, counts, bossBuffs, team, set 
           const text = <><span className="text-white">{value}</span> <span className="text-white/65">{what}{why}</span></>;
           if (!declared) {
             return (
-              <div key={p.id} className={cx("flex items-center gap-2 text-[11px]", times === 0 && "opacity-50")}>
-                <span className="w-12 text-center text-[10px] text-white/60">{times > 1 ? `×${times}` : times > 0 ? "on" : "off"}</span>
+              <div key={p.id} className={cx("flex items-center gap-2 text-[11px]", times === 0 && !ofBuild && "opacity-50")}>
+                <span className="w-12 text-center text-[10px] text-white/60" title={ofBuild ? "Checked on each build: its Effectiveness against the boss's." : undefined}>{ofBuild ? "by build" : times > 1 ? `×${times}` : times > 0 ? "on" : "off"}</span>
                 <span>{text}</span>
               </div>
             );

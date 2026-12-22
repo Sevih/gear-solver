@@ -207,12 +207,14 @@ function targetRatings(
   sheet: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
   skillFactor: number, turnFactor: number, target: DamageTarget, launch: Launch | undefined,
 ): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
+  const crits = 1 + (target.critFactor ?? 0);
   const s: FinalStats = sheet.fight ? { ...sheet, ...sheet.fight } : sheet;
-  const chc = Math.max(0, Math.min((s.critRateUncapped ?? s.critRate) + (s.vsCritRate ?? 0) + target.critRate, 100));
-  const pCrit = noCrit ? 0 : chc / 100;
+  const chc = Math.max(0, Math.min(((s.critRateUncapped ?? s.critRate) + (s.vsCritRate ?? 0) + target.critRate) * crits, 100));
+  const never = noCrit || crits <= 0;
+  const pCrit = never ? 0 : chc / 100;
   const ult = (s.vsUltDmg ?? 0) / 100;
   const edge = (s.vsAtkDmg && s.atk >= (target.atk ?? Infinity) ? s.vsAtkDmg : 0) + (s.vsEffDmg && s.eff >= (target.eff ?? Infinity) ? s.vsEffDmg : 0);
-  const common = (s.dmgUp + (s.vsDmg ?? 0) + edge) / 100 + target.rate;
+  const common = (s.dmgUp + (s.vsDmg ?? 0) + edge) / 100 + target.rate + (target.effShort && s.eff <= (target.eff ?? 0) ? target.effShort : 0);
   const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg + selfBuffRate(launch, s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0) : 0);
   const turn = common + (s.vsTurnDmg ?? 0) / 100 + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
   // Some damage counts on the hits that don't crit only, some past the floor.
@@ -220,7 +222,7 @@ function targetRatings(
   const normal = (bonus: number, nc = 0, late = 0) => Math.max(DR_FLOOR, 1 + bonus + nc) + late;
   const crit = (bonus: number, _nc = 0, late = 0) => Math.max(DR_FLOOR, (s.critDmg + (s.vsCritDmg ?? 0)) / 100 + target.critDmg + bonus) + late;
   const mean = (bonus: number, nc = 0, late = 0) => pCrit * crit(bonus, nc, late) + (1 - pCrit) * normal(bonus, nc, late);
-  const best = noCrit ? normal : crit;
+  const best = never ? normal : crit;
   const pen = s.pen + (s.vsPen ?? 0);
   // Marked: the game's ×1.15 on the final damage; Decreased Defense off the boss's.
   const def = target.def * (1 - Math.min(s.vsTargetDef ?? 0, 100) / 100);

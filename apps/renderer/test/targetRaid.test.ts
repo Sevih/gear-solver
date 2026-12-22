@@ -143,6 +143,54 @@ describe("what the boss does to the damage", () => {
   });
 });
 
+describe("what the team or the build decides", () => {
+  const SHORT = { id: "eff", effect: "dmg", value: -1000, state: { en: "Effectiveness no higher than the target's" } } as const;
+  const ONE = { id: "one", effect: "dmg", value: 1000, state: { en: "All heroes share the same element" } } as const;
+  const game = (eff?: number) => ({ ...GAME, bossTargets: { modes: { [GR]: { bosses: {
+    SEASON3_MAIN: { place: RAID, name: "Epsilon", role: "main", element: "CET_EARTH", uncounted: [{ element: "CET_DARK", what: { en: "damage held at 1000 a turn" } }],
+      tiers: { 10: { def: 2000, dmgRed: 0, ...(eff ? { eff } : {}) } }, passives: [SHORT, ONE, { id: "BID_BREAK_1_4", effect: "dmg", value: 1000, state: { en: "Boss broken" }, turns: 3 }] },
+  } } } } }) as unknown as GameData;
+  const h = hero("CET_DARK");
+
+  it("the Effectiveness of each build against the boss's", () => {
+    const t = resolveTarget(game(167), gr(), h)!, dmg = (eff: number) => computeCheapRatings(stats({ dmgUp: 100, eff }), "atk", undefined, true, 1, 1, t).dmg;
+    expect(t.effShort).toBe(-1);
+    expect(dmg(168) / dmg(167)).toBeCloseTo(2);
+    // The boss's is unknown: the player says.
+    expect(resolveTarget(game(), gr(), h)!.effShort).toBeUndefined();
+    expect(resolveTarget(game(), gr({ on: { eff: 1 } }), h)!.rate).toBe(-1);
+  });
+
+  it("one element in a known team, a box without one", () => {
+    const rate = (team: TargetHero[] | null, on?: Record<string, number>) => resolveTarget(game(167), gr(on ? { on } : {}), h, team)!.rate;
+    expect([rate([h, m("CET_DARK")]), rate([h, m("CET_FIRE")], { one: 1 }), rate(null), rate(null, { one: 1 })]).toEqual([1, 0, 0, 1]);
+  });
+
+  it("a CHC cut by a share, past 100 % too: at −100 % no hit crits, the best one included", () => {
+    const at = (value: number) => {
+      const g = { ...GAME, bossTargets: { modes: { [WB]: { bosses: { 1: { place: VENION, element: "CET_WATER", tiers: { S: { def: 2000, dmgRed: 0 } }, passives: [{ id: "c", effect: "chc_rate", value, class: "CCT_ATTACKER" }] } } } } } } as unknown as GameData;
+      return computeCheapRatings(stats({ critRate: 100, critRateUncapped: 160 }), "atk", undefined, false, 1, 1, resolveTarget(g, wb(VENION), h));
+    };
+    expect(at(-1000)).toMatchObject({ dmg: 3000, mcd: 3000 });
+    // 160 % halved: 80 %.
+    expect(at(-500).dmg).toBeCloseTo(3000 * (0.8 * 2.5 + 0.2));
+    expect(at(-500).mcd).toBeCloseTo(7500);
+  });
+
+  it("the boss is broken whatever the id of its passive", () => {
+    expect(resolveTarget(game(167), gr(), h)!.broken).toBe(false);
+    expect(resolveTarget(game(167), gr({ on: { BID_BREAK_1_4: 1 } }), h)).toMatchObject({ broken: true, rate: 1 });
+  });
+
+  it("the panel says which the build decides, and what isn't counted for this hero", () => {
+    const html = (who: TargetHeroDef) => renderToStaticMarkup(createElement(TargetPanel, { picked: gr(), hero: who, team: null, game: game(167), dispatch: () => {} }));
+    expect(html(h)).toContain("by build");
+    expect(html(h)).toContain("Boss broken, for 3 turns");
+    expect(html(h)).toContain("Not counted: damage held at 1000 a turn");
+    expect(html(hero("CET_FIRE"))).not.toContain("Not counted: damage held");
+  });
+});
+
 describe("Geas", () => {
   it("count once taken; two of one buff count once; a class's only for it", () => {
     const h = hero("CET_DARK", "CCT_MAGE"), team = [h, m("CET_DARK"), m("CET_FIRE")];
@@ -215,6 +263,6 @@ describe("the choice", () => {
     expect(sentinel).toContain("on S1, S2, S3");
     expect(html(wb("4086007"), null, hero("CET_FIRE"))).toContain("held at its 30% floor");
     expect(targetLabel(GAME, gr({ geas: ["94"] }))).toBe("Gornolf · stage 10 · 1 Geas");
-    expect(targetLabel(GAME, wb(VENION))).toBe("Walking Fortress Vault Venion · Extreme League, phase 2 · rank SSS");
+    expect(targetLabel(GAME, wb(VENION))).toBe("Walking Fortress Vault Venion · Extreme League · rank SSS");
   });
 });

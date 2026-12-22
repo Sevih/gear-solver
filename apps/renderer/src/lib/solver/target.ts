@@ -92,10 +92,14 @@ export interface DamageTarget {
   launch?: { always: number; forced: number };
   /** Added to the rate of every hit. */
   rate: number;
+  /** Added to it when the build's Effectiveness is no higher than `eff`. */
+  effShort?: number;
   /** Added to a critical hit's only. */
   critDmg: number;
   /** Added to the hero's CHC, in points. */
   critRate: number;
+  /** Share of that CHC, `critRate` in, it adds or takes: −1, the hero never crits. */
+  critFactor?: number;
   /** Multiplies the final damage. */
   final: number;
   /** Share of the best hit (0 or 1) and of a turn's damage the Ultimate makes. */
@@ -154,8 +158,8 @@ export function tierOf(boss: BossTarget, choice: Pick<TargetChoice, "tier">): st
 
 /** Every field and value of a passive this version reads: newer data may carry
  *  another, the passive is then left out, never taken as always on. */
-const FIELDS = new Set(["id", "effect", "value", "class", "element", "team", "state", "stacks", "per", "unless", "each", "skills", "range", "when", "needs"]);
-const EFFECTS = new Set(["dmg", "crit_dmg", "chc", "def", "pen", "atk", "hp", "hero_def", "eff", "eff_flat", "advantage"]);
+const FIELDS = new Set(["id", "effect", "value", "class", "element", "team", "state", "stacks", "per", "unless", "each", "skills", "range", "when", "needs", "turns"]);
+const EFFECTS = new Set(["dmg", "crit_dmg", "chc", "chc_rate", "def", "pen", "atk", "hp", "hero_def", "eff", "eff_flat", "advantage"]);
 const PER = new Set([undefined, "hero_buffs", "hero_debuffs", "target_debuffs"]);
 const WHEN = new Set([undefined, "advantage", "equal", "disadvantage"]);
 const readable = (p: TargetPassive): boolean => Object.keys(p).every((k) => FIELDS.has(k)) && EFFECTS.has(p.effect) && PER.has(p.per) && WHEN.has(p.when)
@@ -273,6 +277,7 @@ const membersOf = (team: readonly TargetHero[], need: NonNullable<TargetPassive[
  *  number, or a team we don't know. */
 export function isDeclared(p: TargetPassive, teamKnown: boolean): boolean {
   if (p.each) return !teamKnown || !!p.state;
+  if (p.state?.en === ONE_ELEMENT && teamKnown) return false;
   return !!p.state || maxTimes(p) > 1 || (!!p.team && !teamKnown);
 }
 
@@ -304,6 +309,7 @@ function timesOf(
     const other = list.find((q) => q.id === unless);
     if (other && timesOf(other, list, hero, team, on) > 0) return 0;
   }
+  if (p.state?.en === ONE_ELEMENT && team) return team.every((m) => m.element === team[0]!.element) ? 1 : 0;
   // One box for all those of a state, a Geas taken after it was ticked included.
   if (p.state && !p.stacks && !p.per) {
     const met = list.some((q) => q.state?.en === p.state!.en && (on[q.id] ?? 0) > 0);
@@ -317,11 +323,13 @@ function timesOf(
 /** The passives of `choice`'s boss that can concern `hero`: whether the player
  *  has to say if each is in force, and how many times it is. Those of one state
  *  of the fight (« Boss enraged ») go together, as one entry. `members`: how many
- *  of the members it asks for the known team has, when that rules it out. */
+ *  of the members it asks for the known team has, when that rules it out.
+ *  `ofBuild`: each build says if it is in force. */
 export function passivesFor(
   table: BossTargetMode, choice: TargetChoice, hero: TargetHero, team: readonly TargetHero[] | null,
-): Array<{ passives: [TargetPassive, ...TargetPassive[]]; declared: boolean; times: number; members?: number }> {
+): Array<{ passives: [TargetPassive, ...TargetPassive[]]; declared: boolean; times: number; members?: number; ofBuild?: true }> {
   const boss = fightOf(table, choice)?.boss;
+  const tier = boss && rankOf(table, boss, choice);
   const rows: ReturnType<typeof passivesFor> = [];
   const list = boss ? passivesOf(boss, choice) : [];
   const stands = list.some((p) => p.effect === "advantage" && timesOf(p, list, hero, team, choice.on ?? {}) > 0) ? "advantage" : boss && standing(hero.element, boss.element);
@@ -335,6 +343,7 @@ export function passivesFor(
       rows.push({
         passives: [p], declared: isDeclared(p, !!team), times: timesOf(p, list, hero, team, choice.on ?? {}),
         ...(members != null && members !== p.team!.count ? { members } : {}),
+        ...(isOfBuild(p, tier) ? { declared: false, ofBuild: true as const } : {}),
       });
     }
   }
@@ -350,6 +359,12 @@ export function exBuffHits(table: BossTargetMode, ex: string | null, hero: Targe
 /** The EX Buff `choice` is fought with; null = none. */
 export function exOf(table: BossTargetMode, choice: TargetChoice): string | null {
   return choice.ex !== undefined ? choice.ex : fightOf(table, choice)?.boss.tiers.EX?.exBuff ?? null;
+}
+
+/** The boss's numbers at the rank `choice` fights it. */
+function rankOf(table: BossTargetMode, boss: BossTarget, choice: TargetChoice): BossTargetTier | undefined {
+  const ex = exOf(table, choice);
+  return boss.tiers[choice.mode === SINGULARITY_MODE ? (ex != null && table.exBuffs?.[ex] ? "EX" : "SSS") : tierOf(boss, choice) ?? ""];
 }
 
 /** The boss's damage per debuff on it, for the count the Target asks (`countsOf`). */
@@ -371,8 +386,14 @@ const BONUS: Partial<Record<TargetPassive["effect"], readonly [keyof FightBonus,
   pen: ["vsPen", 10], atk: ["vsAtkPct", 10], hp: ["vsHpPct", 10], hero_def: ["vsDefPct", 10], eff: ["vsEffPct", 10], eff_flat: ["vsEff", 1],
 };
 
-/** The passive of a broken boss, in every boss's list. */
-const BROKEN = "BID_BREAK_1";
+/** The states this file reads by their text, as the data groups them. Reworded
+ *  there, the last two go back to a box the player ticks. */
+const BROKEN = "Boss broken", ONE_ELEMENT = "All heroes share the same element", EFF_SHORT = "Effectiveness no higher than the target's";
+
+/** Whether the build says if `p` is in force: its Effectiveness against the
+ *  boss's (`DamageTarget.effShort`). */
+const isOfBuild = (p: TargetPassive, tier: BossTargetTier | undefined): boolean =>
+  p.state?.en === EFF_SHORT && p.effect === "dmg" && !p.skills && !p.range && !p.each && !p.when && tier?.eff != null;
 
 /** The numbers of `choice` for a hero; null without a target, or with one the
  *  data doesn't know. `team`: see `timesOf`. */
@@ -387,18 +408,19 @@ export function resolveTarget(
   if (!table || !boss) return null;
   const exId = exOf(table, choice);
   const ex = exId != null ? table.exBuffs?.[exId] : undefined;
-  const tier: BossTargetTier | undefined = boss.tiers[choice.mode === SINGULARITY_MODE ? (ex ? "EX" : "SSS") : tierOf(boss, choice) ?? ""];
+  const tier = rankOf(table, boss, choice);
   if (!tier) return null;
   const list = passivesOf(boss, choice);
   const times = (p: TargetPassive) => timesOf(p, list, hero, team, choice.on ?? {});
   const given = list.some((p) => p.effect === "advantage" && times(p) > 0);
   const stands = given ? "advantage" : standing(hero.element, boss.element);
-  const sum = { dmg: 0, crit_dmg: 0, chc: 0, def: 0 };
+  const sum = { dmg: 0, crit_dmg: 0, chc: 0, chc_rate: 0, def: 0 };
   const bonus: FightBonus = {}, attacks: LaunchBonus[] = [];
   // What an attack that always has the advantage gains or loses of these.
-  let forcedDmg = 0;
+  let forcedDmg = 0, effShort = 0;
   for (const p of list) {
     const value = p.value ?? 0;
+    if (isOfBuild(p, tier)) { if (isOf(hero, p)) effShort += value; continue; }
     if (p.when && p.effect === "dmg" && !p.skills && !p.range && !p.per) forcedDmg += (p.when === "advantage" ? 1 : p.when === stands ? -1 : 0) * value * times(p);
     if (p.effect === "advantage" || (p.when && p.when !== stands)) continue;
     if (p.per === "target_debuffs") { if (isOf(hero, p)) attacks.push({ id: p.id, value, per: p.per }); continue; }
@@ -411,7 +433,7 @@ export function resolveTarget(
   }
   const element = given ? ADVANTAGE : elementRate(hero.element, boss.element);
   const ult = dmgShareOf(["S3"], hero);
-  const broken = (choice.on?.[BROKEN] ?? 0) > 0;
+  const broken = list.some((p) => p.state?.en === BROKEN && (choice.on?.[p.id] ?? 0) > 0);
   const counts = { boss: true, advantage: element > 1, break: broken };
   const nodes = (hero.nodes ?? []).reduce((n, x) => n + (!x.when || counts[x.when] ? x.value : 0), 0);
   const final = element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000);
@@ -425,8 +447,10 @@ export function resolveTarget(
     ...(boss.buffs ? { buffs: boss.buffs } : {}),
     ...(boss.immune?.length ? { immune: boss.immune } : {}),
     rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes + (giftCounted(choice, hero) ? hero.infusion!.value : 0)) / 1000,
+    ...(effShort ? { effShort: effShort / 1000 } : {}),
     critDmg: sum.crit_dmg / 1000,
     critRate: sum.chc / 10,
+    ...(sum.chc_rate ? { critFactor: sum.chc_rate / 1000 } : {}),
     final,
     ultHit: ult.hit,
     ultTurn: ult.turn,

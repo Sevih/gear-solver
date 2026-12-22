@@ -868,8 +868,8 @@ export type ChestsTable = Record<string, ChestDef>;
 export interface TargetPassive {
   id: string;
   /** `dmg`: added to the damage rate · `crit_dmg`: to a critical hit's only ·
-   *  `chc`: to the hero's CHC · `def`: to the boss's DEF, in ‰ of it. */
-  effect: "dmg" | "crit_dmg" | "chc" | "def" | "pen" | "atk" | "hp" | "hero_def" | "eff" | "eff_flat" | "advantage";
+   *  `chc`: to the hero's CHC · `chc_rate`: ‰ OF that CHC · `def`: to the boss's DEF, in ‰ of it. */
+  effect: "dmg" | "crit_dmg" | "chc" | "chc_rate" | "def" | "pen" | "atk" | "hp" | "hero_def" | "eff" | "eff_flat" | "advantage";
   /** ‰, positive = the hero hits harder (a stack's, with `stacks`). `pen` adds
    *  to the hero's; `atk`, `hp`, `hero_def` and `eff` are ‰ of their stat, like
    *  a buff; `eff_flat`, points. Absent on `advantage`: every hit has the element
@@ -897,6 +897,8 @@ export interface TargetPassive {
   when?: "advantage" | "equal" | "disadvantage";
   /** The state only happens with a member of it in the team. */
   needs?: { element?: string; class?: string };
+  /** Turns the state lasts. */
+  turns?: number;
   /** The passive that replaces this one while in force. */
   unless?: string;
 }
@@ -920,6 +922,9 @@ export interface BossTargetTier {
 export interface BossTarget {
   /** `CET_*`. */
   element: string;
+  /** What it does to the damage of some heroes that `passives` can't say: shown
+   *  to the player, never counted. */
+  uncounted?: Array<{ element?: string; class?: string; what: { en: string } }>;
   /** World Boss and Guild Raid, where one boss of `team-bosses.json` (`place`)
    *  is several fights: this one's boss, its league and phase, its part in the raid. */
   place?: string;
