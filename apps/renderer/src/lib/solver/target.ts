@@ -76,6 +76,8 @@ export interface TargetChoice {
 export interface DamageTarget {
   mode: TargetModeId;
   def: number;
+  /** The damage it takes off, in `rate` for a hit: a tick of a DoT reads it alone. */
+  dmgRed?: number;
   /** Its own ATK, Effectiveness and Max HP; absent = unknown. */
   atk?: number;
   eff?: number;
@@ -445,6 +447,7 @@ export function resolveTarget(
   return {
     mode: choice.mode,
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
+    ...(tier.dmgRed ? { dmgRed: tier.dmgRed / 1000 } : {}),
     ...(tier.atk != null ? { atk: tier.atk } : {}),
     ...(tier.eff != null ? { eff: tier.eff } : {}),
     ...(tier.hp != null ? { hp: tier.hp } : {}),

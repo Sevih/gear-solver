@@ -281,6 +281,10 @@ du jeu, sans burst, AP ni DoT), sur un cycle de `cycle` tours où chaque skill e
 par tour `dmgs`/`mcds` (cf. [reference.md §2.3](reference.md#23-cheap-ratings-ratingstscomputecheapratings)). Typé optionnel dans
 `CharacterDef` : un cache d'avant ne l'a pas, l'app retombe alors sur `bestSkill`.
 
+**DoT (`characters.json`).** `dots` : par attaque (S1 à S3, B1 à B3), une entrée par DoT posé (`SkillDot`). `dotBoost` : ce qui
+augmente leurs ticks (`DotBoost`, en ‰, somme). Aussi dans `form`. Additifs, lus par `lib/dots.ts` ; absents = aucun DoT.
+Un champ inconnu dans une entrée la fait ignorer.
+
 **Paliers de set (`sets.json`).** Chaque entrée `levels[]` porte, à côté de `p2` / `p4` /
 `p2_desc` / `p4_desc`, deux champs ajoutés par outerpedia (C20, `schema` resté à 1) :
 `breakLimitCounts` (`number[]`, les breakthroughs qui donnent ce niveau à une pièce ;

@@ -86,6 +86,20 @@ function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number
   return m;
 }
 
+/** What a tick takes off at most: the game's cap on the damage reduction. */
+const DOT_REDUCTION_CAP = 0.9;
+
+/** The damage over time on `on`, on the scale of a hit (1 = no PEN on the
+ *  reference enemy) and per unit of skill factor. No crit, no DMG+, no element;
+ *  the PEN is the sheet's. */
+function dotDamage(s: FinalStats, launch: Launch | undefined, on: "hit" | "turn", def: number, pen: number, reduction = 0): number {
+  if (!launch?.dots) return 0;
+  const read = penMultOf(def, pen) * (1 - Math.max(0, Math.min(reduction, DOT_REDUCTION_CAP)));
+  let n = 0;
+  for (const d of launch.dots) n += s[d.stat] * d[on] * (d.ignoresDef ? (TARGET_DEF + 1000) / 1000 : read);
+  return n;
+}
+
 /** The damage rate the stats bring through `rates`, 1 = +100 %. Each buff is
  *  capped on its own. CHC is in ‰ in the game, the other stats as shown. */
 function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn", critRate = s.critRate): number {
@@ -131,7 +145,8 @@ function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn",
  *
  *  `launch`: the PEN and damage the hero's attacks carry (`launchOf`, for the
  *  same target): the best skill's on the per-hit ratings and `dmgh`, the
- *  rotation's on the per-turn ones. */
+ *  rotation's on the per-turn ones; and the damage over time they leave
+ *  (`dots.ts`), not in `dmgh`. */
 export function computeCheapRatings(
   s: FinalStats,
   dmgStat: "atk" | "def" | "hp" = "atk",
@@ -190,10 +205,11 @@ export function computeCheapRatings(
   // (base × crit/dmgUp rate × PEN) — the per-hit columns become "the hero's
   // strongest hit", the per-turn ones its cooldown rotation; the ranking stays
   // exactly the 100 %-factor one.
-  const dmg = dmgBase * drFactor * skillFactor;
-  const dmgs = perTurn(expected) * turnFactor * s.spd;
-  const mcd = dmgBase * mcdFactor * skillFactor;
-  const mcds = perTurn(noCrit ? expected : chdMult + dmgUpMod) * turnFactor * s.spd;
+  const hitDot = dotDamage(s, launch, "hit", TARGET_DEF, s.pen), turnDot = dotDamage(s, launch, "turn", TARGET_DEF, s.pen);
+  const dmg = (dmgBase * drFactor + hitDot) * skillFactor;
+  const dmgs = (perTurn(expected) + turnDot) * turnFactor * s.spd;
+  const mcd = (dmgBase * mcdFactor + hitDot) * skillFactor;
+  const mcds = (perTurn(noCrit ? expected : chdMult + dmgUpMod) + turnDot) * turnFactor * s.spd;
   const dmgh = s.hp * drFactor * penMult;
   return { hps, ehp, ehps, dmg, dmgs, mcd, mcds, dmgh };
 }
@@ -234,11 +250,12 @@ function targetRatings(
   const perTurn = (rateOf: (bonus: number, nc: number, late: number) => number) => (launch
     ? stat * target.final * marked * turnRate(def, pen, launch, (own, l) => rateOf(turn + own, turnNc, l), s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0)
     : base * rateOf(turn, turnNc, 0));
+  const hitDot = dotDamage(s, launch, "hit", def, pen, target.dmgRed), turnDot = dotDamage(s, launch, "turn", def, pen, target.dmgRed);
   return {
-    dmg: base * mean(hit, hitNc, late) * skillFactor,
-    dmgs: perTurn(mean) * turnFactor * s.spd,
-    mcd: base * best(hit, hitNc, late) * skillFactor,
-    mcds: perTurn(best) * turnFactor * s.spd,
+    dmg: (base * mean(hit, hitNc, late) + hitDot) * skillFactor,
+    dmgs: (perTurn(mean) + turnDot) * turnFactor * s.spd,
+    mcd: (base * best(hit, hitNc, late) + hitDot) * skillFactor,
+    mcds: (perTurn(best) + turnDot) * turnFactor * s.spd,
     dmgh: s.hp * mean(hit, hitNc, late) * mult,
   };
 }

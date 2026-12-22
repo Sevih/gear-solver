@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 🩸 Les DoT comptent dans les colonnes de dégâts (22/12) (2026-12-22)
+
+- ✅ **Quoi.** Dmg et Mcd ajoutent ce que les DoT du meilleur skill font sur toute leur durée, DmgS et McdS ceux de chaque skill
+  du tour moyen. Gnosis Beth est notée sur son Effectiveness (ticks relevés en jeu le 24/08 repris en test). Règles et
+  limites : solver.md § DoT.
+- **Comment.** `lib/dots.ts`, porté par `Launch` : toutes les notes (solve, gemmes, presets, « Damage / +1 % ») le lisent.
+  Données attendues de datagen (`dots`, `dotBoost` dans `characters.json`) ; sans elles, rien ne change.
+
 ### 🌀 Teams › Chaos Rift : le plan de la Rift (22/12) (2026-12-22)
 
 - ✅ **Quoi.** « Rift plan », au-dessus des boss du mode : les cinq combats tirés, en trois vagues, avec les effets déjà tirés,

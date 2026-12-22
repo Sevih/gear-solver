@@ -24,6 +24,7 @@
  */
 import type { CharacterDef, GearPiece, LaunchBonus, LaunchSkill } from "@gear-solver/core";
 import { turnShares } from "./dmgRate.js";
+import { dotKitOf, dotTermsOf, type DotKit, type DotTerm } from "./dots.js";
 import { SINGULARITY_MODE, hasAdvantage, type DamageTarget, type TargetHero } from "./solver/target.js";
 
 interface Bonus {
@@ -55,6 +56,8 @@ export function selfBuffRate(b: Pick<Bonus, "self" | "ult">, all: number, ult: n
  *  a turn's damage. */
 export interface Launch extends Bonus {
   turn: ReadonlyArray<Bonus & { share: number }>;
+  /** The damage over time they leave (`dots.ts`); absent = none. */
+  dots?: readonly DotTerm[];
 }
 
 /** `launchBuffsOf`. */
@@ -62,6 +65,7 @@ export interface LaunchBuffs {
   pen: readonly LaunchBonus[]; dmg: readonly LaunchBonus[]; advantage: readonly LaunchRule[];
   /** `CharacterDef.ownDebuffs`. */
   ownDebuffs?: CharacterDef["ownDebuffs"];
+  dots?: DotKit;
 }
 type LaunchRule = Omit<LaunchBonus, "value">;
 
@@ -89,15 +93,17 @@ const known = (b: LaunchRule): boolean =>
 /** The launch buffs of a hero with `stars` wearing `ee` (null: none worn), at
  *  Core Fusion level `fusion`: 0, unknown, reads the top one like the sheet. */
 export function launchBuffsOf(
-  def: Pick<CharacterDef, "kitPen" | "eePen" | "kitDmg" | "eeDmg" | "advantage" | "eeAdvantage" | "ownDebuffs">, stars: number, ee: Pick<GearPiece, "enhanceLevel"> | null, fusion = 0,
+  def: Pick<CharacterDef, "kitPen" | "eePen" | "kitDmg" | "eeDmg" | "advantage" | "eeAdvantage" | "ownDebuffs" | "dots" | "dotBoost">, stars: number, ee: Pick<GearPiece, "enhanceLevel"> | null, fusion = 0,
 ): LaunchBuffs {
   const active = <T extends LaunchRule>(kit: ReadonlyArray<T & { minStars?: number; minFusion?: number }> = [], own: ReadonlyArray<T & { levelThreshold: number }> = []): T[] => [
     ...kit.filter((b) => known(b) && stars >= (b.minStars ?? 0) && (fusion <= 0 || fusion >= (b.minFusion ?? 0))),
     ...(ee ? own : []).filter((b) => known(b) && (b.levelThreshold <= 1 || ee!.enhanceLevel >= b.levelThreshold)),
   ];
+  const dots = dotKitOf(def, stars, ee, fusion);
   return {
     pen: active(def.kitPen, def.eePen), dmg: active(def.kitDmg, def.eeDmg), advantage: active<LaunchRule>(def.advantage, def.eeAdvantage),
     ...(def.ownDebuffs ? { ownDebuffs: def.ownDebuffs } : {}),
+    ...(dots ? { dots } : {}),
   };
 }
 
@@ -110,21 +116,24 @@ const always = (b: LaunchRule, list: readonly LaunchRule[]): boolean => list.som
 
 /** The states of the fight `buffs` ask for and a boss of the Target can
  *  meet, one entry per state; none for what is always on anyway. */
-export function statesOf(buffs: LaunchBuffs): Array<{ text: string; ids: string[]; pen: number; dmg: number }> {
-  const out = new Map<string, { text: string; ids: string[]; pen: number; dmg: number }>();
-  const read = (list: readonly LaunchRule[], on: "pen" | "dmg" | null) => {
+export function statesOf(buffs: LaunchBuffs): Array<{ text: string; ids: string[]; pen: number; dmg: number; dot?: true }> {
+  const out = new Map<string, { text: string; ids: string[]; pen: number; dmg: number; dot?: true }>();
+  const read = (list: readonly LaunchRule[], on: "pen" | "dmg" | "dot" | null) => {
     for (const b of list) {
       if (!b.state || b.target?.class || b.target?.irregular || b.target?.boss === false || always(b, list)) continue;
       const row = out.get(b.state.en) ?? { text: b.state.en, ids: [], pen: 0, dmg: 0 };
       if (!row.ids.includes(b.id)) row.ids.push(b.id);
       const value = (b as Partial<LaunchBonus>).value ?? 0;
-      if (on && Math.abs(value) > Math.abs(row[on])) row[on] = value;
+      if (on === "dot") row.dot = true;
+      else if (on && Math.abs(value) > Math.abs(row[on])) row[on] = value;
       out.set(b.state.en, row);
     }
   };
   read(buffs.pen, "pen");
   read(buffs.dmg, "dmg");
   read(buffs.advantage, null);
+  const { dots } = buffs;
+  if (dots) read([...Object.values(dots.bySkill).flat(), ...dots.boosts].map(({ id, state }) => ({ id, ...(state ? { state } : {}) })), "dot");
   return [...out.values()];
 }
 
@@ -239,5 +248,6 @@ export function launchOf(
   const { bestSkill: best } = hero;
   const hit = on(best ? (best.burst ? `B${best.burst}` : best.slot) : null);
   const turn = turnShares(hero.rotation)?.map(({ skill, share }) => ({ share, ...on(skill) })) ?? [{ share: 1, ...hit }];
-  return [hit, ...turn].some((b) => b.pen || b.dmg || b.late || b.self || b.mult !== 1) ? { ...hit, turn } : undefined;
+  const dots = dotTermsOf(own.dots, hero, target);
+  return dots || [hit, ...turn].some((b) => b.pen || b.dmg || b.late || b.self || b.mult !== 1) ? { ...hit, turn, ...(dots ? { dots } : {}) } : undefined;
 }

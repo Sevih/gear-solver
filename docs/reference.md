@@ -507,9 +507,8 @@ absente / snapshot antérieur au champ) → ×1,00 **et** tooltip + badge ambre 
 l'en-tête de colonne (`lib/dmgSkill.ts`) — jamais un 0 silencieux. Le gagnant (S1/S2/S3,
 « B1..B3 » = burst) est affiché en badge dans l'en-tête Dmg/DmgS et dans les tooltips
 (`ratingTitle`), avec la mention « approximate » si sa chaîne de hits est irrésolue
-(`unresolvedHits`). **Assumé, non modélisé** : les DoT (un perso dont le vrai « meilleur
-hit » est un DoT — Gnosis Beth — est sous-estimé par un facteur de hit direct), les buffs
-et chaînes. Validé contre le
+(`unresolvedHits`). Les DoT s'ajoutent à part ([solver.md](solver.md), § DoT). **Assumé, non
+modélisé** : les buffs et chaînes. Validé contre le
 damage calculator d'outerpedia (`buildSkillReport`, mêmes stats, DEF 2000, crit 0 %) :
 Rhona S3 ×1,67, K S2-burst 1 ×2,39, Primine S1 ×0,86 — exacts.
 
@@ -517,7 +516,7 @@ Rhona S3 ×1,67, K S2-burst 1 ×2,39, Primine S1 ×0,86 — exacts.
 `mcds` (dégât × SPD) ne prennent plus le meilleur hit mais `rotation.factorPerTurn / 1000`
 (`characters.json`, émis par outerpedia à côté de `bestSkill`) : le facteur moyen par tour
 quand le perso lance à chaque tour le skill prêt le plus fort (S3 > S2 > S1, cooldowns
-`Cool`/`StartCool` du jeu, sans burst, AP ni DoT), sur un cycle de `cycle` tours. Les
+`Cool`/`StartCool` du jeu, sans burst ni AP), sur un cycle de `cycle` tours. Les
 colonnes PAR HIT `dmg` et `mcd` gardent `skillFactor`. Appliqué au même endroit que
 `skillFactor` (`computeCheapRatings(…, skillFactor, turnFactor)`, `turnFactor` vaut
 `skillFactor` par défaut) ; constante par perso, le classement mono-perso ne bouge pas.

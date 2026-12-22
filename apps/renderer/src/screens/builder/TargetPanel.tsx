@@ -347,7 +347,7 @@ function Conditions({ table, choice, hero, states, counts, bossBuffs, team, set 
             <span className="flex w-12 justify-center">
               <input type="checkbox" checked={s.ids.some((id) => (choice.on?.[id] ?? 0) > 0)} onChange={(e) => set(withStates(choice, s.ids, e.target.checked))} className="accent-cyan-400" />
             </span>
-            <span><span className="text-white">{[s.dmg && `${signed(s.dmg / 10)} DMG`, s.pen && `${signed(s.pen / 10)} PEN`].filter(Boolean).join(", ") || "Element advantage"}</span> <span className="text-white/65">{s.text} (hero&apos;s own skills or EE)</span></span>
+            <span><span className="text-white">{[s.dmg && `${signed(s.dmg / 10)} DMG`, s.pen && `${signed(s.pen / 10)} PEN`, s.dot && "damage over time"].filter(Boolean).join(", ") || "Element advantage"}</span> <span className="text-white/65">{s.text} (hero&apos;s own skills or EE)</span></span>
           </label>
         ))}
         {counts.map((c) => (

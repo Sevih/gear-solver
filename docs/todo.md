@@ -27,10 +27,6 @@
 > Ordre pour tout changement de forme : outerpedia ajoute sans retirer et pose `schema` ; une version de gear-solver
 > qui lit le nouveau champ est publiée ; ensuite seulement on retire l'ancien.
 
-### 🟢 Ratings offensifs — après la colonne « meilleur skill » (2026-09-05)
-- [ ] ⚪ **DoT dans le meilleur hit** — assumé non modélisé (Gnosis Beth sous-estimée) ; ne traiter que si le moteur
-      damage expose un facteur DoT par skill comparable au hit direct.
-
 ### 🟠 Perf solver
 - [~] **Solver CP** — perf résolue (> 100 s → < 4 s sur un vrai compte : auto-prune CP-pondéré + budget de combos,
       gemmes notées par apport CP, pin du build courant ; cf. changelog). **Reste** : (a) confirmer en jeu la justesse

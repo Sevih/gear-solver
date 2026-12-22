@@ -13,8 +13,8 @@
  * snapshot has no `rotation`. The per-HIT ratings (`dmg`/`mcd`) keep the best
  * skill.
  *
- * Both factors are constants per hero, so they NEVER change a single-hero
- * solve's ranking — they only make the displayed `dmg`/`dmgs`/`mcd`/`mcds`
+ * Both factors are constants per hero, so on their own they NEVER change a
+ * single-hero solve's ranking — they only make the displayed `dmg`/`dmgs`/`mcd`/`mcds`
  * numbers mean something and comparable across heroes.
  *
  * Missing data (a hero the generator couldn't resolve, or a stale data
@@ -22,9 +22,9 @@
  * is flagged (`missing`) so the UI can say so — never a silent 0 that would
  * blank the column.
  *
- * Not modeled (assumed, documented in the column tooltip): DoT ticks — a hero
- * whose real "biggest hit" is a DoT (e.g. Gnosis Beth) is under-estimated by a
- * direct-hit factor. Neither are bursts nor AP in the rotation.
+ * DoTs are apart (`dots.ts`), added by the ratings next to these factors: a build
+ * is no longer judged on the direct hit alone (Gnosis Beth). Bursts and AP aren't
+ * modeled in the rotation.
  */
 import type { CharacterDef } from "@gear-solver/core";
 

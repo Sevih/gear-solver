@@ -578,8 +578,52 @@ export interface LaunchBonus {
   cap?: number;
 }
 
+/** One DoT an attack puts on the enemy, at the skill's max level
+ *  (`lib/dots.ts`). Two entries of one `id` are two DoTs that tick apart. */
+export interface SkillDot {
+  id: string;
+  /** `BT_DOT_*`. */
+  type: string;
+  /** The hero's stat a tick reads (`atk`, `hp`, `eff`), or `targetHp`: the enemy's Max HP. */
+  stat: string;
+  /** Damage of a tick, ‰ of `stat`. */
+  rate: number;
+  /** Ticks; −1 = no end. */
+  turns: number;
+  /** ‰, before the enemy's resistance. */
+  chance: number;
+  stacks?: number;
+  /** Neither DEF nor PEN nor damage reduction. */
+  ignoresDef?: boolean;
+  ignoreResist?: boolean;
+  /** One at a time on the enemy. */
+  unique?: boolean;
+  /** What the enemy must be: a boss, the only one left. */
+  target?: { boss?: boolean; alone?: boolean };
+  /** The hero has the element advantage. */
+  when?: "advantage";
+  /** A state of the fight the player would have to say. */
+  state?: { en: string };
+  /** From, or below, this enhancement of the EE worn; 1 = from +0. */
+  eeFrom?: number;
+  eeBelow?: number;
+}
+
+/** ‰ added to the ticks of the DoTs of `types`; they add up. */
+export interface DotBoost {
+  id: string;
+  value: number;
+  types: string[];
+  from: "kit" | "transcend" | "fusion" | "ee";
+  minStars?: number;
+  minFusion?: number;
+  levelThreshold?: number;
+  target?: { boss?: boolean };
+  state?: { en: string };
+}
+
 /** What a combat form brings in place of the hero's own (`CharacterDef.form`). */
-export const FORM_FIELDS = ["dmgSec", "kitDmgSec", "kitPen", "kitDmg", "advantage", "bestSkill", "rotation", "attackRange", "ownDebuffs"] as const;
+export const FORM_FIELDS = ["dmgSec", "kitDmgSec", "kitPen", "kitDmg", "advantage", "bestSkill", "rotation", "attackRange", "ownDebuffs", "dots", "dotBoost"] as const;
 type FormField = (typeof FORM_FIELDS)[number];
 
 export interface CharacterDef {
@@ -642,6 +686,10 @@ export interface CharacterDef {
    *  per debuff), that count for its own « per debuff on the target »
    *  (`LaunchBonus.per`) unless the boss is immune (`BossTarget.immune`). */
   ownDebuffs?: Partial<Record<LaunchSkill, string[]>>;
+  /** The damage over time each attack puts on the enemy, and what raises it
+   *  (kit, transcendence, EE); absent = none, or a cache older than the field. */
+  dots?: Partial<Record<LaunchSkill, SkillDot[]>>;
+  dotBoost?: DotBoost[];
   /** The hero transformed in a fight: their kit then. It replaces the hero's own,
    *  a field it lacks counting as none; stats, element, class, affinity and EE
    *  stay the hero's. */
@@ -669,14 +717,14 @@ export interface CharacterDef {
    *  `unresolvedHits`: the winner's hit chain is unknown in the data, the
    *  factor is the skill's full value (approximation). Omitted when the
    *  generator has no offensive skill data for the hero → the app falls back
-   *  to ×1.00 and says so. DoTs are not modeled. */
+   *  to ×1.00 and says so. DoTs are apart (`dots`). */
   bestSkill?: { slot: "S1" | "S2" | "S3"; burst?: 1 | 2 | 3; factor: number; unresolvedHits?: true };
   /** The hero's cooldown ROTATION: the hero casts, every turn, the strongest
    *  skill that is ready (S3 > S2 > S1, game cooldowns `Cool` / `StartCool`);
    *  `factorPerTurn` is the average skill factor per turn over the repeating
    *  `cycle` (in turns), in ‰ of the damage stat like `bestSkill.factor`;
-   *  `uses` counts each skill's casts in one cycle. Bursts, AP and DoTs are
-   *  not modeled. `factors`: each skill's own factor, in ‰ (optional). `approx`: a cast's hit chain is unresolved in the data (its
+   *  `uses` counts each skill's casts in one cycle. Bursts and AP are not
+   *  modeled, DoTs are apart (`dots`). `factors`: each skill's own factor, in ‰ (optional). `approx`: a cast's hit chain is unresolved in the data (its
    *  factor is the skill's full value). Emitted by outerpedia's solver
    *  generator next to `bestSkill`. The per-TURN ratings (`dmgs`/`mcds`) use
    *  it; the per-HIT ones (`dmg`/`mcd`) keep `bestSkill`. Optional: absent in

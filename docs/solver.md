@@ -516,11 +516,20 @@ Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; 
     l'EFF du boss dans `targetRatings`). Un texte changé redevient une case à cocher.
   - Comparé au moteur du site : `test/targetRaidSite.test.ts`, 335 cas sur les 51 combats, identiques à l'arrondi de la DEF près.
   - `uncounted` d'un boss : ce que la forme ne sait pas dire (renfort des buffs chez Drakhan, plafond de Dahlia), affiché au joueur.
-  - Pas compté : SPD, jauge, DoT, chain et Dual Attack, plafond de dégâts par tour (Dahlia). Rien n'est mesuré en jeu.
+  - Pas compté : SPD, jauge, chain et Dual Attack, plafond de dégâts par tour (Dahlia). Rien n'est mesuré en jeu.
 - Champ ou table absents : rien de compté.
 - Pas compté, et dit dans le panneau : ce que les armes et accessoires donnent aux seuls alliés ; sans `gear-effects.json`, aucun effet unique.
-- Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce
+- Pas compté : dégâts subis, SPD et dégâts de break du boss, attaques duo, buffs et débuffs en cours, ce
   qui dépend d'un compte (cumuls, kills).
+- **DoT** (`lib/dots.ts`, avec ou sans Target) : chaque DoT posé tique à part, au début des tours de la cible ; un lancer vaut
+  donc Σ stat × taux × tours × chance × (1 + Σ `dotBoost`).
+  - Jamais de crit, de DMG+ ni d'élément. Burn et le DoT de Gnosis Beth ignorent la DEF ; les autres prennent la DEF, la PEN
+    de la fiche (pas celle qu'une attaque ajoute) et la réduction du boss, 90 % au plus (`DamageTarget.dmgRed`).
+  - Dans l'échelle des notes, un coup sur 2000 DEF vaut 1 : un DoT qui ignore la DEF y vaut × 3.
+  - Sans cible, l'ennemi est un boss seul, sans élément. Avec une cible : immunités, ennemis de la vague, avantage d'élément,
+    états à cocher.
+  - Pas compté : Curse (part des PV de la cible, la même pour tous les builds), DoT sans fin, détonations, DoT des passifs, de
+    l'EE et des chains, résistance de la cible. Un DoT qui se remplace compte entier à chaque lancer.
 - Mesuré en jeu (20/12) : 10 coups de Caren (DEF), 4 de Saeran et 6 de Skadi (PV, avantage forcé, avec et sans Quirk Infusion), tous à 0,004 % près une
   fois les cumuls du combat saisis et, pour Caren, la DEF et la réduction de son rang.
 

@@ -45,6 +45,9 @@
   **Target**, like the states some skills ask for (Rush, a burning enemy…).
   Damage Chaos Modules count too, except fixed damage and Dual Attack damage, and the solver picks the module that does
   the most against that boss. The unique effects of weapons and accessories count too: always-on ones by themselves, the others once you tick or type them in Target. So do the kits' bonuses per buff or debuff: type how many in Target; the debuffs the attack puts on itself and the boss's hidden buff are counted for you. Saeran and Demiurge Luna can be rated transformed; for Luna in Polar Night, give how many allies are missing.
+- **Damage over time counts**: Bleed, Burn, Poison and the like, from the hero's own skills, are now part of the damage
+  columns, over their whole duration, with what raises them (transcendence, EE). Gnosis Beth is at last rated on her
+  Effectiveness. Not counted: Curse, detonations, and the enemy's resistance.
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers
   change for those heroes, and the builds that win can too.
