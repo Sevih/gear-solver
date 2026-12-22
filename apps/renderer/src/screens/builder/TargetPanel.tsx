@@ -11,7 +11,7 @@ import type { BossTarget, BossTargetMode, GameData, TargetPassive } from "@gear-
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import {
-  GUILD_RAID_MODE, SINGULARITY_MODE, TARGET_MODES, againstBoss, bossCounts, exBuffHits, fightOf, fightsOf, tierOf, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCount, withCondition, withStates,
+  GUILD_RAID_MODE, SINGULARITY_MODE, TARGET_MODES, againstBoss, bossCounts, exBuffHits, fightOf, fightsOf, tierOf, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCount, withCondition, withStates, knownTarget, unreadOf,
   type TargetChoice, type TargetModeId, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
 import { countsOf, launchOf, statesOf, type FightCount, type LaunchBuffs } from "../../lib/launchBonus.js";
@@ -92,7 +92,7 @@ const tierWord = (mode: TargetModeId): string => (mode === GUILD_RAID_MODE ? "st
 
 const NO_GEAR: ReadonlyMap<string, string> = new Map();
 
-export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, game, ratingFilters = {}, dispatch }: {
+export function TargetPanel({ picked, ofTeam: placed, hero, kit, gear = NO_GEAR, team, game, ratingFilters = {}, dispatch }: {
   /** `SolverFilters.target`. */
   picked: TargetChoice | null | undefined;
   /** The target of the team's place, if any. */
@@ -109,11 +109,12 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
   ratingFilters?: Readonly<Record<string, { min?: number } | undefined>>;
   dispatch: Dispatch<SolverAction>;
 }) {
+  const ofTeam = knownTarget(game, placed);
   const choice = targetInForce(picked, ofTeam);
   const modes = TARGET_MODES.filter((m) => bossesOf(game, m)?.bosses.length);
   // The mode whose bosses show: the target's until another tab is clicked.
   const [tab, setTab] = useState<TargetModeId | null>(null);
-  const mode = tab ?? choice?.mode ?? modes[0] ?? SINGULARITY_MODE;
+  const mode = [tab, choice?.mode].find((m) => m && modes.includes(m)) ?? modes[0] ?? SINGULARITY_MODE;
   const list = bossesOf(game, mode);
   const table = choice ? targetMode(game, choice.mode) : undefined;
   const fight = choice ? fightOf(table, choice) : undefined;
@@ -131,6 +132,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
   const tiers = boss && choice && choice.mode !== SINGULARITY_MODE ? Object.keys(boss.tiers) : [];
   const ex = table && choice ? exOf(table, choice) : null;
   const mins = SOLVER_RATINGS.filter((r) => DAMAGE_RATINGS.has(r.key) && ratingFilters[r.key]?.min != null).map((r) => r.label);
+  const unread = boss && hero ? unreadOf(boss.passives, hero).length : 0;
   const uncounted = uncountedModules(game?.chaosModuleOptions, hero?.cls);
   const numbers = game && choice && hero ? resolveTarget(game, choice, hero, team) : null;
   // The best skill's own: an attack may always have the element advantage.
@@ -197,7 +199,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
                           <span className="flex w-12 justify-center">
                             <input type="checkbox" checked={on} onChange={() => { const { geas = [], ...rest } = choice, next = on ? geas.filter((id) => id !== g.id) : [...geas, g.id]; set(next.length > 0 ? { ...rest, geas: next } : rest); }} className="accent-cyan-400" />
                           </span>
-                          <span>{g.desc.en.replace(/\s*(\\n|\n)\s*/g, ", ")}</span>
+                          <span>{g.desc.en.replace(/\s*(\\n|\n)\s*/g, ", ")}{hero && unreadOf(g.passives, hero).length > 0 && <span className="text-amber-200/90"> · not counted, or only in part: this version can&apos;t read it</span>}</span>
                         </label>
                       );
                     })}
@@ -245,6 +247,11 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
               {hero && (boss.uncounted ?? []).filter((u) => (!u.element || u.element === hero.element) && (!u.class || u.class === hero.cls)).map((u) => (
                 <div key={u.what.en} className="text-[10.5px] leading-snug text-amber-200/90" data-target-boss-uncounted="">{`Not counted: ${u.what.en}`}</div>
               ))}
+              {unread > 0 && (
+                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-unread="">
+                  {`Not counted: ${unread} effect${unread > 1 ? "s" : ""} of this boss that this version of the app can't read, so the damage may be off.`}
+                </div>
+              )}
               {uncounted.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-uncounted="">
                   {`Chaos Modules: ${uncounted.join(" and ")} ${uncounted.length > 1 ? "aren't" : "isn't"} counted, so ${uncounted.length > 1 ? "those modules are" : "that module is"} never picked for the damage.`}

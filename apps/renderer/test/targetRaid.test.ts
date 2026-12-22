@@ -191,6 +191,34 @@ describe("what the team or the build decides", () => {
   });
 });
 
+describe("data older or newer than the app", () => {
+  const html = (game: GameData, o: { picked?: TargetChoice; ofTeam?: TargetChoice }, who = hero("CET_DARK")) =>
+    renderToStaticMarkup(createElement(TargetPanel, { picked: o.picked, ofTeam: o.ofTeam, hero: who, team: null, game, dispatch: () => {} }));
+
+  it("a team placed at a boss the Target doesn't know yet: the modes it knows, no target", () => {
+    const DS = "dimensional-singularity";
+    const old = { bossTargets: { modes: { [DS]: { exBuffs: {}, bosses: { 1: { element: "CET_FIRE", tiers: { SSS: { def: 1, dmgRed: 0 } } } } } } },
+      teamBosses: { modes: [...GAME.teamBosses!.modes, { id: DS, name: "Dimensional Singularity", icon: "", bosses: [{ id: "1", name: "Belial", image: "", windows: [] }] }] } } as unknown as GameData;
+    for (const o of [{ ofTeam: wb(VENION) }, { picked: wb(VENION) }]) {
+      expect(html(old, o)).toContain("Belial");
+      expect(html(old, o)).not.toContain("The bosses arrive with the game data.");
+    }
+    expect(html(old, { ofTeam: wb(VENION) })).not.toMatch(/no target|The boss the team is placed at/);
+    // Known, it is the team's.
+    expect(html(GAME, { ofTeam: wb(VENION) })).toContain("The boss the team is placed at");
+  });
+
+  it("a passive or a Geas it can't read is said, for the heroes it concerns", () => {
+    expect(html(GAME, { picked: wb("4086007") })).toContain("Not counted: 1 effect of this boss");
+    expect(html(GAME, { picked: wb(VENION) })).not.toContain("Not counted:");
+    const main = TABLE.modes[GR]!.bosses.SEASON4_MAIN!;
+    const odd = { id: "7", desc: { en: "Odd one" }, passives: [{ id: "g7", effect: "gauge", value: 1, element: "CET_DARK" } as never] };
+    const game = { ...GAME, bossTargets: { modes: { [GR]: { bosses: { SEASON4_MAIN: { ...main, geas: [...main.geas!, odd] } } } } } } as unknown as GameData;
+    expect(html(game, { picked: gr() }).match(/not counted, or only in part/g)).toHaveLength(1);
+    expect(html(game, { picked: gr() }, hero("CET_FIRE"))).not.toContain("not counted, or only in part");
+  });
+});
+
 describe("Geas", () => {
   it("count once taken; two of one buff count once; a class's only for it", () => {
     const h = hero("CET_DARK", "CCT_MAGE"), team = [h, m("CET_DARK"), m("CET_FIRE")];

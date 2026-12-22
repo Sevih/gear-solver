@@ -173,6 +173,11 @@ export function passivesOf(boss: BossTarget, choice: Pick<TargetChoice, "geas">)
   return [...(boss.passives ?? []), ...geas.values()].filter(readable);
 }
 
+/** Those of `list` that concern `hero` and that this version can't read: left out
+ *  of the numbers, which the player is told. */
+export const unreadOf = (list: readonly TargetPassive[] | undefined, hero: TargetHero): TargetPassive[] =>
+  (list ?? []).filter((p) => !readable(p) && isOf(hero, p));
+
 /** A hero as a target sees them. */
 export interface TargetHero { element?: string | null; cls?: string | null }
 type HeroAttacks = Pick<CharacterDef, "bestSkill" | "rotation" | "attackRange">;
@@ -580,6 +585,12 @@ export function sanitizeTarget(v: unknown): TargetChoice | undefined {
 /** The target a team placed at `place` gives its members. */
 export function targetOfPlace(place: { mode: string; boss?: string } | undefined): TargetChoice | undefined {
   return place?.boss && isMode(place.mode) ? { mode: place.mode, boss: place.boss } : undefined;
+}
+
+/** `choice` when the data has its boss: a team can be placed at a boss the
+ *  Target doesn't know yet (`team-bosses.json` came first). */
+export function knownTarget(game: Pick<GameData, "bossTargets"> | null | undefined, choice: TargetChoice | undefined): TargetChoice | undefined {
+  return choice && fightsOf(targetMode(game, choice.mode), choice.boss).length > 0 ? choice : undefined;
 }
 
 /** The target in force: the one picked (null: none, on purpose), else the one
