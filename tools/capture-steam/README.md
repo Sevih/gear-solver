@@ -130,7 +130,7 @@ Since 0.7.0 the teams of the preparation screen follow too: `/user/deckUpdate` a
 request (`CWebREQ_UserDeckUpdate.DeckList`) carries the teams that changed, whole; the app folds them into
 `user_character.json › DeckList` by `Num` (account-events.ts). The player's saved lineups get their own files
 (table below), written only when the response holds their list. Other players' teams
-(`/singularity/getUserDeck`, `/dungeon/clearDeckInfo`) stay in `_unknown/`.
+(`/singularity/getUserDeck`, `/dungeon/clearDeckInfo`) are left out.
 
 The Custom Gear responses (`/item/customUpdate*`) aren't journaled: out of the solver's scope. Since
 0.6.0 the login's first snapshot (`/user/info`) truncates the journal, as a new `/user/item` already did
@@ -151,7 +151,7 @@ half file.
 | `equip-events.ndjson` | `/item/equip`, `/item/equipAll`, `/item/gemInsert`, `/item/gemRemove`, `/item/gemChangeOption`, `/item/subOptionChange`, `/item/enchant`, `/item/enchantReset`, `/item/breakLimit`, `/item/smelting`, `/item/smeltingReset`, `/item/merge`, `/item/craft`, `/item/customCraft`, `/singularity/loadDeck`, `/worldBoss/loadDeck`, `/guild/raid/loadDeck`, `/irregular/chase/loadDeck`, `/dungeon/complete`, `/dungeon/useSweepTicket`, `/recruit/equip/recruit`, `/mail/getItem`, `/event/boss/reward`, `/monadGate/route/complete`, `/shop/buy`; `/item/sell`, `/item/dissolve`, `/item/lock`, `/item/gemMerge` | One line per response, appended: `{"seq":n,"at":"<ISO UTC>","path":"/item/equip","res":{…response as is…}}`, `seq` monotone since game start; one line per sale / dissolve / lock / gem merge, with the request before the response: `{"seq":n,"at":…,"path":"/item/sell","req":{"ItemList":[…]},"res":{…}}`. Emptied whenever `/user/item` lands. |
 | `.equip-events.applied` | written by the **app** | What the app already folded (`first`/`last` seq + the snapshot mtime it left), so a restart doesn't rewrite the snapshot for nothing. |
 | `.steam-plugin.json` | plugin start + every capture | Heartbeat: `{version, pid, startedAt, hooked, pathHook, captures, lastPath, lastCaptureAt, outDir}`. The app matches `pid` against the running `OUTERPLANE.exe` to show **Live**, or **Capture broken** when `hooked` is false: no hook took, the game changed (0.7.0). |
-| `_unknown/<path>.json`, `seen-paths.log` | any other endpoint | `KeepUnknown` config (not for the journaled paths); `/account/*` and `/server/*` are ignored. |
+| `_unknown/<path>.json`, `seen-paths.log` | any other endpoint | Only with `KeepUnusedResponses = true` (off by default since 0.8.0: friends, mail and purchase numbers are in there; the former `KeepUnknown` is no longer read); not for the journaled paths; `/account/*` and `/server/*` are ignored. |
 
 ## Install (what the app does on "Install plugin")
 
@@ -170,7 +170,7 @@ or the header button):
    folder>` (`.cache/capture-out` in dev, `<userData>/capture-out` packaged).
 
 Manual equivalent: same three files. Config keys (`[Capture]`): `Enabled` (bool), `OutDir`
-(string, empty = `%APPDATA%\Outerpedia Gear Solver\capture-out`), `KeepUnknown` (bool).
+(string, empty = `%APPDATA%\Outerpedia Gear Solver\capture-out`), `KeepUnusedResponses` (bool, off).
 
 Steam's folder ACL lets the current user write there without elevation (that's how Steam
 itself installs), so no UAC prompt.

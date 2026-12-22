@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🕶️ Les réponses du jeu inutilisées ne sont plus gardées (22/12) (2026-12-22)
+
+- ✅ `_unknown/` gardait chez tout joueur des réponses utiles au seul développement (amis, courrier, numéros de commande). Éteint par défaut, sous un nouveau
+  réglage, `KeepUnusedResponses` : l'ancien `KeepUnknown = true` est déjà écrit dans la configuration de chacun, il n'est plus lu. Les récompenses de ces réponses suivent toujours.
+  Un dossier `_unknown/` déjà là reste jusqu'à « Wipe captured data ».
+
 ### ↕️ L'ordre des presets changé en jeu suit en direct (22/12) (2026-12-22)
 
 - ✅ **Plugin 0.8.0** : la réponse à un changement d'ordre n'a pas d'`OnApply` à elle ; le plugin écoute celui, vide, de la classe de base, et n'y retient que

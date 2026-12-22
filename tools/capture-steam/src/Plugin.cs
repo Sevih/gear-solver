@@ -55,7 +55,7 @@ namespace GearSolverCapture
     /// gem, substat and upgrade changes, sales, dissolves, lock toggles and gem merges made in-game
     /// since the last <c>/user/item</c>,
     /// unknown endpoints under
-    /// <c>_unknown/</c>, and a <c>.steam-plugin.json</c> heartbeat the desktop
+    /// <c>_unknown/</c> when asked to, and a <c>.steam-plugin.json</c> heartbeat the desktop
     /// app reads to show "plugin live".
     /// </summary>
     [BepInPlugin(Id, Name, Version)]
@@ -75,8 +75,11 @@ namespace GearSolverCapture
             var outDir = Config.Bind("Capture", "OutDir", "",
                 "Folder where the decoded snapshots are written (user_item.json, user_character.json, ...). " +
                 "Empty = %APPDATA%\\Outerpedia Gear Solver\\capture-out. The Gear Solver app fills this in when it installs the plugin.");
-            var keepUnknown = Config.Bind("Capture", "KeepUnknown", true,
-                "Also keep endpoints the solver doesn't use yet, under OutDir/_unknown/ (handy to discover new game endpoints).");
+            // A key of its own since 0.8.0: the former one, KeepUnknown, was on by
+            // default and BepInEx wrote it in every player's config.
+            var keepUnused = Config.Bind("Capture", "KeepUnusedResponses", false,
+                "For development. Also keep the game responses Gear Solver doesn't use, under OutDir/_unknown/. " +
+                "They hold private data (friends, mail, purchases): don't share that folder.");
 
             if (!enabled.Value)
             {
@@ -96,7 +99,7 @@ namespace GearSolverCapture
                 return;
             }
 
-            Sink.Init(dir, keepUnknown.Value);
+            Sink.Init(dir, keepUnused.Value);
             var hooked = false;
             try { hooked = Hooks.Apply(); }
             catch (Exception e) { Log.LogError($"hooks: {e}"); }
@@ -730,7 +733,6 @@ namespace GearSolverCapture
             if (!Want.TryGetValue(path, out name))
             {
                 foreach (var p in IgnorePrefixes) if (path.StartsWith(p, StringComparison.Ordinal)) return;
-                if (!_keepUnknown) return;
                 name = null;
             }
             var p2 = path;
@@ -738,11 +740,12 @@ namespace GearSolverCapture
             {
                 try
                 {
-                    NoteSeen(p2);
+                    if (name != null || _keepUnknown) NoteSeen(p2);
                     if (name != null) { WriteKnown(name, json, p2); return; }
-                    // First: an unknown file that can't be written loses no gain.
+                    // Whatever the setting, and first: an unknown file that
+                    // can't be written loses no gain.
                     if (HasReward(json)) AppendJournal(p2, json);
-                    WriteUnknown(p2, json);
+                    if (_keepUnknown) WriteUnknown(p2, json);
                 }
                 catch (Exception e)
                 {
