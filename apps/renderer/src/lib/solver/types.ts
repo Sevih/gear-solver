@@ -210,6 +210,9 @@ export interface SolveRequest {
    *  with that piece in its slot, instead of its priority score. The build is
    *  the best of that column the first search found, or the equipped one. */
   columnRef?: ColumnRef;
+  /** Set on the search run again after one that found nothing: every Min keeps
+   *  its best pieces in each slot, and so do all the Mins together. */
+  minRescue?: true;
   /** The rating column the hero is judged on (`SolveArgs.column`): the best
    *  builds of it also get the gems that raise it (`columnGems.ts`). */
   column?: ColumnRef["column"];

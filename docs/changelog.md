@@ -8,6 +8,8 @@
 
 ## Items de backlog clôturés (index)
 
+
+
 ### 🧪 Désinstallation du plugin et empreinte de BepInEx testées (22/12) (2026-12-22)
 
 - ✅ `steam-uninstall.test.ts` : plugin retiré, BepInEx gardé dès qu'un autre mod est là, refus jeu ouvert, archive à mauvaise empreinte jamais extraite.

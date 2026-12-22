@@ -149,6 +149,46 @@ describe("a Min under a Max on the same stat keeps the pruned results (real engi
     });
   }
 
+  it("two Mins in reach one by one but not together: the search run again finds the build", async () => {
+    // Per slot: A gives crit damage, F speed, M a bit less of both. The slices
+    // of either Min alone hold A and F: only M everywhere meets both.
+    const inv = inventory();
+    const gear: GearPiece[] = [];
+    for (const slot of PIECE_SLOTS) {
+      const of = (kind: string, atk: number, critDmg: number, spd: number) => gear.push(piece(`${slot}-${kind}`, slot, [
+        { stat: "atk", value: atk, percent: false, ticks: 1 }, { stat: "critDmg", value: critDmg, percent: true, ticks: 1 }, { stat: "spd", value: spd, percent: false, ticks: 1 },
+      ] as unknown as RolledStat[]));
+      of("O", 300, 1, 1);
+      of("O2", 290, 1, 1);
+      of("A", 10, 20, 1);
+      of("A2", 10, 19, 1);
+      of("F", 10, 1, 20);
+      of("F2", 10, 1, 19);
+      of("M", 10, 16, 16);
+    }
+    const mixed = { ...inv, gear: [...gear, piece("ooparts-T", "ooparts", [])] } as Inventory;
+    const full = await solve("score", { priority: { atk: 1 } }, mixed);
+    const allM = full.find((b) => isAll(b, "M"))
+      ?? (await solve("score", { priority: { spd: 1, critDmg: 1 } }, mixed)).find((b) => isAll(b, "M"))!;
+    const statFilters = { spd: { min: spdOf(allM) }, critDmg: { min: allM.finalStats.critDmg } };
+    // 3 pieces of 7 per slot.
+    const pruned = { priority: { atk: 1 }, topPct: 0.0028, statFilters };
+    const search = async (extra: Partial<SolveRequest>) => {
+      const req = { ...requestOf("score", pruned, mixed), ...extra };
+      const ctx = { req, ...precomputeContext(req) };
+      return { ctx, builds: finalizeBuilds(ctx, (await solveChunk(ctx, 0, 1, TOP)).builds, "score") };
+    };
+    const first = await search({});
+    expect(first.ctx.pruned).toBe(true);
+    expect(first.builds).toEqual([]);
+    const again = await search({ minRescue: true });
+    expect(again.builds.some((b) => isAll(b, "M"))).toBe(true);
+    for (const b of again.builds) {
+      expect(spdOf(b)).toBeGreaterThanOrEqual(statFilters.spd.min);
+      expect(b.finalStats.critDmg).toBeGreaterThanOrEqual(statFilters.critDmg.min);
+    }
+  });
+
   it("sheetUpperBound: no build beats it, and it is the best speed when one build maxes every slot (Speed set)", async () => {
     // Every armor piece in the Speed set (13) at BT4: the 4-pc's level-2
     // rows (2-pc 13 % + 4-pc 12 %) on top of the pieces.

@@ -230,7 +230,10 @@ export class SolverOrchestrator {
   /** What the second search (`SolveArgs.column`) needs, until it starts: null
    *  on a solve without one. */
   private second: { args: SolveArgs; column: ColumnRef["column"]; topK: number; pools: PrecomputedSolveContext["pools"] } | null = null;
-  /** Totals of the first search, once the second one runs. */
+  /** What a search run again for the Mins (`SolveRequest.minRescue`) needs,
+   *  until it starts: null when nothing was left out, or without a Min. */
+  private rescue: { args: SolveArgs; topK: number; pools: PrecomputedSolveContext["pools"] } | null = null;
+  /** Totals of the searches already done, once another one runs. */
   private before = { permutations: 0, searched: 0 };
   private workersDone = 0;
   /** Number of workers actually dispatched this solve. Can be < the pool size
@@ -349,6 +352,7 @@ export class SolverOrchestrator {
     this.columnBuf = [];
     this.brokenSetsRejected = 0;
     this.second = null;
+    this.rescue = null;
     this.before = { permutations: 0, searched: 0 };
     this.stats = [];
     this.poolSizes = undefined;
@@ -392,6 +396,9 @@ export class SolverOrchestrator {
     this.emitProgress();
     if (args.mode === "score" && args.column && precomputed.pruned) {
       this.second = { args, column: args.column, topK, pools: precomputed.pools };
+    }
+    if (precomputed.pruned && Object.values(args.filters.statFilters).some((b) => b?.min != null)) {
+      this.rescue = { args, topK, pools: precomputed.pools };
     }
     // Cap the worker count to the partition units. `solveChunk` splits the
     // flattened weapon × helmet (× armor × gloves × boots when that is too
@@ -459,7 +466,23 @@ export class SolverOrchestrator {
     const columnRef: ColumnRef = best
       ? { column, pieceUids: best.pieceUids, gemAllocation: best.gemAllocation }
       : { column, pieceUids: args.inventory.gear.filter((g) => g.equippedBy === args.heroUid).map((g) => g.uid) };
-    const seed = { ...leanSeedOf(args, this.solveId, topK), columnRef };
+    return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), columnRef }, pools);
+  }
+
+  /** The search found no build but the budget left pieces out: the Mins can be
+   *  in reach one by one and not together with the pieces kept. Search again
+   *  with pieces kept for all of them (`minRescue`). */
+  private startRescue(): boolean {
+    const rescue = this.rescue;
+    this.rescue = null;
+    if (!rescue || this.buf.length > 0 || this.columnBuf.length > 0) return false;
+    const { args, topK, pools } = rescue;
+    return this.searchAgain("min rescue", args, { ...leanSeedOf(args, this.solveId, topK), minRescue: true }, pools);
+  }
+
+  /** One more search of the same solve; false when it would walk no piece the
+   *  first one (`pools`) didn't. */
+  private searchAgain(label: string, args: SolveArgs, seed: ReturnType<typeof leanSeedOf>, pools: PrecomputedSolveContext["pools"]): boolean {
     let precomputed: PrecomputedSolveContext;
     try {
       precomputed = precomputeContext({ ...seed, game: args.game, inventory: args.inventory, chunkIndex: 0, chunkCount: this.workers.length });
@@ -471,7 +494,7 @@ export class SolverOrchestrator {
       const walked = new Set(pools[slot].map((p) => p.uid));
       return precomputed.pools[slot].some((p) => !walked.has(p.uid));
     });
-    debug("solver", "second search", { column, runs: adds, poolSizes: precomputed.poolSizes });
+    debug("solver", label, { runs: adds, poolSizes: precomputed.poolSizes });
     if (!adds) return false;
     this.before = { permutations: this.totalPerm(), searched: this.totalSearched() };
     this.fanOut(seed, precomputed, this.chunkCountOf(maxPoolHitOf(precomputed.poolSizes)));
@@ -630,7 +653,7 @@ export class SolverOrchestrator {
       this.columnBuf.push(...ev.columnBuilds);
       this.brokenSetsRejected += ev.brokenSetsRejected;
       this.workersDone++;
-      if (this.workersDone === this.activeChunks && !this.startSecond()) this.flush();
+      if (this.workersDone === this.activeChunks && !this.startRescue() && !this.startSecond()) this.flush();
     } else if (ev.type === "error") {
       this.fail(ev.message);
     }

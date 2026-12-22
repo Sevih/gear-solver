@@ -50,6 +50,28 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe("a search that found nothing under several Mins", () => {
+  it("runs again with pieces kept for all of them", async () => {
+    const all = await solve({ filters: FILTERS });
+    const allB = all.find((b) => b.pieceUids.filter((u) => u.endsWith("-B")).length === 6)!;
+    const statFilters = { atk: { min: allB.finalStats.atk }, spd: { min: allB.finalStats.spd } };
+    const rows = await solve({ filters: { ...FILTERS, topPct: ONE_PER_SLOT, statFilters } });
+    expect(searches().map((m) => m.minRescue ?? false)).toEqual([false, true]);
+    expect(rows.map((b) => b.pieceUids.join())).toContain(allB.pieceUids.join());
+    expect(progress.at(-1)).toBeGreaterThan(0);
+    // SOLVE CP ranks the B pieces first: found at once, no other search.
+    const cp = await solve({ mode: "cp", filters: { ...FILTERS, topPct: ONE_PER_SLOT, statFilters } });
+    expect(cp.length > 0).toBe(true);
+  });
+
+  it("doesn't when builds were found, nor without a Min", async () => {
+    await solve({ filters: { ...FILTERS, topPct: ONE_PER_SLOT, statFilters: { atk: { min: 1 } } } });
+    expect(searches()).toHaveLength(1);
+    expect(await solve({ filters: { ...FILTERS, topPct: ONE_PER_SLOT, ratingFilters: { dmg: { min: 1e12 } } } })).toEqual([]);
+    expect(searches()).toHaveLength(1);
+  });
+});
+
 describe("a SOLVE's second search", () => {
   it("finds the best damage of the whole inventory, which the priority's pieces miss", async () => {
     const truth = best(await solve({ filters: FILTERS }), "dmg");

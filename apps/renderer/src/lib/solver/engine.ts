@@ -954,13 +954,18 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
       // the solve from hanging.
       objectives = capSlots.map(() => magnitudeScoreOf);
     }
-    const pruneWith = (floors: typeof minBounds): GearPiece[][] =>
-      capSlots.map((slot, i) => keepTopUnion(pools[slot], objectives[i]!, floors.map((f) => f.score), keeps[i]!, requiredSetIds, pinOf(slot)));
+    const pruneWith = (floors: typeof minBounds, together = false): GearPiece[][] =>
+      capSlots.map((slot, i) => keepTopUnion(pools[slot], objectives[i]!, [
+        ...floors.map((f) => f.score), ...(together ? [togetherScorer(floors, pools[slot])] : []),
+      ], keeps[i]!, requiredSetIds, pinOf(slot)));
     // Objective alone first; then, while a Min not yet engaged is out of reach
     // of the slices kept so far, its floor scorer joins (each one engaged
     // shrinks the objective's slice, so the others are checked again).
-    let kept = pruneWith([]);
-    if (minBounds.length > 0) {
+    // Each Min checked alone may be in reach while no build of the slices meets
+    // them together: the search found nothing (`minRescue`) keeps the best
+    // pieces of every Min, and the ones best at all of them at once.
+    let kept = req.minRescue ? pruneWith(minBounds, minBounds.length > 1) : pruneWith([]);
+    if (minBounds.length > 0 && !req.minRescue) {
       const gems: GemRoll[] = [];
       for (const [id, count] of gemPool) {
         const r = resolveStat(id, 1, game.options);
@@ -1463,6 +1468,14 @@ export function keepTopUnion(
     }
   }
   return kept;
+}
+
+/** How good a piece of `pool` is at every Min at once: each Min's own score over
+ *  the pool's best, square-rooted so a piece fair at all beats one that has a
+ *  single stat. */
+function togetherScorer(floors: ReadonlyArray<{ score: (p: GearPiece) => number }>, pool: readonly GearPiece[]): (p: GearPiece) => number {
+  const best = floors.map(({ score }) => pool.reduce((m, p) => Math.max(m, score(p)), 0));
+  return (p) => floors.reduce((sum, { score }, k) => sum + (best[k]! > 0 ? Math.sqrt(Math.max(0, score(p)) / best[k]!) : 0), 0);
 }
 
 /** One gem the solver may socket — its resolved stat (`resolveStat` at tick 1). */
