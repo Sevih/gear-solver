@@ -13,9 +13,9 @@ function repos() {
   const root = mkdtempSync(join(tmpdir(), "gs-release-"));
   const sh = (cwd: string, cmd: string) => execSync(cmd, { cwd, stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
   const clone = (name: string) => {
-    sh(root, `git clone -q origin.git ${name}`);
+    sh(root, `git clone -q -c core.autocrlf=false origin.git ${name}`);
     const dir = join(root, name);
-    for (const kv of ["user.name test", "user.email test@example.invalid", "commit.gpgsign false", "core.autocrlf false"]) sh(dir, `git config ${kv}`);
+    for (const kv of ["user.name test", "user.email test@example.invalid", "commit.gpgsign false"]) sh(dir, `git config ${kv}`);
     return dir;
   };
   sh(root, "git init -q --bare -b main origin.git");
