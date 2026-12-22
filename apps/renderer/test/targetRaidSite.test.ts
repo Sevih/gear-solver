@@ -53,7 +53,7 @@ function run(c: Case) {
   const unit = (n: number, rate: number) => (atk * (Math.max(300, rate) / 1000) * el * 3000) / (1000 + 2000 * (1 - pen / 1000)) / n;
   const p = Math.max(0, Math.min(c.site[0], 1000)) / 1000;
   const site = { normal: c.dmg[2] * unit(c.dmg[0], normal), crit: c.dmg[3] * unit(c.dmg[1], crit) };
-  return { ours: ratings, site: { mcd: site.crit, dmg: p * site.crit + (1 - p) * site.normal }, fight, target };
+  return { ours: ratings, site: { mcd: site.crit, normal: site.normal, dmg: p * site.crit + (1 - p) * site.normal }, fight, target };
 }
 
 describe("World Boss and Guild Raid — same damage as the site's calculator", () => {
@@ -61,9 +61,12 @@ describe("World Boss and Guild Raid — same damage as the site's calculator", (
     const own = cases.filter((c) => c.mode === mode && c.fight === fight);
     expect(own.length).toBeGreaterThan(0);
     for (const c of own) {
-      const { ours, site, fight: f } = run(c), said = JSON.stringify(c);
+      const { ours, site, fight: f, target } = run(c), said = JSON.stringify(c);
       // The site cuts the boss's DEF to a whole number.
-      expect(ours.mcd / site.mcd, said).toBeCloseTo(1, 3);
+      // A hero who can't crit there: our best hit is a normal one, the site still shows a critical.
+      const never = (target.critFactor ?? 0) <= -1;
+      if (never) expect(c.site[0], said).toBe(0);
+      expect(ours.mcd / (never ? site.normal : site.mcd), said).toBeCloseTo(1, 3);
       expect(ours.dmg / site.dmg, said).toBeCloseTo(1, 3);
       for (const [mine, theirs] of [[f.atk, c.site[1]], [f.hp, c.site[2]], [f.def, c.site[3]], [f.eff, c.site[4]]]) if (theirs != null) expect(Math.abs(mine! - theirs), said).toBeLessThanOrEqual(1);
     }
