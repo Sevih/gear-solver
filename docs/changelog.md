@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔁 Plugin : l'inventaire de connexion passe même si le journal est tenu (22/12) (2026-12-22)
+
+- ✅ À la connexion, le plugin (0.7.0) vide d'abord son journal. Un antivirus ou Syncthing qui le tenait faisait sauter l'écriture de
+  l'inventaire : l'app gardait l'ancien jusqu'à la connexion suivante. Le vidage est maintenant retenté, puis l'instantané s'écrit quoi qu'il arrive.
+- Écritures sorties dans `CaptureFiles.cs`, sans dépendance au jeu : `npm run capture-steam:test` les lance pour de vrai (4 cas), en CI aussi.
+
 ### 🔤 Nombres et noms de stats, partout pareils (22/12) (2026-12-22)
 
 - ✅ `lib/format.ts` : tous les nombres à l'anglaise (« 4,230,188 »). La moitié des écrans suivait la langue du PC (« 4 230 188 » sur Gear,

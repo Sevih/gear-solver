@@ -41,3 +41,7 @@ jobs:
       - run: npm run lint
 
       - run: npm test
+
+      # The plugin itself compiles against the installed game: only its file
+      # writes, which need nothing from it, run here.
+      - run: npm run capture-steam:test

@@ -18,6 +18,8 @@ apps/desktop/resources/prod-cert/
 # Steam capture plugin — dotnet build output (dist/ is already ignored globally)
 tools/capture-steam/obj/
 tools/capture-steam/bin/
+tools/capture-steam-test/obj/
+tools/capture-steam-test/bin/
 apps/desktop/resources/capture-steam/
 
 # PERSONAL account data — never commit. The dev capture folder is

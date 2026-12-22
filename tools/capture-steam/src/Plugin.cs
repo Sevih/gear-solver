@@ -764,9 +764,10 @@ namespace GearSolverCapture
             // its first snapshot (/user/info, then asset, character, item… —
             // always together), before any snapshot the app folds into is
             // rewritten, and again at /user/item as before 0.6.0.
-            if (name == "user_info" || name == "user_item") TruncateJournal();
-            AtomicWrite(file, json);
-            if (name == "user_item") File.WriteAllText(Path.Combine(_dir, ".captured"), DateTime.UtcNow.ToString("o"));
+            if (name == "user_info" || name == "user_item")
+                CaptureFiles.WriteLogin(Path.Combine(_dir, JournalFile), file, json, m => Plugin.Log.LogWarning(m));
+            else CaptureFiles.AtomicWrite(file, json);
+            if (name == "user_item") CaptureFiles.AtomicWrite(Path.Combine(_dir, ".captured"), DateTime.UtcNow.ToString("o"));
             _captures++;
             _lastPath = path;
             _lastAt = DateTime.UtcNow.ToString("o");
@@ -789,7 +790,7 @@ namespace GearSolverCapture
             if (req != null) sb.Append(",\"req\":").Append(req);
             sb.Append(",\"res\":").Append(json)
               .Append("}\n");
-            Append(Path.Combine(_dir, JournalFile), sb.ToString());
+            CaptureFiles.Append(Path.Combine(_dir, JournalFile), sb.ToString());
             _captures++;
             _lastPath = path;
             _lastAt = DateTime.UtcNow.ToString("o");
@@ -804,42 +805,13 @@ namespace GearSolverCapture
             if (json.IndexOf('\n') >= 0 || json.IndexOf('\r') >= 0) json = JToken.Parse(json).ToString(Formatting.None);
             var line = "{\"at\":\"" + DateTime.UtcNow.ToString("o") + "\",\"path\":" + JsonConvert.ToString(path) + ",\"res\":" + json + "}\n";
             var file = Path.Combine(_dir, RiftFile);
-            if (path == RiftInfo) AtomicWrite(file, line);
-            else Append(file, line);
+            if (path == RiftInfo) CaptureFiles.AtomicWrite(file, line);
+            else CaptureFiles.Append(file, line);
             _captures++;
             _lastPath = path;
             _lastAt = DateTime.UtcNow.ToString("o");
             WriteHeartbeat();
             Plugin.Log.LogInfo($"{path} → {RiftFile}");
-        }
-
-        /// <summary>Append one whole line, again if the file can't be opened yet
-        /// (see <see cref="AtomicWrite"/>); a line is never written twice, the
-        /// failure being the opening.</summary>
-        private static void Append(string file, string line)
-        {
-            for (var attempt = 0; ; attempt++)
-            {
-                FileStream f;
-                try { f = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.Read | FileShare.Delete); }
-                catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && attempt < WriteRetries)
-                {
-                    Thread.Sleep(50 << attempt);
-                    continue;
-                }
-                using (f)
-                {
-                    var bytes = new UTF8Encoding(false).GetBytes(line);
-                    f.Write(bytes, 0, bytes.Length);
-                }
-                return;
-            }
-        }
-
-        private static void TruncateJournal()
-        {
-            var file = Path.Combine(_dir, JournalFile);
-            if (File.Exists(file)) File.WriteAllText(file, "");
         }
 
         private static void WriteUnknown(string path, string json)
@@ -848,7 +820,7 @@ namespace GearSolverCapture
             Directory.CreateDirectory(dir);
             var safe = path.TrimStart('/').Replace('/', '_').Replace('.', '_');
             if (safe.Length == 0) safe = "root";
-            AtomicWrite(Path.Combine(dir, safe + ".json"), json);
+            CaptureFiles.AtomicWrite(Path.Combine(dir, safe + ".json"), json);
         }
 
         private static void NoteSeen(string path)
@@ -856,33 +828,6 @@ namespace GearSolverCapture
             if (!SeenPaths.Add(path)) return;
             try { File.AppendAllText(Path.Combine(_dir, "seen-paths.log"), path + "\n"); } catch { /* cosmetic */ }
         }
-
-        /// <summary>Write to a temp file then swap it in, so a reader (the
-        /// desktop app polls these files) never sees a half-written JSON.</summary>
-        private static void AtomicWrite(string file, string content)
-        {
-            var tmp = file + ".tmp";
-            // An antivirus or a sync tool that just opened either file makes the
-            // swap fail for a moment (seen on 22/12: 10 snapshots lost in one
-            // session, each until its next response): wait and try again. Off the
-            // game's thread, so waiting costs nothing.
-            for (var attempt = 0; ; attempt++)
-            {
-                try
-                {
-                    File.WriteAllText(tmp, content, new UTF8Encoding(false));
-                    if (File.Exists(file)) File.Replace(tmp, file, null);
-                    else File.Move(tmp, file);
-                    return;
-                }
-                catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && attempt < WriteRetries)
-                {
-                    Thread.Sleep(50 << attempt);
-                }
-            }
-        }
-        /// <summary>Tries after the first: 50, 100, 200, 400, 800, 1600 ms.</summary>
-        private const int WriteRetries = 6;
 
         private static void WriteHeartbeat()
         {
@@ -898,7 +843,7 @@ namespace GearSolverCapture
                   .Append(",\"lastCaptureAt\":").Append(_lastAt == null ? "null" : "\"" + _lastAt + "\"")
                   .Append(",\"outDir\":").Append(JsonConvert.ToString(_dir))
                   .Append('}');
-                AtomicWrite(Path.Combine(_dir, ".steam-plugin.json"), sb.ToString());
+                CaptureFiles.AtomicWrite(Path.Combine(_dir, ".steam-plugin.json"), sb.ToString());
             }
             catch (Exception e)
             {

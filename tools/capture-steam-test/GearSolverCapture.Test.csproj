@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs the plugin's file writes (src/CaptureFiles.cs) for real, without the
+       game: `npm run capture-steam:test`. No package, so nothing to download. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>GearSolverCapture</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../capture-steam/src/CaptureFiles.cs" />
+  </ItemGroup>
+
+</Project>

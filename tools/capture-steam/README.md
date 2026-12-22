@@ -191,6 +191,9 @@ Needs the **.NET SDK** (8+) and the game installed: references (`BepInEx.dll`, `
 exactly what it loads. `GameDir` is auto-detected; override with `-p:GameDir=…`. BepInEx must
 already be in the game for the build (the app installs it; or unzip the release by hand).
 
+`npm run capture-steam:test` runs the file writes (`src/CaptureFiles.cs`: retries, atomic swap, journal emptied at login)
+for real, against a file held open; it needs the SDK only, not the game, so the CI runs it too.
+
 Packaging: `apps/desktop/scripts/fetch-binaries.mjs` builds the plugin and stages it under
 `apps/desktop/resources/capture-steam/`, which electron-builder ships as
 `<resources>/capture-steam/GearSolverCapture.dll`. BepInEx itself is **not** bundled.
