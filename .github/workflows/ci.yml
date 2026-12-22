@@ -44,9 +44,19 @@ jobs:
 
       - run: npm test
 
-      # The plugin itself compiles against the installed game: only its file
-      # writes, which need nothing from it, run here.
+      # The plugin's file writes, which need nothing from the game, run here.
       - run: npm run capture-steam:test
+
+      # The whole plugin compiles without the game, against the BepInEx release
+      # the app installs (same URL and SHA-256) and a stub of Unity's base class.
+      - if: matrix.os == 'ubuntu-latest'
+        name: compile the capture plugin
+        run: |
+          ref=apps/desktop/src/game-client.json
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bepinex.zip" "$(jq -r .bepinex.url "$ref")"
+          echo "$(jq -r .bepinex.sha256 "$ref")  $RUNNER_TEMP/bepinex.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/bepinex.zip" -d "$RUNNER_TEMP/bepinex"
+          npm run capture-steam:check -- "-p:BepInExCore=$RUNNER_TEMP/bepinex/BepInEx/core"
 
       # What a release builds before electron-builder: a break shows here, not on
       # release day. One OS is enough, the output is the same.

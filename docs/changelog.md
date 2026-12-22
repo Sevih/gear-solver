@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔧 CI : le plugin de capture est compilé sans le jeu (audit 17, 22/12) (2026-12-22)
+
+- ✅ Une erreur C# dans `Plugin.cs` ne se voyait qu'au moment d'une release. `tools/capture-steam-check` compile le même source contre le BepInEx que l'app installe (URL et SHA-256 de
+  `game-client.json`) et un remplaçant de la classe de base d'Unity. En local : `npm run capture-steam:check -- -p:BepInExCore=<jeu>/BepInEx/core`. L'étape de CI, elle, n'a pas
+  encore tourné sur GitHub.
+
 
 
 ### 📦 Sauvegarde d'avant : les réglages des presets Master League suivent (R-334, 22/12) (2026-12-22)

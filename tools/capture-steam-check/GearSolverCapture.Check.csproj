@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiles the plugin's source WITHOUT the game (CI): BepInEx and Harmony from
+    the release the app installs (`-p:BepInExCore=<unzipped>/BepInEx/core`),
+    Newtonsoft.Json from NuGet, Unity from ./unity-stub. A check only: the DLL
+    the app ships is built against the real game by tools/capture-steam, and
+    this one never leaves bin/.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>GearSolverCapture</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../capture-steam/src/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <ProjectReference Include="unity-stub/UnityEngine.csproj" />
+    <Reference Include="BepInEx"><HintPath>$(BepInExCore)/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCore)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="CheckBepInEx" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(BepInExCore)/BepInEx.dll')" Text="BepInEx not found: pass -p:BepInExCore=&lt;folder of BepInEx.dll&gt;." />
+  </Target>
+
+</Project>

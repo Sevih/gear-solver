@@ -20,6 +20,8 @@ tools/capture-steam/obj/
 tools/capture-steam/bin/
 tools/capture-steam-test/obj/
 tools/capture-steam-test/bin/
+tools/capture-steam-check/**/obj/
+tools/capture-steam-check/**/bin/
 apps/desktop/resources/capture-steam/
 
 # PERSONAL account data — never commit. The dev capture folder is
