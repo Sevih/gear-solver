@@ -570,21 +570,34 @@ export function computeFinalStatsFromPrefix(
  * ───────────────────────────────────────────────────────────────────────── */
 
 /** The stat keys with a slot in each category of a `BucketArray`. */
-const BUCKET_STATS = [
+const SHEET_STATS = [
   "atk", "def", "hp", "spd", "critRate", "critDmg", "eff", "effRes",
   "dmgUp", "dmgReduce", "pen", "critDmgReduce", "atkPct", "defPct", "hpPct", "spdRate",
+] as const;
+/** Those only a fight counts, always buff rates (`CAT_BUFF_PCT`): one slot each. */
+const FIGHT_STATS = [
   "vsDmg", "vsUltDmg", "vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg", "vsCritRate", "vsCritDmg", "vsPen", "vsNoCritHit", "vsNoCritTurn", "vsEffPct", "vsSpdRate", "vsNamedAtk", "vsNamedDef", "vsNamedEff", "vsNamedSpd", "vsNamedChc", "vsNamedChd", "vsNamedPen", "vsMarked", "vsTargetDef",
   "vsNamedAtkAcc", "vsNamedDefAcc", "vsNamedEffAcc", "vsNamedSpdAcc", "vsNamedChcAcc", "vsNamedChdAcc", "vsNamedPenAcc", "vsMarkedAcc", "vsTargetDefAcc",
   "vsSelfBuffs", "vsSelfUltBuffs", "vsAtkPct", "vsDefPct", "vsHpPct", "vsSpd",
 ] as const;
-const NS = BUCKET_STATS.length;
+const NS = SHEET_STATS.length;
+/** Where the fight's slots start, after the four categories of the sheet. */
+const FIGHT_FROM = 4 * NS;
+/** Not zero when an addition went to one of the fight's slots. */
+const HAS_FIGHT = FIGHT_FROM + FIGHT_STATS.length;
 /** From a named effect's slot to the accessory's (`<bucket>Acc`, nine places on). */
-const NAMED_ACC = BUCKET_STATS.indexOf("vsNamedAtkAcc") - BUCKET_STATS.indexOf("vsNamedAtk");
-const STAT_SLOT = new Map<string, number>(BUCKET_STATS.map((k, i) => [k, i]));
-const slot = (cat: number, key: (typeof BUCKET_STATS)[number]): number => cat * NS + STAT_SLOT.get(key)!;
+const NAMED_ACC = FIGHT_STATS.indexOf("vsNamedAtkAcc") - FIGHT_STATS.indexOf("vsNamedAtk");
+const SHEET_SLOT = new Map<string, number>(SHEET_STATS.map((k, i) => [k, i]));
+const FIGHT_SLOT = new Map<string, number>(FIGHT_STATS.map((k, i) => [k, FIGHT_FROM + i]));
+/** The slot of `key` in category `cat`; undefined for one the sheet never reads. */
+const slotOf = (cat: number, key: string): number | undefined => {
+  const s = SHEET_SLOT.get(key);
+  return s !== undefined ? cat * NS + s : cat === CAT_BUFF_PCT ? FIGHT_SLOT.get(key) : undefined;
+};
+const slot = (cat: number, key: (typeof SHEET_STATS)[number] | (typeof FIGHT_STATS)[number]): number => slotOf(cat, key)!;
 
-/** Length of a `BucketArray` (4 categories × `BUCKET_STATS`). */
-export const BUCKET_ARRAY_LENGTH = 4 * NS;
+/** Length of a `BucketArray`: 4 categories × `SHEET_STATS`, `FIGHT_STATS`, `HAS_FIGHT`. */
+export const BUCKET_ARRAY_LENGTH = HAS_FIGHT + 1;
 
 /** The four `GearBuckets` in one typed array, at fixed indices. */
 export type BucketArray = Float64Array;
@@ -600,11 +613,15 @@ function collectAdds(visit: (add: BucketAdd) => void): BucketAdds {
   const idx: number[] = [];
   const val: number[] = [];
   visit((cat, key, value) => {
-    const s = STAT_SLOT.get(key);
+    const s = slotOf(cat, key);
     if (s === undefined) return;
-    idx.push(cat * NS + s);
+    idx.push(s);
     val.push(value);
   });
+  if (idx.some((i) => i >= FIGHT_FROM)) {
+    idx.push(HAS_FIGHT);
+    val.push(1);
+  }
   return { idx: Int32Array.from(idx), val: Float64Array.from(val) };
 }
 
@@ -635,7 +652,12 @@ export function bucketArrayOf(b: GearBuckets): BucketArray {
   const recs = [b.flat, b.pct, b.buffPct, b.buffFlat];
   for (let c = 0; c < 4; c++) {
     const rec = recs[c]!;
-    for (let i = 0; i < NS; i++) arr[c * NS + i] = rec[BUCKET_STATS[i]!] ?? 0;
+    for (let i = 0; i < NS; i++) arr[c * NS + i] = rec[SHEET_STATS[i]!] ?? 0;
+  }
+  for (let i = 0; i < FIGHT_STATS.length; i++) {
+    const v = b.buffPct[FIGHT_STATS[i]!] ?? 0;
+    arr[FIGHT_FROM + i] = v;
+    if (v) arr[HAS_FIGHT] = 1;
   }
   return arr;
 }
@@ -708,6 +730,8 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
     pen:    round1(baseline.pen    + b[P_PEN]! + b[F_PEN]! + b[BP_PEN]!),
     critDmgReduce: round1(b[P_CDR]! + b[F_CDR]! + b[BP_CDR]!),
   };
+  // Most solves have no target: nothing below adds anything then.
+  if (!b[HAS_FIGHT] && !scaling.fight) return out;
   const plus = scaling.fight?.bonus ?? NO_BONUS;
   // A named effect of the game doesn't add up with itself: the strongest of the
   // weapon's and the accessory's (`gearEffects.ts`).

@@ -2049,7 +2049,8 @@ export async function solveChunk(
   // compare exactly in a Map; the offset is far above any reachable CHC so
   // the 4/5-slot variants can't collide). The two allocators never share a
   // solve (`wantCritCap` is constant per run), so one cache serves both.
-  const capAllocCache = new Map<number, GemAllocation>();
+  // `isDefault`: the allocation is the solve's default one, nothing to recompose.
+  const capAllocCache = new Map<number, GemAllocation & { isDefault: boolean }>();
 
   // Partition — the flattened index of the outer loops (weapon × helmet, one
   // level deeper while that leaves fewer than PARTITION_BALANCE_FACTOR units
@@ -2057,6 +2058,11 @@ export async function solveChunk(
   // `u % chunkCount`: the chunks walk disjoint subtrees, so nothing below the
   // partition level is done twice and the counters sum to the mono-chunk ones.
   const { weapon: weapons, helmet: helmets, armor: armors, gloves: glovesPool, boots: bootsPool, accessory: accessories, ooparts: talismans } = pools;
+  /** What each talisman of the pool gets by default (its slots, the gems). */
+  const talismanGems = talismans.map((t) => {
+    const slots = gemSlotsOf(t, rules);
+    return { slots, delta: gemDeltaByTalismanSlots.get(slots) ?? null, alloc: gemAllocByTalismanSlots.get(slots) ?? { talisman: [], ee: [] } };
+  });
   const partitionDepth = partitionDepthOf(
     [weapons.length, helmets.length, armors.length, glovesPool.length, bootsPool.length], chunkCount);
   const mine = (unit: number): boolean => chunkCount <= 1 || unit % chunkCount === chunkIndex;
@@ -2427,9 +2433,8 @@ export async function solveChunk(
                 // gem resolve. `null` delta = no priority set → no override,
                 // talisman+EE pieces contribute their currently-socketed
                 // gems via their `subs` (correct in-game-equivalent stats).
-                const talismanSlots = gemSlotsOf(talisman, rules);
-                const gemDelta = gemDeltaByTalismanSlots.get(talismanSlots) ?? null;
-                let gemAlloc = gemAllocByTalismanSlots.get(talismanSlots) ?? { talisman: [], ee: [] };
+                const { slots: talismanSlots, delta: gemDelta, alloc } = talismanGems[ti]!;
+                let gemAlloc = alloc;
                 let appliedDelta = gemDelta;
 
                 // Gem cap handling (slow path). The precomputed default delta is
@@ -2462,10 +2467,11 @@ export async function solveChunk(
                   const cacheKey = talismanSlots * 1_000_000 + preGemCrc;
                   let reached = capAllocCache.get(cacheKey);
                   if (!reached) {
-                    reached = allocateGemsReachingCap(scoredGems, talismanSlots, eeSlots, preGemCrc);
+                    const a = allocateGemsReachingCap(scoredGems, talismanSlots, eeSlots, preGemCrc);
+                    reached = { ...a, isDefault: gemDeltaEquals(a.delta, gemDelta) };
                     capAllocCache.set(cacheKey, reached);
                   }
-                  if (!gemDeltaEquals(reached.delta, gemDelta)) {
+                  if (!reached.isDefault) {
                     fs = composeCombo(reached.delta ?? undefined);
                     fsDelta = reached.delta ?? undefined;
                     gemAlloc = reached.alloc;
@@ -2480,13 +2486,14 @@ export async function solveChunk(
                   const cacheKey = talismanSlots * 1_000_000 + preGemCrc;
                   let capped = capAllocCache.get(cacheKey);
                   if (!capped) {
-                    capped = allocateGemsCapped(scoredGems, talismanSlots, eeSlots, preGemCrc);
+                    const a = allocateGemsCapped(scoredGems, talismanSlots, eeSlots, preGemCrc);
+                    capped = { ...a, isDefault: gemDeltaEquals(a.delta, gemDelta) };
                     capAllocCache.set(cacheKey, capped);
                   }
                   // Mirror the cap-reaching path: when the capped allocation
                   // lands on the exact same delta as the default greedy, the
                   // recompose would be a bit-identical no-op — skip it.
-                  if (!gemDeltaEquals(capped.delta, gemDelta)) {
+                  if (!capped.isDefault) {
                     // SOLVE CP without a priority: the default allocation is the
                     // marginal-CP one (`allocateGemsByCp`), the capped one walks
                     // the linear CP-weight order — it can lose CP (Astei: up to

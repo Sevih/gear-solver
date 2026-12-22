@@ -86,13 +86,16 @@ function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number
   return m;
 }
 
+/** The stats a fight can change (`FinalStats.fight`). */
+type FightStats = Pick<FinalStats, "atk" | "def" | "hp" | "spd" | "eff">;
+
 /** What a tick takes off at most: the game's cap on the damage reduction. */
 const DOT_REDUCTION_CAP = 0.9;
 
 /** The damage over time on `on`, on the scale of a hit (1 = no PEN on the
  *  reference enemy) and per unit of skill factor. No crit, no DMG+, no element;
  *  the PEN is the sheet's. */
-function dotDamage(s: FinalStats, launch: Launch | undefined, on: "hit" | "turn", def: number, pen: number, reduction = 0): number {
+function dotDamage(s: FightStats, launch: Launch | undefined, on: "hit" | "turn", def: number, pen: number, reduction = 0): number {
   if (!launch?.dots) return 0;
   const read = penMultOf(def, pen) * (1 - Math.max(0, Math.min(reduction, DOT_REDUCTION_CAP)));
   let n = 0;
@@ -102,7 +105,7 @@ function dotDamage(s: FinalStats, launch: Launch | undefined, on: "hit" | "turn"
 
 /** The damage rate the stats bring through `rates`, 1 = +100 %. Each buff is
  *  capped on its own. CHC is in ‰ in the game, the other stats as shown. */
-function rateBonus(s: FinalStats, rates: readonly DmgRate[], on: "hit" | "turn", critRate = s.critRate): number {
+function rateBonus(s: FightStats, rates: readonly DmgRate[], on: "hit" | "turn", critRate: number): number {
   let permille = 0;
   for (const r of rates) {
     const { stat } = r;
@@ -181,8 +184,8 @@ export function computeCheapRatings(
   // The stat-driven bonuses add to the same rate: one sum for the best skill,
   // one for the rotation's turn (a bonus can be limited to some skills).
   const expected = 1 + pCrit * (chdMult - 1) + dmgUpMod;
-  const hitBonus = dmgSec ? rateBonus(s, dmgSec, "hit") : 0;
-  const turnBonus = dmgSec ? rateBonus(s, dmgSec, "turn") : 0;
+  const hitBonus = dmgSec ? rateBonus(s, dmgSec, "hit", s.critRate) : 0;
+  const turnBonus = dmgSec ? rateBonus(s, dmgSec, "turn", s.critRate) : 0;
   const ownDmg = launch ? launch.dmg : 0;
   const drFactor = Math.max(DR_FLOOR, expected + hitBonus + ownDmg);
   // Same but assuming 100% CHC (the "I have raid crit buffs" comparison).
@@ -220,19 +223,20 @@ export function computeCheapRatings(
  *  critical one above it average differently from a floored average, which a
  *  boss's reduction makes the common case. */
 function targetRatings(
-  sheet: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
+  s: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
   skillFactor: number, turnFactor: number, target: DamageTarget, launch: Launch | undefined,
 ): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
   const crits = 1 + (target.critFactor ?? 0);
-  const s: FinalStats = sheet.fight ? { ...sheet, ...sheet.fight } : sheet;
+  // The stats a fight changes; the others are the sheet's.
+  const f: FightStats = s.fight ?? s;
   const chc = Math.max(0, Math.min(((s.critRateUncapped ?? s.critRate) + (s.vsCritRate ?? 0) + target.critRate) * crits, 100));
   const never = noCrit || crits <= 0;
   const pCrit = never ? 0 : chc / 100;
   const ult = (s.vsUltDmg ?? 0) / 100;
-  const edge = (s.vsAtkDmg && s.atk >= (target.atk ?? Infinity) ? s.vsAtkDmg : 0) + (s.vsEffDmg && s.eff >= (target.eff ?? Infinity) ? s.vsEffDmg : 0);
-  const common = (s.dmgUp + (s.vsDmg ?? 0) + edge) / 100 + target.rate + (target.effShort && s.eff <= (target.eff ?? 0) ? target.effShort : 0);
-  const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(s, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg + selfBuffRate(launch, s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0) : 0);
-  const turn = common + (s.vsTurnDmg ?? 0) / 100 + ult * target.ultTurn + (dmgSec ? rateBonus(s, dmgSec, "turn", chc) : 0);
+  const edge = (s.vsAtkDmg && f.atk >= (target.atk ?? Infinity) ? s.vsAtkDmg : 0) + (s.vsEffDmg && f.eff >= (target.eff ?? Infinity) ? s.vsEffDmg : 0);
+  const common = (s.dmgUp + (s.vsDmg ?? 0) + edge) / 100 + target.rate + (target.effShort && f.eff <= (target.eff ?? 0) ? target.effShort : 0);
+  const hit = common + (s.vsHitDmg ?? 0) / 100 + ult * target.ultHit + (dmgSec ? rateBonus(f, dmgSec, "hit", chc) : 0) + (launch ? launch.dmg + selfBuffRate(launch, s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0) : 0);
+  const turn = common + (s.vsTurnDmg ?? 0) / 100 + ult * target.ultTurn + (dmgSec ? rateBonus(f, dmgSec, "turn", chc) : 0);
   // Some damage counts on the hits that don't crit only, some past the floor.
   const hitNc = (s.vsNoCritHit ?? 0) / 100, turnNc = (s.vsNoCritTurn ?? 0) / 100;
   const normal = (bonus: number, nc = 0, late = 0) => Math.max(DR_FLOOR, 1 + bonus + nc) + late;
@@ -244,19 +248,19 @@ function targetRatings(
   const def = target.def * (1 - Math.min(s.vsTargetDef ?? 0, 100) / 100);
   const marked = 1 + (s.vsMarked ?? 0) / 100;
   const mult = target.final * marked * (launch ? launch.mult : 1) * penMultOf(def, pen + (launch ? launch.pen : 0));
-  const stat = dmgStat === "def" ? s.def : dmgStat === "hp" ? s.hp : s.atk;
+  const stat = dmgStat === "def" ? f.def : dmgStat === "hp" ? f.hp : f.atk;
   const base = stat * mult;
   const late = launch?.late ?? 0;
   const perTurn = (rateOf: (bonus: number, nc: number, late: number) => number) => (launch
     ? stat * target.final * marked * turnRate(def, pen, launch, (own, l) => rateOf(turn + own, turnNc, l), s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0)
     : base * rateOf(turn, turnNc, 0));
-  const hitDot = dotDamage(s, launch, "hit", def, pen, target.dmgRed), turnDot = dotDamage(s, launch, "turn", def, pen, target.dmgRed);
+  const hitDot = dotDamage(f, launch, "hit", def, pen, target.dmgRed), turnDot = dotDamage(f, launch, "turn", def, pen, target.dmgRed);
   return {
     dmg: (base * mean(hit, hitNc, late) + hitDot) * skillFactor,
-    dmgs: (perTurn(mean) + turnDot) * turnFactor * s.spd,
+    dmgs: (perTurn(mean) + turnDot) * turnFactor * f.spd,
     mcd: (base * best(hit, hitNc, late) + hitDot) * skillFactor,
-    mcds: (perTurn(best) + turnDot) * turnFactor * s.spd,
-    dmgh: s.hp * mean(hit, hitNc, late) * mult,
+    mcds: (perTurn(best) + turnDot) * turnFactor * f.spd,
+    dmgh: f.hp * mean(hit, hitNc, late) * mult,
   };
 }
 

@@ -8,6 +8,16 @@
 
 ## Items de backlog clôturés (index)
 
+### ⚡ Solve plus rapide de 30 % (22/12) (2026-12-22)
+
+- ✅ **Mesure.** Un vrai compte, un worker, 1,16 M de combinaisons, dans Node (`--cpu-prof`) : 0,97 → 0,65 s sans cible, 1,87 → 1,17 s
+  avec des minimums de stats, 0,41 → 0,27 s en SOLVE CP, 1,8 → 1,4 s contre un boss avec les effets d'un kit HP. Builds identiques.
+- **Comment.** Les stats de combat ne sont lues que si une pièce en apporte (`HAS_FIGHT`) et n'ont plus qu'une case chacune (212 → 102
+  cases copiées par combinaison) ; gemmes et emplacements résolus une fois par talisman ; plus de copie de la fiche par
+  note contre un boss.
+- **Écarté, mesures à l'appui** : SharedArrayBuffer pour l'annulation (les pauses coûtent 1 %, l'annulation passe en quelques
+  ms) ; object pool (le GC prend 2 à 3 %).
+
 ### 💡 Heroes : conseil sur la stat principale en % (22/12) (2026-12-22)
 
 - ✅ L'arme ou l'accessoire dont la stat principale en ATK %, DEF % ou HP % n'est pas celle des dégâts du héros est signalé, stat
