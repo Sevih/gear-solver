@@ -113,6 +113,12 @@
 - **The window no longer goes blank on a huge search**: with a Min on several stats and billions of combinations,
   the solve used more and more memory until the window died. Its memory is now capped; the results are the same.
 
+### Capture (plugin 0.7.0)
+- **Rewards followed live**: the Chaos gear of a Rift, and what missions, passes, Pursuit Operation or Terminus Isle give, reach
+  Gear Solver at once instead of at the next login. A Core Fusion and affinity gifts too.
+- **No more lost captures**: when an antivirus or a file sync was holding a file, what the game had just sent was dropped
+  without a word. The plugin now tries again.
+
 ### Capture (plugin 0.6.0)
 - **More of the game followed live**: a hero levelled, a skill, transcendence, affinity, limit break or Personal Gift
   raised or geas reset, special enhance and Singularity, prisms, boxes opened and consumables sold now reach Gear Solver without

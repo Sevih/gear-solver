@@ -35,6 +35,15 @@ describe("foldAccountEvents", () => {
     expect(applied).toBe(2); // the hero (end state, not each step) and the gold
   });
 
+  it("a Core Fusion and the affinity gestures: the hero in CharData (plugin 0.7.0)", () => {
+    const { next, applied } = foldAccountEvents(snaps(), [
+      ev(1, "/character/fusion", { CharData: hero({ FusionCharID: 2700123, FusionLevel: 2 }), RewardList: [] }),
+      ev(2, "/character/interactionGift", { CharData: hero({ FusionCharID: 2700123, FusionLevel: 2, TrustExp: 900 }), DailyGiftCharUIDList: [HERO] }),
+    ]);
+    expect((next.user_character!.CharList as unknown[])[0]).toEqual(hero({ FusionCharID: 2700123, FusionLevel: 2, TrustExp: 900 }));
+    expect(applied).toBe(1);
+  });
+
   it("the preparation screen's teams: each team sent replaces its own, an empty position as \"0\"", () => {
     const deck = (Num: number, CharList: string[], DeckName = "") => ({ Num, BattlePower: 100 + Num, DeckName, CharList });
     const s = snaps();

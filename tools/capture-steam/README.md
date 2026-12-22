@@ -68,6 +68,7 @@ app writes, removing the entry at 0, as the client's `CItemInventory.UpdateItem`
 | `/recruit/equip/recruit` | `RewardList[RT_TOTAL].ItemList` | `UseItemList` (the recruit items) |
 | `/event/boss/reward`, `/monadGate/route/complete` | `RewardList[*].ItemList` | — |
 | `/shop/buy` | `GetItem` (when its uid > 0) | `UseItem` (when its uid > 0) |
+| any other response with a `RewardList` (0.7.0) | `RewardList[RT_TOTAL].ItemList`, or `RewardList.ItemList` when it is one reward | `MaterialItemList`, `UseItemList`, `UpdateItemList` |
 
 Since 0.5.3 a piece obtained follows too: a stage drop (`/dungeon/complete`), a sweep
 (`/dungeon/useSweepTicket`), a gear recruit (`/recruit/equip/recruit`), a mail (`/mail/getItem`),

@@ -807,6 +807,33 @@ describe("foldEquipEvents — plugin 0.6.0 gestures", () => {
   });
 });
 
+describe("foldEquipEvents — any reward (plugin 0.7.0)", () => {
+  const raw = { ItemList: [{ ItemUID: "1", CharUID: "0", ItemID: 30205, Quantity: 5 }, { ItemUID: "2", CharUID: "0", ItemID: 24004, Quantity: 9 }] };
+  const ev = (path: string, res: unknown) => ({ seq: 1, at: "", path, res });
+  const fold = (path: string, res: unknown) => {
+    const { next, skipped } = foldEquipEvents(raw, [ev(path, res)]);
+    return { items: next.ItemList.map((i) => `${i.ItemUID}:${String(i.Quantity)}`), skipped };
+  };
+
+  it("the end of a Rift: the RT_TOTAL pieces join, the stacks take their new count", () => {
+    const res = { ChaosRiftInfo: {}, RewardList: [{ RewardType: 1, ItemList: [{ ItemUID: "1", Quantity: 2 }] }, { RewardType: 0, ItemList: [{ ItemUID: "9", CharUID: 0, ItemID: 301000, Quantity: 1 }, { ItemUID: "1", Quantity: 7 }] }] };
+    expect(fold("/chaosRift/complete", res)).toEqual({ items: ["1:7", "2:9", "9:1"], skipped: 0 });
+  });
+
+  it("a Depth reward: one reward, not a list", () => {
+    expect(fold("/chaosRift/depth/reward/confirm", { RewardList: { RewardType: 0, ItemList: [{ ItemUID: "9", ItemID: 300000, Quantity: 1 }] } }).items).toEqual(["1:5", "2:9", "9:1"]);
+  });
+
+  it("a craft of consumables: the materials spent, the reward", () => {
+    expect(fold("/item/craftConsume", { MaterialItemList: [{ ItemUID: "2", Quantity: 0 }], RewardList: [{ RewardType: 0, ItemList: [{ ItemUID: "1", Quantity: 6 }] }] }).items).toEqual(["1:6"]);
+  });
+
+  it("gold only, or no reward: nothing changes, nothing skipped", () => {
+    expect(fold("/mission/reward", { RewardList: [{ RewardType: 0, AssetList: [], ItemList: [] }] })).toEqual({ items: ["1:5", "2:9"], skipped: 0 });
+    expect(fold("/mission/reward", { RewardList: null })).toEqual({ items: ["1:5", "2:9"], skipped: 0 });
+  });
+});
+
 describe("parseEquipJournal", () => {
   it("reads complete lines only and drops malformed ones", () => {
     const text = [

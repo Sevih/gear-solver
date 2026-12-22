@@ -192,11 +192,27 @@ const ITEM_FIELDS: ReadonlyMap<string, ItemFields> = new Map<string, ItemFields>
   // what a geas reset gives back (CWebRES_GiftRestore: SetRewardList RT_TOTAL).
   ["/gift/enchant", { upsert: [], simple: ["UseItemList"] }],
   ["/gift/restore", { upsert: [], simple: [], reward: "total", gain: true }],
+  // CWebRES_AttendanceReward: the one handler that applies RT_NORMAL alone.
+  ["/attendance/reward", { upsert: [], simple: [], reward: "normal", gain: true }],
 ]);
 
 /** Gestures whose pieces leave by the request's `ItemList` uids (the
  *  client's `RemoveItem` on each), the response naming none of them. */
 const REMOVED_BY_REQUEST: ReadonlySet<string> = new Set(["/item/sell", "/item/dissolve"]);
+
+/** Any other response with a `RewardList` (plugin 0.7.0 journals them all:
+ *  missions, passes, Pursuit Operation, the end of a Chaos Rift…). The client's
+ *  handlers hand its RT_TOTAL entry to `CPlayer.SetRewardList`; the ones that
+ *  spend stacks (`item/craftConsume`, `item/craftRecycle`, `recruit/recruit`,
+ *  `character/fusion`) name them in one of the `simple` lists. */
+const ANY_REWARD: ItemFields = { upsert: [], simple: ["MaterialItemList", "UseItemList", "UpdateItemList"], reward: "total", gain: true };
+
+/** The fields to read in an event, undefined when it carries no item (a sale
+ *  or a dissolve: its request says it all). */
+function fieldsOf(e: EquipEvent): ItemFields | undefined {
+  if (REMOVED_BY_REQUEST.has(e.path)) return undefined;
+  return ITEM_FIELDS.get(e.path) ?? ((e.res as { RewardList?: unknown } | null)?.RewardList != null ? ANY_REWARD : undefined);
+}
 
 /** A game uid (`long`) as the snapshot spells it. The server sends them as
  *  JSON strings (`"6124885095"`); a number is accepted only while exact
@@ -292,6 +308,7 @@ function simpleOf(v: unknown): { ItemUID: string; Quantity: number } | null {
   return { ItemUID, Quantity };
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 /** `REWARD_TYPE.RT_TOTAL`, the enum's first member: the wire sends it as 0
  *  (its name is accepted too). */
 const isTotal = (v: unknown) => v === 0 || v === "RT_TOTAL";
@@ -302,10 +319,12 @@ const isNormal = (v: unknown) => v === 1 || v === "RT_NORMAL";
  *  equip family. The upserts end with the pieces of the retained `RewardList`
  *  entries. A gain drops the entries at uid 0 (no piece). */
 function entriesOf(e: EquipEvent, kind: "upsert" | "simple"): unknown[] {
-  const fields = ITEM_FIELDS.get(e.path);
+  const fields = fieldsOf(e);
   const r = e.res as Record<string, unknown> | null;
   if (!fields || !r || typeof r !== "object") return [];
   const out = fields[kind].flatMap((k) => (Array.isArray(r[k]) ? (r[k] as unknown[]) : r[k] != null ? [r[k]] : []));
+  // One reward instead of a list (a Depth reward): applied whatever its type.
+  if (kind === "upsert" && fields.reward && isRecord(r.RewardList) && Array.isArray(r.RewardList.ItemList)) out.push(...(r.RewardList.ItemList as unknown[]));
   if (kind === "upsert" && fields.reward && Array.isArray(r.RewardList)) {
     const list = r.RewardList as unknown[];
     for (const v of fields.reward === "first" ? list.slice(0, 1) : list) {
@@ -527,13 +546,13 @@ export function foldEquipEvents<T extends FoldableUserItem>(
       continue;
     }
     const byRequest = REMOVED_BY_REQUEST.has(e.path);
-    if (!byRequest && !ITEM_FIELDS.has(e.path)) continue;
+    if (!byRequest && !fieldsOf(e)) continue;
     const upserts = entriesOf(e, "upsert").map(itemOf);
     const simples = byRequest ? removedOf(e) : [...entriesOf(e, "simple").map(simpleOf), ...prismRemovedOf(e)];
     if (!upserts.some((it) => it !== null) && !simples.some((s) => s !== null)) {
       // A gain with no piece at all (gold, a hero, a mail of materials only
       // at uid 0) is nothing to fold, not a miss.
-      if (!(ITEM_FIELDS.get(e.path)?.gain && upserts.length === 0 && simples.length === 0)) skipped++;
+      if (!(fieldsOf(e)?.gain && upserts.length === 0 && simples.length === 0)) skipped++;
       continue;
     }
     const forced = ITEM_FIELDS.get(e.path)?.quantity;

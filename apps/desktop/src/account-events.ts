@@ -10,6 +10,7 @@
  *    (`CharacterPiece`, one or a list) onto `CharPieceList` by `CharID`;
  *    `levelExtend` the limit-break piece left (`CharBreakPieceInfo`) onto
  *    `CharBreakPieceList`;
+ *    `character/fusion` and the affinity gestures the same in `CharData`;
  *  - the currencies, on any journaled response: `Asset_<n>` (gold is 0, memory
  *    stars 8…) and the `AssetList` / `AssetData` / `UpdateAssetList` lists, and
  *    the `AssetList` of an `RT_TOTAL` reward, all totals (`CPlayer.SetAsset`),
@@ -132,9 +133,10 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
   for (const e of events) {
     const res = isRecord(e.res) ? e.res : null;
     if (!res) continue;
-    if (isRecord(res.Character)) {
-      const id = uidOf(res.Character.CharUID);
-      if (id) set(chars, id, { ...res.Character, CharUID: id }, false);
+    // `CharData`: a Core Fusion and the affinity gestures (plugin 0.7.0).
+    for (const c of [res.Character, res.CharData]) {
+      const id = isRecord(c) ? uidOf(c.CharUID) : null;
+      if (id) set(chars, id, { ...(c as Json), CharUID: id }, false);
     }
     for (const p of piecesOf(res.CharacterPiece)) set(pieces, String(p.CharID), p, true);
     for (const p of piecesOf(res.CharBreakPieceInfo)) set(breaks, String(p.CharID), p, true);

@@ -536,6 +536,8 @@ namespace GearSolverCapture
             "/character/transcendent",
             "/character/trustEnchant",
             "/character/pieceTransform",
+            // 0.7.0: an affinity gift (the hero, in CharData).
+            "/character/interactionGift",
             // Geas reset: the response alone (CWebREQ_GiftRestore has no field).
             "/gift/restore",
         };
@@ -643,6 +645,8 @@ namespace GearSolverCapture
                     {
                         NoteSeen(rift);
                         AppendRift(rift, json);
+                        // The end of a Rift and a Depth reward give Chaos gear.
+                        if (HasReward(json)) AppendJournal(rift, json);
                     }
                     catch (Exception e)
                     {
@@ -684,8 +688,10 @@ namespace GearSolverCapture
                 try
                 {
                     NoteSeen(p2);
-                    if (name != null) WriteKnown(name, json, p2);
-                    else WriteUnknown(p2, json);
+                    if (name != null) { WriteKnown(name, json, p2); return; }
+                    // First: an unknown file that can't be written loses no gain.
+                    if (HasReward(json)) AppendJournal(p2, json);
+                    WriteUnknown(p2, json);
                 }
                 catch (Exception e)
                 {
@@ -904,6 +910,16 @@ namespace GearSolverCapture
         {
             // {"msg":"<hex>"} — what CWebManager receives before DecryptMsg.
             return s.Length > 8 && s.StartsWith("{\"msg\":", StringComparison.Ordinal);
+        }
+
+        /// <summary>Whether a response outside <see cref="Journal"/> gives
+        /// something (missions, passes, Pursuit Operation, Terminus Isle, the end
+        /// of a Chaos Rift…): some sixty of the client's responses hand their
+        /// <c>RewardList</c> to <c>CPlayer.SetRewardList</c>. Journaled for it, so
+        /// the pieces and materials reach the app before the next login.</summary>
+        private static bool HasReward(string json)
+        {
+            return json.IndexOf("\"RewardList\"", StringComparison.Ordinal) >= 0 && TopLevelKeys(json, 64).Contains("RewardList");
         }
 
         /// <summary>Depth-1 property names of a JSON object, streamed (no DOM).</summary>

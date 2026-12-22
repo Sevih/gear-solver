@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎁 Capture : toutes les récompenses suivies en direct (22/12) (2026-12-22)
+
+- ✅ Les pièces du Chaos d'une fin de Rift ou des Depths, les récompenses de missions, passes, Pursuit Operation, Terminus Isle… n'entraient
+  dans l'app qu'à la connexion suivante. Le plugin (0.7.0) écrit au journal toute réponse qui porte un `RewardList` ; l'app en lit
+  l'entrée RT_TOTAL, comme le client. Core Fusion et cadeaux d'affinité (`CharData`) suivent aussi.
+- Vérifié sur 13 réponses réelles de la capture : rejouer ne change rien. **Pas essayé en jeu.** Un héros recruté attend toujours la connexion.
+
 ### 🔁 Plugin : une écriture refusée est retentée (22/12) (2026-12-22)
 
 - ✅ Un antivirus ou un outil de synchro qui tient un fichier faisait perdre l'écriture sans rien dire : 10 captures perdues dans la session
