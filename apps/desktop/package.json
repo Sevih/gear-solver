@@ -76,7 +76,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Outerpedia Gear Solver"
+      "shortcutName": "Outerpedia Gear Solver",
+      "include": "scripts/installer.nsh"
     },
     "linux": {
       "target": [

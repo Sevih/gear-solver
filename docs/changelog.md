@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧳 Le désinstalleur Windows prévient que le plugin reste (22/12) (2026-12-22)
+
+- ✅ Désinstaller l'app laissait BepInEx et le plugin écrire dans le jeu, sans un mot. Le désinstalleur le dit maintenant et propose d'arrêter pour passer d'abord par
+  Settings › Setup › Remove plugin ; rien n'est retiré d'office, muet pendant une mise à jour. Le script compile seul avec NSIS. **Pas essayé sous Windows.**
+
 ### 🕶️ Les réponses du jeu inutilisées ne sont plus gardées (22/12) (2026-12-22)
 
 - ✅ `_unknown/` gardait chez tout joueur des réponses utiles au seul développement (amis, courrier, numéros de commande). Éteint par défaut, sous un nouveau

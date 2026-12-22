@@ -97,7 +97,11 @@
 - **Keyboard**: Tab stays inside the open window.
 - **Help › Open logs folder**: a log file to send along when something goes wrong.
 
-### Capture (plugin 0.7.0)
+### Capture (plugin 0.8.0)
+- **Presets reordered in the game** follow at once, instead of at the next login.
+- **Nothing kept that isn't used**: the plugin no longer writes the game's other responses (friends, mail, purchases) to the
+  capture folder. **Wipe captured data** in Settings removes what an earlier version left there.
+- **Uninstalling on Windows** now tells you the plugin stays in the game, and how to remove it first.
 - **Rewards followed live**: the Chaos gear of a Rift, and what missions, passes, Pursuit Operation or Terminus Isle give, reach
   Gear Solver at once instead of at the next login. A Core Fusion and affinity gifts too.
 - **No more lost captures**: when an antivirus or a file sync was holding a file, what the game had just sent was dropped

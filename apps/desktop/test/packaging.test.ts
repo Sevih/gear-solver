@@ -48,3 +48,14 @@ describe("installer packaging ships no capture CA", () => {
     }
   });
 });
+
+describe("Windows uninstaller", () => {
+  it("says the plugin stays in the game, except when an update runs it", () => {
+    const nsis = pkg.build.nsis as { include?: string };
+    const nsh = readFileSync(join(DESKTOP, nsis.include!), "utf-8");
+    // Macro name and flag are electron-builder's: a renamed one would do nothing.
+    const template = readFileSync(join(DESKTOP, "../../node_modules/app-builder-lib/templates/nsis/uninstaller.nsh"), "utf-8");
+    expect(template).toContain("!insertmacro customUnInit");
+    expect(nsh).toMatch(/!macro customUnInit\s+\$\{ifNot\} \$\{isUpdated\}\s+MessageBox [^\n]*Remove plugin[^\n]*\/SD IDYES IDYES \+2\s+Quit\s+\$\{endIf\}/);
+  });
+});
