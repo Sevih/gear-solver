@@ -149,6 +149,23 @@ describe("snapshot follower — explicit imports", () => {
   });
 });
 
+describe("snapshot follower — an import that couldn't read the snapshot", () => {
+  it("is tried again at each tick, game closed or not, until one succeeds", async () => {
+    let held = 2;
+    const firsts: boolean[] = [];
+    const refresh = vi.fn(async () => { if (held-- > 0) firsts.push(follower.missed()); });
+    const follower = createSnapshotFollower({
+      getCaptureStatus: async () => status(1000),
+      getSteamStatus: async () => ({ live: false, gameRunning: false }) as SteamStatus,
+      refresh, onCaptureStatus: () => {}, onSteamStatus: () => {},
+    });
+    await follower.init();
+    for (let i = 0; i < 4; i++) await follower.tick();
+    expect(refresh).toHaveBeenCalledTimes(3); // launch, still held, read
+    expect(firsts).toEqual([true, false]);    // said once
+  });
+});
+
 describe("keepIfSame — a polled status without a re-render", () => {
   it("an equal status keeps the previous reference, a different one replaces it", () => {
     const a = { live: true, heartbeat: { captures: 3 } };

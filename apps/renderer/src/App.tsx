@@ -412,6 +412,12 @@ export function App() {
     // effect ids it no longer knows, before a Builder mount reads them.
     if (r.game && version) reconcileDataHash(version.hash, r.game);
     setGame(r.game);
+    if (r.source === "unreadable") {
+      // The inventory on screen stays; the follower tries again.
+      const message = "Couldn't read the captured account (another program holds the file?). Trying again…";
+      if (follower.missed()) report(message);
+      return message;
+    }
     setInv(r.inventory);
     setUserGeas(r.userGeasLevels);
     setUserCodex(r.userCodexLevel);

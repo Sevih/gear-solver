@@ -39,6 +39,10 @@ export interface SnapshotFollower {
    *  tick doesn't import the same files a second time. Called BEFORE the
    *  import: a write landing after this read shows as a new key next tick. */
   reseed(): Promise<void>;
+  /** The import just run couldn't read the snapshot: the next tick imports
+   *  again, game open or not, until one succeeds. True = the first miss in a
+   *  row (the one worth a message). */
+  missed(): boolean;
 }
 
 /** `prev` when `next` says the same (JSON-equal), else `next` — a polled
@@ -61,6 +65,8 @@ export function createSnapshotFollower(deps: SnapshotFollowerDeps): SnapshotFoll
   // undefined = not seeded yet (init pending); null = no snapshot on disk.
   let lastKey: string | null | undefined;
   let ticking = false;
+  /** Imports missed in a row. */
+  let misses = 0;
   let started: Promise<void> | null = null;
 
   return {
@@ -82,14 +88,16 @@ export function createSnapshotFollower(deps: SnapshotFollowerDeps): SnapshotFoll
         const st = await deps.getSteamStatus();
         if (!isAlive()) return;
         deps.onSteamStatus(st);
-        if (!st?.live && !st?.gameRunning) return;
+        if (!st?.live && !st?.gameRunning && misses === 0) return;
         const cs = await deps.getCaptureStatus();
         if (!isAlive()) return;
         deps.onCaptureStatus(cs);
         const key = snapshotKey(cs);
-        if (key != null && key !== lastKey) {
+        if (key != null && (key !== lastKey || misses > 0)) {
           lastKey = key;
+          const before = misses;
           await deps.refresh("Steam capture");
+          if (misses === before) misses = 0;
         }
       } finally {
         ticking = false;
@@ -100,6 +108,9 @@ export function createSnapshotFollower(deps: SnapshotFollowerDeps): SnapshotFoll
       const cs = await deps.getCaptureStatus();
       deps.onCaptureStatus(cs);
       lastKey = snapshotKey(cs);
+      misses = 0;
     },
+
+    missed: () => ++misses === 1,
   };
 }

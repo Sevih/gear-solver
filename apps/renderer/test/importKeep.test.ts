@@ -47,6 +47,46 @@ function serve() {
 }
 afterEach(() => { vi.unstubAllGlobals(); });
 
+describe("autoImport — a captured file held by another program", () => {
+  const game = { characters: {}, equipment: {}, options: {} } as unknown as GameData;
+  const capture = (answer: (name: string, nth: number) => Response) => {
+    const calls = new Map<string, number>();
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 100 });
+    vi.stubGlobal("fetch", async (url: string) => {
+      const name = /\/captured\/(\w+)\.json/.exec(url)![1]!;
+      const nth = (calls.get(name) ?? 0) + 1;
+      calls.set(name, nth);
+      return answer(name, nth);
+    });
+  };
+  const busy = () => new Response("", { status: 500 });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("is read again, then loaded", async () => {
+    capture((name, nth) => (name === "user_item" ? (nth < 3 ? busy() : Response.json({ ItemList: [] })) : Response.json(null)));
+    const r = await autoImport(game);
+    expect(r.source).toBe("auto");
+    expect(r.inventory?.gear).toEqual([]);
+  });
+
+  it("still held (or cut short): unreadable, not « no capture »", async () => {
+    capture((name) => (name === "user_item" ? new Response('{"ItemList":[') : Response.json(null)));
+    expect((await autoImport(game)).source).toBe("unreadable");
+    capture((name) => (name === "user_character" ? busy() : Response.json(name === "user_item" ? { ItemList: [] } : null)));
+    expect((await autoImport(game)).source).toBe("unreadable");
+  });
+
+  it("an optional file alone doesn't hold the account back", async () => {
+    capture((name) => (name === "user_archive" ? busy() : Response.json(name === "user_item" ? { ItemList: [] } : null)));
+    expect((await autoImport(game)).source).toBe("auto");
+  });
+
+  it("no capture at all: none", async () => {
+    capture(() => Response.json(null));
+    expect((await autoImport(game)).source).toBe("none");
+  });
+});
+
 describe("GameData kept at an equal hash", () => {
   const game = { characters: {} } as unknown as GameData;
   const v = (hash: string) => ({ hash, builtAt: "2026-11-15T00:00:00.000Z" });

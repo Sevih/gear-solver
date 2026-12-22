@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 📂 Capture occupée pendant la relecture : l'inventaire reste (22/12) (2026-12-22)
+
+- ✅ Un fichier tenu par un antivirus ou Syncthing était pris pour « pas de capture » : inventaire vidé, sans nouvel essai avant le changement suivant.
+  Chaque fichier capturé est maintenant lu trois fois ; si l'inventaire ou les héros restent illisibles, l'écran garde ce qu'il montrait, le dit une fois,
+  et le suivi réessaie toutes les 5 s, jeu ouvert ou fermé (`missed`).
+
 ### ↩️ « Apply to snapshot » juste après avoir fermé le jeu (22/12) (2026-12-22)
 
 - ✅ Un dernier geste en jeu, le jeu fermé, puis « Apply to snapshot » avant le relevé suivant (5 s) : le journal entier était rejoué par-dessus et une pièce

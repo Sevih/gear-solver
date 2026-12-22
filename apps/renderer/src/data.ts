@@ -45,6 +45,27 @@ async function getJSON<T>(url: string): Promise<T | null> {
   }
 }
 
+/** Reads of a captured file before giving up on it, and the pause between them. */
+const CAPTURED_TRIES = 3;
+const CAPTURED_PAUSE_MS = 300;
+
+/** A captured snapshot: null = absent (the server answers `null`),
+ *  "unreadable" = it is there, but no try could read it (held by an antivirus
+ *  or Syncthing, being replaced). */
+async function getCaptured<T>(name: string): Promise<T | null | "unreadable"> {
+  for (let i = 0; i < CAPTURED_TRIES; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, CAPTURED_PAUSE_MS));
+    try {
+      const r = await fetch(`/captured/${name}.json`);
+      if (r.status === 404) return null;
+      if (r.ok) return (await r.json()) as T | null;
+    } catch { /* try again */ }
+  }
+  return "unreadable";
+}
+
+const readable = <T>(v: T | null | "unreadable"): T | null => (v === "unreadable" ? null : v);
+
 /** Stamp written by outerpedia's solver generator into `data/derived/version.json`. `hash`
  *  is a content hash of every derived file (stable iff the data is unchanged);
  *  `builtAt` is an ISO timestamp of the LAST derived-data change (the write is
@@ -158,7 +179,9 @@ export interface LoadResult {
   /** Item stacks and gold, null without an inventory. The gold follows the
    *  game live with plugin 0.6.0+ (`user_asset.json` folded and watched). */
   stock: AccountStock | null;
-  source: "auto" | "none";
+  /** "unreadable": the inventory or the heroes are on disk but couldn't be
+   *  read — nothing to show in their place, the caller keeps what it has. */
+  source: "auto" | "none" | "unreadable";
 }
 
 /** Game data already loaded, with the `version.json` hash it was read under. */
@@ -180,15 +203,18 @@ export function keptGameData(version: DataVersion | null, kept: KeptGameData | n
 export async function autoImport(keptGame?: GameData): Promise<LoadResult> {
   const [game, userItem, userChar, userGift, userArchive, userAsset, userInfo] = await Promise.all([
     keptGame ?? loadGameData(),
-    getJSON<RawUserItem>("/captured/user_item.json"),
-    getJSON<RawUserCharacter>("/captured/user_character.json"),
-    getJSON<RawUserGift>("/captured/user_gift.json"),
-    getJSON<RawUserArchive>("/captured/user_archive.json"),
-    getJSON<RawUserAsset>("/captured/user_asset.json"),
-    getJSON<{ UserInfo?: { ServerLocalTime?: string } }>("/captured/user_info.json"),
+    getCaptured<RawUserItem>("user_item"),
+    getCaptured<RawUserCharacter>("user_character"),
+    getCaptured<RawUserGift>("user_gift").then(readable),
+    getCaptured<RawUserArchive>("user_archive").then(readable),
+    getCaptured<RawUserAsset>("user_asset").then(readable),
+    getCaptured<{ UserInfo?: { ServerLocalTime?: string } }>("user_info").then(readable),
   ]);
   const userGeasLevels = toUserGeasLevels(userGift);
   const userCodexLevel = toUserCodexLevel(userArchive, game);
+  if (userItem === "unreadable" || userChar === "unreadable") {
+    return { game, inventory: null, userGeasLevels, userCodexLevel, stock: null, source: "unreadable" };
+  }
   if (!userItem) return { game, inventory: null, userGeasLevels, userCodexLevel, stock: null, source: "none" };
   return {
     game,
