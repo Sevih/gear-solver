@@ -8,6 +8,8 @@
 
 ## Items de backlog clôturés (index)
 
+
+
 ### 📦 Sauvegarde d'avant : les réglages des presets Master League suivent (R-334, 22/12) (2026-12-22)
 
 - ✅ Une sauvegarde faite avant les clés par type, importée après, laissait rang, règle et héros d'un preset Master League sous l'ancienne clé, jamais relue. Le déplacement

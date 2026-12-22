@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { behindOrigin, rescueCommands } from "../../../scripts/release-git.mjs";
+import { behindOrigin, rescueCommands, unpushedWorkflowCommits } from "../../../scripts/release-git.mjs";
 
 const RELEASED = ["apps/desktop/package.json", "data/derived/a.json", "docs/release-notes.md", "docs/changelog.md"];
 
@@ -57,4 +57,16 @@ it.each([false, true])("the rescue commands push the release over a data-sync (c
   expect(sh(pc, "git ls-remote origin refs/heads/main").split("\t")[0]).toBe(sh(pc, "git rev-parse HEAD"));
   expect(sh(pc, "git rev-parse v9.9.9")).toBe(sh(pc, "git rev-parse HEAD"));
   expect(sh(pc, "git log --format=%s")).toBe("chore: release v9.9.9\ndata-sync\nfirst");
+});
+
+it("names the unpushed commits that change a workflow", () => {
+  const { pc, sh } = repos();
+  sh(pc, "git commit -q --allow-empty -m other");
+  expect(unpushedWorkflowCommits(pc, "main")).toEqual([]);
+  mkdirSync(join(pc, ".github/workflows"), { recursive: true });
+  writeFileSync(join(pc, ".github/workflows/ci.yml"), "on: push\n");
+  sh(pc, "git add . && git commit -q -m ci");
+  expect(unpushedWorkflowCommits(pc, "main")).toEqual([sh(pc, "git log -1 --format=%h")]);
+  sh(pc, "git push -q origin main");
+  expect(unpushedWorkflowCommits(pc, "main")).toEqual([]);
 });

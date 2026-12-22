@@ -12,8 +12,8 @@
  * Pipeline (each step quits on failure — re-run safe once you fixed the
  * blocker: a failure before the step-6 upload succeeds reverts the version
  * bump and both journal stamps):
- *   1. Pre-checks (clean git tree, up to date with origin, GH_TOKEN set, gh CLI present, .NET SDK
- *      `dotnet` on the PATH)
+ *   1. Pre-checks (clean git tree, up to date with origin, release token
+ *      there, gh CLI present, .NET SDK `dotnet` on the PATH)
  *   2. Bump apps/desktop/package.json (this version drives the tag + the
  *      installer filename + the electron-updater compare) and stamp
  *      docs/release-notes.md + docs/changelog.md
@@ -33,8 +33,13 @@
  *      Falls back to the `${prevTag}..HEAD~1` commit log when that section is
  *      empty (skip undraft with --no-undraft to edit the body manually).
  *
+ * Token: ~/.config/gear-solver/github-release-token (scripts/release-token.mjs),
+ * a fine-grained one limited to this repository. Given to the commands that talk
+ * to GitHub only (electron-builder's upload, the push, gh release), never to the
+ * checks nor the builds.
+ *
  * Env:
- *   GH_TOKEN / GITHUB_TOKEN   required — electron-builder publish + gh.
+ *   GH_TOKEN / GITHUB_TOKEN   used when that file doesn't exist.
  *   VT_API_KEY                optional — when set, step 6 auto-submits the
  *                             installer and the AppImage to VirusTotal and
  *                             folds both scan links into the release notes. Get a free key at
@@ -46,7 +51,8 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { behindOrigin, rescueCommands } from "./release-git.mjs";
+import { behindOrigin, rescueCommands, unpushedWorkflowCommits } from "./release-git.mjs";
+import { findReleaseToken, GIT_TOKEN_OPTIONS, TOKEN_HINT, withoutToken, withToken } from "./release-token.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const DESKTOP_PKG = join(ROOT, "apps", "desktop", "package.json");
@@ -113,6 +119,12 @@ const die = (msg, hint) => {
   process.exit(1);
 };
 
+const releaseToken = findReleaseToken();
+// Taken out of this process: a command gets it only through `withGitHub`.
+const BARE_ENV = withoutToken(process.env);
+/** The options of a command that needs the token, read now. */
+const withGitHub = () => ({ env: withToken(process.env, releaseToken.read()) });
+
 function run(cmd, opts = {}) {
   if (DRY_RUN) {
     console.log(`  \x1b[90m$ ${cmd}\x1b[0m`);
@@ -122,11 +134,11 @@ function run(cmd, opts = {}) {
   // (essential for npm/electron-builder progress bars) BUT it makes execSync
   // return `null` instead of a Buffer — guard against that since we never
   // need the captured output in inherit mode.
-  const buf = execSync(cmd, { stdio: opts.silent ? "pipe" : "inherit", cwd: ROOT, ...opts });
+  const buf = execSync(cmd, { stdio: opts.silent ? "pipe" : "inherit", cwd: ROOT, env: BARE_ENV, ...opts });
   return buf ? buf.toString() : "";
 }
-function runSilent(cmd) {
-  return execSync(cmd, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
+function runSilent(cmd, opts = {}) {
+  return execSync(cmd, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: BARE_ENV, ...opts }).toString().trim();
 }
 
 /** Restore the bumped version when a later step blows up — keeps the local
@@ -269,16 +281,12 @@ function bumpVersion(current, kind) {
 // ── PRE-CHECKS ─────────────────────────────────────────────────────────
 step(1, "Pre-checks");
 
-if (!process.env.GH_TOKEN && !process.env.GITHUB_TOKEN) {
-  die(
-    "GH_TOKEN / GITHUB_TOKEN not set in environment",
-    "Generate a PAT with `repo` scope at https://github.com/settings/tokens, then `export GH_TOKEN=ghp_...`",
-  );
-}
-ok("GH_TOKEN present");
+if (releaseToken.error) die(releaseToken.error, TOKEN_HINT);
+ok(`Release token: ${releaseToken.from === "file" ? "its own file" : "GH_TOKEN from the environment"}`);
 
+// The push goes through gh too, so that it uses this token.
 try { runSilent("gh --version"); ok("gh CLI present"); }
-catch { skip("gh CLI not found — auto-undraft step will be skipped (install at https://cli.github.com)"); }
+catch { die("gh CLI not found", "Install it from https://cli.github.com: it pushes with the release token and publishes the draft."); }
 
 // Step 5 rebuilds the bundled capture plugin: without the SDK the installer
 // would ship whatever DLL is lying in the (git-ignored) resources folder.
@@ -312,6 +320,15 @@ function pushBlocker() {
 const blocker = pushBlocker();
 if (blocker) die(blocker, `git pull --rebase origin ${branch}, then run the release again.`);
 ok(`Up to date with origin/${branch}`);
+if (releaseToken.from === "file") {
+  const workflows = unpushedWorkflowCommits(ROOT, branch);
+  if (workflows.length) {
+    die(
+      `${workflows.length} unpushed commit(s) change .github/workflows (${workflows.join(", ")}): GitHub refuses them from the release token`,
+      `Push them first with your own login: git push origin ${branch}`,
+    );
+  }
+}
 
 // Snapshot the previous release tag NOW (before we create the new one) so
 // step 8 can build release notes from the commit range. `--match v*` skips
@@ -337,10 +354,13 @@ if (toVersion === fromVersion) die(`Target version equals current (${fromVersion
 // Verify the tag doesn't already exist on GitHub (electron-builder would still
 // publish but conflicts confuse the user).
 try {
-  runSilent(`gh release view ${tag} --json url -q .url`);
+  runSilent(`gh release view ${tag} --json url -q .url`, withGitHub());
   die(`Release ${tag} already exists on GitHub`, "Pick a different version or delete the existing release first.");
-} catch {
-  // 404 expected — no existing release.
+} catch (err) {
+  // Not found is the expected answer. Any other (a token expired or for another
+  // repository) would only come back at the upload, after all the builds.
+  const said = String(err?.stderr ?? err?.message ?? "").trim();
+  if (!/release not found/i.test(said)) die(`Can't read the releases on GitHub: ${said.split("\n")[0]}`, TOKEN_HINT);
 }
 
 // Curated, player-facing notes come from release-notes.md's [Unreleased]
@@ -401,7 +421,7 @@ try {
   // is draft — we promote it in step 8. Both targets in one run, so they land
   // in the same release with latest.yml and latest-linux.yml; the NSIS build
   // goes through Wine on Linux.
-  run("npm run dist -w @gear-solver/desktop -- --win --linux --publish always");
+  run("npm run dist -w @gear-solver/desktop -- --win --linux --publish always", withGitHub());
   releasedToGitHub = true;
 
   // Hash the freshly-built artifacts so step 8 can publish a verifiable
@@ -429,7 +449,7 @@ try {
   run(`git commit -m "${commitMsg}"`);
   committed = true;
   run(`git tag ${tag}`);
-  run(`git push --follow-tags origin ${branch}`);
+  run(`git ${GIT_TOKEN_OPTIONS} push --follow-tags origin ${branch}`, withGitHub());
 
   // ── UNDRAFT + RELEASE NOTES ──────────────────────────────────────────
   step(8, NO_UNDRAFT ? "Skip undraft (--no-undraft)" : "Promote draft → release + write notes");
@@ -480,13 +500,13 @@ try {
       if (hasNotes) {
         writeFileSync(NOTES_FILE, notesBody, "utf-8");
         // --notes-file dodges shell escaping of multi-line / quoted content.
-        run(`gh release edit ${tag} --draft=false --latest --notes-file "${NOTES_FILE}"`);
+        run(`gh release edit ${tag} --draft=false --latest --notes-file "${NOTES_FILE}"`, withGitHub());
         try { unlinkSync(NOTES_FILE); } catch { /* best-effort cleanup */ }
         ok(`Release notes posted (${notesBody.split("\n").length - 4} commits)`);
       } else {
         // No commits in range → just flip the draft. The user can fill the
         // body in manually if they want.
-        run(`gh release edit ${tag} --draft=false --latest`);
+        run(`gh release edit ${tag} --draft=false --latest`, withGitHub());
         skip("Empty commit range — release published without auto-notes");
       }
     }
