@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   check:
+    # Public repositories only.
+    if: ${{ !github.event.repository.private }}
     name: typecheck + lint + test (${{ matrix.os }})
     strategy:
       fail-fast: false
