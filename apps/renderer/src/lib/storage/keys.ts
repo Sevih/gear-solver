@@ -212,6 +212,9 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   // The one move of the results table's old default height (12 → 5): done
   // once per install; imported, it would skip or redo it.
   appState("gs.builder.resultRowsReset", "Result rows default moved", "lib/storage/resultRowsDefault.ts"),
+  // The Rift plan holds for one draw of this account's day: out of date in a
+  // backup.
+  appState("gs.teams.rift", "Rift plan", "screens/teams/RiftPlan.tsx"),
   // ── Session view state ─────────────────────────────────────────────────
   session(FILTERS_STORAGE_KEY, "Gear filters", "screens/inventory/filters.ts"),
   session("gs.inv.tab", "Gear tab", "screens/inventory/InventoryScreen.tsx"),

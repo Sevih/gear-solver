@@ -8,6 +8,19 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Teams › Chaos Rift : le plan de la Rift (22/12) (2026-12-22)
+
+- ✅ **Quoi.** « Rift plan », au-dessus des boss du mode : les cinq combats tirés, en trois vagues, avec les effets déjà tirés,
+  les récompenses fixes au tier choisi et les teams rangées à chaque boss. Une team par vague, chaque héros compté sur 2 ;
+  « Suggest » fait défiler les plans possibles, dernière vague servie d'abord, puis les meilleures récompenses. L'onglet
+  Depths n'apparaît que si elles sont ouvertes ; sinon la jauge (10 vagues gagnées) est affichée.
+- **Comment.** Le plugin (0.7.0, pas encore publié) écrit `chaos_rift.ndjson` : `/chaosRift/info` repart de zéro, les réponses
+  suivantes s'ajoutent. La fin d'une Rift donne déjà le tirage suivant : une deuxième entrée achetée se voit sans repasser
+  par le lobby. Repli : `parseChaosRift` (core), règles : `lib/teams/riftPlan.ts`.
+- Un plan vaut pour un tirage : un nouveau tirage repart vide. Pas de contrôle des pièces en double (sevih change
+  d'équipement entre les vagues). Donnée facultative attendue de datagen : `chaos-rift.json` ; sans elle, rien ne change.
+- **Pas fait** : le suivi vague par vague (héros déjà joués). Pas encore essayé en jeu.
+
 ### 🎯 Target : World Boss et Guild Raid (22/12) (2026-12-22)
 
 - ✅ **Quoi.** Deux modes de plus dans Target : ligue et phase, ou boss principal et sous-boss, rang ou stage, Geas pris, bonus

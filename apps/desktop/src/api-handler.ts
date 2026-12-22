@@ -230,6 +230,9 @@ const IMPORTED_SNAPSHOTS = ["user_item", "user_character", "user_gift", "user_ar
  *  new one doesn't re-import the account. */
 const LINEUP_SNAPSHOTS = ["lineups_singularity", "lineups_pursuit", "lineups_world_boss", "lineups_guild_raid"] as const;
 
+/** The Chaos Rift answers of the plugin, read by the Teams tab like the lineups. */
+const RIFT_FILE = "chaos_rift.ndjson";
+
 /** Build the request handler. It returns false for a URL it doesn't own (the
  *  renderer's own files), so the caller can fall through. */
 export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: ServerResponse) => boolean {
@@ -267,6 +270,7 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
       userItemMtime: mtimes.user_item ?? null,
       mtimes,
       lineups: mtimesOf(LINEUP_SNAPSHOTS),
+      rift: statSync(join(captureOut, RIFT_FILE), { throwIfNoEntry: false })?.mtimeMs ?? null,
     }));
   }
 

@@ -37,7 +37,7 @@
  * (`gs.teams.modes`, `lib/storage/teamModes.ts`).
  */
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { Character, GameData, GearPiece, Inventory, Lineup } from "@gear-solver/core";
+import type { Character, GameData, GearPiece, Inventory, Lineup, RiftState } from "@gear-solver/core";
 import { effectiveCharacter, isChaosSlot } from "@gear-solver/core";
 import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
 import { GearCardBody } from "../../design/GearCard.js";
@@ -70,6 +70,8 @@ import { buildTeamBlockedReason } from "../../lib/teams/buildTeam.js";
 import type { TeamBuildState } from "./useTeamBuild.js";
 import { GameTeams } from "./GameTeams.js";
 import { lineupBossOf, lineupBuildMissing, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
+import { RiftPlan } from "./RiftPlan.js";
+import { CHAOS_RIFT_MODE } from "../../lib/teams/riftPlan.js";
 import { BossGrid, Breadcrumb, ModeHub, PlaceArt } from "./TeamsModes.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
@@ -100,6 +102,8 @@ interface TeamsScreenProps {
   onCancelTeamBuild?: () => void;
   /** The lineups saved in the game (`hooks/useLineups.ts`). */
   lineups?: readonly Lineup[];
+  /** The Chaos Rift draw, entries and gauge (`hooks/useChaosRift.ts`). */
+  rift?: RiftState | null;
   /** Wall-clock ms for "Live now" (tests pin it); `Date.now()` by default. */
   now?: number;
 }
@@ -124,7 +128,7 @@ const newId = () => crypto.randomUUID();
 const stampNow = () => Date.now();
 const TEAM_MODES_CODEC = { deserialize: parseTeamModes };
 
-export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, lineups = [], now: nowProp }: TeamsScreenProps) {
+export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, lineups = [], rift = null, now: nowProp }: TeamsScreenProps) {
   const [draftName, setDraftName] = useState("");
   // "Live now" is read at mount (a tab reopened reads it again).
   const [mountedAt] = useState(stampNow);
@@ -201,6 +205,23 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
     roster: new Set(heroes.keys()), teams, filters: () => filterDefaults(defaultReforgeMode, defaultRerollPotential), newId, now: stampNow(),
   });
 
+  /** The mode's boss cards; `drawn`: the bosses of the Rift plan. */
+  const bossGrid = (drawn: ReadonlySet<string> | null) => mode && (
+    <BossGrid
+      mode={mode}
+      drawn={drawn}
+      teamCount={(b) => teamCount(mode.id, b)}
+      now={now}
+      onOpenBoss={(b) => go({ mode: mode.id, boss: b })}
+      onAddBoss={mode.custom ? (name) => {
+        const next = addCustomBoss(customModes, mode.id, name, newId());
+        if (next) setCustomModes(next);
+        return !!next;
+      } : undefined}
+      onRemoveBoss={mode.custom ? (b) => setCustomModes((ms) => removeCustomBoss(ms, mode.id, b)) : undefined}
+    />
+  );
+
   const trail = [
     { label: "Teams", go: level === "hub" ? null : () => go({}) },
     ...(level === "unsorted" ? [{ label: "Unsorted", go: null }] : []),
@@ -259,18 +280,20 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
               />
             )}
           </div>
-          <BossGrid
-            mode={mode}
-            teamCount={(b) => teamCount(mode.id, b)}
-            now={now}
-            onOpenBoss={(b) => go({ mode: mode.id, boss: b })}
-            onAddBoss={mode.custom ? (name) => {
-              const next = addCustomBoss(customModes, mode.id, name, newId());
-              if (next) setCustomModes(next);
-              return !!next;
-            } : undefined}
-            onRemoveBoss={mode.custom ? (b) => setCustomModes((ms) => removeCustomBoss(ms, mode.id, b)) : undefined}
-          />
+          {mode.id === CHAOS_RIFT_MODE && game?.chaosRift ? (
+            <RiftPlan
+              table={game.chaosRift}
+              state={rift}
+              mode={mode}
+              game={game}
+              heroes={heroes}
+              now={now}
+              teamsOf={(b) => teams.filter((t) => samePlace(t.place, { mode: mode.id, boss: b }))}
+              onOpenBoss={(b) => go({ mode: mode.id, boss: b })}
+            >
+              {bossGrid}
+            </RiftPlan>
+          ) : bossGrid(null)}
         </section>
       )}
 

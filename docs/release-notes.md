@@ -23,6 +23,10 @@
   in Dimensional Singularity, Pursuit Operation, World Boss and Guild Raid, with the pieces worn back then. Import one to
   work on it here; nothing changes in the game. Needs the capture plugin updated (Settings › Setup), then the mode's
   screen opened once in the game.
+- **Rift plan, in Teams › Chaos Rift**: the bosses of your current Rift, wave by wave, with their effects, what each fight
+  gives at your tier and your teams under each boss. Pick one team per wave: each hero is counted against the limit of two
+  waves, and **Suggest** goes through the plans that work. The Depths show when they are open, their progress until then.
+  Needs the capture plugin updated (Settings › Setup).
 - **Gems for what the hero is built for**: the best builds for Damage or EHP now get the gems that raise it, within your
   filters. The best Scores keep the gems of your priorities, so the same pieces can show up twice.
 - **Team passives count in Teams**: a member's stats now include what the rest of the team gives them through

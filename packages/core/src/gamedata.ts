@@ -798,6 +798,9 @@ export interface GameData {
    *  mode › boss › teams. Optional: absent, the tab shows the custom modes
    *  and the unsorted teams only. */
   teamBosses?: TeamBossesTable;
+  /** What Chaos Rift can draw (`chaos-rift.json`), the Teams tab's Rift plan.
+   *  Optional: absent, there is no plan. */
+  chaosRift?: ChaosRiftTable;
   /** The bosses as damage targets (`boss-targets.json`), the Optimizer's
    *  Target. Optional: absent, no target can be picked. */
   bossTargets?: BossTargetsTable;
@@ -1039,6 +1042,36 @@ export interface TeamBossesTable {
   /** The boss number a lineup saved in the game carries (`Lineup.bossKey`) →
    *  its boss. Optional: absent, a lineup shows its number. */
   lineups?: Partial<Record<LineupContent, Record<string, LineupBoss>>>;
+}
+
+/** One fight of a Chaos Rift draw. */
+export interface ChaosRiftFight {
+  wave: number;
+  /** A boss of the `chaos-rift` mode of `team-bosses.json`. */
+  boss: string;
+  /** How many effects the server draws on it. */
+  effects: number;
+  /** What it always gives at 100% (`tiers`), the random rewards left out. */
+  gold: number;
+  items: Array<{ id: string; count: number }>;
+  /** The game marks its drop rates as raised. */
+  dropUp?: boolean;
+}
+
+/** `chaos-rift.json`: Chaos Rift's rules and its draws. */
+export interface ChaosRiftTable {
+  /** Waves a hero can play in one Rift. */
+  heroUses: number;
+  /** The gauge that opens the Depths (one point per wave cleared). */
+  depthsGauge: number;
+  entries: { daily: number; buy: number; price: number };
+  /** Tier → its rewards in ‰. */
+  tiers: Record<string, number>;
+  effects: Record<string, { desc: { en: string }; icon?: string }>;
+  /** Boss → the heroes a team must have to enter. */
+  bosses: Record<string, { needs: Array<{ element: string; count: number }> }>;
+  /** Draw number (`RiftDraw.group`) → its fights, in wave order. */
+  draws: Record<string, ChaosRiftFight[]>;
 }
 
 /** A lineup's boss: `boss` one of the mode's bosses, the rest what that one

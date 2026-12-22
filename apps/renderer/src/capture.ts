@@ -58,6 +58,8 @@ export interface CaptureStatus {
   mtimes: Record<ImportedSnapshot, number | null>;
   /** mtime of each saved-lineups file (plugin 0.7.0+), null when absent. */
   lineups?: Record<LineupFile, number | null>;
+  /** mtime of the Chaos Rift answers (`chaos_rift.ndjson`), null when absent. */
+  rift?: number | null;
 }
 
 export async function getCaptureStatus(): Promise<CaptureStatus | null> {

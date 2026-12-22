@@ -338,10 +338,12 @@ const BOSS_CARD = { banner: BannerBossCard, portrait: PortraitBossCard, icon: Ic
 
 /** A mode's boss cards, in the shape of their art (`bossCardShape`), "+ Add
  *  boss" in a custom mode. */
-export function BossGrid({ mode, teamCount, now, onOpenBoss, onAddBoss, onRemoveBoss }: {
+export function BossGrid({ mode, teamCount, now, drawn = null, onOpenBoss, onAddBoss, onRemoveBoss }: {
   mode: ModeView;
   teamCount: (bossId: string) => number;
   now: number;
+  /** The bosses of the current draw (Chaos Rift): first, the others greyed. */
+  drawn?: ReadonlySet<string> | null;
   onOpenBoss: (bossId: string) => void;
   onAddBoss?: (name: string) => boolean;
   /** A custom boss only — its teams fall to Unsorted. */
@@ -359,8 +361,8 @@ export function BossGrid({ mode, teamCount, now, onOpenBoss, onAddBoss, onRemove
       style={shape === "icon" ? { gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" } : undefined}
     >
       {/* The bosses with a team first (the mock-up), the list's order kept within. */}
-      {[...mode.bosses].sort((x, y) => Number(teamCount(y.id) > 0) - Number(teamCount(x.id) > 0)).map((b: BossView) => (
-        <div key={b.id} className="relative">
+      {[...mode.bosses].sort((x, y) => (drawn ? Number(drawn.has(y.id)) - Number(drawn.has(x.id)) : 0) || Number(teamCount(y.id) > 0) - Number(teamCount(x.id) > 0)).map((b: BossView) => (
+        <div key={b.id} className={cx("relative", drawn && !drawn.has(b.id) && "opacity-40 grayscale transition hover:opacity-100 hover:grayscale-0")}>
           <Card boss={b} label={bossLabel(b, mode)} teams={teamCount(b.id)} live={!!liveWindow(b, now)} onOpen={() => onOpenBoss(b.id)} />
           {onRemoveBoss && (
             <button

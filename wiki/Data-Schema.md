@@ -233,6 +233,11 @@ that can be taken. A passive may also have `effect` `chc_rate` (‰ of the hero'
 `[{ element?, class?, what: { en } }]` on a boss: shown to the player for these heroes, never counted. A passive with a field or a value the app
 doesn't know is left out.
 
+**Chaos Rift (`chaos-rift.json`, optional).** `heroUses` (waves a hero can play in one Rift), `depthsGauge`, `entries { daily,
+buy, price }`, `tiers[tier]` (rewards, ‰), `effects[id] { desc: { en }, icon }`, `bosses[id] { needs: [{ element, count }] }`
+(at least that many) and `draws[number]`: the fights offered, `{ wave, boss, effects, gold, items: [{ id, count }], dropUp? }`,
+amounts at 100 %. Bosses are those of the `chaos-rift` mode of `team-bosses.json`. Absent, there is no Rift plan.
+
 **Unique effects (`gear-effects.json`, optional).** By a weapon's or an accessory's `setId`, a list of `{ buff, effect, apply,
 values, skills?, range?, to?, scale?, per?, notCritical?, target?, state?, trigger?, turns?, chances?, cooldowns?, stacks?,
 tooltipId? }`. `values` holds the value at each breakthrough (0 to 4), in ‰ (`mult`: ×1000). `effect` is `dmg`, `atk`, `def`,

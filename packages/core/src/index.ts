@@ -5,6 +5,7 @@ export * from "./gamedata.js";
 export * from "./stats.js";
 export * from "./parse.js";
 export * from "./lineups.js";
+export * from "./chaosRift.js";
 export * from "./stock.js";
 export * from "./compose-stats.js";
 export * from "./equip.js";

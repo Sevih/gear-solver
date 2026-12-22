@@ -70,7 +70,7 @@ export async function loadDataVersion(): Promise<DataVersion | null> {
 }
 
 export async function loadGameData(): Promise<GameData | null> {
-  const [options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks, progression, items, chaosEquipment, chaosModuleOptions, personalGift, teamBosses, heroGrowth, chests, bossTargets, damageNodes, gearEffects] = await Promise.all([
+  const [options, equipment, sets, equipmentPassives, multiTierPassives, gems, singularityOptions, eePassives, characters, enhance, buffs, expCharacter, charLevelMax, codexCurve, archiveBonus, trustCharacter, subTicks, progression, items, chaosEquipment, chaosModuleOptions, personalGift, teamBosses, heroGrowth, chests, bossTargets, damageNodes, gearEffects, chaosRift] = await Promise.all([
     getJSON<GameData["options"]>("/gamedata/options.json"),
     getJSON<GameData["equipment"]>("/gamedata/equipment.json"),
     getJSON<GameData["sets"]>("/gamedata/sets.json"),
@@ -99,6 +99,7 @@ export async function loadGameData(): Promise<GameData | null> {
     getJSON<NonNullable<GameData["bossTargets"]>>("/gamedata/boss-targets.json"),
     getJSON<NonNullable<GameData["damageNodes"]>>("/gamedata/damage-nodes.json"),
     getJSON<NonNullable<GameData["gearEffects"]>>("/gamedata/gear-effects.json"),
+    getJSON<NonNullable<GameData["chaosRift"]>>("/gamedata/chaos-rift.json"),
   ]);
   if (!options || !equipment || !sets || !equipmentPassives || !multiTierPassives || !gems || !singularityOptions || !eePassives || !characters || !enhance || !buffs || !expCharacter || !charLevelMax || !codexCurve || !archiveBonus || !trustCharacter) return null;
   // subTicks is optional — only powers the flat-vs-% info panel; default to {}
@@ -111,6 +112,7 @@ export async function loadGameData(): Promise<GameData | null> {
   // and modules stay out of the inventory, as before they existed.
   // personal-gift too: without it, no Personal Gift is counted.
   // team-bosses too: without it, the Teams tab shows no game mode.
+  // chaos-rift too: without it, Chaos Rift has no plan.
   // hero-growth and chests too: without them, Heroes › Progress shows no cost,
   // or counts no chest.
   // boss-targets too: without it, the Optimizer has no Target; without
@@ -128,6 +130,7 @@ export async function loadGameData(): Promise<GameData | null> {
     ...(bossTargets?.modes ? { bossTargets } : {}),
     ...(damageNodes?.geas && damageNodes.personalGift ? { damageNodes } : {}),
     ...(gearEffects && typeof gearEffects === "object" && !Array.isArray(gearEffects) ? { gearEffects } : {}),
+    ...(chaosRift?.draws && chaosRift.bosses && chaosRift.effects && chaosRift.tiers && chaosRift.entries ? { chaosRift } : {}),
   };
 }
 

@@ -454,6 +454,24 @@ namespace GearSolverCapture
             { "/guild/raid/saveDeckInfo", new KeyValuePair<string, string>("lineups_guild_raid", "GuildRaidSaveDeck") },
         };
 
+        /// <summary>The player's Chaos Rift (0.7.0): every answer that carries its
+        /// state (draws, effects drawn, entries, Depths gauge), appended to
+        /// <c>chaos_rift.ndjson</c>. <c>/chaosRift/info</c>, asked at the login and
+        /// at the daily reset, starts the file again; the others are partial
+        /// (<c>buy/entrance</c> has no draw), so the app folds them in order.</summary>
+        private const string RiftInfo = "/chaosRift/info";
+        private const string RiftFile = "chaos_rift.ndjson";
+        private static readonly HashSet<string> Rift = new HashSet<string>(StringComparer.Ordinal)
+        {
+            RiftInfo,
+            "/chaosRift/buy/entrance",
+            "/chaosRift/start",
+            "/chaosRift/wave/finish",
+            "/chaosRift/complete",
+            "/chaosRift/depth/reward/reroll",
+            "/chaosRift/depth/reward/confirm",
+        };
+
         /// <summary>Gear changes made in-game. The game only sends <c>/user/item</c>
         /// at the lobby; the equip responses say which piece left or joined which
         /// hero, the gem / substat ones carry the whole updated item (and the gem
@@ -616,6 +634,24 @@ namespace GearSolverCapture
                 return;
             }
 
+            if (Rift.Contains(path))
+            {
+                var rift = path;
+                Writes.Add(() =>
+                {
+                    try
+                    {
+                        NoteSeen(rift);
+                        AppendRift(rift, json);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Log.LogError($"write {rift}: {e.Message}");
+                    }
+                });
+                return;
+            }
+
             KeyValuePair<string, string> lineups;
             if (Lineups.TryGetValue(path, out lineups))
             {
@@ -753,6 +789,22 @@ namespace GearSolverCapture
             _lastAt = DateTime.UtcNow.ToString("o");
             WriteHeartbeat();
             Plugin.Log.LogInfo($"{path} → {JournalFile} #{_seq}");
+        }
+
+        /// <summary>One line of <see cref="RiftFile"/>: <c>{"at":ISO,"path":…,"res":…}</c>,
+        /// the first of the file for <see cref="RiftInfo"/>.</summary>
+        private static void AppendRift(string path, string json)
+        {
+            if (json.IndexOf('\n') >= 0 || json.IndexOf('\r') >= 0) json = JToken.Parse(json).ToString(Formatting.None);
+            var line = "{\"at\":\"" + DateTime.UtcNow.ToString("o") + "\",\"path\":" + JsonConvert.ToString(path) + ",\"res\":" + json + "}\n";
+            var file = Path.Combine(_dir, RiftFile);
+            if (path == RiftInfo) AtomicWrite(file, line);
+            else File.AppendAllText(file, line, new UTF8Encoding(false));
+            _captures++;
+            _lastPath = path;
+            _lastAt = DateTime.UtcNow.ToString("o");
+            WriteHeartbeat();
+            Plugin.Log.LogInfo($"{path} → {RiftFile}");
         }
 
         private static void TruncateJournal()

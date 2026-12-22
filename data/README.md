@@ -54,6 +54,7 @@ outerpedia datagen (solver generator)
   `modes[] { id, name, icon, bosses[] { id, name, element?, image, windows[] { start, end } } }`,
   `icon` / `image` paths under the image root without extension, `end` exclusive. Absent, the
   tab shows the custom modes and the unsorted teams only.
+- **`chaos-rift.json`** (optional) — Chaos Rift's draws and rules, for the Rift plan of the Teams tab (wiki's Data Schema).
 - **`boss-targets.json`** (optional) — what the Optimizer's Target reads, per mode (`modes["dimensional-singularity"]`, `"world-boss"`, `"guild-raid"`; the last two by fight, see the wiki's Data Schema):
   `exBuffs[id] { value, element?, class? }`, `bosses[id] { element, tiers.SSS / tiers.EX { def, dmgRed, offElement?, exBuff? },
   passives[] { id, effect: dmg / crit_dmg / chc / def, value, class?, element?, team?, state?, stacks?, per?, unless? } }`, all in
