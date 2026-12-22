@@ -24,7 +24,8 @@ export interface RiftState {
   /** The run in progress: its tier and the wave to play (one past the last
    *  once every wave is cleared). */
   run: { kind: RiftKind; tier: number; wave: number } | null;
-  /** Rifts entered and entries bought, on the game day of `at`. */
+  /** Rifts finished (the game counts an entry once the last wave is won, not
+   *  when the Rift starts) and entries bought, on the game day of `at`. */
   played: number;
   bought: number;
   gauge: number;
