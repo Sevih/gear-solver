@@ -271,14 +271,14 @@ export function App() {
     const replaced = worklistHeroUids.has(entry.heroUid);
     setWorklist((prev) => upsertWorklistEntry(prev, withLocalLines(prev, entry, inv)));
     notify(`${replaced ? "Replaced in" : "Added to"} worklist — ${entry.heroName}${note ? ` (${note})` : ""}`);
-  }, [worklistHeroUids, notify, inv]);
+  }, [worklistHeroUids, notify, inv, setWorklist]);
   // A team's "+ Worklist": one entry per member, each replacing its hero's
   // entry, and one toast for the team.
   const addTeamToWorklist = useCallback((teamName: string, entries: WorklistEntry[]) => {
     const replaced = entries.filter((e) => worklistHeroUids.has(e.heroUid)).length;
     setWorklist((prev) => upsertWorklistEntries(prev, entries.map((e) => withLocalLines(prev, e, inv))));
     notify(teamWorklistNotice(teamName, entries.length, replaced));
-  }, [worklistHeroUids, notify, inv]);
+  }, [worklistHeroUids, notify, inv, setWorklist]);
   // heroUid → equipped piece uids, built once per inventory and shared by the
   // worklist helpers, the tab badges and the Worklist screen.
   const equipped = useMemo(() => equippedByHero(inv), [inv]);
@@ -310,7 +310,7 @@ export function App() {
   const [excludedPieces, setExcludedPieces] = useStored<Set<string>>(loadExcludedPieces, persistExcludedPieces);
   // Stable identity so the memoized Inventory GearTiles don't all re-render on
   // every App render (only the toggled tile's `excluded` prop changes).
-  const toggleExclude = useCallback((uid: string) => setExcludedPieces((prev) => toggleExcludedPiece(prev, uid)), []);
+  const toggleExclude = useCallback((uid: string) => setExcludedPieces((prev) => toggleExcludedPiece(prev, uid)), [setExcludedPieces]);
   // Teams (the Teams tab): each one a fight's heroes in order, with their own
   // filters and retained builds. Durable (localStorage, `gs.teams`).
   const [teams, setTeams] = useStored<Team[]>(loadTeams, persistTeams);
@@ -326,11 +326,11 @@ export function App() {
   }, [setTab]);
   const setTeamMemberFilters = useCallback((teamId: string, heroUid: string, filters: SolverFilters) => {
     setTeams((ts) => updateTeam(ts, teamId, (t) => setMemberFilters(t, heroUid, cloneFilters(filters))));
-  }, []);
+  }, [setTeams]);
   const retainTeamBuild = useCallback((teamId: string, heroUid: string, build: TeamBuild) => {
     setTeams((ts) => updateTeam(ts, teamId, (t) => retainBuild(t, heroUid, build)));
     setTab("Teams");
-  }, [setTab]);
+  }, [setTab, setTeams]);
   const backToTeams = useCallback(() => setTab("Teams"), [setTab]);
   const leaveTeam = useCallback(() => setBuilderTeam(null), []);
   // "Build team": one pass at a time, never while the Optimizer solves (it
@@ -452,7 +452,7 @@ export function App() {
     setWorklist((prev) => (prev === base ? r.next : reconcileWorklist(prev, inv, equipped).next));
     const notice = appliedNotice(r.applied);
     if (notice) notify(notice);
-  }, [inv, equipped, notify]);
+  }, [inv, equipped, notify, setWorklist]);
 
   useEffect(() => { void follower.init(); }, [follower]);
   // The packaged app opens before its launch-time data sync finishes: once it

@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧹 App : les 6 avertissements de lint de `useStored` (2026-12-22)
+
+- ✅ Les setters de `useStored` sont nommés dans les dépendances des hooks d'`App.tsx`. Ils sont stables : rien ne change à l'usage, le lint revient à son compte d'avant.
+
 ### 🔒 BepInEx changé dans outerpedia : les tables partent, la release refuse (suite de l'audit 33, 22/12) (2026-12-22)
 
 - ✅ Le garde-fou du 33 arrêtait `data-sync` en entier, tables comprises. La synchro garde maintenant la version de BepInEx de ce dépôt et prend tout le reste d'outerpedia ; un
