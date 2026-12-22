@@ -146,7 +146,7 @@ half file.
 | `.captured` | after `/user/item` | Sentinel the app's status endpoint reports. |
 | `equip-events.ndjson` | `/item/equip`, `/item/equipAll`, `/item/gemInsert`, `/item/gemRemove`, `/item/gemChangeOption`, `/item/subOptionChange`, `/item/enchant`, `/item/enchantReset`, `/item/breakLimit`, `/item/smelting`, `/item/smeltingReset`, `/item/merge`, `/item/craft`, `/item/customCraft`, `/singularity/loadDeck`, `/worldBoss/loadDeck`, `/guild/raid/loadDeck`, `/irregular/chase/loadDeck`, `/dungeon/complete`, `/dungeon/useSweepTicket`, `/recruit/equip/recruit`, `/mail/getItem`, `/event/boss/reward`, `/monadGate/route/complete`, `/shop/buy`; `/item/sell`, `/item/dissolve`, `/item/lock`, `/item/gemMerge` | One line per response, appended: `{"seq":n,"at":"<ISO UTC>","path":"/item/equip","res":{…response as is…}}`, `seq` monotone since game start; one line per sale / dissolve / lock / gem merge, with the request before the response: `{"seq":n,"at":…,"path":"/item/sell","req":{"ItemList":[…]},"res":{…}}`. Emptied whenever `/user/item` lands. |
 | `.equip-events.applied` | written by the **app** | What the app already folded (`first`/`last` seq + the snapshot mtime it left), so a restart doesn't rewrite the snapshot for nothing. |
-| `.steam-plugin.json` | plugin start + every capture | Heartbeat: `{version, pid, startedAt, pathHook, captures, lastPath, lastCaptureAt, outDir}`. The app matches `pid` against the running `OUTERPLANE.exe` to show **Live**. |
+| `.steam-plugin.json` | plugin start + every capture | Heartbeat: `{version, pid, startedAt, hooked, pathHook, captures, lastPath, lastCaptureAt, outDir}`. The app matches `pid` against the running `OUTERPLANE.exe` to show **Live**, or **Capture broken** when `hooked` is false: no hook took, the game changed (0.7.0). |
 | `_unknown/<path>.json`, `seen-paths.log` | any other endpoint | `KeepUnknown` config (not for the journaled paths); `/account/*` and `/server/*` are ignored. |
 
 ## Install (what the app does on "Install plugin")
@@ -216,7 +216,7 @@ bump both together.
 ## Caveats
 
 - **Game updates.** A patch that renames `CWebManager` / the two methods breaks the hooks
-  (soft failure, logged). The game ships the Beebyte obfuscator but leaves the network
+  (soft failure, logged, and shown by the app as **Capture broken**). The game ships the Beebyte obfuscator but leaves the network
   classes unobfuscated (`[Skip]`); if that changes, this plugin needs a rebuild against the
   new assembly — the same exposure as any BepInEx plugin for this game.
 - **Read-only, still a mod.** Nothing is sent to the server and gameplay is untouched, but it

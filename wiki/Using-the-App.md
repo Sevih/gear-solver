@@ -7,7 +7,7 @@ The window has six tabs, in the order of a session — **Heroes**, **Optimizer**
 **Teams**, **Worklist**, **Gear** — plus a **Settings** modal. The header, top-right, holds:
 
 - the **capture pill** — one word for where the capture stands (Checking… · Steam not found ·
-  Plugin needed · Plugin update available · Game closed · Waiting for game · Live); hover it for
+  Plugin needed · Plugin update available · Game closed · Waiting for game · Live · Capture broken, when a game update stops the plugin from reading); hover it for
   the detail and the game folder;
 - next to it, the one button that unblocks you, when there is one: **Install plugin** / **Update
   plugin** / **Launch game** (the same as in **Settings › Setup**);

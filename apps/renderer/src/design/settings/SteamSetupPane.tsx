@@ -35,13 +35,15 @@ export function SteamSetupPane({ steam, loading, busy, onInstall, onLaunch, onPr
   const dataVersion = useDataVersion();
   const installedOk = Boolean(s?.installed);
   const pluginOk = Boolean(s?.ready);
-  const liveOk = Boolean(s?.live);
+  const liveOk = Boolean(s?.live && !s.captureBroken);
   const pluginDetail = !s ? "" : !s.bepinex.present ? "BepInEx runtime missing"
     : !s.plugin.present ? "plugin DLL missing"
     : !s.plugin.upToDate ? (s.bundleAvailable ? "installed plugin differs from the bundled one" : "bundled plugin not built (dev: npm run capture-steam:build)")
     : !s.plugin.outDirOk ? `plugin writes to ${s.plugin.outDir ?? "its default folder"}, not ours`
     : `plugin ok${s.bepinex.version ? ` · BepInEx ${s.bepinex.version}` : ""}`;
-  const liveDetail = !s ? "" : s.live
+  const liveDetail = !s ? "" : s.captureBroken
+    ? `plugin ${s.heartbeat?.version ?? ""} loaded, but a game update broke the capture`
+    : s.live
     ? `plugin ${s.heartbeat?.version ?? ""} live · ${s.heartbeat?.captures ?? 0} captures${s.heartbeat?.lastPath ? ` · last ${s.heartbeat.lastPath}` : ""}`
     : s.gameRunning ? "game running, but no plugin heartbeat — restart the game after installing"
     : "game not running";
@@ -51,7 +53,7 @@ export function SteamSetupPane({ steam, loading, busy, onInstall, onLaunch, onPr
     { id: "plugin", title: "Capture plugin installed", ok: pluginOk, detail: pluginDetail,
       fix: "Click Install plugin: it drops the BepInEx loader (downloaded once from the official release, checksum-verified) and our GearSolverCapture.dll into the game folder, then points the plugin at this app's capture folder. The game must be closed while installing." },
     { id: "live", title: "Game running with the plugin loaded", ok: liveOk, detail: liveDetail,
-      fix: "Launch OUTERPLANE from Steam. The plugin loads with the game and writes your roster + gear the moment the lobby loads — the app re-imports on its own." },
+      fix: s?.captureBroken ? "The plugin is loaded, but a game update changed what it reads: nothing is captured until Gear Solver brings a new plugin. Your last snapshot stays." : "Launch OUTERPLANE from Steam. The plugin loads with the game and writes your roster + gear the moment the lobby loads — the app re-imports on its own." },
   ] as const;
   const ready = installedOk && pluginOk;
   const firstOpen = steps.findIndex((st) => !st.ok);

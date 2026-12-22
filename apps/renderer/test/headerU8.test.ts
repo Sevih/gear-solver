@@ -25,7 +25,7 @@ function steam(over: Partial<SteamStatus> = {}, plugin: Partial<SteamStatus["plu
     buildDiffers: false,
     bepinex: { present: true, version: "5.4.23" },
     plugin: { present: true, upToDate: true, outDir: "x", outDirOk: true, ...plugin },
-    bundleAvailable: true, gameRunning: false, heartbeat: null, live: false, ready: true,
+    bundleAvailable: true, gameRunning: false, heartbeat: null, live: false, captureBroken: false, ready: true,
     launchOptionsOk: null,
     ...over,
   };
@@ -46,6 +46,7 @@ describe("captureBadge", () => {
       [steam(), "Game closed", "idle"],
       [steam({ gameRunning: true }), "Waiting for game", "warn"],
       [steam({ gameRunning: true, live: true }), "Live", "live"],
+      [steam({ gameRunning: true, live: true, captureBroken: true }), "Capture broken", "warn"],
     ];
     for (const [s, label, tone] of cases) {
       const b = captureBadge(s);
@@ -59,7 +60,7 @@ describe("captureBadge", () => {
     expect(captureBadge(steam({ ready: false }, { upToDate: false })).title).toContain(DIR);
     const live = steam({
       gameRunning: true, live: true,
-      heartbeat: { version: "0.10.0", pid: 1, startedAt: "", pathHook: true, captures: 3, lastPath: null, lastCaptureAt: null, outDir: "x" },
+      heartbeat: { version: "0.10.0", pid: 1, startedAt: "", hooked: true, pathHook: true, captures: 3, lastPath: null, lastCaptureAt: null, outDir: "x" },
     });
     expect(captureBadge(live).title).toContain("v0.10.0");
     expect(captureBadge(live).title).toContain(DIR);

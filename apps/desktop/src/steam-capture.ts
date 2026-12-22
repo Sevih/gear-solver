@@ -148,6 +148,9 @@ export interface SteamPluginHeartbeat {
   version: string;
   pid: number;
   startedAt: string;
+  /** False: no hook took (a game update renamed what the plugin reads), so
+   *  nothing is captured. True for a plugin before 0.7.0, which doesn't say. */
+  hooked: boolean;
   pathHook: boolean;
   captures: number;
   lastPath: string | null;
@@ -189,6 +192,8 @@ export interface SteamStatus {
   heartbeat: SteamPluginHeartbeat | null;
   /** Game running AND the plugin's heartbeat belongs to that process. */
   live: boolean;
+  /** Live, but nothing is captured (`heartbeat.hooked` false). */
+  captureBroken: boolean;
   /** Everything is in place: installed + plugin present/up to date/pointed at us. */
   ready: boolean;
   /** Proton only: the game's Steam launch options carry the `WINEDLLOVERRIDES`
@@ -354,6 +359,7 @@ export function readHeartbeat(captureOut: string): SteamPluginHeartbeat | null {
       version: j.version,
       pid: j.pid,
       startedAt: typeof j.startedAt === "string" ? j.startedAt : "",
+      hooked: j.hooked !== false,
       pathHook: Boolean(j.pathHook),
       captures: typeof j.captures === "number" ? j.captures : 0,
       lastPath: typeof j.lastPath === "string" ? j.lastPath : null,
@@ -368,11 +374,17 @@ export function readHeartbeat(captureOut: string): SteamPluginHeartbeat | null {
 /** The plugin is loaded in a running game: OUTERPLANE runs AND the heartbeat
  *  in `captureOut` belongs to that process. The cheap subset of
  *  `steamStatus().live` (no registry lookup, no DLL hashing) for request-path
- *  checks such as the user_item write-back guard. */
+ *  checks such as the capture wipe. */
 export async function steamPluginLive(captureOut: string): Promise<boolean> {
   const heartbeat = readHeartbeat(captureOut);
   if (!heartbeat) return false;
   return platform().ownsHeartbeat(heartbeat, await gamePids());
+}
+
+/** `steamPluginLive`, and it does capture: the next lobby rewrites the
+ *  snapshot, so the user_item write-back is refused. */
+export async function steamPluginCapturing(captureOut: string): Promise<boolean> {
+  return readHeartbeat(captureOut)?.hooked === true && steamPluginLive(captureOut);
 }
 
 /** Full status snapshot. `bundledDll` = the plugin DLL this app ships (used
@@ -381,6 +393,7 @@ export async function steamStatus(captureOut: string, bundledDll: string): Promi
   const [game, pids] = await Promise.all([findOuterplane(), gamePids()]);
   const heartbeat = readHeartbeat(captureOut);
   const live = pids.length > 0 && heartbeat != null && platform().ownsHeartbeat(heartbeat, pids);
+  const captureBroken = live && !heartbeat.hooked;
   const bundleAvailable = existsSync(bundledDll);
   if (!game) {
     return {
@@ -388,7 +401,7 @@ export async function steamStatus(captureOut: string, bundledDll: string): Promi
       reference: REFERENCE_CLIENT, buildDiffers: false,
       bepinex: { present: false, version: null },
       plugin: { present: false, upToDate: false, outDir: null, outDirOk: false },
-      bundleAvailable, gameRunning: pids.length > 0, heartbeat, live, ready: false,
+      bundleAvailable, gameRunning: pids.length > 0, heartbeat, live, captureBroken, ready: false,
       launchOptionsOk: null,
     };
   }
@@ -409,7 +422,7 @@ export async function steamStatus(captureOut: string, bundledDll: string): Promi
     plugin: { present, upToDate, outDir, outDirOk },
     bundleAvailable,
     gameRunning: pids.length > 0,
-    heartbeat, live,
+    heartbeat, live, captureBroken,
     ready: bepPresent && present && upToDate && outDirOk,
     launchOptionsOk: root ? protonLaunchOptionsOk(root) : null,
   };

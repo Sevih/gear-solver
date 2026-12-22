@@ -44,12 +44,12 @@ export const EQUIP_FAILURE: Record<Exclude<EquipOutcome, "ok">, string> = {
 };
 
 /** Why the Builder's "Apply to snapshot" is greyed out before any click, or
- *  null when it may run: the plugin is live in a running game — the same signal
- *  the server refuses the write on (409, `steamPluginLive`), as polled by App's
+ *  null when it may run: the plugin captures a running game — the same signal
+ *  the server refuses the write on (409, `steamPluginCapturing`), as polled by App's
  *  Steam status. The 409 after a click stays as the safety net (the poll can
  *  lag behind a game just launched). */
-export function applyBlockedReason(steam: Pick<SteamStatus, "live"> | null): string | null {
-  return steam?.live ? "The game is open: close it to apply a build to the snapshot (in-game moves already reach the app on their own)." : null;
+export function applyBlockedReason(steam: Pick<SteamStatus, "live" | "captureBroken"> | null): string | null {
+  return steam?.live && !steam.captureBroken ? "The game is open: close it to apply a build to the snapshot (in-game moves already reach the app on their own)." : null;
 }
 
 /** Persist a rewritten snapshot. */

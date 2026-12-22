@@ -97,7 +97,11 @@ namespace GearSolverCapture
             }
 
             Sink.Init(dir, keepUnknown.Value);
-            Hooks.Apply();
+            var hooked = false;
+            try { hooked = Hooks.Apply(); }
+            catch (Exception e) { Log.LogError($"hooks: {e}"); }
+            // After the hooks: the heartbeat says whether they took.
+            Sink.Started(hooked);
             Log.LogInfo($"{Name} {Version} — writing to {dir}");
         }
     }
@@ -118,14 +122,16 @@ namespace GearSolverCapture
         private static Func<object, object> _giftID, _giftLevel, _giftCharID, _prismChangeItemUID,
             _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList;
 
-        public static void Apply()
+        /// <summary>False when no response can be read any more (the game
+        /// changed): the app then says the capture is broken.</summary>
+        public static bool Apply()
         {
             var harmony = new Harmony(Plugin.Id);
             var mgr = AccessTools.TypeByName("CWebManager");
             if (mgr == null)
             {
                 Plugin.Log.LogError("CWebManager not found — the game changed; capture disabled.");
-                return;
+                return false;
             }
 
             var log2 = AccessTools.Method(mgr, "Log2InternalWeb", new[] { typeof(string), typeof(string), typeof(bool) });
@@ -195,6 +201,7 @@ namespace GearSolverCapture
             _deckList = RequestMember("CWebREQ_UserDeckUpdate", "DeckList");
             if (!HookOnApply(harmony, "CWebRES_UserDeckUpdate", "/user/deckUpdate", nameof(AfterUserDeckUpdateApply), _deckList != null))
                 _deckList = null;
+            return log2 != null || decrypt != null;
         }
 
         /// <summary>A request property, or a field when there is no such
@@ -584,8 +591,15 @@ namespace GearSolverCapture
             _dir = dir;
             _keepUnknown = keepUnknown;
             new Thread(Drain) { IsBackground = true, Name = "GearSolverCapture writer" }.Start();
+        }
+
+        /// <summary>First heartbeat, once the hooks were tried.</summary>
+        public static void Started(bool hooked)
+        {
+            _hooked = hooked;
             Writes.Add(WriteHeartbeat);
         }
+        private static volatile bool _hooked;
 
         /// <summary>The single writer: runs queued writes one by one, in the
         /// order the hooks enqueued them, for the life of the process.</summary>
@@ -837,7 +851,8 @@ namespace GearSolverCapture
                 sb.Append("{\"version\":\"").Append(Plugin.Version)
                   .Append("\",\"pid\":").Append(Process.GetCurrentProcess().Id)
                   .Append(",\"startedAt\":\"").Append(StartedAt)
-                  .Append("\",\"pathHook\":").Append(Hooks.PathHookFired ? "true" : "false")
+                  .Append("\",\"hooked\":").Append(_hooked ? "true" : "false")
+                  .Append(",\"pathHook\":").Append(Hooks.PathHookFired ? "true" : "false")
                   .Append(",\"captures\":").Append(_captures)
                   .Append(",\"lastPath\":").Append(_lastPath == null ? "null" : JsonConvert.ToString(_lastPath))
                   .Append(",\"lastCaptureAt\":").Append(_lastAt == null ? "null" : "\"" + _lastAt + "\"")

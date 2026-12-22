@@ -122,6 +122,8 @@
   Gear Solver at once instead of at the next login. A Core Fusion and affinity gifts too.
 - **No more lost captures**: when an antivirus or a file sync was holding a file, what the game had just sent was dropped
   without a word. The plugin now tries again.
+- **Capture broken by a game update**: the header now says **Capture broken** instead of **Live** when a patch stops the plugin
+  from reading the game, and **Apply to snapshot** works again meanwhile.
 
 ### Capture (plugin 0.6.0)
 - **More of the game followed live**: a hero levelled, a skill, transcendence, affinity, limit break or Personal Gift

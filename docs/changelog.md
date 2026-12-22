@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 💔 Capture cassée par un patch : l'app le dit (22/12) (2026-12-22)
+
+- ✅ Le plugin (0.7.0) écrivait son signe de vie avant de poser ses hooks : si un patch renomme ce qu'il lit, plus rien n'est capturé
+  mais la pastille restait « Live » et « Apply to snapshot » était refusé. Le signe de vie porte maintenant `hooked` : pastille « Capture broken », explication
+  dans Setup, et l'instantané local redevient modifiable. Un plugin plus ancien, qui ne le dit pas, est cru vivant comme avant.
+- **Pas essayé en jeu** : il faudrait un client où `CWebManager` a changé.
+
 ### 🔁 Plugin : l'inventaire de connexion passe même si le journal est tenu (22/12) (2026-12-22)
 
 - ✅ À la connexion, le plugin (0.7.0) vide d'abord son journal. Un antivirus ou Syncthing qui le tenait faisait sauter l'écriture de

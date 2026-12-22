@@ -18,6 +18,7 @@ export function FirstCapture({ steam, onOpenSetup }: {
     : !s.installed ? "OUTERPLANE wasn't found in Steam. Install it from Steam, or import your snapshot files with the Manual fallback at the bottom of the window."
     : !s.ready ? `Use the ${s.plugin.present ? "update" : "install"} button at the top right, next to the capture pill, to put the capture plugin in the game folder (game closed).`
     : !s.gameRunning ? "Start the game with the button at the top right, next to the capture pill, then play to the lobby."
+    : s.captureBroken ? "A game update broke the capture: wait for an update of Gear Solver, or import your snapshot files with the Manual fallback at the bottom of the window."
     : s.live ? "Reach the lobby: the snapshot imports itself."
     : "The game is running without the plugin: restart it to load the plugin.";
   return (

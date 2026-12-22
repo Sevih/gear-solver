@@ -28,7 +28,7 @@ import { extname, join } from "node:path";
 import { writeAtomic } from "./atomic-write.js";
 import { wipeCaptureFolder } from "./capture-wipe.js";
 import { dlog, dwarn } from "./log.js";
-import { installSteamPlugin, launchGame, steamPluginLive, steamStatus, uninstallSteamPlugin } from "./steam-capture.js";
+import { installSteamPlugin, launchGame, steamPluginCapturing, steamPluginLive, steamStatus, uninstallSteamPlugin } from "./steam-capture.js";
 import { proxyReco } from "./reco-proxy.js";
 import { syncGameData } from "./data-sync.js";
 import { getStartupSyncState } from "./startup.js";
@@ -493,11 +493,12 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
     // Refused while the Steam plugin is loaded in a running game, so its next
     // /user/item snapshot (it rewrites user_item.json at the next lobby) can't
     // clobber the edit — moves made in-game reach the snapshot through the
-    // equip journal instead.
+    // equip journal instead. Not refused when a game update broke the capture:
+    // nothing follows the game then.
     if (url === "/api/captured/user-item" && req.method === "POST") {
       res.setHeader("Content-Type", "application/json");
       // The plugin probe is async (tasklist): start it now, decide once the body is in.
-      const live = steamPluginLive(captureOut).catch(() => false);
+      const live = steamPluginCapturing(captureOut).catch(() => false);
       // ~32 MB — a large account's user_item.json
       readBody(req, res, 32_000_000, (body) => void live.then((isLive) => {
         if (isLive) {

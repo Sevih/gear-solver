@@ -29,7 +29,7 @@ vi.mock("node:crypto", async (importOriginal) => {
   return { ...real, createHash: (alg: string) => { calls.hashes++; return real.createHash(alg); } };
 });
 
-const { REFERENCE_CLIENT, resetSteamCaches, steamStatus } = await import("../src/steam-capture.js");
+const { REFERENCE_CLIENT, resetSteamCaches, steamPluginCapturing, steamStatus } = await import("../src/steam-capture.js");
 // These fakes are the Windows helpers: pin the win32 platform on any host.
 const { setPlatform, win32Platform } = await import("../src/platform.js");
 setPlatform(win32Platform());
@@ -72,6 +72,17 @@ describe("steamStatus — async, cached", () => {
     expect(st.plugin.upToDate).toBe(true);
     expect(st.ready).toBe(true);
     expect(st.live).toBe(true);
+    // A plugin before 0.7.0 doesn't say whether its hooks took.
+    expect(st.captureBroken).toBe(false);
+    expect(await steamPluginCapturing(out)).toBe(true);
+  });
+
+  it("a loaded plugin whose hooks didn't take is live but broken", async () => {
+    const { out, bundled } = fakeInstall();
+    writeFileSync(join(out, ".steam-plugin.json"), JSON.stringify({ version: "0.7.0", pid: 4242, hooked: false }));
+    const st = await steamStatus(out, bundled);
+    expect([st.live, st.captureBroken]).toEqual([true, true]);
+    expect(await steamPluginCapturing(out)).toBe(false);
   });
 
   it("does not block the event loop while the helpers run", async () => {

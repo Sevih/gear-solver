@@ -18,12 +18,14 @@ const button = (blockedReason: string | null, disabled = false) => {
 
 describe("applyBlockedReason", () => {
   it("blocks while the plugin is live in a running game", () => {
-    expect(applyBlockedReason({ live: true })).toMatch(/game is open/);
+    expect(applyBlockedReason({ live: true, captureBroken: false })).toMatch(/game is open/);
   });
 
   it("lets it run with the game closed, or before the first Steam poll", () => {
-    expect(applyBlockedReason({ live: false })).toBeNull();
+    expect(applyBlockedReason({ live: false, captureBroken: false })).toBeNull();
     expect(applyBlockedReason(null)).toBeNull();
+    // A game update broke the capture: nothing will overwrite the edit.
+    expect(applyBlockedReason({ live: true, captureBroken: true })).toBeNull();
   });
 });
 
@@ -36,7 +38,7 @@ describe("EquipBuildButton — Apply to snapshot", () => {
   });
 
   it("greyed out ahead of the click with the reason as its title while the game is open", () => {
-    const reason = applyBlockedReason({ live: true })!;
+    const reason = applyBlockedReason({ live: true, captureBroken: false })!;
     const [, attrs] = button(reason);
     expect(attrs).toContain('disabled=""');
     expect(attrs).toContain(`title="${reason}"`);

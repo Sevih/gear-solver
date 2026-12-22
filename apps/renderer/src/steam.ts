@@ -11,6 +11,8 @@ export interface SteamPluginHeartbeat {
   version: string;
   pid: number;
   startedAt: string;
+  /** False: no hook took, the plugin captures nothing. */
+  hooked: boolean;
   /** The path-aware hook fired at least once (vs the shape fallback). */
   pathHook: boolean;
   captures: number;
@@ -35,6 +37,8 @@ export interface SteamStatus {
   heartbeat: SteamPluginHeartbeat | null;
   /** Game running AND the plugin heartbeat belongs to that process. */
   live: boolean;
+  /** Live, but a game update broke the capture: nothing is read. */
+  captureBroken: boolean;
   /** Installed + plugin present, up to date and pointed at our folder. */
   ready: boolean;
   /** Proton only: the Steam launch options carry `WINEDLLOVERRIDES="winhttp=n,b"`.
@@ -108,6 +112,7 @@ export function captureBadge(s: SteamStatus | null): CaptureBadge {
       : "BepInEx runtime missing";
     return { label: "Plugin needed", tone: "warn", title: at(why) };
   }
+  if (s.captureBroken) return { label: "Capture broken", tone: "warn", title: at("A game update broke the capture: the plugin is loaded but reads nothing. Your last snapshot stays; an update of Gear Solver will bring a new plugin") };
   if (s.live) return { label: "Live", tone: "live", title: at(`Plugin${s.heartbeat?.version ? ` v${s.heartbeat.version}` : ""} live in the running game`) };
   if (s.gameRunning) return { label: "Waiting for game", tone: "warn", title: at("Game running, no plugin heartbeat yet — restart the game if it stays like this") };
   return { label: "Game closed", tone: "idle", title: at("Plugin ready — launch the game to capture") };

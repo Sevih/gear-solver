@@ -11,10 +11,11 @@ vi.mock("electron-updater", () => electronUpdaterMock());
 
 // The Steam plugin's liveness is a process probe (tasklist + heartbeat) —
 // driven from the test instead.
-const steam = vi.hoisted(() => ({ live: false }));
+const steam = vi.hoisted(() => ({ live: false, broken: false }));
 vi.mock("../src/steam-capture.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/steam-capture.js")>()),
   steamPluginLive: async () => steam.live,
+  steamPluginCapturing: async () => steam.live && !steam.broken,
 }));
 
 const ORIGINAL = '{"ItemList":["before"]}';
@@ -29,7 +30,7 @@ async function setup() {
   return { handle, file };
 }
 
-beforeEach(() => { steam.live = false; });
+beforeEach(() => { steam.live = false; steam.broken = false; });
 
 describe("POST /api/captured/user-item vs the Steam source", () => {
   it("is refused while the Steam plugin is live (the next lobby would overwrite it), and says in-game moves are followed", async () => {
@@ -41,6 +42,16 @@ describe("POST /api/captured/user-item vs the Steam source", () => {
       expect(JSON.parse(r.body).error).toBe("The game is open: the app now follows in-game moves by itself; close it to apply a local-only edit");
     });
     expect(readFileSync(file, "utf-8")).toBe(ORIGINAL);
+  });
+
+  it("is written when a game update broke the capture: nothing will overwrite it", async () => {
+    const { handle, file } = await setup();
+    steam.live = steam.broken = true;
+    await withServer(handle, async (call) => {
+      const r = await call("/api/captured/user-item", { method: "POST", headers: { "content-type": "application/json" }, body: EDITED });
+      expect(r.status).toBe(204);
+    });
+    expect(readFileSync(file, "utf-8")).toBe(EDITED);
   });
 
   it("is written when no capture source is live", async () => {
