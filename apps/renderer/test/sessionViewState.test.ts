@@ -36,9 +36,14 @@ describe("jsonOneOf", () => {
 describe("screens read their view state through useSessionState", () => {
   const source = (p: string) => readFileSync(new URL(`../src/screens/${p}`, import.meta.url), "utf8");
 
+  it("both Heroes lists keep their place", () => {
+    for (const f of ["heroes/ProgressView.tsx", "BuildsScreen.tsx"]) expect(source(f)).toMatch(/<div \{\.\.\.scroll\} className="[^"]*overflow-y-auto/);
+  });
+
   it.each([
     ["gear/GearScreen.tsx", ["gs.gear.view"]],
     ["heroes/HeroesScreen.tsx", ["gs.heroes.view"]],
+    ["heroes/ProgressView.tsx", ["gs.heroes.progress.query", "gs.heroes.progress.shown", "gs.heroes.progress.picked"]],
     ["inventory/InventoryScreen.tsx", ["gs.inv.selected", "gs.inv.selection", "gs.inv.selectMode", "gs.gear.scrap.filters", "gs.gear.scrap.rule", "gs.gear.scrap.selectMode"]],
     ["presets/PresetsScreen.tsx", ["gs.presets.classFilter", "gs.presets.forced", "gs.presets.open"]],
     ["gear/OverviewView.tsx", ["gs.gear.breakdownView"]],

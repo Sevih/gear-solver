@@ -8,6 +8,7 @@ import { computeAdvice, type AdviceItem } from "../lib/buildAdvice.js";
 import { parseStatLocks, type LockEntry, type LocksMap } from "../lib/statLocks.js";
 import { cx } from "../design/cx.js";
 import { jsonWithSets, usePersistedState, useSessionState } from "../hooks/usePersistedState.js";
+import { useScrollMemory } from "../hooks/useScrollMemory.js";
 import { CyanButton } from "../design/Shell.js";
 import { CharacterPortrait, SlotMini, StatIcon } from "../design/EquipmentIcon.js";
 import { RichTooltip } from "../design/RichTooltip.js";
@@ -861,6 +862,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
   // while tab-hopping but reset to "no filter" on the next app launch, so the
   // roster opens unfiltered each session instead of inheriting last session's
   // search/toggles. (Per-hero `notes` below stay durable — that's user content.)
+  const scroll = useScrollMemory("heroes stats");
   const [filtersRaw, setFilters] = useSessionState<RosterFilters>(
     "gs.builds.filters",
     () => ({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: true }),
@@ -1047,7 +1049,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
           space left by the FilterBar and stays correct when the status bar
           (dynamic) appears/disappears. */}
       {/* Dragging a hero near the top or bottom edge scrolls the list. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
+      <div {...scroll} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
         {roster.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
             {inventory.characters.length === 0 ? (

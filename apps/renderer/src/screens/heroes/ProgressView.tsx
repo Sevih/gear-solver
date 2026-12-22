@@ -6,7 +6,7 @@
  * (board B, sevih 18/12): what the stock can max now, the heroes before
  * served first, what is almost there, maxed, short or left out.
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { AccountStock, GameData, Inventory } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
 import { CharacterPortrait } from "../../design/EquipmentIcon.js";
@@ -22,6 +22,8 @@ import { isTracked, type TrackedHeroes } from "../../lib/storage/trackedHeroes.j
 import { FarmPanel, GoodsIcon, goodsOf } from "./FarmPanel.js";
 import { AxisMarks } from "./AxisMarks.js";
 import { num } from "../../lib/format.js";
+import { jsonOneOf, useSessionState } from "../../hooks/usePersistedState.js";
+import { useScrollMemory } from "../../hooks/useScrollMemory.js";
 
 type Shown = "all" | "left" | "maxed";
 const SHOWN: { id: Shown; label: string }[] = [
@@ -29,6 +31,8 @@ const SHOWN: { id: Shown; label: string }[] = [
   { id: "maxed", label: "Maxed" },
   { id: "all", label: "All" },
 ];
+
+const SHOWN_CODEC = jsonOneOf<Shown>(SHOWN.map((s) => s.id));
 
 export interface ProgressViewProps {
   inventory: Inventory;
@@ -46,9 +50,12 @@ export interface ProgressViewProps {
 }
 
 export function ProgressView({ inventory, game, presetRank, presetHeroes, stock, tracked, goals, onGoalsChange, onOptimize, onOpenHeroSettings }: ProgressViewProps) {
-  const [query, setQuery] = useState("");
-  const [shown, setShown] = useState<Shown>("all");
-  const [picked, setPicked] = useState<string | null>(null);
+  // Kept while the app runs: « Optimize → » leaves this screen, coming back
+  // finds the same list, at the same place.
+  const [query, setQuery] = useSessionState("gs.heroes.progress.query", "");
+  const [shown, setShown] = useSessionState<Shown>("gs.heroes.progress.shown", "all", SHOWN_CODEC);
+  const [picked, setPicked] = useSessionState<string | null>("gs.heroes.progress.picked", null);
+  const scroll = useScrollMemory("heroes progress");
 
   const followed = useMemo(
     () => (game ? heroProgressRows(inventory, game, presetHeroPlaces(inventory, game, presetRank, presetHeroes), goals) : [])
@@ -112,7 +119,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
       </div>
 
       <div className="flex min-h-0 flex-1 gap-4">
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pr-2">
+        <div {...scroll} className="min-h-0 min-w-0 flex-1 overflow-y-auto pr-2">
           {list.length === 0 && (
             <p className="py-16 text-center text-[12px] italic text-white/65">
               {inventory.characters.length === 0 ? "No hero in the last capture."

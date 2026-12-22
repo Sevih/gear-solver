@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔙 Heroes : on retrouve la liste où on l'avait laissée (22/12) (2026-12-22)
+
+- ✅ « Optimize → » puis retour : la recherche, le filtre, le héros choisi et le défilement de Progress étaient perdus, à refaire pour chaque héros. Ils sont gardés
+  tant que l'app tourne, le défilement de Stats and gear aussi (`useScrollMemory`). Pas vu à l'écran.
+
 ### 🗑️ Build ou filter set supprimé : deux clics (22/12) (2026-12-22)
 
 - ✅ Le ✕ de la barre de droite supprimait aussitôt, sans retour. Il demande maintenant un second clic (« Delete? », 4 s), comme ailleurs, et il se voit au clavier.
