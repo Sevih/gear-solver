@@ -1,6 +1,6 @@
 # gear-solver
 
-![Electron](https://img.shields.io/badge/Electron-42-47848F?logo=electron&logoColor=white)
+![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
 ![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
@@ -125,7 +125,7 @@ gear-solver/
 > building from source.
 
 ```bash
-# Prereqs: Node ≥ 20; for the capture plugin, OUTERPLANE on Steam + the .NET SDK.
+# Prereqs: Node ≥ 22.12; for the capture plugin, OUTERPLANE on Steam + the .NET SDK.
 
 npm install                   # all workspaces
 
@@ -167,7 +167,7 @@ Play to the lobby: the renderer imports the snapshot on its own, and the latest 
 ```bash
 npm run typecheck             # all workspaces (strict + noUnusedLocals/Parameters)
 npm run lint                  # ESLint, whole repo (eslint.config.js, no type info)
-npm test                      # core (22 tests) + renderer (251 tests) = 273
+npm test                      # core, desktop and renderer suites
 ```
 
 The core suite covers the inventory parser and the equip/unequip captured-JSON rewrite

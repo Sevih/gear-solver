@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧽 Exports morts, version de Node, tests de synchro (22/12) (2026-12-22)
+
+- ✅ Huit exports jamais utilisés retirés du renderer. `engines` et README disent Node 22.12, ce que demandent Electron et Vitest ; README à jour (Electron 45, plus de nombre de tests figé).
+- ✅ Les tests qui lancent `data/sync.mjs` ont 30 s au lieu de 5 : ils échouaient sur une machine chargée.
+
 ### 📜 Heroes › Stats and gear : seuls les héros à l'écran sont rendus (22/12) (2026-12-22)
 
 - ✅ 126 cartes, 18 000 éléments, toujours dans la page : vider la recherche bloquait 0,3 s. La liste est virtualisée : 8 à 9 cartes, 62 ms pour vider la recherche.

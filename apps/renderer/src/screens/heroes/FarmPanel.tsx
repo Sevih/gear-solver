@@ -7,7 +7,6 @@ import type { GameData } from "@gear-solver/core";
 import { itemLabel } from "../../data.js";
 import { cx } from "../../design/cx.js";
 import type { FarmRow } from "../../lib/heroes/heroCosts.js";
-import type { AxisId } from "../../lib/heroes/heroProgress.js";
 import { num } from "../../lib/format.js";
 
 const GOLD_ICON = "CM_Goods_Gold";
@@ -28,21 +27,6 @@ export function goodsOf(game: GameData, kind: FarmRow["kind"], id: string | null
     case "pieces": return { label: "Hero pieces", icon: null };
     case "memory": return { label: "Limit Break Memory", icon };
     case "item": return { label: id ? itemLabel(game, id) : "", icon };
-  }
-}
-/** The icon of an axis: what raises it (the food, the presents, the manuals…).
- *  Null for the transcendence: the hero pieces have none. */
-export function axisIcon(game: GameData, axis: AxisId): string | null {
-  const growth = game.heroGrowth;
-  const itemIcon = (id: string | undefined) => goodsOf(game, "item", id).icon;
-  switch (axis) {
-    case "level": return goodsOf(game, "xp", null).icon;
-    case "affinity": return goodsOf(game, "affinity", null).icon;
-    case "skills": return itemIcon(Object.values(growth?.skillUpgrade ?? {})[0]?.at(-1)?.items?.at(-1)?.id);
-    case "fusion": return itemIcon(growth?.fusion[0]?.levels.at(-1)?.items?.[0]?.id);
-    case "ee": case "eeFusion": return itemIcon(growth?.ee.at(-1)?.items?.[0]?.id);
-    case "gift": return itemIcon(growth?.personalGift?.nodes[0]?.levels[0]?.items[0]?.id);
-    case "transcend": return null;
   }
 }
 function topIcon(game: GameData, list: { id: string; value: number }[] | undefined): string | null {

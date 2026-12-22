@@ -150,13 +150,6 @@ export function statLabelFor(key: string): string {
   return STAT_LABEL[key] ?? key.toUpperCase();
 }
 
-/** Engine key → STAT-token icon key. `*Pct` rolls share the icon of their
- *  flat counterpart (the chip overlays a `%` badge to distinguish them). */
-export function statIconKeyFor(key: string): string {
-  if (key.endsWith("Pct")) return key.slice(0, -3);
-  return key;
-}
-
 /** Full name + in-game definition per result-table stat, for the column-header
  *  tooltip (so a hover explains the stat instead of just repeating the icon).
  *  Definitions are condensed from the game's `TextSystem` (`SYS_DESC_*` /

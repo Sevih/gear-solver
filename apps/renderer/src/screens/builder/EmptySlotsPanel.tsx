@@ -7,13 +7,10 @@
 import type { Dispatch } from "react";
 import { SlotIcon } from "../../design/EquipmentIcon.js";
 import { GearGrid } from "../../design/GearGrid.js";
-import { HERO_GRID, SLOT_BY, toEngineSlot } from "../../design/tokens.js";
+import { SLOT_BY, toEngineSlot } from "../../design/tokens.js";
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import { Panel } from "./Panel.js";
-
-/** The ten slots, laid out like the game's equipment screen (`HERO_GRID`). */
-export const EMPTY_SLOT_CHOICES = HERO_GRID.map((d) => ({ id: toEngineSlot(d), label: SLOT_BY[d]!.label, design: d }));
 
 export function EmptySlotsPanel({ emptySlots, dispatch }: {
   emptySlots: readonly string[] | undefined;

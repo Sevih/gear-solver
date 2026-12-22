@@ -672,7 +672,10 @@ describe("contract schema — TypeScript and data/sync.mjs twins agree", () => {
   });
 });
 
-describe("data/sync.mjs — contract schema", () => {
+/** These run the real script in a process of its own: 5 s is short on a busy machine. */
+const SPAWNS = { timeout: 30_000 };
+
+describe("data/sync.mjs — contract schema", SPAWNS, () => {
   it("refuses a newer schema and exits non-zero without touching data/derived", () => {
     const derived = fileURLToPath(new URL("../../../data/derived/version.json", import.meta.url));
     const before = readFileSync(derived, "utf-8");
@@ -690,7 +693,7 @@ describe("data/sync.mjs — contract schema", () => {
   });
 });
 
-describe("data/sync.mjs — reads the shared list, every artifact before writing", () => {
+describe("data/sync.mjs — reads the shared list, every artifact before writing", SPAWNS, () => {
   const script = fileURLToPath(new URL("../../../data/sync.mjs", import.meta.url));
   const derived = fileURLToPath(new URL("../../../data/derived", import.meta.url));
   // An optional table may be absent from the committed tree (items.json until published).

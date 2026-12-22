@@ -16,7 +16,7 @@ import { uiChaosOf, type UiChaos } from "../lib/chaos/chaosFilter.js";
  *  reaches this threshold (matches the in-game gating). */
 const GEM_FIFTH_SLOT_UNLOCK = 5;
 
-/** A single substat ready for `SubstatChip` (label + display value + lv). */
+/** A single substat ready to show (label + display value + lv). */
 export interface UiSubstat {
   stat: string;
   value: string;
