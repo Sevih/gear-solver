@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### ⏳ Téléchargement de BepInEx : une erreur au lieu d'une attente sans fin (22/12) (2026-12-22)
+
+- ✅ Disque plein, fichier tenu ou connexion figée laissaient « Installing… » pour toujours. Le téléchargement s'arrête maintenant sur une erreur, ou après
+  30 s sans rien recevoir, et efface le fichier entamé (`download.ts`). Cas rejoués en test sur un vrai serveur, empreinte fausse comprise.
+
 ### 📂 Capture occupée pendant la relecture : l'inventaire reste (22/12) (2026-12-22)
 
 - ✅ Un fichier tenu par un antivirus ou Syncthing était pris pour « pas de capture » : inventaire vidé, sans nouvel essai avant le changement suivant.
