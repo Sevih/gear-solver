@@ -10,16 +10,18 @@ name: Data sync
 # an early, odd minute. A run that starts before the patch's push leaves it to
 # the next day's, or to `gh workflow run data-sync.yml`. No PR: the packaged app already follows outerpedia at
 # runtime (data-sync.ts, REPO mode), this commit only keeps the mirror current.
-# A push made with GITHUB_TOKEN does not trigger ci.yml, so this job runs
-# typecheck + tests itself before pushing: a failure leaves the run red and
-# pushes nothing.
+# A push made with GITHUB_TOKEN does not trigger ci.yml, so the run does
+# typecheck + tests itself before pushing: a failure leaves it red and pushes
+# nothing. Two jobs, so that no npm package ever runs next to a token that can
+# write to main: `check` installs and tests with a read token, `push` runs the
+# same sync again (sync.mjs uses Node alone), commits and pushes.
 on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 # Never two runs at once (a manual run queues behind the daily one).
 concurrency:
@@ -27,18 +29,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  sync:
-    name: sync tables from outerpedia
+  check:
+    name: sync tables from outerpedia and test
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      outerpedia_ref: ${{ steps.sync.outputs.outerpedia_ref }}
     env:
       # Neither the sync, typecheck nor the tests launch Electron: skip its ~100 MB download.
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     defaults:
       run:
-        # Explicit bash = `-eo pipefail`: a failing sync.mjs fails its `| tee`.
+        # Explicit bash = `-eo pipefail`.
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Public repo, no secret. Only what data/sync.mjs reads; non-cone patterns
       # because cone mode only takes directories and game-client.json is a file.
@@ -63,22 +70,18 @@ jobs:
       - name: sync from outerpedia
         id: sync
         run: |
-          OUTERPEDIA_PATH="$GITHUB_WORKSPACE/outerpedia" node data/sync.mjs | tee "$RUNNER_TEMP/sync.log"
-          outerpedia_sha=$(git -C outerpedia rev-parse --short HEAD)
+          OUTERPEDIA_PATH="$GITHUB_WORKSPACE/outerpedia" node data/sync.mjs
+          outerpedia_ref=$(git -C outerpedia rev-parse HEAD)
           # `git status --porcelain`, not `git diff`: a table published for the first
           # time is an UNTRACKED file, invisible to `git diff` (items.json, 28/10).
           if [ -z "$(git status --porcelain -- data/derived apps/desktop/src/game-client.json)" ]; then
-            echo "Tables up to date with outerpedia \`$outerpedia_sha\`: nothing to push." >> "$GITHUB_STEP_SUMMARY"
+            echo "Tables up to date with outerpedia \`${outerpedia_ref:0:9}\`: nothing to push." >> "$GITHUB_STEP_SUMMARY"
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          res=$(jq -r .resVersion data/derived/version.json)
-          hash=$(jq -r .hash data/derived/version.json)
           {
             echo "changed=true"
-            echo "res=$res"
-            echo "hash=$hash"
-            echo "outerpedia_sha=$outerpedia_sha"
+            echo "outerpedia_ref=$outerpedia_ref"
           } >> "$GITHUB_OUTPUT"
 
       # The contract tests and the oracles run against the new tables.
@@ -92,15 +95,44 @@ jobs:
           OUTERPEDIA_PATH: ${{ github.workspace }}/outerpedia
         run: npm test
 
-      # The checkout of a scheduled / dispatched run sits on the local branch
-      # main (not a detached HEAD), with the token persisted for the push.
-      - name: commit to main
-        if: steps.sync.outputs.changed == 'true'
-        env:
-          RES: ${{ steps.sync.outputs.res }}
-          HASH: ${{ steps.sync.outputs.hash }}
-          OUTERPEDIA_SHA: ${{ steps.sync.outputs.outerpedia_sha }}
+  push:
+    name: push the tables to main
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        # Explicit bash = `-eo pipefail`: a failing sync.mjs fails its `| tee`.
+        shell: bash
+    steps:
+      # The token stays on disk here for the push: no npm install in this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The commit `check` tested, not a newer one.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Sevih/outerpedia
+          ref: ${{ needs.check.outputs.outerpedia_ref }}
+          path: outerpedia
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            /data/generated/solver/
+            /data/curated/game-client.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: sync again, commit to main
         run: |
+          OUTERPEDIA_PATH="$GITHUB_WORKSPACE/outerpedia" node data/sync.mjs | tee "$RUNNER_TEMP/sync.log"
+          RES=$(jq -r .resVersion data/derived/version.json)
+          HASH=$(jq -r .hash data/derived/version.json)
+          OUTERPEDIA_SHA=$(git -C outerpedia rev-parse --short HEAD)
           client_before=$(git show HEAD:apps/desktop/src/game-client.json | jq -c .client)
           client_after=$(jq -c .client apps/desktop/src/game-client.json)
           git config user.name "github-actions[bot]"

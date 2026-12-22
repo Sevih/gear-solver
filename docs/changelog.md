@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔐 data-sync : le jeton d'écriture loin de npm (22/12) (2026-12-22)
+
+- ✅ `npm ci` et les tests tournaient avec, sur le disque, un jeton qui peut écrire sur `main` : une dépendance compromise aurait pu y pousser. Deux jobs maintenant :
+  `check` installe et teste avec un jeton de lecture, `push` rejoue la même synchro (Node seul, sans paquet) sur le commit testé et pousse. **Pas encore tourné sur GitHub.**
+
 ### 🔔 Reload et fin de recherche : un message (22/12) (2026-12-22)
 
 - ✅ « Reload » n'écrivait que dans le journal de l'app, et une recherche finie pendant qu'on était sur un autre onglet ne se signalait pas. Les deux affichent
