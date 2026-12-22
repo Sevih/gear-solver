@@ -1,6 +1,6 @@
 /**
  * What the main process does when the window's renderer dies: a `dwarn` line
- * (the console here), then an offer to reload. Without it Electron keeps the window open and
+ * (console and `main.log`), then an offer to reload. Without it Electron keeps the window open and
  * blank, and nothing tells why (sevih 17/12, a solve that ran out of memory).
  *
  * Electron is only used through its types, so the tests need no mock.

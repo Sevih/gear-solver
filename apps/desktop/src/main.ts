@@ -15,14 +15,14 @@
  */
 import { app, BrowserWindow, dialog, Menu, shell } from "electron";
 import type { Server } from "node:http";
-import { cpSync, existsSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeAtomic } from "./atomic-write.js";
 import { APP_PORT, startServer } from "./server.js";
 import { startOnPort } from "./port-conflict.js";
 import { setupAutoUpdate } from "./updater.js";
-import { dlog, dwarn } from "./log.js";
+import { dlog, dwarn, logToFile } from "./log.js";
 import { syncGameData } from "./data-sync.js";
 import { BUNDLED_DERIVED, CACHE_ROOT, CAPTURE_OUT, DERIVED, IMG_CACHE_DIR, REPO_ROOT, REPO_SHA_STATE } from "./paths.js";
 import { getCurrentRef, readShaState, setCurrentRef } from "./repo-source.js";
@@ -36,6 +36,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const IS_DEV = !app.isPackaged;
 const DEV_URL = process.env.GEAR_SOLVER_DEV_URL ?? "http://localhost:5173";
+
+/** `main.log` lives here in the packaged app, which has no console. */
+const LOGS_DIR = join(app.getPath("userData"), "logs");
+if (!IS_DEV) logToFile(LOGS_DIR);
+// Says it, then lets Electron show its own error as before.
+process.on("uncaughtExceptionMonitor", (err) => dwarn("server", "uncaught:", err));
 
 let httpServer: Server | null = null;
 
@@ -145,7 +151,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
-    dlog("server", `app ready — ${IS_DEV ? "dev (Vite)" : "prod (embedded server)"}`);
+    dlog("server", `app ready — ${app.getVersion()}, Electron ${process.versions.electron}, ${process.platform}, ${IS_DEV ? "dev (Vite)" : "prod (embedded server)"}`);
     // Replaces Electron's default menu, so its Reload / Force reload
     // accelerators (Ctrl+R, F5) no longer reload the window and kill a
     // running solve. The bar stays hidden (autoHideMenuBar) until Alt; its
@@ -155,6 +161,7 @@ if (!app.requestSingleInstanceLock()) {
       isDev: IS_DEV,
       openExternal: (u) => void shell.openExternal(u),
       showAbout,
+      openLogs: () => { mkdirSync(LOGS_DIR, { recursive: true }); void shell.openPath(LOGS_DIR); },
     })));
     // The emulator capture source is gone: drop what it left in userData (its
     // CA with the private key, mitmdump, …). No-op once done.
@@ -190,6 +197,7 @@ if (!app.requestSingleInstanceLock()) {
     // Without this, a failed startServer() bind or loadURL() rejects
     // unhandled and the user is left staring at a blank window with no clue.
     const msg = err instanceof Error ? err.message : String(err);
+    dwarn("server", "startup failed:", err);
     dialog.showErrorBox("Outerpedia Gear Solver — startup failed", msg);
     app.quit();
   });

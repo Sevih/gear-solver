@@ -5,8 +5,9 @@ import { appMenuTemplate } from "../src/menu.js";
 function build() {
   const openExternal = vi.fn();
   const showAbout = vi.fn();
-  const menu = appMenuTemplate({ version: "9.8.7", isDev: false, openExternal, showAbout });
-  return { menu, openExternal, showAbout };
+  const openLogs = vi.fn();
+  const menu = appMenuTemplate({ version: "9.8.7", isDev: false, openExternal, showAbout, openLogs });
+  return { menu, openExternal, showAbout, openLogs };
 }
 
 /** Every item of the tree, submenus included. */
@@ -52,6 +53,12 @@ describe("appMenuTemplate", () => {
     const accels = flatten(build().menu).filter((i) => i.role === "toggleDevTools").map((i) => i.accelerator);
     expect(accels).toContain("F12");
     expect(accels.some((a) => a === "CmdOrCtrl+Shift+I" || a === "Ctrl+Shift+I")).toBe(true);
+  });
+
+  it("Help opens the logs folder", () => {
+    const { menu, openLogs } = build();
+    click(submenu(menu, "Help").find((i) => i.label === "Open logs folder"));
+    expect(openLogs).toHaveBeenCalledTimes(1);
   });
 
   it("Help opens the user guide and the issue tracker", () => {

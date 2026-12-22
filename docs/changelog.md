@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 📓 Journal sur disque dans l'app installée (22/12) (2026-12-22)
+
+- ✅ Fenêtre morte, mise à jour ou synchro échouée : l'app installée n'a pas de console, rien ne restait. Tout part maintenant aussi dans `logs/main.log`
+  (dossier de données de l'app), 512 Ko au plus et un seul ancien fichier. **Help › Open logs folder** ouvre le dossier. Pas essayé dans l'app construite.
+
 
 
 ### 🧪 Désinstallation du plugin et empreinte de BepInEx testées (22/12) (2026-12-22)

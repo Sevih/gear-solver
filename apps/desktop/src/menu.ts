@@ -15,6 +15,7 @@ export function appMenuTemplate(opts: {
   isDev: boolean;
   openExternal: (url: string) => void;
   showAbout: () => void;
+  openLogs: () => void;
 }): MenuItemConstructorOptions[] {
   return [
     {
@@ -40,6 +41,7 @@ export function appMenuTemplate(opts: {
       submenu: [
         { label: "User guide", click: () => opts.openExternal(USER_GUIDE_URL) },
         { label: "Report an issue", click: () => opts.openExternal(ISSUES_URL) },
+        { label: "Open logs folder", click: () => opts.openLogs() },
         { type: "separator" },
         { label: `About gear-solver ${opts.version}`, click: () => opts.showAbout() },
       ],
