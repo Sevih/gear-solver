@@ -2,13 +2,18 @@
  * The git side of a release (scripts/release.mjs), apart so it can be tested.
  */
 import { execFileSync } from "node:child_process";
+import { withoutToken } from "./release-token.mjs";
+
+/** A git reading, without the GitHub token the terminal may hold. */
+const gitRead = (cwd, ...args) =>
+  execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: withoutToken(process.env) }).toString().trim();
 
 /** How many commits `origin/<branch>` has that HEAD lacks, after a fetch (0
  *  for a branch origin doesn't have). data-sync.yml pushes to main every day:
  *  behind, the release's push would be refused — after the upload. Throws
  *  when origin can't be read. */
 export function behindOrigin(cwd, branch) {
-  const git = (...args) => execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
+  const git = (...args) => gitRead(cwd, ...args);
   git("fetch", "--quiet", "origin");
   try { git("rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`); } catch { return 0; }
   return Number(git("rev-list", "--count", `HEAD..refs/remotes/origin/${branch}`));
@@ -18,8 +23,7 @@ export function behindOrigin(cwd, branch) {
  *  `behindOrigin`'s fetch): GitHub refuses them from a token without the
  *  Workflows permission, which the release's doesn't have. */
 export function unpushedWorkflowCommits(cwd) {
-  const out = execFileSync("git", ["log", "--format=%h", "HEAD", "--not", "--remotes=origin", "--", ".github/workflows"], { cwd, stdio: ["ignore", "pipe", "pipe"] });
-  return out.toString().split("\n").filter(Boolean);
+  return gitRead(cwd, "log", "--format=%h", "HEAD", "--not", "--remotes=origin", "--", ".github/workflows").split("\n").filter(Boolean);
 }
 
 /** What to type to finish a release whose files are already on GitHub.

@@ -1,10 +1,10 @@
 /** The release's git checks, on real repositories: an origin, this PC's clone,
  *  and another clone standing for data-sync.yml. */
 import { execSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { behindOrigin, rescueCommands, unpushedWorkflowCommits } from "../../../scripts/release-git.mjs";
 
 const RELEASED = ["apps/desktop/package.json", "data/derived/a.json", "docs/release-notes.md", "docs/changelog.md"];
@@ -71,4 +71,16 @@ it("names the unpushed commits that change a workflow", () => {
   expect(unpushedWorkflowCommits(pc)).toHaveLength(1);
   sh(pc, "git push -q origin HEAD:main");
   expect(unpushedWorkflowCommits(pc)).toEqual([]);
+});
+
+it("reads origin without the terminal's GitHub token (R-342)", () => {
+  const { pc, sh } = repos();
+  // What the fetch starts, writing down the environment it was given.
+  writeFileSync(join(pc, "../upload-pack.sh"), 'env > ../seen-env\nexec git-upload-pack "$@"\n');
+  sh(pc, `git config remote.origin.uploadpack "sh '${join(pc, "../upload-pack.sh").replace(/\\/g, "/")}'"`);
+  vi.stubEnv("GH_TOKEN", "terminal-token");
+  try { expect(behindOrigin(pc, "main")).toBe(0); } finally { vi.unstubAllEnvs(); }
+  const seen = readFileSync(join(pc, "../seen-env"), "utf-8");
+  expect(seen).toContain("PATH=");
+  expect(seen).not.toContain("terminal-token");
 });
