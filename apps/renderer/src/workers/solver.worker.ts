@@ -52,8 +52,8 @@ let cachedInventory: Inventory | null = null;
 ctx.onmessage = (e) => {
   const msg = e.data;
   if (msg.type === "init") {
-    cachedGame = msg.game;
-    cachedInventory = msg.inventory;
+    if (msg.game) cachedGame = msg.game;
+    if (msg.inventory) cachedInventory = msg.inventory;
     return;
   }
   if (msg.type === "cancel") {

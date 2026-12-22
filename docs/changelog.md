@@ -8,6 +8,8 @@
 
 ## Items de backlog clôturés (index)
 
+
+
 ### ⚡ Electron 45.8.2 (22/12) (2026-12-22)
 
 - ✅ De 45.2.3 à 45.8.2, même version majeure : les correctifs de Chromium manquants. L'app construite s'ouvre et s'affiche sous Linux, fenêtre sans écran, sur la

@@ -115,6 +115,32 @@ describe("SolverOrchestrator — one result per solve", () => {
   });
 });
 
+describe("SolverOrchestrator — what the workers are sent again", () => {
+  const init = (w: FakeWorker, n: number) => w.of("init")[n] as unknown as { game?: unknown; inventory?: unknown };
+
+  it("a new capture sends the inventory alone, a new game data the tables alone, the same ones nothing", () => {
+    const { orch } = setup();
+    orch.solve(ARGS);
+    const w = FakeWorker.all[0]!;
+    expect(init(w, 0)).toEqual({ type: "init", game: GAME, inventory: INVENTORY });
+    const inventory = { ...INVENTORY };
+    orch.solve({ ...ARGS, inventory });
+    expect(Object.keys(init(w, 1))).toEqual(["type", "inventory"]);
+    const game = { ...GAME };
+    orch.solve({ ...ARGS, inventory, game });
+    expect(Object.keys(init(w, 2))).toEqual(["type", "game"]);
+    orch.solve({ ...ARGS, inventory, game });
+    expect(w.of("init")).toHaveLength(3);
+  });
+
+  it("the estimate worker too", () => {
+    const { orch } = setup();
+    orch.estimate(ARGS, () => {});
+    orch.estimate({ ...ARGS, inventory: { ...INVENTORY } }, () => {});
+    expect(Object.keys(init(FakeWorker.all[0]!, 1))).toEqual(["type", "inventory"]);
+  });
+});
+
 describe("SolverOrchestrator — a new solve supersedes the running one", () => {
   it("the old run emits nothing: its late results and progress are dropped by solveId", () => {
     const { orch, onResult, onProgress } = setup();

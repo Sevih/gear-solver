@@ -24,6 +24,7 @@ import type {
   ColumnRef,
   EquippedScope,
   EstimateRequestMsg,
+  InitMessage,
   PoolSizes,
   SolveBuild,
   SolveEmptyCause,
@@ -208,6 +209,15 @@ function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveR
   };
 }
 
+/** The `init` that brings a worker holding `held` up to date: what changed only. */
+function initMessage(next: { game: GameData; inventory: Inventory }, held: { game: GameData | null; inventory: Inventory | null }): InitMessage {
+  return {
+    type: "init",
+    ...(next.game !== held.game ? { game: next.game } : {}),
+    ...(next.inventory !== held.inventory ? { inventory: next.inventory } : {}),
+  };
+}
+
 /** The partition units of a search (`maxPartitionChunks`): a slot the
  *  precompute doesn't report caps nothing. */
 function maxPoolHitOf(ps: PoolSizes): number {
@@ -335,9 +345,8 @@ export class SolverOrchestrator {
     // (filters + precompute), not the heavy graphs — the big win for high
     // worker counts where N clones of `game` would otherwise dominate fan-out.
     if (this.initedGame !== args.game || this.initedInventory !== args.inventory) {
-      for (const w of this.workers) {
-        w.postMessage({ type: "init", game: args.game, inventory: args.inventory });
-      }
+      const init = initMessage(args, { game: this.initedGame, inventory: this.initedInventory });
+      for (const w of this.workers) w.postMessage(init);
       this.initedGame = args.game;
       this.initedInventory = args.inventory;
     }
@@ -604,7 +613,7 @@ export class SolverOrchestrator {
       this.estInitedInventory = null;
     }
     if (this.estInitedGame !== game || this.estInitedInventory !== inventory) {
-      this.estimateWorker.postMessage({ type: "init", game, inventory });
+      this.estimateWorker.postMessage(initMessage({ game, inventory }, { game: this.estInitedGame, inventory: this.estInitedInventory }));
       this.estInitedGame = game;
       this.estInitedInventory = inventory;
     }

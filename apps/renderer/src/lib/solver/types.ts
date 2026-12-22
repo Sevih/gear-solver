@@ -249,8 +249,10 @@ export interface CancelMessage {
  *  lifetime instead of on every solve fan-out. */
 export interface InitMessage {
   type: "init";
-  game: GameData;
-  inventory: Inventory;
+  /** Absent = unchanged: a move in game changes the inventory only, and the
+   *  tables are the heavier half of the clone. */
+  game?: GameData;
+  inventory?: Inventory;
 }
 
 /** Per-solve message on the wire — the full `SolveRequest` minus the constant
