@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧱 La relecture des réglages sort d'`App.tsx` (audit 29, première étape, 22/12) (2026-12-22)
+
+- ✅ Filtres par héros et par preset, héros des presets, Worklist, pièces exclues et équipes passent par `hooks/useStored.ts` : lus au départ, écrits à chaque changement, relus après
+  un import, une synchro ou un patch. Testé sans navigateur, ce qu'`App` ne permettait pas. **Pas encore essayé dans l'app construite.** `BuilderScreen` et le solveur restent
+  entiers : à découper avec l'app sous les yeux et une mesure.
+
 ### 📥 Un import manuel est encore là au lancement suivant (audit 39, 22/12) (2026-12-22)
 
 - ✅ Les fichiers choisis à la main ne vivaient qu'en mémoire : perdus à la fermeture, et « Apply » n'avait rien à modifier. Ils deviennent la capture (`/api/capture/import`), sauf si

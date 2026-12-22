@@ -20,6 +20,7 @@ import { useSettingsSync } from "./lib/sync/useSettingsSync.js";
 import { changesLine } from "./lib/sync/settingsSync.js";
 import { useAppUpdate } from "./hooks/useAppUpdate.js";
 import { usePersistedState, type PersistedCodec } from "./hooks/usePersistedState.js";
+import { useStored } from "./hooks/useStored.js";
 import type { HeroPriority } from "./lib/storage/heroPriority.js";
 import { ALL_TRACKED, TRACKED_HEROES_CODEC, TRACKED_HEROES_KEY, type TrackedHeroes } from "./lib/storage/trackedHeroes.js";
 import { HERO_GOALS_CODEC, HERO_GOALS_KEY, NO_GOALS, type HeroGoals } from "./lib/storage/heroGoals.js";
@@ -45,7 +46,6 @@ import { useTeamBuild } from "./screens/teams/useTeamBuild.js";
 import { useReoptimizePresets } from "./screens/presets/useReoptimizePresets.js";
 import type { PresetRules } from "./lib/presets/reoptimize.js";
 import type { SolverFilters } from "./lib/solver/builderFilters.js";
-import { onBackupImported } from "./lib/storage/transfer.js";
 import { createOnboardingGate } from "./lib/onboarding.js";
 import type { BuilderPatch } from "./lib/presets/optimize.js";
 
@@ -107,18 +107,6 @@ const APP_VERSION =
 /** `gs.tab` as JSON, read through `parseTab` (former labels → their new tab). */
 const TAB_CODEC: PersistedCodec<Tab> = { deserialize: (raw) => parseTab(JSON.parse(raw)) };
 
-/** Write `value` to storage whenever it changes — from an effect, never from a
- *  `setState` updater (StrictMode runs those twice). The ref starts on the
- *  initial (loaded) value, so mounting writes nothing. */
-function usePersistOnChange<T>(value: T, persist: (v: T) => void) {
-  const persisted = useRef(value);
-  useEffect(() => {
-    if (persisted.current === value) return;
-    persisted.current = value;
-    persist(value);
-  }, [value, persist]);
-}
-
 export function App() {
   // Heroes is the default landing tab (fresh installs open here, on the
   // first-capture steps until a snapshot imports). Returning users keep
@@ -146,8 +134,7 @@ export function App() {
   // Each in-game preset's reference and associated heroes (`gs.presetHeroes`),
   // edited on the Presets cards — owned here because the hero ranks come from
   // them.
-  const [presetHeroes, setPresetHeroes] = useState<PresetHeroesMap>(loadPresetHeroes);
-  useEffect(() => { persistPresetHeroes(presetHeroes); }, [presetHeroes]);
+  const [presetHeroes, setPresetHeroes] = useStored<PresetHeroesMap>(loadPresetHeroes, persistPresetHeroes);
   // Hero ranks, taken from the preset ranks alone (sevih, 16/12): each
   // preset's reference hero at their best preset's place, the others
   // unranked. Read by the Builder's "≤ Lower" scope, the Re-optimize order,
@@ -160,13 +147,10 @@ export function App() {
   // Builder filters kept per hero — written by the Builder at every change of
   // the open hero's filters, read live by Presets for the hero's priority.
   // Reloaded when a data patch pruned them on disk (`reconcileDataHash`).
-  const [heroFilters, setHeroFilters] = useState<HeroFiltersMap>(loadHeroFilters);
-  useEffect(() => { persistHeroFilters(heroFilters); }, [heroFilters]);
+  const [heroFilters, setHeroFilters] = useStored<HeroFiltersMap>(loadHeroFilters, persistHeroFilters, onDataPruned);
   // The same for each preset optimized (`gs.solver.presetFilters`): apart from
   // the hero's own, read by the Presets tab and the Re-optimize pass.
-  const [presetFilters, setPresetFilters] = useState<PresetFiltersMap>(loadPresetFilters);
-  useEffect(() => { persistPresetFilters(presetFilters); }, [presetFilters]);
-  useEffect(() => onDataPruned(() => { setHeroFilters(loadHeroFilters()); setPresetFilters(loadPresetFilters()); }), []);
+  const [presetFilters, setPresetFilters] = useStored<PresetFiltersMap>(loadPresetFilters, persistPresetFilters, onDataPruned);
   const [status, setStatus] = useState("");
   // Floating notices for what changes out of sight (see design/Toast.tsx).
   const { toasts, notify, dismiss: dismissToast } = useToasts();
@@ -278,8 +262,7 @@ export function App() {
   // Cross-hero gear-change queue — built from the Builder ("+ Worklist"),
   // worked through on the Worklist tab. Owned here so an add in the (kept-mounted)
   // Builder is live on the Worklist tab. Persisted to localStorage on each change.
-  const [worklist, setWorklist] = useState<WorklistEntry[]>(() => loadWorklist());
-  usePersistOnChange(worklist, persistWorklist);
+  const [worklist, setWorklist] = useStored<WorklistEntry[]>(loadWorklist, persistWorklist);
   // Heroes with a queued entry — the Builder's "+ Worklist" then replaces it.
   const worklistHeroUids = useMemo(() => new Set(worklist.map((e) => e.heroUid)), [worklist]);
   // One entry per hero: a new build replaces the hero's entry, ticks included.
@@ -324,15 +307,13 @@ export function App() {
   // Account-global "never use" piece UIDs — edited in Inventory (right-click),
   // consumed by the Builder's solver. Owned here so an Inventory edit is live
   // for the (kept-mounted) Builder. Durable (localStorage).
-  const [excludedPieces, setExcludedPieces] = useState<Set<string>>(() => loadExcludedPieces());
-  usePersistOnChange(excludedPieces, persistExcludedPieces);
+  const [excludedPieces, setExcludedPieces] = useStored<Set<string>>(loadExcludedPieces, persistExcludedPieces);
   // Stable identity so the memoized Inventory GearTiles don't all re-render on
   // every App render (only the toggled tile's `excluded` prop changes).
   const toggleExclude = useCallback((uid: string) => setExcludedPieces((prev) => toggleExcludedPiece(prev, uid)), []);
   // Teams (the Teams tab): each one a fight's heroes in order, with their own
   // filters and retained builds. Durable (localStorage, `gs.teams`).
-  const [teams, setTeams] = useState<Team[]>(loadTeams);
-  usePersistOnChange(teams, persistTeams);
+  const [teams, setTeams] = useStored<Team[]>(loadTeams, persistTeams);
   // The inventory's pieces by uid — the team rule reads the retained Talismans' main stats there.
   const pieceByUid = useMemo(() => new Map<string, GearPiece>(inv?.gear.map((g) => [g.uid, g]) ?? []), [inv]);
   const teamPassivesOf = useMemo(() => (inv ? teamPassivesReader(inv, game?.characters) : undefined), [inv, game]);
@@ -367,18 +348,6 @@ export function App() {
     ? `${teamBuild.pass.teamName} is being built — wait for it or cancel it`
     : optimizerSolving ? "A solve is running in the Optimizer — wait for it or cancel it"
     : !game || !inv ? "Game data is still loading" : null;
-  // A backup import (Settings) writes localStorage behind these maps: reload
-  // them, or the next persist would put the pre-import values back (the
-  // `usePersistedState` keys reload themselves).
-  useEffect(() => onBackupImported(() => {
-    setHeroFilters(loadHeroFilters());
-    setPresetFilters(loadPresetFilters());
-    setWorklist(loadWorklist());
-    setExcludedPieces(loadExcludedPieces());
-    setTeams(loadTeams());
-    setPresetHeroes(loadPresetHeroes());
-  }), []);
-
   // Startup import + Steam snapshot following share one state machine (the
   // last-seen user_item.json mtime, an init-before-ticks order, no overlapping
   // ticks) so launch imports exactly once — see lib/snapshotFollower.ts.
