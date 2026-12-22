@@ -62,11 +62,13 @@ it.each([false, true])("the rescue commands push the release over a data-sync (c
 it("names the unpushed commits that change a workflow", () => {
   const { pc, sh } = repos();
   sh(pc, "git commit -q --allow-empty -m other");
-  expect(unpushedWorkflowCommits(pc, "main")).toEqual([]);
+  expect(unpushedWorkflowCommits(pc)).toEqual([]);
   mkdirSync(join(pc, ".github/workflows"), { recursive: true });
   writeFileSync(join(pc, ".github/workflows/ci.yml"), "on: push\n");
   sh(pc, "git add . && git commit -q -m ci");
-  expect(unpushedWorkflowCommits(pc, "main")).toEqual([sh(pc, "git log -1 --format=%h")]);
-  sh(pc, "git push -q origin main");
-  expect(unpushedWorkflowCommits(pc, "main")).toEqual([]);
+  expect(unpushedWorkflowCommits(pc)).toEqual([sh(pc, "git log -1 --format=%h")]);
+  sh(pc, "git checkout -q -b never-pushed");
+  expect(unpushedWorkflowCommits(pc)).toHaveLength(1);
+  sh(pc, "git push -q origin HEAD:main");
+  expect(unpushedWorkflowCommits(pc)).toEqual([]);
 });

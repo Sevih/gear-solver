@@ -321,7 +321,7 @@ const blocker = pushBlocker();
 if (blocker) die(blocker, `git pull --rebase origin ${branch}, then run the release again.`);
 ok(`Up to date with origin/${branch}`);
 if (releaseToken.from === "file") {
-  const workflows = unpushedWorkflowCommits(ROOT, branch);
+  const workflows = unpushedWorkflowCommits(ROOT);
   if (workflows.length) {
     die(
       `${workflows.length} unpushed commit(s) change .github/workflows (${workflows.join(", ")}): GitHub refuses them from the release token`,

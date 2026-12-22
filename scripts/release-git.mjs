@@ -14,11 +14,11 @@ export function behindOrigin(cwd, branch) {
   return Number(git("rev-list", "--count", `HEAD..refs/remotes/origin/${branch}`));
 }
 
-/** The commits `origin/<branch>` lacks that change a workflow (after
+/** The commits origin has on no branch that change a workflow (after
  *  `behindOrigin`'s fetch): GitHub refuses them from a token without the
  *  Workflows permission, which the release's doesn't have. */
-export function unpushedWorkflowCommits(cwd, branch) {
-  const out = execFileSync("git", ["log", "--format=%h", `refs/remotes/origin/${branch}..HEAD`, "--", ".github/workflows"], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+export function unpushedWorkflowCommits(cwd) {
+  const out = execFileSync("git", ["log", "--format=%h", "HEAD", "--not", "--remotes=origin", "--", ".github/workflows"], { cwd, stdio: ["ignore", "pipe", "pipe"] });
   return out.toString().split("\n").filter(Boolean);
 }
 
