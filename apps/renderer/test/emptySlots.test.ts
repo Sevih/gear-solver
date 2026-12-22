@@ -119,8 +119,8 @@ function makeCtx(pools: SolveContext["pools"], filters: Partial<SolveFilters>, g
     gemDeltaByTalismanSlots: new Map([[0, null], [4, null], [5, null]]),
     gemAllocByTalismanSlots: new Map([[0, { talisman: [], ee: [] }], [4, { talisman: [], ee: [] }], [5, { talisman: [], ee: [] }]]),
     skills: SKILLS, starMeta: STAR_META, dmgStat: "atk", noCrit: false, skillFactor: 1, turnFactor: 1,
-    setPlans, excludedSets: new Set(), allowBrokenSets: filters.options?.allowBrokenSets ?? true,
-    excludedWeaponEffects: new Set(), excludedAccessoryEffects: new Set(), reforgeTickWeights: null,
+    setPlans, allowBrokenSets: filters.options?.allowBrokenSets ?? true,
+    reforgeTickWeights: null,
   };
 }
 

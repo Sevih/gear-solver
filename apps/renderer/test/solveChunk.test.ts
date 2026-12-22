@@ -70,8 +70,8 @@ function makeCtx(pools: Pools, setPlans: SetPlan[], mode: SolveMode): SolveConte
     gemDeltaByTalismanSlots: new Map([[4, null], [5, null]]),
     gemAllocByTalismanSlots: new Map([[4, { talisman: [], ee: [] }], [5, { talisman: [], ee: [] }]]),
     skills: SKILLS, starMeta: STAR_META, dmgStat: "atk", noCrit: false, skillFactor: 1, turnFactor: 1,
-    setPlans, excludedSets: new Set(), allowBrokenSets: true,
-    excludedWeaponEffects: new Set(), excludedAccessoryEffects: new Set(), reforgeTickWeights: null,
+    setPlans, allowBrokenSets: true,
+    reforgeTickWeights: null,
   };
 }
 

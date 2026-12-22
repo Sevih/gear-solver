@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Solveur : `poolAdmission.ts`, qui entre dans un pool (audit 29, 2026-12-22)
+
+- ✅ Les règles qui laissent ou non une pièce entrer (propriétaire, exclusions, presets, « Maxed only », qualité, classe, main, effets, passif +15, sets) sortent de
+  `precomputeContext`. Trois champs du contexte que personne ne lisait (`excludedSets`, `excludedWeaponEffects`, `excludedAccessoryEffects`) sont supprimés.
+- ✅ Même mesure : 256 calculs identiques, temps inchangé.
+
 ### 🧩 Solveur : trois modules sortent d'`engine.ts` (audit 29, 2026-12-22)
 
 - ✅ `reforgeProjection.ts` (modes de reforge, plafond d'une pièce, ticks simulés), `topK.ts` (ordre des builds, tas des meilleurs) et `poolPrune.ts` (budget de combinaisons,

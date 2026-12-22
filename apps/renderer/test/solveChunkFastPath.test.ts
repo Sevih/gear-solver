@@ -210,8 +210,8 @@ function makeCtx(opts: {
     gemDeltaByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.delta])),
     gemAllocByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.alloc])),
     skills: SKILLS, starMeta: STAR_META, dmgStat: "atk", noCrit: false, skillFactor: 1, turnFactor: 1,
-    setPlans: opts.setPlans ?? [], excludedSets: new Set(), allowBrokenSets: opts.allowBrokenSets ?? true,
-    excludedWeaponEffects: new Set(), excludedAccessoryEffects: new Set(), reforgeTickWeights: null,
+    setPlans: opts.setPlans ?? [], allowBrokenSets: opts.allowBrokenSets ?? true,
+    reforgeTickWeights: null,
   };
 }
 

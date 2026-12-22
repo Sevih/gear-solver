@@ -96,8 +96,8 @@ function makeCtx(scoredGems: ScoredGem[]): SolveContext {
     gemDeltaByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.delta])),
     gemAllocByTalismanSlots: new Map([...defaults].map(([n, a]) => [n, a.alloc])),
     skills: SKILLS, starMeta: STAR_META, dmgStat: "atk", noCrit: false, skillFactor: 1, turnFactor: 1,
-    setPlans: [], excludedSets: new Set(), allowBrokenSets: true,
-    excludedWeaponEffects: new Set(), excludedAccessoryEffects: new Set(), reforgeTickWeights: null,
+    setPlans: [], allowBrokenSets: true,
+    reforgeTickWeights: null,
   };
 }
 
