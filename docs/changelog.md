@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧪 Désinstallation du plugin et empreinte de BepInEx testées (22/12) (2026-12-22)
+
+- ✅ `steam-uninstall.test.ts` : plugin retiré, BepInEx gardé dès qu'un autre mod est là, refus jeu ouvert, archive à mauvaise empreinte jamais extraite.
+
 ### ⏳ Téléchargement de BepInEx : une erreur au lieu d'une attente sans fin (22/12) (2026-12-22)
 
 - ✅ Disque plein, fichier tenu ou connexion figée laissaient « Installing… » pour toujours. Le téléchargement s'arrête maintenant sur une erreur, ou après
