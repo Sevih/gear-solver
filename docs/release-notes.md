@@ -110,6 +110,8 @@
   from reading the game, and **Apply to snapshot** works again meanwhile.
 - **A change made in the app is no longer undone** by a move made in the game just before it.
 - **The inventory no longer goes blank** when another program holds the capture file: the app keeps it and tries again.
+- **Files imported by hand** (without the Steam game) are still there the next time you open the app, unless a capture is
+  already in place.
 - **A stalled download of the plugin's loader** stops after 30 seconds with a message, instead of hanging.
 - **A failed plugin install says why** (game still open, download refused…), and its button is greyed out while the game runs.
 

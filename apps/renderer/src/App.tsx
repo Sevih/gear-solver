@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { accountStock, type AccountStock, type GameData, type GearPiece, type Inventory, type UserGeasLevels } from "@gear-solver/core";
 import { useLineups } from "./hooks/useLineups.js";
 import { useChaosRift } from "./hooks/useChaosRift.js";
-import { autoImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, type KeptGameData } from "./data.js";
+import { autoImport, keepManualImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, type KeptGameData } from "./data.js";
 import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.js";
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
 import { applyBlockedReason } from "./equip.js";
@@ -524,13 +524,17 @@ export function App() {
       const { userItem, userChar, error } = await readManualFiles(Array.from(files));
       if (error) { announce(`Manual import failed — ${error}`); return; }
       if (!userItem) { announce("Manual import: no user_item JSON (ItemList) among the picked files."); return; }
-      setInv(parseFiles(game, userItem, userChar));
+      const imported = parseFiles(game, userItem, userChar);
+      const notKept = await keepManualImport(userItem, userChar);
+      // Kept: read back like any capture, with what the folder had beside it.
+      if (notKept === null) { notify(await refreshInventory("Manual import OK")); return; }
+      setInv(imported);
       // The picked files carry no gift/archive snapshot: drop the geas/codex
       // levels of whatever capture was loaded before (another account, maybe).
       setUserGeas(null);
       setUserCodex(null);
       setStock(accountStock(userItem, null, game ?? undefined));
-      announce("Manual import OK");
+      announce(`Manual import OK, until the app closes: not saved, ${notKept}.`);
     } catch (err) {
       announce(`Manual import failed — ${err instanceof Error ? err.message : String(err)}`);
     } finally {

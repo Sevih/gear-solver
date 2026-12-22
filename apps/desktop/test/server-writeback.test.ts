@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -109,5 +109,51 @@ describe("POST /api/capture/wipe vs the Steam source", () => {
       expect(r.status).toBe(200);
     });
     expect(readdirSync(join(file, ".."))).toEqual([]);
+  });
+});
+
+describe("POST /api/capture/import (files the player picked)", () => {
+  const post = (call: Parameters<Parameters<typeof withServer>[1]>[0], body: unknown) =>
+    call("/api/capture/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const ITEMS = { ItemList: [{ ItemUID: "9", ItemID: 1, CharUID: "100" }] };
+  const CHARS = { CharList: [{ CharUID: "100", CharID: 1 }] };
+  async function empty() {
+    const { handle, file } = await setup();
+    for (const f of readdirSync(join(file, ".."))) rmSync(join(file, "..", f), { recursive: true });
+    return { handle, file, dir: join(file, "..") };
+  }
+
+  it("becomes the capture, and an earlier session's moves aren't replayed over it", async () => {
+    const { handle, file, dir } = await empty();
+    writeFileSync(join(dir, "equip-events.ndjson"), `${JSON.stringify({ seq: 1, path: "/item/equip", res: { CharUID: "200", UnEquipCharUID: "100", ToEquipUID: "9", ToInvenUID: "0" } })}\n`);
+    await withServer(handle, async (call) => {
+      expect((await post(call, { userItem: ITEMS, userChar: CHARS })).status).toBe(204);
+      const status = JSON.parse((await call("/api/capture/status")).body) as { captured: boolean };
+      expect(status.captured).toBe(true);
+    });
+    expect(JSON.parse(readFileSync(file, "utf-8"))).toEqual(ITEMS);
+    expect(JSON.parse(readFileSync(join(dir, "user_character.json"), "utf-8"))).toEqual(CHARS);
+  });
+
+  it("never replaces what was captured: the inventory, or the heroes", async () => {
+    const { handle, file } = await setup();
+    await withServer(handle, async (call) => { expect((await post(call, { userItem: ITEMS })).status).toBe(409); });
+    expect(readFileSync(file, "utf-8")).toBe(ORIGINAL);
+    const { dir } = await empty();
+    writeFileSync(join(dir, "user_character.json"), '{"CharList":["captured"]}');
+    await withServer(handle, async (call) => { expect((await post(call, { userItem: ITEMS, userChar: CHARS })).status).toBe(409); });
+    expect(readdirSync(dir)).toEqual(["user_character.json"]);
+    expect(readFileSync(join(dir, "user_character.json"), "utf-8")).toBe('{"CharList":["captured"]}');
+  });
+
+  it("is refused while the plugin is live, and for files of another shape", async () => {
+    const { handle, dir } = await empty();
+    await withServer(handle, async (call) => {
+      expect((await post(call, { userItem: { ItemList: {} } })).status).toBe(400);
+      expect((await post(call, { userItem: ITEMS, userChar: {} })).status).toBe(400);
+      steam.live = true;
+      expect((await post(call, { userItem: ITEMS })).status).toBe(409);
+    });
+    expect(readdirSync(dir)).toEqual([]);
   });
 });

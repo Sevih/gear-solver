@@ -17,12 +17,7 @@
  * and the auto-updater. Electron-free on purpose — nothing here imports `electron`
  * or paths.ts — so Vite can load it.
  */
-import {
-  createReadStream,
-  existsSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join } from "node:path";
 import { writeAtomic } from "./atomic-write.js";
@@ -35,7 +30,7 @@ import { getStartupSyncState } from "./startup.js";
 import { serveImg, type ImgCacheOptions } from "./img-cache.js";
 import { resolveInside } from "./safe-path.js";
 import { createAccountJournalFollower } from "./account-events.js";
-import { createEquipJournalFollower } from "./equip-events.js";
+import { createEquipJournalFollower, EQUIP_JOURNAL } from "./equip-events.js";
 import { createGameVersionRoute } from "./game-version.js";
 import { listPreviousFiles, listSyncFiles, pcNameOf, readSyncFile, resolveSyncFolder, writeSyncFile } from "./settings-sync.js";
 
@@ -538,6 +533,47 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
         } catch (err) {
           res.statusCode = 400;
           res.end(JSON.stringify({ error: (err as Error).message }));
+        }
+      }));
+      return true;
+    }
+
+    // --- a manual import (files the player picked) kept as the capture ---
+    // `{ userItem, userChar? }`: written as the snapshots the app reads, so the
+    // import is still there at the next launch and can be edited. Only into an
+    // empty place: a captured inventory (or heroes, when the import brings some)
+    // is never replaced, and not while the plugin is loaded in a running game.
+    if (url === "/api/capture/import" && req.method === "POST") {
+      res.setHeader("Content-Type", "application/json");
+      const live = steamPluginLive(captureOut).catch(() => false);
+      const refuse = (status: number, error: string) => { res.statusCode = status; res.end(JSON.stringify({ error })); };
+      readBody(req, res, 64_000_000, (body) => void live.then((isLive) => {
+        if (isLive) { refuse(409, "the game is open and will send its own capture"); return; }
+        try {
+          const { userItem, userChar } = JSON.parse(body) as { userItem?: { ItemList?: unknown }; userChar?: { CharList?: unknown } };
+          if (!Array.isArray(userItem?.ItemList)) { refuse(400, "missing ItemList[]"); return; }
+          if (userChar && !Array.isArray(userChar.CharList)) { refuse(400, "missing CharList[]"); return; }
+          const item = join(captureOut, "user_item.json");
+          const char = join(captureOut, "user_character.json");
+          if (existsSync(item) || (userChar && existsSync(char))) {
+            refuse(409, "the capture folder already holds an account (Settings › Data & updates can wipe it)");
+            return;
+          }
+          mkdirSync(captureOut, { recursive: true });
+          // The moves of an earlier session were never about this inventory:
+          // kept, they would be replayed over it. Heroes and gold take theirs first.
+          accountJournal.sync();
+          rmSync(join(captureOut, EQUIP_JOURNAL), { force: true });
+          if (userChar) writeAtomic(char, JSON.stringify(userChar));
+          writeAtomic(item, JSON.stringify(userItem));
+          writeAtomic(join(captureOut, ".captured"), new Date().toISOString());
+          dlog("capture", `manual import kept (${userItem.ItemList.length} items)`);
+          res.statusCode = 204;
+          res.end();
+        } catch (err) {
+          const e = err as NodeJS.ErrnoException;
+          if (e.code) dwarn("capture", "manual import not kept:", e.message);
+          refuse(e.code ? 500 : 400, e.message);
         }
       }));
       return true;

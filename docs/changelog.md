@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 📥 Un import manuel est encore là au lancement suivant (audit 39, 22/12) (2026-12-22)
+
+- ✅ Les fichiers choisis à la main ne vivaient qu'en mémoire : perdus à la fermeture, et « Apply » n'avait rien à modifier. Ils deviennent la capture (`/api/capture/import`), sauf si
+  le dossier contient déjà un compte ou si le jeu est ouvert : l'import reste alors en mémoire et l'app le dit. Le journal d'une session précédente est effacé, il ne parlait pas
+  de cet inventaire.
+
 ### 🔒 BepInEx : une version changée à la source attend une relecture (audit 33, 22/12) (2026-12-22)
 
 - ✅ `data-sync` recopie chaque jour l'adresse et le SHA-256 de BepInEx depuis outerpedia : changés ensemble là-bas, l'empreinte ne protégeait de rien. Ils sont aussi écrits dans

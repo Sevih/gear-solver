@@ -257,6 +257,23 @@ export function parseFiles(
   return parseInventory(userItem, userChar, game ?? undefined);
 }
 
+/** Keep a manual import as the capture, so it is still there at the next
+ *  launch. Null once written, else why not (it stays in memory only). */
+export async function keepManualImport(userItem: RawUserItem, userChar?: RawUserCharacter): Promise<string | null> {
+  try {
+    const r = await fetch("/api/capture/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userItem, userChar }),
+    });
+    if (r.ok) return null;
+    const { error } = (await r.json().catch(() => ({}))) as { error?: string };
+    return error ?? `the server answered ${r.status}`;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
 /** A user-picked file — the slice of `File` the manual import reads. */
 export interface PickedFile {
   name: string;
