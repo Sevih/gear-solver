@@ -268,4 +268,7 @@ export interface Inventory {
   presets: Preset[];
   /** The teams of the game's preparation screen (`user_character.json`). */
   gameTeams?: GameTeam[];
+  /** The snapshot was edited in the app since the last capture: the pieces may
+   *  not be where the game has them. */
+  editedInApp?: boolean;
 }

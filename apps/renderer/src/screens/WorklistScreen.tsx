@@ -5,7 +5,8 @@
  * socket on the build's Talisman / EE. Work through them in-game and tick each
  * off, or "Apply to snapshot" to rewrite the captured snapshot so the rest of the
  * app reflects the swap (we never write to the game — that API doesn't exist;
- * gems aren't applied locally either, they are socketed in-game).
+ * gems aren't applied locally either, they are socketed in-game). Lines applied
+ * that way stay, "to do in game", until a capture shows them done.
  *
  * All decision state is derived LIVE from the current inventory, so the list
  * self-heals as pieces move: a change whose target piece is already on the hero
@@ -56,6 +57,10 @@ interface WorklistScreenProps {
  *  and gone pieces reserve nothing. */
 export const RESERVATION_NOTE =
   "Queued pieces are reserved: the Optimizer treats each one as already worn by its queued hero until the snapshot shows the change applied or you remove the entry. Under Equipped items ≤ Lower only a higher-ranked hero can take it; All ignores reservations. Gems reserve nothing.";
+
+/** Shown while the snapshot carries the app's own edits. */
+export const LOCAL_EDIT_NOTE =
+  "Applied to the app's copy only: the game doesn't have these changes yet. The lines stay here, to do in the game, until your next login shows them done.";
 
 /** False once the component unmounted — an apply can outlive a tab switch,
  *  and its local state must not be set after that. */
@@ -182,6 +187,11 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
         </div>
       )}
 
+      {/* After an Apply: the game doesn't have those swaps yet. */}
+      {inventory?.editedInApp && (
+        <div className="rounded-md border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100/90">{LOCAL_EDIT_NOTE}</div>
+      )}
+
       {/* What the queue holds back from the next solves. */}
       <div className="flex items-start gap-2 rounded-md border border-cyan-400/15 bg-cyan-500/5 px-3 py-2 text-[11px] leading-relaxed text-white/70">
         <span aria-hidden className="shrink-0 text-cyan-300">ⓘ</span>
@@ -198,6 +208,7 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
             equippedOnHero={equipped.get(entry.heroUid) ?? null}
             invUids={invUids}
             contended={plan.contended}
+            localEdit={!!inventory?.editedInApp}
             gemSlots={gemSlots}
             pieceByUid={pieceByUid}
             charByUid={charByUid}
@@ -216,7 +227,7 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
 }
 
 function WorklistCard({
-  entry, game, equippedOnHero, invUids, contended, gemSlots, pieceByUid, charByUid, step, cyclic, worklist, onChange, onAfterApply, onOptimize, onShowPiece,
+  entry, game, equippedOnHero, invUids, contended, localEdit, gemSlots, pieceByUid, charByUid, step, cyclic, worklist, onChange, onAfterApply, onOptimize, onShowPiece,
 }: {
   entry: WorklistEntry;
   game: GameData | null;
@@ -224,6 +235,8 @@ function WorklistCard({
   invUids: Set<string>;
   /** Pieces wanted by two distinct heroes — the plan's contention map. */
   contended: Map<string, string[]>;
+  /** The snapshot was edited in the app: "applied" means there, not in the game. */
+  localEdit: boolean;
   /** Socketed gems per piece — read by gem lines. */
   gemSlots: GemSlotsByUid;
   /** Live inventory lookups — target piece (image + stats) and its current owner. */
@@ -261,7 +274,7 @@ function WorklistCard({
     const nested = c.kind === "gem" && entry.changes.some((x) => x.kind !== "gem" && x.toUid === c.toUid);
     return { c, applied, stale, conflict, ds, ui, target, hasPiece: !!piece, owner, nested };
   });
-  const remaining = rows.filter((r) => !r.applied && !r.stale).length;
+  const remaining = rows.filter((r) => (localEdit || !r.applied) && !r.stale).length;
   // A gone line is nothing left to do, but nothing applied either.
   const allApplied = rows.every((r) => r.applied);
   // Apply to snapshot moves pieces only — gems are socketed in-game.
@@ -298,7 +311,7 @@ function WorklistCard({
   return (
     <div className={cx(
       "flex flex-col gap-2 rounded-lg border bg-bg-elev-1 px-4 py-3",
-      allApplied ? "border-emerald-400/30" : hasConflict ? "border-amber-400/40" : "border-white/8",
+      allApplied && !localEdit ? "border-emerald-400/30" : hasConflict ? "border-amber-400/40" : "border-white/8",
     )}>
       {/* Header — hero identity + at-a-glance status. */}
       <div className="flex items-center gap-2.5">
@@ -329,7 +342,7 @@ function WorklistCard({
                 <span className="truncate font-display text-[13.5px] font-semibold text-white group-hover:text-cyan-100">{entry.heroName}</span>
                 <span className="shrink-0 text-[10px] text-cyan-300/60 group-hover:text-cyan-200">Optimize →</span>
               </span>
-              <CardStatus entry={entry} allApplied={allApplied} remaining={remaining} />
+              <CardStatus entry={entry} allApplied={allApplied && !localEdit} remaining={remaining} />
             </span>
           </button>
         ) : (
@@ -337,7 +350,7 @@ function WorklistCard({
             <CharacterPortrait charId={entry.charId} name={entry.heroName} size={32} className="rounded-md" />
             <div className="min-w-0 flex-1">
               <div className="truncate font-display text-[13.5px] font-semibold text-white">{entry.heroName}</div>
-              <CardStatus entry={entry} allApplied={allApplied} remaining={remaining} />
+              <CardStatus entry={entry} allApplied={allApplied && !localEdit} remaining={remaining} />
             </div>
           </>
         )}
@@ -380,8 +393,8 @@ function WorklistCard({
           >
             <input
               type="checkbox"
-              checked={applied || c.done}
-              disabled={applied || stale}
+              checked={(applied && !localEdit) || c.done}
+              disabled={(applied && !localEdit) || stale}
               onChange={(e) => toggleDone(changeKey(c), e.target.checked)}
               className="mt-1 h-3.5 w-3.5 shrink-0 accent-cyan-400"
             />
@@ -397,9 +410,9 @@ function WorklistCard({
               {/* Slot · item name · status. */}
               <div className="flex items-center gap-1.5">
                 <span className="shrink-0 text-[9.5px] uppercase tracking-wider text-white/45">{SLOT_BY[ds]?.label ?? ds}</span>
-                <span className={cx("min-w-0 truncate text-[12.5px] font-medium", applied ? "text-emerald-300" : "text-white")}>{target.name}</span>
+                <span className={cx("min-w-0 truncate text-[12.5px] font-medium", applied && !localEdit ? "text-emerald-300" : "text-white")}>{target.name}</span>
                 {applied ? (
-                  <span className="ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-emerald-300">applied</span>
+                  <span className={cx("ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider", localEdit ? "text-amber-300" : "text-emerald-300")}>{localEdit ? "to do in game" : "applied"}</span>
                 ) : conflict ? (
                   <span className="ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-amber-300">contested</span>
                 ) : stale ? (

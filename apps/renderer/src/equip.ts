@@ -52,13 +52,14 @@ export function applyBlockedReason(steam: Pick<SteamStatus, "live" | "captureBro
   return steam?.live && !steam.captureBroken ? "The game is open: close it to apply a build to the snapshot (in-game moves already reach the app on their own)." : null;
 }
 
-/** Persist a rewritten snapshot. */
+/** Persist a rewritten snapshot, marked as edited here until the next capture
+ *  (the Worklist keeps its lines meanwhile). */
 async function writeUserItem(raw: RawUserItem): Promise<EquipOutcome> {
   try {
     const r = await fetch("/api/captured/user-item", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(raw),
+      body: JSON.stringify({ ...raw, EditedInApp: true } satisfies RawUserItem),
     });
     return r.ok ? "ok" : r.status === 409 ? "game-open" : "failed";
   } catch {

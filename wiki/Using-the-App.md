@@ -688,7 +688,8 @@ changes ("N changes across M heroes") and says whether their order matters.
   pruned automatically and a notice in the bottom-right corner says so.
 - **Apply to snapshot** — per card, applies that hero's swaps to your captured snapshot (the same
   rewrite as the Optimizer's **Apply to snapshot**, never the game itself), so the rest of the app
-  reflects them. Gems aren't socketed by the app: socket them in-game. If it fails, the card says
+  reflects them. The lines stay, marked **to do in game**, until your next login shows them done: the
+  game doesn't have those changes yet. Gems aren't socketed by the app: socket them in-game. If it fails, the card says
   why (game open, no snapshot, write error).
 - **Apply all** — applies every queued change across all heroes in one snapshot rewrite, in an
   order that frees a piece before the build that reuses it.

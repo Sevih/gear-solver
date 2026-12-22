@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 📋 Worklist : « Apply all » garde la liste à refaire en jeu (22/12) (2026-12-22)
+
+- ✅ « Apply to snapshot » et « Apply all » ne changent que la copie de l'app, mais les lignes passaient pour faites et disparaissaient :
+  plus de liste à refaire en jeu, et la connexion suivante remettait l'ancien équipement.
+- **Comment.** La copie modifiée par l'app porte `EditedInApp` (`Inventory.editedInApp`) ; la capture suivante réécrit le fichier, marque comprise.
+  Tant qu'elle est là, rien n'est retiré : lignes « to do in game », comptées dans la pastille, avec un bandeau qui l'explique.
+  Un nouveau build pour le même héros garde les lignes déjà appliquées ici (`withLocalLines`).
+
 ### 💔 Capture cassée par un patch : l'app le dit (22/12) (2026-12-22)
 
 - ✅ Le plugin (0.7.0) écrivait son signe de vie avant de poser ses hooks : si un patch renomme ce qu'il lit, plus rien n'est capturé

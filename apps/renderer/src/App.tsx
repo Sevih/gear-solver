@@ -31,7 +31,7 @@ import { PRESET_RANK_FOLLOWS_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, type Preset
 import { presetHolds } from "./lib/presets/presetHolds.js";
 import { useSetting } from "./hooks/useSetting.js";
 import { useRankDefaults } from "./hooks/useRankDefaults.js";
-import { appliedNotice, equippedByHero, goneNotice, loadWorklist, persistWorklist, reconcileWorklist, remainingChangeCount, upsertWorklistEntry, worklistClaims, type WorklistEntry } from "./lib/storage/worklist.js";
+import { appliedNotice, equippedByHero, goneNotice, loadWorklist, persistWorklist, reconcileWorklist, remainingChangeCount, upsertWorklistEntry, withLocalLines, worklistClaims, type WorklistEntry } from "./lib/storage/worklist.js";
 import type { InventoryDrill } from "./screens/inventory/InventoryScreen.js";
 import { loadExcludedPieces, persistExcludedPieces, toggleExcludedPiece } from "./lib/storage/excludedPieces.js";
 import { onDataPruned, reconcileDataHash } from "./lib/storage/dataHash.js";
@@ -286,16 +286,16 @@ export function App() {
   // `note` tails the toast (the Presets tab names the pieces it left out).
   const addToWorklist = useCallback((entry: WorklistEntry, note?: string) => {
     const replaced = worklistHeroUids.has(entry.heroUid);
-    setWorklist((prev) => upsertWorklistEntry(prev, entry));
+    setWorklist((prev) => upsertWorklistEntry(prev, withLocalLines(prev, entry, inv)));
     notify(`${replaced ? "Replaced in" : "Added to"} worklist — ${entry.heroName}${note ? ` (${note})` : ""}`);
-  }, [worklistHeroUids, notify]);
+  }, [worklistHeroUids, notify, inv]);
   // A team's "+ Worklist": one entry per member, each replacing its hero's
   // entry, and one toast for the team.
   const addTeamToWorklist = useCallback((teamName: string, entries: WorklistEntry[]) => {
     const replaced = entries.filter((e) => worklistHeroUids.has(e.heroUid)).length;
-    setWorklist((prev) => upsertWorklistEntries(prev, entries));
+    setWorklist((prev) => upsertWorklistEntries(prev, entries.map((e) => withLocalLines(prev, e, inv))));
     notify(teamWorklistNotice(teamName, entries.length, replaced));
-  }, [worklistHeroUids, notify]);
+  }, [worklistHeroUids, notify, inv]);
   // heroUid → equipped piece uids, built once per inventory and shared by the
   // worklist helpers, the tab badges and the Worklist screen.
   const equipped = useMemo(() => equippedByHero(inv), [inv]);
@@ -449,12 +449,12 @@ export function App() {
   }
 
   // Auto-prune the worklist whenever the inventory changes (recapture, reload,
-  // an in-game move followed live, local apply, data sync): any queued change
+  // an in-game move followed live, data sync): any queued change
   // whose target piece is now on the hero (gem in its socket, for a gem line)
   // is done for real → drop it (and any entry it empties), and say so in one
-  // toast per import — unless the import follows the Worklist's own Apply,
-  // whose result the screen already shows. Source of truth is the fresh
-  // snapshot, not the manual "done" ticks. A queued piece that left the
+  // toast per import. Not after an "Apply to snapshot": the game doesn't have
+  // those swaps yet, the lines stay until a capture. Source of truth is the
+  // fresh snapshot, not the manual "done" ticks. A queued piece that left the
   // inventory since the previous snapshot (eaten, sold or dissolved in-game)
   // stays listed as gone, and a toast says so once.
   // An unchanged list keeps its ref, so nothing re-renders or gets written.
@@ -462,11 +462,8 @@ export function App() {
   // twice), from the latest list mirrored in `worklistRef`.
   const worklistRef = useRef(worklist);
   useEffect(() => { worklistRef.current = worklist; });
-  const quietReconcile = useRef(false);
   const previousInv = useRef<Inventory | null>(null);
   useEffect(() => {
-    const quiet = quietReconcile.current;
-    quietReconcile.current = false;
     const previous = previousInv.current;
     previousInv.current = inv;
     const base = worklistRef.current;
@@ -476,7 +473,7 @@ export function App() {
     if (!r.changed) return;
     setWorklist((prev) => (prev === base ? r.next : reconcileWorklist(prev, inv, equipped).next));
     const notice = appliedNotice(r.applied);
-    if (notice && !quiet) notify(notice);
+    if (notice) notify(notice);
   }, [inv, equipped, notify]);
 
   useEffect(() => { void follower.init(); }, [follower]);
@@ -685,7 +682,7 @@ export function App() {
                   equipped={equipped}
                   worklist={worklist}
                   onChange={setWorklist}
-                  onAfterApply={() => { quietReconcile.current = true; void refreshInventory("Applied worklist change"); }}
+                  onAfterApply={() => void refreshInventory("Applied worklist change")}
                   onOptimize={optimizeHero}
                   onShowPiece={showPiece}
                 />

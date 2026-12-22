@@ -63,6 +63,10 @@
 - **New advice in Heroes**: a weapon or accessory whose ATK%, DEF% or HP% main stat isn't the one the hero's damage scales on.
 - The team rules tooltip is no longer cut off at the top of the window.
 
+### Worklist
+- **Apply all no longer empties the list**: it changes the app's copy only, so the lines stay, marked **to do in game**, until your
+  next login shows them done.
+
 ### Presets
 - **Re-optimize presets** no longer stops at a minimum the preset itself doesn't reach: that minimum is lowered to what
   the preset has. When nothing better fits the minimums, it shows the best outfit without them and what you would give

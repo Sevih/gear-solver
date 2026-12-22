@@ -81,6 +81,9 @@ export interface RawUserItem {
   PresetList?: RawPreset[];
   PresetOrderList?: RawPresetOrder[] | null;
   ItemConvertOptionInfo?: unknown;
+  /** Written by the app, never by the game: this copy was edited here ("Apply
+   *  to snapshot"…). The next capture rewrites the file, mark included. */
+  EditedInApp?: boolean;
 }
 
 /** /user/asset — the account's currencies. Read: gold only (`stock.ts`). */

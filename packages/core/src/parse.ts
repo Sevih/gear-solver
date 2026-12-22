@@ -604,7 +604,7 @@ export function parseInventory(
     sortOrder: sortOrderOf(p.Num),
   }));
   const gameTeams = parseGameTeams(userCharacter?.DeckList);
-  return { gear, characters, presets, ...(gameTeams.length > 0 ? { gameTeams } : {}) };
+  return { gear, characters, presets, ...(gameTeams.length > 0 ? { gameTeams } : {}), ...(userItem.EditedInApp ? { editedInApp: true } : {}) };
 }
 
 /** A uid as the inventory spells it; null for an empty one (0, "0", ""). */

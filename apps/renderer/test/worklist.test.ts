@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { GameData, GearPiece, Inventory, RawUserItem } from "@gear-solver/core";
+import { parseInventory, type GameData, type GearPiece, type Inventory, type RawUserItem } from "@gear-solver/core";
 import { createToastStore, ToastStack, TOAST_TTL_MS } from "../src/design/Toast.js";
 import { EQUIP_FAILURE, equipAssignments, equipPieces } from "../src/equip.js";
 import type { SlotDiff } from "../src/lib/buildDiff.js";
 import { worklistChangesFor, worklistTarget } from "../src/lib/worklist/changes.js";
-import { RESERVATION_NOTE, WorklistScreen } from "../src/screens/WorklistScreen.js";
+import { LOCAL_EDIT_NOTE, RESERVATION_NOTE, WorklistScreen } from "../src/screens/WorklistScreen.js";
 import { changeState, planWorklist } from "../src/lib/worklist/plan.js";
 import {
   appliedNotice,
@@ -19,6 +19,7 @@ import {
   remainingChangeCount,
   upsertWorklistEntry,
   WORKLIST_KEY,
+  withLocalLines,
   worklistClaims,
   type WorklistChange,
   type WorklistEntry,
@@ -339,6 +340,46 @@ describe("gone pieces — eaten, sold or dissolved in-game", () => {
   });
 });
 
+describe("after an Apply to snapshot", () => {
+  const list = [entry("a", "h1", [change("weapon", "P"), change("helmet", "F")])];
+  const edited = (pieces: Parameters<typeof inv>[0]): Inventory => ({ ...inv(pieces), editedInApp: true });
+  const worn = [{ uid: "P", owner: "h1" }, { uid: "F", owner: "h1" }];
+
+  it("keeps the lines, still counted as to do", () => {
+    const r = reconcileWorklist(list, edited(worn));
+    expect([r.next, r.changed, r.applied]).toEqual([list, false, []]);
+    expect(remainingChangeCount(list, edited(worn))).toBe(2);
+  });
+
+  it("the next capture prunes what was done in the game, and only that", () => {
+    const r = reconcileWorklist(list, inv([{ uid: "P", owner: "h1" }, { uid: "F" }]));
+    expect(r.next.map((e) => e.changes.map((c) => c.toUid))).toEqual([["F"]]);
+  });
+
+  it("a new build for the hero keeps the lines it can't see, but not a slot it changes", () => {
+    const next = entry("b", "h1", [change("weapon", "Q", "P")]);
+    expect(withLocalLines(list, next, edited(worn)).changes.map((c) => c.toUid)).toEqual(["Q", "F"]);
+    expect(withLocalLines(list, next, edited([{ uid: "P", owner: "h1" }, { uid: "F" }])).changes.map((c) => c.toUid)).toEqual(["Q"]);
+    expect(withLocalLines(list, next, inv(worn))).toBe(next);
+  });
+
+  it("the screen says so, with lines left to tick", () => {
+    const base = {
+      gear: [piece("P", "weapon", 2, { owner: "h1" }), piece("F", "helmet", 2, { owner: "h1" })].map((g) => ({ ...g, subs: [] })),
+      characters: [],
+    } as unknown as Inventory;
+    const render = (inventory: Inventory) => renderToStaticMarkup(createElement(WorklistScreen, {
+      inventory, game: GAME, equipped: equippedByHero(inventory), worklist: list, onChange: () => {}, onAfterApply: () => {},
+    })).replace(/&#x27;/g, "'");
+    const html = render({ ...base, editedInApp: true });
+    expect(html).toContain(LOCAL_EDIT_NOTE);
+    expect(html.match(/to do in game/g)).toHaveLength(2);
+    expect(html).toContain("2 of 2 to do");
+    expect(html).not.toMatch(/<input type="checkbox" disabled=""/);
+    expect(render(base)).not.toContain(LOCAL_EDIT_NOTE);
+  });
+});
+
 describe("links out and reservations", () => {
   // P is worn by Ame (h9), F lies free in the inventory; the card is h1's.
   const inventory = {
@@ -394,6 +435,14 @@ describe("apply failures — the message names the cause", () => {
     serve(read, write);
     expect(await equipAssignments(game, [{ uid: "P", heroUid: "h1" }])).toBe(outcome);
     expect(await equipPieces(game, ["P"], "h1")).toBe(outcome);
+  });
+
+  it("the written snapshot says it was edited in the app, until a capture replaces it", async () => {
+    serve(200, 200);
+    await equipPieces(game, ["P"], "h1");
+    const body = String(vi.mocked(fetch).mock.calls.at(-1)![1]!.body);
+    expect(parseInventory(JSON.parse(body) as RawUserItem).editedInApp).toBe(true);
+    expect(parseInventory(raw)).not.toHaveProperty("editedInApp");
   });
 
   it("one distinct text per failure cause", () => {

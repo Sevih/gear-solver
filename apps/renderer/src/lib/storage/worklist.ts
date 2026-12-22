@@ -15,8 +15,9 @@
  *    screen — the stored entry never goes out of sync with reality, it just gets
  *    re-interpreted against the latest snapshot.
  *  - `done` is the user's manual "I did this in-game" tick (cosmetic progress).
- *    Applying locally (`equipPieces`) is the separate, authoritative path that
- *    rewrites the snapshot so the rest of the app reflects the new loadout.
+ *    Applying locally (`equipPieces`) is separate: it rewrites the snapshot so
+ *    the rest of the app reflects the new loadout, and the lines stay, to do
+ *    in the game, until a capture shows them done (`Inventory.editedInApp`).
  */
 import type { SolveMode } from "../solver/types.js";
 import type { Inventory } from "@gear-solver/core";
@@ -162,6 +163,19 @@ export function upsertWorklistEntry(list: WorklistEntry[], entry: WorklistEntry)
   return [entry, ...list.filter((e) => e.heroUid !== entry.heroUid)];
 }
 
+/** `entry` with the lines of the entry it replaces that are applied in the
+ *  app's copy only: the new build was compared with that copy, so it doesn't
+ *  list them, and they are still to do in the game. A slot the new build
+ *  changes keeps the new line alone. `entry` itself outside a local edit. */
+export function withLocalLines(list: readonly WorklistEntry[], entry: WorklistEntry, inventory: Inventory | null): WorklistEntry {
+  const old = inventory?.editedInApp ? list.find((e) => e.heroUid === entry.heroUid) : undefined;
+  if (!old) return entry;
+  const onHero = equippedByHero(inventory).get(entry.heroUid);
+  const slots = new Set(entry.changes.filter((c) => c.kind !== "gem").map((c) => c.slot));
+  const kept = old.changes.filter((c) => c.kind !== "gem" && !slots.has(c.slot) && isChangeApplied(c, onHero, new Map()));
+  return kept.length > 0 ? { ...entry, changes: [...entry.changes, ...kept] } : entry;
+}
+
 export function persistWorklist(list: WorklistEntry[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
@@ -269,8 +283,9 @@ export function goneNotice(gone: readonly GonePiece[]): string | null {
 
 /** Prune changes that are now DONE for real — the target piece is equipped on
  *  the hero in the current snapshot (the user did the swap in-game and it shows
- *  up after a recapture, or "Apply locally" rewrote it). Entries left with no
- *  changes are dropped entirely. Returns `changed=false` (and the same list ref)
+ *  up after a recapture). Nothing is pruned from a snapshot edited in the app
+ *  ("Apply to snapshot"): the game doesn't have those swaps yet. Entries left
+ *  with no changes are dropped entirely. Returns `changed=false` (and the same list ref)
  *  when nothing applied, so the caller can skip a needless write/re-render.
  *
  *  Only "applied" is pruned — a GONE target (piece eaten, sold or dissolved
@@ -298,7 +313,7 @@ export function reconcileWorklist(
       for (const uid of uids) gone.push({ heroUid: e.heroUid, heroName: e.heroName, uid });
     }
     const onHero = equipped.get(e.heroUid);
-    const kept = e.changes.filter((c) => !isChangeApplied(c, onHero, gems, e.changes));
+    const kept = inventory.editedInApp ? e.changes : e.changes.filter((c) => !isChangeApplied(c, onHero, gems, e.changes));
     if (kept.length !== e.changes.length) {
       applied.push({ heroUid: e.heroUid, heroName: e.heroName, applied: e.changes.length - kept.length });
     }
@@ -338,7 +353,8 @@ export function worklistClaims(
 
 /** Total changes still NOT applied (target piece not yet on the hero, gem not
  *  yet socketed) across the whole worklist — the Worklist tab's badge
- *  count. A line whose piece is gone is left out: nothing to do in-game.
+ *  count. After an "Apply to snapshot", the lines applied there count too:
+ *  they are still to do in the game. A line whose piece is gone is left out: nothing to do in-game.
  *  Null when no inventory is loaded (can't tell what's applied yet). */
 export function remainingChangeCount(
   list: WorklistEntry[],
@@ -351,7 +367,7 @@ export function remainingChangeCount(
   let n = 0;
   for (const e of list) {
     const onHero = equipped.get(e.heroUid);
-    for (const c of e.changes) if ((isTakeOff(c) || present.has(c.toUid)) && !isChangeApplied(c, onHero, gems, e.changes)) n++;
+    for (const c of e.changes) if ((isTakeOff(c) || present.has(c.toUid)) && (inventory.editedInApp || !isChangeApplied(c, onHero, gems, e.changes))) n++;
   }
   return n;
 }
