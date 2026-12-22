@@ -1,6 +1,6 @@
 name: CI
 
-# Typecheck + lint + tests of every workspace, on each PR and each push to main.
+# Typecheck + lint + tests of every workspace + the app's build, on each PR and each push to main.
 # Linux is the dev platform, Windows the one the app ships on: both run.
 on:
   pull_request:
@@ -45,3 +45,8 @@ jobs:
       # The plugin itself compiles against the installed game: only its file
       # writes, which need nothing from it, run here.
       - run: npm run capture-steam:test
+
+      # What a release builds before electron-builder: a break shows here, not on
+      # release day. One OS is enough, the output is the same.
+      - if: matrix.os == 'ubuntu-latest'
+        run: npm run desktop:build

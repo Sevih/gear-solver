@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏗️ CI : l'app est construite à chaque push (22/12) (2026-12-22)
+
+- ✅ La CI ne lançait que typecheck, lint et tests : une construction cassée ne se voyait qu'au moment de la release. Elle lance maintenant
+  `npm run desktop:build` (web et Electron, sans installeur) sous Linux.
+
 ### 🚦 Release : `origin` vérifié avant d'envoyer les fichiers (22/12) (2026-12-22)
 
 - ✅ data-sync pousse sur `main` tous les jours. En retard, le script envoyait l'installeur en brouillon, puis échouait au push ; la commande de secours
