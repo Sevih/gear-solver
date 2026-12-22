@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧪 Mise à jour : « téléchargée → installer » testée (22/12) (2026-12-22)
+
+- ✅ `updater-install.test.ts` : version trouvée, téléchargée, installée par la route `/api/update/install` (409 avant la fin, 204 après), avec
+  l'installeur affiché et la relance. Trois cassures volontaires de `updater.ts`, que les tests laissaient passer, les font échouer.
+
 ### 📋 Worklist : « Apply all » garde la liste à refaire en jeu (22/12) (2026-12-22)
 
 - ✅ « Apply to snapshot » et « Apply all » ne changent que la copie de l'app, mais les lignes passaient pour faites et disparaissaient :
