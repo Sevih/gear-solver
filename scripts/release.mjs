@@ -12,7 +12,7 @@
  * Pipeline (each step quits on failure — re-run safe once you fixed the
  * blocker: a failure before the step-6 upload succeeds reverts the version
  * bump and both journal stamps):
- *   1. Pre-checks (clean git tree, GH_TOKEN set, gh CLI present, .NET SDK
+ *   1. Pre-checks (clean git tree, up to date with origin, GH_TOKEN set, gh CLI present, .NET SDK
  *      `dotnet` on the PATH)
  *   2. Bump apps/desktop/package.json (this version drives the tag + the
  *      installer filename + the electron-updater compare) and stamp
@@ -46,6 +46,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { behindOrigin, rescueCommands } from "./release-git.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const DESKTOP_PKG = join(ROOT, "apps", "desktop", "package.json");
@@ -301,6 +302,17 @@ ok(gitStatus ? "Working tree dirty (--force in effect)" : "Working tree clean");
 const branch = runSilent("git rev-parse --abbrev-ref HEAD");
 ok(`On branch ${branch}`);
 
+/** Why the final push would be refused, null when it would pass. */
+function pushBlocker() {
+  let behind;
+  try { behind = behindOrigin(ROOT, branch); }
+  catch (err) { return `Can't read origin: ${String(err?.stderr ?? "").trim() || err?.message}`; }
+  return behind > 0 ? `origin/${branch} has ${behind} commit(s) this branch lacks (data-sync pushes there every day)` : null;
+}
+const blocker = pushBlocker();
+if (blocker) die(blocker, `git pull --rebase origin ${branch}, then run the release again.`);
+ok(`Up to date with origin/${branch}`);
+
 // Snapshot the previous release tag NOW (before we create the new one) so
 // step 8 can build release notes from the commit range. `--match v*` skips
 // any non-release tags that might have been created manually.
@@ -357,6 +369,7 @@ ok(unreleasedBody
 // onwards) so the catch block only auto-reverts BEFORE that — once the
 // release exists on GitHub, reverting locally would just desync things.
 let releasedToGitHub = false;
+let committed = false;
 try {
   // ── DATA REFRESH ─────────────────────────────────────────────────────
   step(3, "Refresh derived game data from the outerpedia checkout");
@@ -380,6 +393,9 @@ try {
 
   // ── PUBLISH (electron-builder) ───────────────────────────────────────
   step(6, "Build installer + AppImage + upload to GitHub (draft)");
+  // Again: the checks and builds took minutes, and nothing is uploaded yet.
+  const lateBlocker = DRY_RUN ? null : pushBlocker();
+  if (lateBlocker) throw new Error(lateBlocker);
   // `electron-builder --publish always` reads `publish` block from apps/desktop
   // package.json (provider: github / Sevih / gear-solver). Default releaseType
   // is draft — we promote it in step 8. Both targets in one run, so they land
@@ -411,6 +427,7 @@ try {
   run(`git add apps/desktop/package.json data/derived docs/release-notes.md docs/changelog.md`);
   const commitMsg = `chore: release ${tag}`;
   run(`git commit -m "${commitMsg}"`);
+  committed = true;
   run(`git tag ${tag}`);
   run(`git push --follow-tags origin ${branch}`);
 
@@ -484,8 +501,7 @@ try {
   if (!DRY_RUN) {
     if (releasedToGitHub) {
       console.error(`  \x1b[33m! Release ${tag} already exists on GitHub — fix the issue and finish manually:\x1b[0m`);
-      console.error(`  \x1b[90m    git add apps/desktop/package.json data/derived docs/release-notes.md docs/changelog.md && git commit -m "chore: release ${tag}" && git tag ${tag} && git push --follow-tags\x1b[0m`);
-      console.error(`  \x1b[90m    gh release edit ${tag} --draft=false --latest\x1b[0m`);
+      for (const cmd of rescueCommands({ tag, branch, committed })) console.error(`  \x1b[90m    ${cmd}\x1b[0m`);
     } else {
       restoreVersion(DESKTOP_PKG, fromVersion);
       restoreJournals(journalSnapshots);

@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🚦 Release : `origin` vérifié avant d'envoyer les fichiers (22/12) (2026-12-22)
+
+- ✅ data-sync pousse sur `main` tous les jours. En retard, le script envoyait l'installeur en brouillon, puis échouait au push ; la commande de secours
+  affichée échouait aussi. Il lit `origin` au pré-contrôle et juste avant l'envoi, et refuse s'il manque des commits.
+- Les commandes de secours reprennent là où la release s'est arrêtée (`scripts/release-git.mjs`), rejouées en test sur de vrais dépôts git.
+
 ### 🔧 Installation du plugin : la vraie raison d'un échec (22/12) (2026-12-22)
 
 - ✅ Le serveur répondait « close the game, then retry », l'app affichait « exit 1, see Settings › Advanced ». Le message donne maintenant la raison,
