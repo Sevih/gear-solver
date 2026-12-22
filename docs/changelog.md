@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### 🪙 Un gain d'or ne recalcule plus l'Optimizer (22/12) (2026-12-22)
+
+- ✅ Une capture qui laisse l'équipement et les héros tels quels (44 gestes sur 61 rejoués) garde le même inventaire en mémoire : rien de ce qui en dépend n'est refait.
+
 ### 🚪 API locale : un autre site ne peut plus la solliciter (22/12) (2026-12-22)
 
 - ✅ Une page web pouvait faire travailler l'app en boucle (`/api/steam/status`) sans rien lire : ces requêtes ne portent pas d'`Origin`. `Sec-Fetch-Site` les fait refuser.

@@ -418,8 +418,11 @@ export function App() {
       if (follower.missed()) report(message);
       return message;
     }
-    setInv(r.inventory);
-    setUserGeas(r.userGeasLevels);
+    // Most moves in game (a gold gain, a stage) leave the gear and the heroes
+    // as they were: the same reference then, and nothing built on it is
+    // computed again (the Optimizer's pools, the presets, the hero ranks).
+    setInv((prev) => keepIfSame(prev, r.inventory));
+    setUserGeas((prev) => keepIfSame(prev, r.userGeasLevels));
     setUserCodex(r.userCodexLevel);
     setStock(r.stock);
     if (r.inventory) {
