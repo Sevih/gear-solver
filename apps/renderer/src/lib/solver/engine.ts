@@ -46,6 +46,7 @@ import { SINGULARITY_MODE, ratedDef, heroFightOf, inFight, resolveTarget, withTa
 import { availableChaos, ownerGate, pickChaos } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
+import { cpRankings } from "./cpRanking.js";
 import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
 import { gradeAtLeast, passiveGroupOf, passiveOfGearPiece, requiredFamiliesOf, withRequestedPassiveCounted } from "../singularityPassives.js";
@@ -923,40 +924,26 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
       objectives = capSlots.map(() => scoreOf);
     } else if (req.mode === "cp") {
       // CP-weighted auto-prune — makes "max CP" tractable without a hand-tuned
-      // priority (the default-Top% case the user actually hits). Rank each
-      // candidate by the CP it yields when dropped into the hero's CURRENT
-      // build (other slots = their equipped pieces), so the crit/pen/spd chain
-      // that scales ATK is realistic instead of near-zero — a bare single-piece
-      // baseline would under-rank ATK pieces. This is the soft, scalar form of
-      // the dominance prune (rank by one CP number instead of requiring ≥ on
-      // every axis), and it collapses the cartesian on an unfiltered CP solve.
-      // Heuristic — set-coupled builds can be under-ranked (a piece is scored
-      // standalone, not for a set it'd help form); raise Top% or require the set.
-      //
-      // ooparts (Talisman) IS included: in CP mode every same-slot-count talisman
-      // gets the SAME global gem delta, so they differ almost only by their main
-      // (flat ATK) — the CP score ranks them by that and the dominated ones drop.
-      // Without this the talisman pool (often 60-70) multiplied the whole
-      // cartesian. EE is still exempt (single equippable piece, folded post-talisman).
+      // priority (the default-Top% case the user actually hits): each piece is
+      // worth the CP of the best outfit it can be part of, its set formed
+      // (`cpRanking.ts`). The Talisman is ranked too: with the same slots every
+      // one gets the same gems, so they differ almost only by their main. The EE
+      // and the Chaos pieces are the solve's.
       const cpEval = makeCpEvaluator({
         showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused,
       });
-      const ooEquipped = equipped.find((g) => g.slot === "ooparts") ?? null;
-      objectives = capSlots.map((slot) => {
-        const others = equipped.filter((g) => g.slot !== slot);
-        // Memoized: the slot may be ranked again once a floor scorer is engaged.
-        const memo = new Map<GearPiece, number>();
-        return (p: GearPiece): number => {
-          let v = memo.get(p);
-          // For the ooparts slot the candidate IS the talisman, so it's also the
-          // CP evaluator's ooparts arg (its ooBp bonus); elsewhere the equipped
-          // talisman stays fixed.
-          if (v === undefined) {
-            v = cpEval(computeFinalStats(composed.noGearStats, composed.scaling, others.concat(p), game), slot === "ooparts" ? p : ooEquipped);
-            memo.set(p, v);
-          }
-          return v;
-        };
+      const fixed = [...(ee ? [ee] : []), ...chaos];
+      // A slot kept as it is (or left empty) has its one piece, the others start from what is worn.
+      const worn = Object.fromEntries(SLOTS.flatMap((slot) => {
+        const p = lockedSlots.has(slot) || emptySlots.has(slot) ? pools[slot][0] : equipped.find((g) => g.slot === slot);
+        return p ? [[slot, p]] : [];
+      }));
+      // An outfit past a Max can't be shown: worth less the further it goes.
+      const maxBounds = Object.entries(filters.statFilters).flatMap(([key, b]) => (b?.max != null ? [{ key, max: b.max }] : []));
+      objectives = cpRankings(capSlots, pools, worn, (o) => {
+        const fs = computeFinalStats(composed.noGearStats, composed.scaling, [...Object.values(o).filter((p) => p !== undefined), ...fixed], game);
+        const sheet = fs as unknown as Record<string, number>;
+        return maxBounds.reduce((cp, { key, max }) => (sheet[key]! > max ? cp * Math.max(0, max / sheet[key]!) : cp), cpEval(fs, o.ooparts ?? null));
       });
     } else {
       // SOLVE (Score) with NO priority — the score is uniformly 0, so there's no

@@ -27,6 +27,8 @@
   gives at your tier and your teams under each boss. Pick one team per wave: each hero is counted against the limit of two
   waves, and **Suggest** goes through the plans that work. The Depths show when they are open, their progress until then.
   Needs the capture plugin updated (Settings › Setup).
+- **Higher CP found**: a CP solve on a hero wearing little or nothing could leave out the pieces that give the most CP
+  once their set is formed. It no longer does.
 - **Faster solves**: about a third less time for the same builds.
 - **Gems for what the hero is built for**: the best builds for Damage or EHP now get the gems that raise it, within your
   filters. The best Scores keep the gems of your priorities, so the same pieces can show up twice.

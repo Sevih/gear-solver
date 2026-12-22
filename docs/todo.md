@@ -28,10 +28,7 @@
 > qui lit le nouveau champ est publiée ; ensuite seulement on retire l'ancien.
 
 ### 🟠 Perf solver
-- [~] **Solver CP** — perf résolue (> 100 s → < 4 s sur un vrai compte : auto-prune CP-pondéré + budget de combos,
-      gemmes notées par apport CP, pin du build courant ; cf. changelog). **Reste** : (a) confirmer en jeu la justesse
-      du top-CP (≥ build équipé) ; (b) *optionnel* : la notation standalone peut sous-classer un membre de set couplé
-      (garde set-aware) ; (c) *optionnel* : B&B CP exact.
+- [~] **Solver CP** — **Reste** : confirmer en jeu la justesse du top-CP (≥ build équipé).
 
 ### Persistence
 - [~] **Equip / Unequip** — Optimizer « Apply to snapshot » et Worklist livrés ; les déplacements faits en jeu suivis en direct

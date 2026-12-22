@@ -156,12 +156,13 @@ sont ignorées (pas sur la feuille de stats visée), comme un main en % sur un a
 variante % (le −30 % SPD de Phantasm : pas de norme de roll, `isPctRollWithoutNorm` de
 `statRegistry.ts`, au lieu d'être compté −1,5 jet comme −30 SPD plats). Même règle en (c).
 
-**b) SOLVE CP sans priorité** — `cpEval` : chaque candidat classé par **le CP qu'il
-donne posé dans le build actuel du héros** (autres slots = pièces équipées), donc la
-chaîne crit/pen/spd qui scale l'ATK est réaliste. **Forme *soft* du dominance prune**.
-**Pin** de la pièce équipée → le solve ne rend jamais un CP < l'équipé. **Limite
-assumée** : pièce notée *standalone* → un membre qui ne brille qu'en complétant un
-set peut être sous-classé ; monter le Top% ou exiger le set.
+**b) SOLVE CP sans priorité** — `cpRankings` (`cpRanking.ts`) : chaque candidat vaut **le CP de la meilleure tenue dont
+il peut faire partie**. Une tenue de référence est montée depuis ce que le héros porte (meilleure pièce de chaque slot tour
+à tour, puis meilleure disposition de sets : un 4 pièces ou deux paires) ; une pièce d'armure prend le meilleur de cette
+tenue et de la meilleure disposition qui contient son set. Une tenue au-delà d'un **max** de stat vaut moins, à
+proportion du dépassement. **Pin** de la pièce équipée → le solve ne rend jamais un CP <
+l'équipé. Avant le 22/12, chaque pièce était notée dans la tenue portée : sur un héros peu équipé, les bonnes pièces
+sortaient (K : 93 945 → 116 521 CP). Mesuré sur 20 héros : un budget 4 à 8 fois plus large ne trouve rien de mieux.
 
 **c) SOLVE (Score) sans priorité** — `magnitudeScoreOf` (magnitude brute des rolls) :
 pas d'objectif (le score serait 0 partout), mais le produit **doit** rester borné
@@ -1399,9 +1400,7 @@ lent et propose de baisser Top% / poser une priorité / exiger un set. Non-bloqu
   partition weapon × helmet occupe tous les workers (§7.3), et la table de résultats est virtualisée
   (`@tanstack/react-virtual`). Le **nombre de combos** est attaqué côté pool :
   défaut Top% 60 + auto-prune CP-pondéré (phase 3b) + dominance prune (§3) +
-  set-prune (§armor). Reste optionnel : borne CP par upper-bound (branch-and-bound
-  exact) — gain incertain vu `topK = 1000`/worker, à valider par un profilage sur
-  vrai compte (footer ⏱ pour mesurer).
+  set-prune (§armor). Pas de branch-and-bound exact : rien à gagner, mesure en § phase 3b.
 - **Worker init = W × game/inventory** : `game` + inventaire sont structured-clonés
   vers chaque worker **une seule fois** (message `init`, mis en cache worker-side ;
   re-broadcast seulement à une re-capture). Chaque solve n'envoie plus que le payload

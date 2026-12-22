@@ -47,7 +47,7 @@ const MAINS: Record<string, RolledStat[]> = {
 };
 const KINDS: Record<string, { atk: number; spd: number }> = {
   A: { atk: 260, spd: 0 },
-  B: { atk: 140, spd: 3 },
+  B: { atk: 240, spd: 3 },
   F: { atk: 20, spd: 11 },
 };
 const PIECE_SLOTS = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"];

@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏅 SOLVE CP : les pièces notées avec leur set (22/12) (2026-12-22)
+
+- ✅ **Quoi.** Sans priorité, l'élagage note une pièce dans la meilleure tenue dont elle peut faire partie, sets formés, au lieu
+  de la tenue portée (`cpRanking.ts`, solver.md § phase 3b). Sur 24 héros d'un vrai compte : jamais moins de CP,
+  +4 à +24 % pour ceux qui portent peu ou rien, même durée ; pareil avec des minimums et maximums de stats.
+- **B&B exact écarté** : avec cette notation, une recherche 4 à 8 fois plus large ne trouve aucun meilleur CP (20 héros).
+
 ### ⚡ Solve plus rapide de 30 % (22/12) (2026-12-22)
 
 - ✅ **Mesure.** Un vrai compte, un worker, 1,16 M de combinaisons, dans Node (`--cpu-prof`) : 0,97 → 0,65 s sans cible, 1,87 → 1,17 s
