@@ -90,6 +90,14 @@ export async function uninstallSteamPlugin(removeBepinex = false): Promise<Steam
   }
 }
 
+/** Why the plugin can't be installed right now, null when it can — the title
+ *  of the greyed-out button, in the header and in Settings › Setup. */
+export function installBlockedReason(s: SteamStatus): string | null {
+  return s.gameRunning ? "Close OUTERPLANE first — the plugin file is locked while the game runs"
+    : !s.bundleAvailable ? "Plugin DLL not built on this side"
+    : null;
+}
+
 /** The capture pill: one vocabulary for the header pill and the first-capture
  *  steps, so they never disagree. `label` is the short state, `title`
  *  the detail (what is wrong or live, the plugin version, the game folder). */

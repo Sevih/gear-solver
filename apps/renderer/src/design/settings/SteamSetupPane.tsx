@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { cx } from "../cx.js";
-import { uninstallSteamPlugin, type SteamStatus } from "../../steam.js";
+import { installBlockedReason, uninstallSteamPlugin, type SteamStatus } from "../../steam.js";
 import type { DataVersion } from "../../data.js";
 import { useDataVersion } from "../../hooks/useDataVersion.js";
 import { dataVersionLabel } from "../../lib/dataVersion.js";
@@ -59,7 +59,8 @@ export function SteamSetupPane({ steam, loading, busy, onInstall, onLaunch, onPr
   const firstOpen = steps.findIndex((st) => !st.ok);
   const currentIndex = firstOpen < 0 ? steps.length : firstOpen;
   const doneCount = steps.filter((st) => st.ok).length;
-  const canInstall = installedOk && !busy && !s?.gameRunning && Boolean(s?.bundleAvailable);
+  const blocked = s ? installBlockedReason(s) : null;
+  const canInstall = installedOk && !busy && !blocked;
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -95,7 +96,7 @@ export function SteamSetupPane({ steam, loading, busy, onInstall, onLaunch, onPr
                 {st.id === "plugin" && (
                   <button
                     type="button" onClick={onInstall} disabled={!canInstall}
-                    title={s?.gameRunning ? "Close OUTERPLANE first — the plugin file is locked while the game runs" : !s?.bundleAvailable ? "Plugin DLL not built on this side" : "Install / update the capture plugin"}
+                    title={blocked ?? "Install / update the capture plugin"}
                     className={cx(
                       "inline-flex h-7 items-center rounded-md border px-3 text-[11.5px] font-semibold transition-colors",
                       canInstall ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25" : "cursor-not-allowed border-white/6 bg-white/2 text-zinc-500",

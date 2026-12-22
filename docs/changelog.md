@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔧 Installation du plugin : la vraie raison d'un échec (22/12) (2026-12-22)
+
+- ✅ Le serveur répondait « close the game, then retry », l'app affichait « exit 1, see Settings › Advanced ». Le message donne maintenant la raison,
+  et le bouton de l'en-tête se grise jeu ouvert, comme celui de Setup (`installBlockedReason`). FAQ corrigée : elle disait l'installation possible jeu ouvert.
+
 ### 🔌 Port 17891 pris ou réservé : l'app le dit (22/12) (2026-12-22)
 
 - ✅ Builds, teams et Worklist sont rangés pour `127.0.0.1:17891`. Port pris : l'app en prenait un autre et s'ouvrait vide, et ce qu'on y faisait

@@ -20,11 +20,9 @@ the emulator, the certificate it had trusted only lasted until the instance rest
 it once and it's no longer trusted (a few leftover files under `/sdcard` can be deleted by hand;
 see the release notes).
 
-**"Install plugin" says the game must be closed.**
-Two cases lock files in the game folder: the first install of the BepInEx loader, and updating
-a plugin the running game has already loaded. Quit OUTERPLANE, click Install again, relaunch.
-A first install while the game runs *without* any plugin yet is fine — just restart the game
-afterwards so it loads.
+**"Install plugin" is greyed out, or says the game must be closed.**
+The running game locks the files to replace. Quit OUTERPLANE, click the button again, relaunch.
+If the install fails for another reason, the notice in the bottom-right corner says which one.
 
 **The header pill stays on "Waiting for game" / nothing imports.**
 The game was started before the plugin was installed (or BepInEx isn't loading). Restart the

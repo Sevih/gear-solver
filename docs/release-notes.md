@@ -90,6 +90,7 @@
   without a word. The plugin now tries again.
 - **Capture broken by a game update**: the header now says **Capture broken** instead of **Live** when a patch stops the plugin
   from reading the game, and **Apply to snapshot** works again meanwhile.
+- **A failed plugin install says why** (game still open, download refused…), and its button is greyed out while the game runs.
 
 ## [2.7.0] — 2026-12-18
 

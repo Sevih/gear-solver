@@ -2,15 +2,18 @@
  * Client for the capture endpoints (Vite middleware in dev, the Electron
  * server in prod). POST /api/steam/install (the Steam plugin install) returns
  * a plain-text stream of progress lines, terminated by a `__EXIT__:<code>`
- * sentinel line; GET /api/capture/status reports the capture folder.
+ * sentinel line, preceded by `x  <reason>` when it failed; GET /api/capture/status reports the capture folder.
  */
 import type { LineupFile } from "./lib/teams/gameTeams.js";
 
 export interface CaptureResult {
   exitCode: number;
+  /** Why it failed, in the server's words (its `x  <reason>` line). */
+  error: string | null;
 }
 
-/** Stream a capture task's output line by line; resolves with the exit code. */
+/** Stream a capture task's output line by line; resolves with the exit code
+ *  and, for a failure, its reason. */
 export async function streamCapture(
   endpoint: "/api/steam/install",
   onLine: (line: string) => void,
@@ -21,13 +24,15 @@ export async function streamCapture(
   const reader = r.body.pipeThrough(new TextDecoderStream("utf-8")).getReader();
   let buf = "";
   let exitCode = -1;
+  let error: string | null = null;
   // Every complete line AND the final unterminated remainder go through the
   // same check — a server that ends on `__EXIT__:0` without a newline must
   // still report exit 0, not leak the sentinel as a log line (exit -1).
   const take = (line: string) => {
     const m = line.match(/^__EXIT__:(-?\d+)\s*$/);
-    if (m) exitCode = Number(m[1]);
-    else onLine(line);
+    if (m) { exitCode = Number(m[1]); return; }
+    if (line.startsWith("x  ")) error = line.slice(3).trim();
+    onLine(line);
   };
   try {
     while (true) {
@@ -45,7 +50,7 @@ export async function streamCapture(
     try { reader.releaseLock(); } catch { /* already released */ }
   }
   if (buf.length > 0) take(buf);
-  return { exitCode };
+  return { exitCode, error: exitCode === 0 ? null : error };
 }
 
 /** Captured files `autoImport` reads (data.ts) — the follower watches all four. */

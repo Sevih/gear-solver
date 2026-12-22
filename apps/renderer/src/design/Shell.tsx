@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx.js";
-import { captureBadge, type SteamStatus } from "../steam.js";
+import { captureBadge, installBlockedReason, type SteamStatus } from "../steam.js";
 
 /** Vivid violet/cyan glow background — matches the design's PageBackground.
  *  `className` lets the app shell add its layout (a full-height flex column). */
@@ -58,9 +58,11 @@ interface CaptureControlsProps {
 export function CaptureControls({ steam, onReload, busy = false }: CaptureControlsProps) {
   const s = steam?.status ?? null;
   const badge = captureBadge(s);
+  const blocked = s && !s.ready ? installBlockedReason(s) : null;
+  const off = busy || blocked != null;
   const action: { label: string; onClick: () => void; title: string } | null =
     !s || !s.installed ? null
-    : !s.ready ? { label: busy ? "Installing…" : s.plugin.present ? "Update plugin" : "Install plugin", onClick: steam!.onInstall, title: "Copy the capture plugin (BepInEx) into the Steam game folder" }
+    : !s.ready ? { label: busy ? "Installing…" : s.plugin.present ? "Update plugin" : "Install plugin", onClick: steam!.onInstall, title: blocked ?? "Copy the capture plugin (BepInEx) into the Steam game folder" }
     : !s.gameRunning ? { label: "Launch game", onClick: steam!.onLaunch, title: "Start OUTERPLANE through Steam — snapshots import as soon as you reach the lobby" }
     : null;
   return (
@@ -80,11 +82,11 @@ export function CaptureControls({ steam, onReload, busy = false }: CaptureContro
       {action && (
         <button
           onClick={action.onClick}
-          disabled={busy}
+          disabled={off}
           title={action.title}
           className={cx(
             "inline-flex h-7 items-center rounded-md border px-3 text-[11px] font-semibold transition-colors",
-            busy ? "cursor-not-allowed border-white/6 bg-white/2 text-white/65"
+            off ? "cursor-not-allowed border-white/6 bg-white/2 text-white/65"
             : "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25",
           )}
         >

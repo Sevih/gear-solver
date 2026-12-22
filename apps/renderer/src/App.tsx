@@ -537,9 +537,9 @@ export function App() {
     if (running !== "none") return;
     setRunning("steam-install");
     try {
-      const { exitCode } = await streamCapture("/api/steam/install", pushLog);
+      const { exitCode, error } = await streamCapture("/api/steam/install", pushLog);
       if (exitCode === 0) announce("Capture plugin installed — launch OUTERPLANE from Steam and play to the lobby.");
-      else announce(`Plugin install failed (exit ${exitCode}) — see Settings › Advanced.`);
+      else announce(`Plugin install failed: ${error ?? `no reason given (exit ${exitCode}) — see the log in Settings › Advanced`}`);
     } catch (err) {
       pushLog(`[client] ${err instanceof Error ? err.message : String(err)}`);
       announce("Network error during plugin install.");

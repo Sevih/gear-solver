@@ -40,6 +40,13 @@ describe("streamCapture — __EXIT__ sentinel", () => {
     expect(lines).toEqual(["step 1", "partial"]);
   });
 
+  it("gives the server's reason for a failure, none for a success", async () => {
+    stubStream([">  Game: C:/OUTERPLANE\nx  OUTERPLANE is running — close the game, then retry.\n__EXIT__:1\n"]);
+    expect(await streamCapture("/api/steam/install", () => {})).toEqual({ exitCode: 1, error: "OUTERPLANE is running — close the game, then retry." });
+    stubStream(["v  Plugin installed\n__EXIT__:0\n"]);
+    expect(await streamCapture("/api/steam/install", () => {})).toEqual({ exitCode: 0, error: null });
+  });
+
   it("handles a CRLF-terminated sentinel", async () => {
     stubStream(["ok\r\n__EXIT__:0\r\n"]);
     const { exitCode } = await streamCapture("/api/steam/install", () => {});

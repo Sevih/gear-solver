@@ -112,6 +112,12 @@ describe("GsHeader", () => {
     expect(html).toContain("game 1.11.503");
   });
 
+  it("greys the install button while the game runs, and says why", () => {
+    const html = header(steam({ ready: false, gameRunning: true }, { present: false, upToDate: false }));
+    expect(html).toMatch(/<button disabled="" title="Close OUTERPLANE first[^"]*"[^>]*>Install plugin/);
+    expect(header(steam({ ready: false }, { present: false, upToDate: false }))).toMatch(/<button title="Copy the capture plugin[^"]*"[^>]*>Install plugin/);
+  });
+
   it("shows the update badge only when one is given", () => {
     const ready = header(steam(), updateBadge(update({ state: "downloaded", version: "1.29.0" })));
     expect(ready).toContain("v1.29.0 ready");
