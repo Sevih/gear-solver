@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### ⚡ Electron 45.8.2 (22/12) (2026-12-22)
+
+- ✅ De 45.2.3 à 45.8.2, même version majeure : les correctifs de Chromium manquants. L'app construite s'ouvre et s'affiche sous Linux, fenêtre sans écran, sur la
+  capture de banc (polices embarquées chargées, aucune erreur en console). **L'installeur Windows est à essayer avant une release.**
+
 ### 🧹 npm audit : plus d'alerte dans l'app livrée (22/12) (2026-12-22)
 
 - ✅ De 21 alertes à 9. Aucune ne touche plus ce qui part chez les joueurs : `semver`, tiré par electron-updater, est forcé en 7.8.6 (`overrides`, même version majeure),
