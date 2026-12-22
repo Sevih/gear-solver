@@ -23,11 +23,11 @@ function fullEntry(extra: GearPiece[] = [], stats: AdviceInput["stats"] = null, 
   const equipped = new Map<SlotId, unknown>(SLOTS.map((s) => [s, true]));
   // Default main pieces are fully maxed (reforge 6/6, ascended) → no upgrade noise.
   const base = SLOTS.map((s, i) => mkPiece({ uid: `m${i}`, slot: s as GearPiece["slot"] }));
-  return { equipped, rawPieces: [...base, ...extra], stats, inventoryPieces, heroUid: "h", claimedBy, dmgStat: "atk" };
+  return { equipped, rawPieces: [...base, ...extra], stats, inventoryPieces, heroUid: "h", claimedBy };
 }
 
 /** The inventory-side fields for the hand-built entries (empty inventory). */
-const NO_INV = { inventoryPieces: [], heroUid: "h", dmgStat: "atk" } as const;
+const NO_INV = { inventoryPieces: [], heroUid: "h" } as const;
 
 describe("computeAdvice — rule 1 (missing / no gear)", () => {
   it("stays silent on a fully-unequipped hero", () => {
@@ -230,5 +230,48 @@ describe("computeAdvice — rule 7 (low quality)", () => {
     const raw = SLOTS.map((s, i) => mkPiece({ uid: `m${i}`, slot: s as GearPiece["slot"], subs: subs([5, 5, 5, 5]) }));
     const out = computeAdvice({ equipped, rawPieces: [...raw, tali], stats: null, ...NO_INV }, null);
     expect(out.some((a) => a.text.startsWith("Poor quality"))).toBe(false);
+  });
+});
+
+describe("computeAdvice — rule 8 (off-scaling main)", () => {
+  type Main = GearPiece["main"][number];
+  const worn = (slot: "weapon" | "accessory", ...mains: string[]) =>
+    ({ slot, main: mains.map((stat) => ({ stat, value: 1, source: "option" }) as unknown as Main) });
+  /** The lines of a hero whose weapon and accessory have these mains. */
+  const lines = (meta: AdviceInput["meta"], ...pieces: Array<ReturnType<typeof worn>>) => {
+    const base = fullEntry();
+    const rawPieces = base.rawPieces.map((p) => ({ ...p, ...(pieces.find((x) => x.slot === p.slot) ?? {}) }));
+    return computeAdvice({ ...base, rawPieces, meta }, null).map((a) => a.text).filter((t) => t.includes("main stat"));
+  };
+  const striker = (o: object = {}) => ({ cls: "CCT_ATTACKER", ...o }) as AdviceInput["meta"];
+
+  it("names the % stat of the weapon, never its flat ATK", () => {
+    expect(lines(striker(), worn("weapon", "atk", "hpPct"))).toEqual(["Weapon: main stat is HP%, this hero's damage scales on ATK%"]);
+    expect(lines(striker(), worn("weapon", "atk", "atkPct"))).toEqual([]);
+    expect(lines(striker({ dmgStat: "def" }), worn("weapon", "atk", "defPct"))).toEqual([]);
+    expect(lines(striker({ dmgStat: "hp" }), worn("weapon", "atk", "atkPct"))).toEqual(["Weapon: main stat is ATK%, this hero's damage scales on HP%"]);
+  });
+
+  it("the accessory too, when its main is ATK%, DEF% or HP%; no other slot", () => {
+    expect(lines(striker(), worn("accessory", "defPct"))).toEqual(["Accessory: main stat is DEF%, this hero's damage scales on ATK%"]);
+    for (const stat of ["pen", "spd", "critRate", "eff"]) expect(lines(striker(), worn("accessory", stat))).toEqual([]);
+    const base = fullEntry();
+    const rawPieces = base.rawPieces.map((p) => (p.slot === "helmet" ? { ...p, main: worn("weapon", "hpPct").main } : p));
+    expect(computeAdvice({ ...base, rawPieces, meta: striker() }, null).filter((a) => a.text.includes("main stat"))).toEqual([]);
+  });
+
+  it("a second stat the damage reads is fine: kit, EE, DoT", () => {
+    for (const o of [{ kitDmgSec: [{ stat: "hp", ratio: 0.03 }] }, { eeDmgSec: [{ stat: "hp", ratio: 0.03, levelThreshold: 1 }] },
+      { dots: { S1: [{ id: "x", type: "BT_DOT_BURN", stat: "hp", rate: 1, turns: 1, chance: 1000 }] } }]) {
+      expect(lines(striker(o), worn("weapon", "atk", "hpPct"))).toEqual([]);
+    }
+  });
+
+  it("a Defender's or a Healer's HP% and DEF% are left alone, not an ATK% they don't use", () => {
+    for (const cls of ["CCT_DEFENDER", "CCT_PRIEST"]) {
+      expect(lines({ cls } as AdviceInput["meta"], worn("weapon", "atk", "hpPct"), worn("accessory", "defPct"))).toEqual([]);
+      expect(lines({ cls, dmgStat: "hp" } as AdviceInput["meta"], worn("accessory", "atkPct"))).toHaveLength(1);
+    }
+    expect(lines(null, worn("weapon", "atk", "hpPct"))).toEqual([]);
   });
 });

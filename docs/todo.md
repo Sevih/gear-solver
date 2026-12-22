@@ -35,11 +35,6 @@
 - [ ] *(optionnel, si profilage)* Profiler un vrai solve (DevTools) · **SharedArrayBuffer** pour le flag `cancelled`
       (COOP/COEP) · **Object pool** `FinalStats`/`CheapRatings`.
 
-### 🟡/⚪ UX-cohérence & nits
-- [~] 🟡 **`Advices` (tab Heroes)** — 4pc dispo en inventaire et basse qualité livrés, `inventoryPieces` + `dmgStat`
-      passés dans `AdviceInput`. **Reste** : la règle main off-scaling vs `meta.dmgStat` — décision de Sevih (le
-      principe du module exclut ce qui demande de deviner l'intention).
-
 ### Persistence
 - [~] **Equip / Unequip** — Optimizer « Apply to snapshot » et Worklist livrés ; les déplacements faits en jeu suivis en direct
       (journal `item/equip` du plugin 0.2.0, G37). **Reste** : valider G37 en jeu sur le fixe ; (optionnel) un

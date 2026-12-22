@@ -498,14 +498,12 @@ interface ComposedEntry {
   heroUid: string;
   /** Unapplied Worklist reservations (pieceUid → heroUid), shared by every entry. */
   claimedBy: Readonly<Record<string, string>>;
-  /** `meta.dmgStat`, "atk" when absent — carried for the advice. */
-  dmgStat: "atk" | "def" | "hp";
 }
 
 // Per-card build advice (`computeAdvice` + `AdviceItem`) lives in
 // `lib/buildAdvice.ts` — pure + tested standalone. `ComposedEntry` structurally
 // satisfies its `AdviceInput` (equipped / rawPieces / stats / inventoryPieces /
-// heroUid / claimedBy / dmgStat), so the call site
+// heroUid / claimedBy / meta), so the call site
 // below passes the entry straight through.
 
 interface BuildCardProps {
@@ -959,7 +957,6 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
         rawPieces: raws, level, bp,
         meta, displayCharId, displayName, presetName,
         inventoryPieces: inventory.gear, heroUid: c.uid, claimedBy: worklistClaims,
-        dmgStat: meta?.dmgStat ?? "atk",
       };
     });
   }, [inventory, game, userGeasLevels, userCodexLevel, worklistClaims]);

@@ -60,7 +60,7 @@ compte, puis calculer les meilleures combinaisons par héros. Web app, données 
      in-game CalcFinalStat), comparaison vs locks régression (`data/stat-locks.json`). **Advices**
      auto par carte (`lib/buildAdvice.ts`, pur + testé) : missing/sets (3/4 : pièce libre du set
      en inventaire signalée), caps gaspillés (crc/pen >100), slots de gem vides (Talisman/EE),
-     reforges non utilisés + 6★ non ascensionné, pièces de qualité `poor`. Filtres
+     reforges non utilisés + 6★ non ascensionné, pièces de qualité `poor`, stat principale en % hors des dégâts. Filtres
      roster session-scoped.
    - **Onglet Builder** : optimiseur de gear Fribbels-style. Voir [docs/solver.md](solver.md)
      pour le détail. Worker pool en renderer, partition embarrassingly parallel, gem

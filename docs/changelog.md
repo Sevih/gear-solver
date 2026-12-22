@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 💡 Heroes : conseil sur la stat principale en % (22/12) (2026-12-22)
+
+- ✅ L'arme ou l'accessoire dont la stat principale en ATK %, DEF % ou HP % n'est pas celle des dégâts du héros est signalé, stat
+  nommée (décision de sevih, 22/12). L'ATK fixe de l'arme ne compte jamais. Règle 8 de `buildAdvice.ts`.
+- Pas signalé : une seconde stat que les dégâts lisent (kit, EE, DoT) ; HP % et DEF % chez un Defender ou un Healer. Casque,
+  armure, gants et bottes n'ont pas de choix ; talisman et pièces du Chaos se prennent pour leur effet.
+
 ### 🩸 Les DoT comptent dans les colonnes de dégâts (22/12) (2026-12-22)
 
 - ✅ **Quoi.** Dmg et Mcd ajoutent ce que les DoT du meilleur skill font sur toute leur durée, DmgS et McdS ceux de chaque skill

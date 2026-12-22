@@ -8,10 +8,11 @@
  * caps mirror the damage model (`ratings.ts`), and the reforge budget reuses
  * the solver's `maxReforgesOf` rather than re-deriving it.
  */
-import { DEFAULT_RULES, gameRulesOf, type GameData, type GearPiece } from "@gear-solver/core";
+import { DEFAULT_RULES, gameRulesOf, type CharacterDef, type GameData, type GearPiece } from "@gear-solver/core";
 import type { FinalStats } from "./composeBuild.js";
 import { overcapOf, overcapText } from "./overcap.js";
 import { maxReforgesOf } from "./solver/engine.js";
+import { defaultRuleOfClass } from "./solver/pickRule.js";
 import { gemSlotsOf } from "./solver/gems.js";
 import { gearPieceQualityTier } from "./quality.js";
 import { toDesignSlot, type SlotId } from "../design/tokens.js";
@@ -39,10 +40,38 @@ export interface AdviceInput {
   /** Unapplied Worklist reservations, pieceUid → claiming heroUid. A piece
    *  claimed for ANOTHER hero is not free; absent = no reservation. */
   claimedBy?: Readonly<Record<string, string>>;
-  /** The hero's damage-scaling stat (`meta.dmgStat`, "atk" when absent). Not
-   *  read by any rule yet: carried so an off-scaling rule needs no new
-   *  plumbing. */
-  dmgStat: "atk" | "def" | "hp";
+  /** The hero's kit (`game.characters`): what their damage reads. Null or
+   *  absent = unknown, no off-scaling advice. */
+  meta?: Pick<CharacterDef, "cls" | "dmgStat" | "kitDmgSec" | "dmgSec" | "eeDmgSec" | "dots"> | null;
+}
+
+/** The three main stats a hero's damage can scale on, as the pieces carry them. */
+const SCALING_MAIN: Readonly<Record<string, { stat: "atk" | "def" | "hp"; label: string }>> = {
+  atkPct: { stat: "atk", label: "ATK%" }, defPct: { stat: "def", label: "DEF%" }, hpPct: { stat: "hp", label: "HP%" },
+};
+
+/** The slots whose % main stat is the player's choice. The helmet and the boots
+ *  always have HP%, the armor and the gloves no scaling %. The Talisman and the
+ *  Chaos pieces are picked for their effect. */
+const CHOSEN_MAIN_SLOTS: ReadonlyArray<GearPiece["slot"]> = ["weapon", "accessory"];
+
+/** Rule 8 — see `computeAdvice`. */
+function offScaling(entry: AdviceInput): AdviceItem[] {
+  const { meta } = entry;
+  if (!meta) return [];
+  const main = meta.dmgStat ?? "atk";
+  const read = new Set<string>([
+    main,
+    ...[...(meta.kitDmgSec ?? meta.dmgSec ?? []), ...(meta.eeDmgSec ?? [])].map((b) => b.stat),
+    ...Object.values(meta.dots ?? {}).flat().map((d) => d.stat),
+  ]);
+  const forDamage = defaultRuleOfClass(meta.cls) === "dmg";
+  const label = Object.values(SCALING_MAIN).find((m) => m.stat === main)!.label;
+  return CHOSEN_MAIN_SLOTS.flatMap((slot) => entry.rawPieces.filter((p) => p.slot === slot).map((p) => ({ p, slot }))).flatMap(({ p, slot }) => {
+    const off = p.main.filter((m) => m.source === "option").map((m) => SCALING_MAIN[m.stat])
+      .find((m) => m && !read.has(m.stat) && (forDamage || m.stat === "atk"));
+    return off ? [{ tone: "warn" as const, text: `${ADVICE_SLOT_LABEL[slot ?? ""]}: main stat is ${off.label}, this hero's damage scales on ${label}` }] : [];
+  });
 }
 
 /** The four slots that carry an `armorSetId` — a 3/4 set's missing piece goes
@@ -102,7 +131,13 @@ const ADVICE_SLOT_LABEL: Record<string, string> = {
  *   7. Low quality — equipped pieces whose quality tier (`lib/quality.ts`, the
  *      Inventory tab's rule) is `poor`, listed in one line.
  *
- *  Rules 4-7 only run on a fully-main-equipped hero (rule 1 returns early
+ *   8. Off-scaling main — the weapon's or accessory's % main stat (never the
+ *      weapon's flat ATK) is ATK%, DEF% or HP% and the hero's damage reads
+ *      another one (`meta.dmgStat`; a stat the kit, the EE or a DoT reads too is
+ *      fine). For a Defender or a Healer, HP% and DEF% are what they live on:
+ *      ATK% alone is flagged.
+ *
+ *  Rules 4-8 only run on a fully-main-equipped hero (rule 1 returns early
  *  otherwise) so they never fire on a half-built roster. Set tiers are read
  *  from `game.sets` (the T4 `level === 2` row, same derivation as the
  *  Builder's set catalog) — no assumed set sizes. */
@@ -221,6 +256,9 @@ export function computeAdvice(entry: AdviceInput, game: GameData | null): Advice
     .filter((s) => rawPieces.some((p) => toDesignSlot(p.slot) === s && gearPieceQualityTier(p) === "poor"))
     .map((s) => ADVICE_SLOT_LABEL[s] ?? s);
   if (poor.length > 0) out.push({ tone: "info", text: `Poor quality: ${poor.join(", ")}` });
+
+  // Rule 8 — a % main stat the hero's damage doesn't read.
+  out.push(...offScaling(entry));
 
   return out;
 }
