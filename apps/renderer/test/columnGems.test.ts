@@ -65,6 +65,24 @@ describe("the gems of the column", () => {
     expect((await solve({}, { statFilters: { hp: { max: hp } } })).every((b) => b.finalStats.hp <= hp)).toBe(true);
   });
 
+  it("a CP bound the new gems miss leaves the build with the priority's", async () => {
+    // One build kept by Score: the best EHP comes from the column's list alone.
+    const rowsFor = async (cp?: { max: number }) => {
+      const req = request({ topK: 1 }, cp ? { ratingFilters: { cp } } : {});
+      const ctx = { req, ...precomputeContext(req) };
+      const r = await solveChunk(ctx, 0, 1, 1);
+      const raw = top(r.columnBuilds);
+      return { raw, cp: finalizeBuilds(ctx, [raw], req.mode)[0]?.cp, out: finalizeBuilds(ctx, withGemsForColumn(ctx, r), req.mode) };
+    };
+    const free = await rowsFor();
+    const same = (b: SolveBuild) => b.pieceUids.join() === free.raw.pieceUids.join();
+    const swapped = free.out.find((b) => same(b) && b.gemsFor)!;
+    expect(free.out.filter(same)).toEqual([swapped]);
+    expect(swapped.cp!).toBeGreaterThan(free.cp!);
+    const bounded = await rowsFor({ max: swapped.cp! - 1 });
+    expect(bounded.out.filter(same).map((b) => b.gemsFor)).toEqual([undefined]);
+  });
+
   it("DMG RED gems only when the priority asks for them; a stat it rejects never", async () => {
     expect((await solve()).some((b) => gemsOf(b).includes(RED))).toBe(false);
     expect(gemsOf(top(await solve({}, { priority: { atk: 3, dmgReduce: 1 } })))).toContain(RED);

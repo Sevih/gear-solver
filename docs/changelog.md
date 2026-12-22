@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Une borne de CP ne retire plus la meilleure ligne d'une colonne (22/12) (2026-12-22)
+
+- ✅ La variante aux gemmes de la colonne jugée remplaçait le build d'origine avant le contrôle du CP : si elle sortait de la borne, les deux disparaissaient. Avec une borne, les deux restent candidats.
+
 ### 🪪 Presets : le type compte dans l'identité (22/12) (2026-12-22)
 
 - ✅ Rang, héros de référence, règle et pièces tenues étaient rangés par numéro seul : un preset normal 3 et un preset Master League 3 partageaient tout.

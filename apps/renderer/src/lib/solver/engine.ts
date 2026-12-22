@@ -2625,7 +2625,9 @@ const COLUMN_GEMS_KEPT = 20;
 
 /** A chunk's `columnBuilds`, its best builds of the column the hero is judged
  *  on with the gems that raise it (`withColumnGems`), within the solve's
- *  filters. One already there is replaced; one of `builds` stays as it is too. */
+ *  filters. One already there is replaced; one of `builds` stays as it is too,
+ *  and with a CP bound every one does: the CP is only checked afterwards
+ *  (`finalizeBuilds`), other gems can take the build out of it. */
 export function withGemsForColumn(ctx: SolveContext, { builds, columnBuilds }: Pick<SolveChunkResult, "builds" | "columnBuilds">): SolveBuild[] {
   const column = ctx.req.column;
   if (!column) return columnBuilds;
@@ -2636,7 +2638,7 @@ export function withGemsForColumn(ctx: SolveContext, { builds, columnBuilds }: P
   for (const b of best.toSorted()) {
     const g = withColumnGems(ctx, b, column, accepts);
     if (!g) continue;
-    out.delete(b);
+    if (!ctx.req.filters.ratingFilters.cp) out.delete(b);
     out.add(g);
   }
   return [...out];
