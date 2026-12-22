@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧪 Le vrai worker du solveur est testé (22/12) (2026-12-22)
+
+- ✅ Les tests jouaient le worker eux-mêmes. `solverWorker.test.ts` lance le vrai fichier : une réponse par recherche, aucune d'une recherche remplacée ou annulée,
+  une erreur avant `init`, et un `init` partiel qui garde le reste.
+
 
 
 ### ⚡ Electron 45.8.2 (22/12) (2026-12-22)
