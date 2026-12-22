@@ -8,7 +8,8 @@ import { computeAdvice, type AdviceItem } from "../lib/buildAdvice.js";
 import { parseStatLocks, type LockEntry, type LocksMap } from "../lib/statLocks.js";
 import { cx } from "../design/cx.js";
 import { jsonWithSets, usePersistedState, useSessionState } from "../hooks/usePersistedState.js";
-import { useScrollMemory } from "../hooks/useScrollMemory.js";
+import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
+import { rememberedScroll, useScrollMemory } from "../hooks/useScrollMemory.js";
 import { CyanButton } from "../design/Shell.js";
 import { CharacterPortrait, SlotMini, StatIcon } from "../design/EquipmentIcon.js";
 import { RichTooltip } from "../design/RichTooltip.js";
@@ -537,6 +538,15 @@ interface BuildCardProps {
   rank: number | null;
 }
 
+/** A card's usual height, before it is measured (it wraps on a narrow window). */
+const CARD_HEIGHT = 140;
+const CARD_GAP = 8;
+/** The cards' heights as last measured, for the next visit: with estimates the
+ *  remembered scroll position would fall on another hero. */
+let measuredCards: VirtualItem[] = [];
+/** Cards kept rendered above and below the visible ones. */
+const CARD_OVERSCAN = 3;
+
 const NOTE_MAX = 200;
 
 /** Hover help of the rank field on a build card. */
@@ -671,10 +681,6 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
   return (
     <div
       className="relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5 backdrop-blur-sm"
-      // Each row is much shorter than the old card — keep CSS-native
-      // virtualization but match the smaller intrinsic height so the browser
-      // can skip layout/paint for offscreen rows without over-reserving space.
-      style={{ contentVisibility: "auto", containIntrinsicSize: "0 96px" }}
     >
       <div className="flex shrink-0 flex-col items-center gap-1">
         <CharacterPortrait
@@ -1027,6 +1033,22 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
   const equippedCount = useMemo(() => roster.reduce((n, e) => n + (e.count > 0 ? 1 : 0), 0), [roster]);
 
   // The landing tab: a fresh install meets the first-capture steps here.
+  // Only the cards on screen are in the page: the whole roster is 18 000
+  // elements, and clearing the search blocked the app while it built them.
+  const cards = useVirtualizer({
+    count: roster.length,
+    getScrollElement: () => scroll.ref.current,
+    getItemKey: (i) => roster[i]!.char.uid,
+    estimateSize: () => CARD_HEIGHT,
+    gap: CARD_GAP,
+    overscan: CARD_OVERSCAN,
+    paddingStart: 12,
+    paddingEnd: 24,
+    initialOffset: () => rememberedScroll("heroes stats"),
+    initialMeasurementsCache: measuredCards,
+  });
+  useEffect(() => () => { measuredCards = cards.measurementsCache; }, [cards]);
+
   if (!inventory) return <FirstCapture steam={steam} onOpenSetup={onOpenSetup} />;
 
   return (
@@ -1049,7 +1071,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
           space left by the FilterBar and stays correct when the status bar
           (dynamic) appears/disappears. */}
       {/* Dragging a hero near the top or bottom edge scrolls the list. */}
-      <div {...scroll} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
+      <div {...scroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6">
         {roster.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
             {inventory.characters.length === 0 ? (
@@ -1062,21 +1084,27 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
             )}
           </div>
         ) : (
-          roster.map((entry) => (
-            <BuildCard
-              key={entry.char.uid}
-              entry={entry}
-              lockEntry={lockedStats[entry.char.uid] ?? null}
-              setLocks={setLockedStats}
-              game={game}
-              debug={debug}
-              note={notes[entry.char.uid] ?? ""}
-              onChangeNote={setNote}
-              onOptimize={onOptimize}
-              onSlot={openSlot}
-              rank={heroPriority[entry.char.uid] ?? null}
-            />
-          ))
+          <div className="relative w-full shrink-0" style={{ height: cards.getTotalSize() }}>
+            {cards.getVirtualItems().map((item) => {
+              const entry = roster[item.index]!;
+              return (
+                <div key={item.key} ref={cards.measureElement} data-index={item.index} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${item.start}px)` }}>
+                  <BuildCard
+                    entry={entry}
+                    lockEntry={lockedStats[entry.char.uid] ?? null}
+                    setLocks={setLockedStats}
+                    game={game}
+                    debug={debug}
+                    note={notes[entry.char.uid] ?? ""}
+                    onChangeNote={setNote}
+                    onOptimize={onOptimize}
+                    onSlot={openSlot}
+                    rank={heroPriority[entry.char.uid] ?? null}
+                  />
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
       {picking && pickingHero && inventory && game && (

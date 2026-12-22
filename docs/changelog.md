@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 📜 Heroes › Stats and gear : seuls les héros à l'écran sont rendus (22/12) (2026-12-22)
+
+- ✅ 126 cartes, 18 000 éléments, toujours dans la page : vider la recherche bloquait 0,3 s. La liste est virtualisée : 8 à 9 cartes, 62 ms pour vider la recherche.
+  Vérifié dans l'app construite sous Linux, fenêtre sans écran : aucune carte superposée, retour d'onglet à la même place, fenêtre étroite comprise.
+
 ### 🪙 Un gain d'or ne recalcule plus l'Optimizer (22/12) (2026-12-22)
 
 - ✅ Une capture qui laisse l'équipement et les héros tels quels (44 gestes sur 61 rejoués) garde le même inventaire en mémoire : rien de ce qui en dépend n'est refait.
