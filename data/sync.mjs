@@ -7,7 +7,10 @@
  * Also refreshes `apps/desktop/src/game-client.json`, the committed copy of
  * outerpedia's `data/curated/game-client.json` (Steam appid / exe / roots and
  * the pinned BepInEx release, read by steam-capture.ts). Not a solver table:
- * it ships inside the app build and is never downloaded at runtime.
+ * it ships inside the app build and is never downloaded at runtime. Its
+ * `bepinex` block stays this repository's (scripts/bepinex-pin.mjs): when
+ * outerpedia names another release, the sync says so and goes on; with
+ * `--release` (scripts/release.mjs) it stops before writing anything.
  *
  * Run after a game patch (once outerpedia's `datagen:build` + `promote` ran):
  *   node data/sync.mjs      (or: npm run data:sync)
@@ -22,10 +25,11 @@
  * artifact (`solver-files-optional.json`) absent from the checkout is skipped
  * with a log line instead; present, it is checked and copied like the others.
  */
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { REPO_ROOT, findOuterpediaCheckout } from "../scripts/outerpedia-checkout.mjs";
+import { keepBepinex } from "../scripts/bepinex-pin.mjs";
 import { schemaRefusal } from "../scripts/solver-schema.mjs";
 // The one list of solver artifacts, shared with the app's runtime sync
 // (apps/desktop/src/data-sync.ts); outerpedia's datagen/generators/solver.ts
@@ -77,6 +81,25 @@ for (const f of SOLVER_FILES) {
     process.exit(1);
   }
 }
+// Shared Steam client reference (outerpedia's tests guard its shape; ours
+// compare the copy against it), but for its BepInEx release.
+const GAME_CLIENT = join("data", "curated", "game-client.json");
+const gameClientSrc = join(root, GAME_CLIENT);
+const gameClientCopy = join(REPO_ROOT, "apps", "desktop", "src", "game-client.json");
+if (!existsSync(gameClientSrc)) {
+  console.error(`missing reference: ${gameClientSrc}; data/derived left untouched`);
+  process.exit(1);
+}
+const gameClient = keepBepinex(readFileSync(gameClientSrc, "utf-8"), readFileSync(gameClientCopy, "utf-8"));
+if (!gameClient.same) {
+  const message = "outerpedia names another BepInEx release than the one checked here (scripts/bepinex-pin.mjs says how to take it)";
+  if (process.argv.includes("--release")) {
+    console.error(`${message}; nothing written`);
+    process.exit(1);
+  }
+  console.warn(`${message}; this repository's is kept`);
+}
+
 // version.json last: its hash is what the app compares.
 for (const [f, json] of tables) if (f !== "version.json") writeFileSync(join(DERIVED, f), json);
 writeFileSync(join(DERIVED, "version.json"), tables.get("version.json"));
@@ -84,13 +107,5 @@ const version = JSON.parse(tables.get("version.json"));
 console.log(`synced ${tables.size} tables from ${checkout}`);
 console.log(`derived version: ${version.hash} (built ${version.builtAt})`);
 
-// Shared Steam client reference, copied verbatim (outerpedia's tests guard its
-// shape; ours compare the copy against it).
-const GAME_CLIENT = join("data", "curated", "game-client.json");
-const gameClientSrc = join(root, GAME_CLIENT);
-if (!existsSync(gameClientSrc)) {
-  console.error(`missing reference: ${gameClientSrc}`);
-  process.exit(1);
-}
-copyFileSync(gameClientSrc, join(REPO_ROOT, "apps", "desktop", "src", "game-client.json"));
+writeFileSync(gameClientCopy, gameClient.text);
 console.log(`synced game-client.json from ${gameClientSrc}`);

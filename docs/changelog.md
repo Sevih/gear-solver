@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔒 BepInEx changé dans outerpedia : les tables partent, la release refuse (suite de l'audit 33, 22/12) (2026-12-22)
+
+- ✅ Le garde-fou du 33 arrêtait `data-sync` en entier, tables comprises. La synchro garde maintenant la version de BepInEx de ce dépôt et prend tout le reste d'outerpedia ; un
+  dernier job passe au rouge après le push tant que les deux diffèrent. `npm run release`, lui, s'arrête avant d'écrire quoi que ce soit. Pour prendre une nouvelle version : la
+  vérifier sur la page de BepInEx, puis l'écrire dans `game-client.json` et dans `game-client.test.ts`. Le nouveau job n'a pas encore tourné sur GitHub.
+
 ### 🧱 La relecture des réglages sort d'`App.tsx` (audit 29, première étape, 22/12) (2026-12-22)
 
 - ✅ Filtres par héros et par preset, héros des presets, Worklist, pièces exclues et équipes passent par `hooks/useStored.ts` : lus au départ, écrits à chaque changement, relus après

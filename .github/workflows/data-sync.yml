@@ -14,7 +14,9 @@ name: Data sync
 # typecheck + tests itself before pushing: a failure leaves it red and pushes
 # nothing. Two jobs, so that no npm package ever runs next to a token that can
 # write to main: `check` installs and tests with a read token, `push` runs the
-# same sync again (sync.mjs uses Node alone), commits and pushes.
+# same sync again (sync.mjs uses Node alone), commits and pushes. A third,
+# `bepinex`, turns the run red AFTER the push while outerpedia names a BepInEx
+# release nobody checked here: the tables went through, a release is refused.
 on:
   schedule:
     - cron: '17 6 * * *'
@@ -35,6 +37,7 @@ jobs:
     outputs:
       changed: ${{ steps.sync.outputs.changed }}
       outerpedia_ref: ${{ steps.sync.outputs.outerpedia_ref }}
+      bepinex: ${{ steps.sync.outputs.bepinex }}
     env:
       # Neither the sync, typecheck nor the tests launch Electron: skip its ~100 MB download.
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
@@ -72,6 +75,11 @@ jobs:
         run: |
           OUTERPEDIA_PATH="$GITHUB_WORKSPACE/outerpedia" node data/sync.mjs
           outerpedia_ref=$(git -C outerpedia rev-parse HEAD)
+          # The sync keeps this repository's BepInEx release: the last job says
+          # when outerpedia names another one.
+          ours=$(jq -cS .bepinex apps/desktop/src/game-client.json)
+          theirs=$(jq -cS .bepinex outerpedia/data/curated/game-client.json)
+          if [ "$ours" != "$theirs" ]; then echo "bepinex=differs" >> "$GITHUB_OUTPUT"; fi
           # `git status --porcelain`, not `git diff`: a table published for the first
           # time is an UNTRACKED file, invisible to `git diff` (items.json, 28/10).
           if [ -z "$(git status --porcelain -- data/derived apps/desktop/src/game-client.json)" ]; then
@@ -160,3 +168,15 @@ jobs:
               echo "\`game-client.json\` client: \`$client_before\` → \`$client_after\`"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  bepinex:
+    name: BepInEx release to check by hand
+    needs: [check, push]
+    # Whatever became of the push, skipped (no new table) included.
+    if: ${{ !cancelled() && needs.check.outputs.bepinex == 'differs' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error title=BepInEx release changed in outerpedia::The tables are not held back, but game-client.json keeps this repository's BepInEx release and the next app release is refused. Check the new one on BepInEx's own release page, then write it in apps/desktop/src/game-client.json and apps/desktop/test/game-client.test.ts."
+          exit 1

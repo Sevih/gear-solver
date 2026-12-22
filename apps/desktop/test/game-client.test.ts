@@ -16,13 +16,13 @@ describe("game-client.json", () => {
   // CI has no outerpedia checkout: say so instead of passing silently.
   it.skipIf(!checkout)(`matches outerpedia's ${REFERENCE}${checkout ? "" : " (skipped: no outerpedia checkout found)"}`, () => {
     const reference = JSON.parse(readFileSync(join(checkout!, REFERENCE), "utf-8"));
-    expect(copy).toEqual(reference);
+    // The BepInEx release is this repository's own (see below).
+    expect({ ...copy, bepinex: null }).toEqual({ ...reference, bepinex: null });
   });
 
-  // The app downloads this and puts it in the player's game. Its SHA-256 comes
-  // from the same file as its URL, copied every day by data-sync.yml: written
-  // here too, a change made in outerpedia stops the sync and the release until
-  // someone checks it on BepInEx's own release page and edits this block.
+  // The app downloads this and puts it in the player's game. Another release is
+  // checked on BepInEx's own page, then written in game-client.json and here:
+  // the sync never takes it from outerpedia (scripts/bepinex-pin.mjs).
   it("installs the BepInEx release checked by hand", () => {
     expect(copy.bepinex).toEqual({
       version: "5.4.23.5",

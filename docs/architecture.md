@@ -18,7 +18,7 @@ by hand (manual import).
   play — no root, no proxy, no certificate. See [tools/capture-steam/README.md](../tools/capture-steam/README.md).
   What the app knows of the Steam client (appid, exe, Steam roots, the pinned BepInEx release and its
   SHA-256) comes from outerpedia's `data/curated/game-client.json`, copied as
-  `apps/desktop/src/game-client.json`, bundled into each build and refreshed by `npm run data:sync`
+  `apps/desktop/src/game-client.json`, bundled into each build and refreshed by `npm run data:sync` (its `bepinex` block excepted: changed by hand only, `scripts/bepinex-pin.mjs`)
   (also run daily by `.github/workflows/data-sync.yml`, see below).
   Everything OS-specific in that flow (Steam roots, the game's process, launching it, unzipping
   BepInEx, how a path reads from inside the game) sits behind `apps/desktop/src/platform.ts`:

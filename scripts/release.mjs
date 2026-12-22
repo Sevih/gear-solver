@@ -393,7 +393,8 @@ let committed = false;
 try {
   // ── DATA REFRESH ─────────────────────────────────────────────────────
   step(3, "Refresh derived game data from the outerpedia checkout");
-  run("node data/sync.mjs");
+  // `--release`: refused while outerpedia names a BepInEx release nobody checked here.
+  run("node data/sync.mjs --release");
 
   // ── CHECKS ───────────────────────────────────────────────────────────
   // After the data refresh, so the tests (contract shape, oracles) run against
