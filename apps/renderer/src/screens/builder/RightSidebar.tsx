@@ -3,6 +3,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { cx } from "../../design/cx.js";
+import { useConfirmClick } from "../../design/settings/useConfirmClick.js";
 import type { SavedBuild } from "../../lib/storage/savedBuilds.js";
 import type { FilterPreset } from "../../lib/storage/filterPresets.js";
 import { LOCAL_PRESET_NAME_MAX, validLocalPresetName } from "../../lib/storage/localPresets.js";
@@ -70,7 +71,7 @@ export function RightSidebar({
         <RecoStatusLines recoStatus={recoStatus} />
       </Panel>
 
-      <Panel foldId="saved" title="Saved builds" hint="Click a build to load it into the table + bottom band. The trash icon removes it permanently." width="w-full">
+      <Panel foldId="saved" title="Saved builds" hint="Click a build to load it into the table + bottom band. ✕, clicked twice, removes it permanently." width="w-full">
         {savedBuilds.length === 0 ? (
           <div className="text-[10.5px] italic text-white/65">No saved builds for this hero.</div>
         ) : (
@@ -189,10 +190,12 @@ function SaveLocalPreset({ canSave, onSave }: { canSave: boolean; onSave: (name:
 }
 
 /** Compact row for the Library panels — title (clickable) + small subtitle
- *  + delete affordance on hover. Same shape for builds and presets. */
-function LibraryRow({
+ *  + delete affordance on hover or keyboard focus, clicked twice like every
+ *  other delete. Same shape for builds and presets. */
+export function LibraryRow({
   title, subtitle, onClick, onDelete,
 }: { title: string; subtitle: string; onClick: () => void; onDelete: () => void }) {
+  const [armed, confirmClick] = useConfirmClick();
   return (
     <li className="group flex items-center justify-between gap-1 rounded px-1 py-0.5 hover:bg-white/4">
       <button
@@ -206,11 +209,15 @@ function LibraryRow({
       </button>
       <button
         type="button"
-        onClick={onDelete}
-        className="shrink-0 px-1 text-[12px] text-white/55 opacity-0 transition-opacity hover:text-rose-300 group-hover:opacity-100"
-        title="Delete"
+        onClick={() => confirmClick(onDelete)}
+        className={cx(
+          "shrink-0 px-1 transition-opacity focus-visible:opacity-100 group-hover:opacity-100",
+          armed ? "text-[11px] font-semibold text-rose-300" : "text-[12px] text-white/55 opacity-0 hover:text-rose-300",
+        )}
+        title={armed ? "Click again to delete" : "Delete"}
+        aria-label={armed ? `Click again to delete ${title}` : `Delete ${title}`}
       >
-        ✕
+        {armed ? "Delete?" : "✕"}
       </button>
     </li>
   );

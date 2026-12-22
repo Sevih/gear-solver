@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### 🗑️ Build ou filter set supprimé : deux clics (22/12) (2026-12-22)
+
+- ✅ Le ✕ de la barre de droite supprimait aussitôt, sans retour. Il demande maintenant un second clic (« Delete? », 4 s), comme ailleurs, et il se voit au clavier.
+
 ### 🔠 Polices embarquées (22/12) (2026-12-22)
 
 - ✅ La fenêtre attendait la feuille de Google Fonts : 0,2 à 1,4 s quand Google répond, 30 s de fenêtre vide quand la connexion pend. Geist et Geist Mono sont
