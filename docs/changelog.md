@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Solveur : trois modules sortent d'`engine.ts` (audit 29, 2026-12-22)
+
+- ✅ `reforgeProjection.ts` (modes de reforge, plafond d'une pièce, ticks simulés), `topK.ts` (ordre des builds, tas des meilleurs) et `poolPrune.ts` (budget de combinaisons,
+  borne d'un Min, dominance en SOLVE CP). Du code déplacé, pas réécrit : `engine.ts` passe de 2 961 à 2 091 lignes et réexporte les mêmes noms.
+- ✅ Mesuré sur une vraie capture : 256 calculs (8 héros, Score et CP, 16 jeux de filtres), résultats identiques, temps inchangé (58 à 60 s de recherche avant et après).
+
 ### 🧹 App : les 6 avertissements de lint de `useStored` (2026-12-22)
 
 - ✅ Les setters de `useStored` sont nommés dans les dépendances des hooks d'`App.tsx`. Ils sont stables : rien ne change à l'usage, le lint revient à son compte d'avant.

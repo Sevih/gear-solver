@@ -5,7 +5,7 @@
  * Optimizer toolbar and Settings › Solver show.
  */
 import type { TargetChoice } from "./target.js";
-import type { ReforgeMode, ReforgeTickWeights } from "./engine.js";
+import type { ReforgeMode, ReforgeTickWeights } from "./reforgeProjection.js";
 import type { SingularityGrade } from "../singularityPassives.js";
 
 /** Reforge context carried alongside a result set — the mode + priority the

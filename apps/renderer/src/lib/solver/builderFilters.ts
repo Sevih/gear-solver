@@ -12,7 +12,7 @@ import { SINGULARITY_GRADES, type PassiveGroup, type SingularityGrade } from "..
 import { familyState } from "./talismanFamily.js";
 import { sanitizeChaosPrefs, withModuleEffectToggled, withModuleOrder, withReactorLineToggled, withReactorOrder, type ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RecoFilterPatch } from "../reco/translateReco.js";
-import type { ReforgeMode } from "./engine.js";
+import type { ReforgeMode } from "./reforgeProjection.js";
 import type { TargetChoice } from "./target.js";
 import { ARMOR_SLOTS } from "./setPlans.js";
 import type { EquippedScope, SetPlan, SolveFilters } from "./types.js";
