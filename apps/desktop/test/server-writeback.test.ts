@@ -64,6 +64,29 @@ describe("POST /api/captured/user-item vs the Steam source", () => {
   });
 });
 
+describe("POST /api/captured/user-item vs the last in-game moves", () => {
+  it("folds them first, refuses an edit computed before them, and never replays them over the next one", async () => {
+    const { handle, file } = await setup();
+    const item = (uid: string, charUid: string) => ({ ItemUID: uid, ItemID: 1, CharUID: charUid });
+    const holderOf = (body: string) => (JSON.parse(body) as { ItemList: { ItemUID: string; CharUID: string }[] }).ItemList.map((i) => i.CharUID);
+    writeFileSync(file, JSON.stringify({ ItemList: [item("9", "100")] }));
+    const post = (call: Parameters<Parameters<typeof withServer>[1]>[0], etag: string, charUid: string) => call("/api/captured/user-item", {
+      method: "POST", headers: { "content-type": "application/json", "if-match": etag }, body: JSON.stringify({ ItemList: [item("9", charUid)] }),
+    });
+    await withServer(handle, async (call) => {
+      const before = await call("/captured/user_item.json");
+      // The last move of the session, journaled, not folded yet: 9 goes to 200.
+      writeFileSync(join(file, "..", "equip-events.ndjson"), `${JSON.stringify({ seq: 1, path: "/item/equip", res: { CharUID: "200", UnEquipCharUID: "100", ToEquipUID: "9", ToInvenUID: "0" } })}\n`);
+      expect((await post(call, String(before.headers.etag), "300")).status).toBe(412);
+      const after = await call("/captured/user_item.json");
+      expect(holderOf(after.body)).toEqual(["200"]);
+      expect((await post(call, String(after.headers.etag), "300")).status).toBe(204);
+      await call("/api/capture/status");
+      expect(holderOf(readFileSync(file, "utf-8"))).toEqual(["300"]);
+    });
+  });
+});
+
 describe("POST /api/capture/wipe vs the Steam source", () => {
   it("is refused while the Steam plugin is live (it would refill the folder behind the wipe)", async () => {
     const { handle, file } = await setup();

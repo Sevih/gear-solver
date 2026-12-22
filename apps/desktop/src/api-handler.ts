@@ -84,6 +84,12 @@ function mime(file: string): string {
   return MIME[extname(file).toLowerCase()] ?? "application/octet-stream";
 }
 
+/** A file's ETag (size + mtime), null when it is absent. */
+function etagOf(file: string): string | null {
+  const st = statSync(file, { throwIfNoEntry: false });
+  return st ? `W/"${st.size}-${Math.floor(st.mtimeMs)}"` : null;
+}
+
 /** Stream a static file with an ETag built from size+mtime; honor If-None-Match
  *  for cheap 304s. `headers` are added before the body (server.ts sets the
  *  renderer document's CSP through it). */
@@ -97,8 +103,8 @@ export function serveStatic(
   if (cacheMode === "long") {
     res.setHeader("Cache-Control", "public, max-age=86400");
   } else {
-    const st = statSync(file);
-    const etag = `W/"${st.size}-${Math.floor(st.mtimeMs)}"`;
+    const etag = etagOf(file);
+    if (etag === null) { res.statusCode = 404; res.end("not found"); return; }
     if (req.headers["if-none-match"] === etag) {
       res.statusCode = 304;
       res.end();
@@ -495,6 +501,10 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
     // clobber the edit — moves made in-game reach the snapshot through the
     // equip journal instead. Not refused when a game update broke the capture:
     // nothing follows the game then.
+    // Last moves made before the game closed may still wait in the journal: they
+    // are folded first, and an edit computed on the snapshot from before them
+    // (`If-Match`) is refused (412, the client reads again) — written, the next
+    // fold would have replayed the whole journal over it.
     if (url === "/api/captured/user-item" && req.method === "POST") {
       res.setHeader("Content-Type", "application/json");
       // The plugin probe is async (tasklist): start it now, decide once the body is in.
@@ -509,6 +519,13 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
         try {
           const parsed = JSON.parse(body) as { ItemList?: unknown };
           if (!Array.isArray(parsed.ItemList)) throw new Error("missing ItemList[]");
+          equipJournal.sync();
+          const base = req.headers["if-match"];
+          if (base !== undefined && base !== etagOf(join(captureOut, "user_item.json"))) {
+            res.statusCode = 412;
+            res.end(JSON.stringify({ error: "The captured snapshot changed meanwhile" }));
+            return;
+          }
           writeAtomic(join(captureOut, "user_item.json"), body);
           equipJournal.noteSnapshotWritten();
           dlog("capture", `user_item.json rewritten (${parsed.ItemList.length} items)`);

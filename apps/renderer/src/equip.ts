@@ -17,13 +17,14 @@ import { equipItem, unequipItem, type GameData, type RawUserItem } from "@gear-s
 import type { SteamStatus } from "./steam.js";
 
 /** Read the current captured snapshot (served live by the dev middleware /
- *  prod server). Null when no capture is present or the shape is unexpected. */
-async function fetchRawUserItem(): Promise<RawUserItem | null> {
+ *  prod server) and its ETag. Null when no capture is present or the shape is
+ *  unexpected. */
+async function fetchRawUserItem(): Promise<{ raw: RawUserItem; etag: string | null } | null> {
   try {
     const r = await fetch("/captured/user_item.json");
     if (!r.ok) return null;
     const j = (await r.json()) as RawUserItem | null;
-    return j && Array.isArray(j.ItemList) ? j : null;
+    return j && Array.isArray(j.ItemList) ? { raw: j, etag: r.headers.get("etag") } : null;
   } catch {
     return null;
   }
@@ -52,16 +53,32 @@ export function applyBlockedReason(steam: Pick<SteamStatus, "live" | "captureBro
   return steam?.live && !steam.captureBroken ? "The game is open: close it to apply a build to the snapshot (in-game moves already reach the app on their own)." : null;
 }
 
+/** Edits tried again when the snapshot moved between the read and the write. */
+const EDIT_TRIES = 3;
+
+/** Read the snapshot, edit it, write it — again when it changed meanwhile (412:
+ *  the server just folded the last in-game moves into it). */
+async function editUserItem(edit: (raw: RawUserItem) => RawUserItem): Promise<EquipOutcome> {
+  for (let i = 0; i < EDIT_TRIES; i++) {
+    const read = await fetchRawUserItem();
+    if (!read) return "no-snapshot";
+    const outcome = await writeUserItem(edit(read.raw), read.etag);
+    if (outcome !== "stale") return outcome;
+  }
+  return "failed";
+}
+
 /** Persist a rewritten snapshot, marked as edited here until the next capture
- *  (the Worklist keeps its lines meanwhile). */
-async function writeUserItem(raw: RawUserItem): Promise<EquipOutcome> {
+ *  (the Worklist keeps its lines meanwhile). "stale" = `etag` is no longer the
+ *  snapshot's. */
+async function writeUserItem(raw: RawUserItem, etag: string | null): Promise<EquipOutcome | "stale"> {
   try {
     const r = await fetch("/api/captured/user-item", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(etag ? { "If-Match": etag } : {}) },
       body: JSON.stringify({ ...raw, EditedInApp: true } satisfies RawUserItem),
     });
-    return r.ok ? "ok" : r.status === 409 ? "game-open" : "failed";
+    return r.ok ? "ok" : r.status === 409 ? "game-open" : r.status === 412 ? "stale" : "failed";
   } catch {
     return "failed";
   }
@@ -79,14 +96,14 @@ const UNEQUIPPED_CHAR = "0";
  *  Returns "ok" once persisted (the caller should re-import the inventory),
  *  else why not. */
 export async function equipPieces(game: GameData, itemUids: string[], charUid: string, takeOffUids: readonly string[] = []): Promise<EquipOutcome> {
-  const raw = await fetchRawUserItem();
-  if (!raw) return "no-snapshot";
-  let next = raw;
-  // Slots the build leaves empty (`takeOffsOf`): what the hero wears there
-  // goes back to the bag — first, so a take-off never undoes an equip.
-  for (const uid of takeOffUids) if (uid) next = unequipItem(next, uid);
-  for (const uid of itemUids) if (uid) next = equipItem(next, game, uid, charUid);
-  return writeUserItem(next);
+  return editUserItem((raw) => {
+    let next = raw;
+    // Slots the build leaves empty (`takeOffsOf`): what the hero wears there
+    // goes back to the bag — first, so a take-off never undoes an equip.
+    for (const uid of takeOffUids) if (uid) next = unequipItem(next, uid);
+    for (const uid of itemUids) if (uid) next = equipItem(next, game, uid, charUid);
+    return next;
+  });
 }
 
 /** Apply a heterogeneous batch of `{ uid → heroUid }` moves in ONE snapshot
@@ -109,14 +126,14 @@ export async function equipAssignments(
   game: GameData,
   moves: ReadonlyArray<{ uid: string; heroUid: string; from?: string }>,
 ): Promise<EquipOutcome> {
-  const raw = await fetchRawUserItem();
-  if (!raw) return "no-snapshot";
-  let next = raw;
-  for (const m of moves) {
-    if (!m.uid || m.heroUid !== UNEQUIPPED_CHAR) continue;
-    const holder = next.ItemList.find((it) => it.ItemUID === m.uid)?.CharUID;
-    if (m.from === undefined || holder === m.from) next = unequipItem(next, m.uid);
-  }
-  for (const m of moves) if (m.uid && m.heroUid !== UNEQUIPPED_CHAR) next = equipItem(next, game, m.uid, m.heroUid);
-  return writeUserItem(next);
+  return editUserItem((raw) => {
+    let next = raw;
+    for (const m of moves) {
+      if (!m.uid || m.heroUid !== UNEQUIPPED_CHAR) continue;
+      const holder = next.ItemList.find((it) => it.ItemUID === m.uid)?.CharUID;
+      if (m.from === undefined || holder === m.from) next = unequipItem(next, m.uid);
+    }
+    for (const m of moves) if (m.uid && m.heroUid !== UNEQUIPPED_CHAR) next = equipItem(next, game, m.uid, m.heroUid);
+    return next;
+  });
 }

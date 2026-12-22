@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### ↩️ « Apply to snapshot » juste après avoir fermé le jeu (22/12) (2026-12-22)
+
+- ✅ Un dernier geste en jeu, le jeu fermé, puis « Apply to snapshot » avant le relevé suivant (5 s) : le journal entier était rejoué par-dessus et une pièce
+  revenait à son ancien porteur. Le serveur replie maintenant le journal avant d'écrire, et refuse (412) un geste calculé sur l'instantané d'avant ;
+  l'app relit et recalcule (`editUserItem`, trois essais).
+
 ### 🏗️ CI : l'app est construite à chaque push (22/12) (2026-12-22)
 
 - ✅ La CI ne lançait que typecheck, lint et tests : une construction cassée ne se voyait qu'au moment de la release. Elle lance maintenant
