@@ -783,7 +783,7 @@ namespace GearSolverCapture
             if (req != null) sb.Append(",\"req\":").Append(req);
             sb.Append(",\"res\":").Append(json)
               .Append("}\n");
-            File.AppendAllText(Path.Combine(_dir, JournalFile), sb.ToString(), new UTF8Encoding(false));
+            Append(Path.Combine(_dir, JournalFile), sb.ToString());
             _captures++;
             _lastPath = path;
             _lastAt = DateTime.UtcNow.ToString("o");
@@ -799,12 +799,35 @@ namespace GearSolverCapture
             var line = "{\"at\":\"" + DateTime.UtcNow.ToString("o") + "\",\"path\":" + JsonConvert.ToString(path) + ",\"res\":" + json + "}\n";
             var file = Path.Combine(_dir, RiftFile);
             if (path == RiftInfo) AtomicWrite(file, line);
-            else File.AppendAllText(file, line, new UTF8Encoding(false));
+            else Append(file, line);
             _captures++;
             _lastPath = path;
             _lastAt = DateTime.UtcNow.ToString("o");
             WriteHeartbeat();
             Plugin.Log.LogInfo($"{path} → {RiftFile}");
+        }
+
+        /// <summary>Append one whole line, again if the file can't be opened yet
+        /// (see <see cref="AtomicWrite"/>); a line is never written twice, the
+        /// failure being the opening.</summary>
+        private static void Append(string file, string line)
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                FileStream f;
+                try { f = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.Read | FileShare.Delete); }
+                catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && attempt < WriteRetries)
+                {
+                    Thread.Sleep(50 << attempt);
+                    continue;
+                }
+                using (f)
+                {
+                    var bytes = new UTF8Encoding(false).GetBytes(line);
+                    f.Write(bytes, 0, bytes.Length);
+                }
+                return;
+            }
         }
 
         private static void TruncateJournal()
@@ -833,10 +856,27 @@ namespace GearSolverCapture
         private static void AtomicWrite(string file, string content)
         {
             var tmp = file + ".tmp";
-            File.WriteAllText(tmp, content, new UTF8Encoding(false));
-            if (File.Exists(file)) File.Replace(tmp, file, null);
-            else File.Move(tmp, file);
+            // An antivirus or a sync tool that just opened either file makes the
+            // swap fail for a moment (seen on 22/12: 10 snapshots lost in one
+            // session, each until its next response): wait and try again. Off the
+            // game's thread, so waiting costs nothing.
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.WriteAllText(tmp, content, new UTF8Encoding(false));
+                    if (File.Exists(file)) File.Replace(tmp, file, null);
+                    else File.Move(tmp, file);
+                    return;
+                }
+                catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && attempt < WriteRetries)
+                {
+                    Thread.Sleep(50 << attempt);
+                }
+            }
         }
+        /// <summary>Tries after the first: 50, 100, 200, 400, 800, 1600 ms.</summary>
+        private const int WriteRetries = 6;
 
         private static void WriteHeartbeat()
         {

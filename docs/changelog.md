@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔁 Plugin : une écriture refusée est retentée (22/12) (2026-12-22)
+
+- ✅ Un antivirus ou un outil de synchro qui tient un fichier faisait perdre l'écriture sans rien dire : 10 captures perdues dans la session
+  du 22/12 sur le fixe, dont les lineups de Dimensional Singularity. Le plugin (0.7.0) réessaie jusqu'à 3 s, sur son propre fil.
+
 ### 🧤 Heroes : équiper ou retirer une pièce par emplacement (22/12) (2026-12-22)
 
 - ✅ **Quoi.** Dans Stats and gear, un clic sur un emplacement ouvre sa fenêtre (`screens/heroes/SlotPicker.tsx`) : la pièce portée, celles
