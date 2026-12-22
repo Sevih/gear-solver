@@ -124,7 +124,8 @@ consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/pr
 Since 0.8.0 the preset order follows (`/item/presetOrderUpdate`, sent when the player leaves the in-game
 sort mode, or creates a preset): `CWebRES_ItemPresetOrderUpdate` has no `OnApply`, so the postfix is on the
 empty virtual one of `CWebResponseBase`, which the client calls on success with the request, filtered on
-`CWebREQ_ItemPresetOrderUpdate`. The request carries the whole order.
+`CWebREQ_ItemPresetOrderUpdate`. The request carries the whole order. A World Boss run (`/worldBoss/complete`)
+is journaled too: its rewards are in `GradeRewardList` and `ClearRewardList`.
 
 Since 0.7.0 the teams of the preparation screen follow too: `/user/deckUpdate` answers nothing, its
 request (`CWebREQ_UserDeckUpdate.DeckList`) carries the teams that changed, whole; the app folds them into

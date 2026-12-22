@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎁 Récompenses d'un World Boss suivies en direct (audit 30, 22/12) (2026-12-22)
+
+- ✅ `/worldBoss/complete` donne ses gains dans `GradeRewardList` et `ClearRewardList`, que le plugin et l'app ignoraient : ils n'arrivaient qu'à la connexion suivante. Journalisés
+  (plugin 0.8.0, pas encore publié) et repliés comme les autres gains. D'après le code du client, **pas encore vu sur une vraie réponse.**
+- ℹ️ Les matériaux d'un dissolve restent non suivis : la réponse donne le nombre reçu, pas le nouveau total, et le journal est rejoué en entier.
+
 ### 🔧 CI : le plugin de capture est compilé sans le jeu (audit 17, 22/12) (2026-12-22)
 
 - ✅ Une erreur C# dans `Plugin.cs` ne se voyait qu'au moment d'une release. `tools/capture-steam-check` compile le même source contre le BepInEx que l'app installe (URL et SHA-256 de

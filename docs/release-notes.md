@@ -102,8 +102,8 @@
 - **Nothing kept that isn't used**: the plugin no longer writes the game's other responses (friends, mail, purchases) to the
   capture folder. **Wipe captured data** in Settings removes what an earlier version left there.
 - **Uninstalling on Windows** now tells you the plugin stays in the game, and how to remove it first.
-- **Rewards followed live**: the Chaos gear of a Rift, and what missions, passes, Pursuit Operation or Terminus Isle give, reach
-  Gear Solver at once instead of at the next login. A Core Fusion and affinity gifts too.
+- **Rewards followed live**: the Chaos gear of a Rift, and what missions, passes, Pursuit Operation, Terminus Isle or a World Boss
+  run give, reach Gear Solver at once instead of at the next login. A Core Fusion and affinity gifts too.
 - **No more lost captures**: when an antivirus or a file sync was holding a file, what the game had just sent was dropped
   without a word. The plugin now tries again.
 - **Capture broken by a game update**: the header now says **Capture broken** instead of **Live** when a patch stops the plugin

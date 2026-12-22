@@ -610,6 +610,18 @@ describe("foldEquipEvents — pieces obtained (drop, sweep, recruit, mail, event
     expect([applied, skipped]).toEqual([1, 0]);
   });
 
+  it("worldBoss/complete: the RT_TOTAL pieces of the grade and the clear rewards join (plugin 0.8.0)", () => {
+    const res = { GradeRewardList: [reward(1, [piece(NEW3)]), reward(0, [piece(NEW1)])], ClearRewardList: [reward(0, [piece(NEW2)])] };
+    const { next, applied, skipped } = foldEquipEvents(base(), [
+      { seq: 1, path: "/worldBoss/complete", res },
+      { seq: 2, path: "/worldBoss/complete", res: { GradeRewardList: null, ClearRewardList: [] } },
+    ]);
+    expect(byUid(next, NEW1)).toBeDefined();
+    expect(byUid(next, NEW2)).toBeDefined();
+    expect(byUid(next, NEW3)).toBeUndefined();
+    expect([applied, skipped]).toEqual([2, 0]);
+  });
+
   it("a gain without any piece (mail without RT_TOTAL, a hero bought) changes nothing and skips nothing", () => {
     const raw = base();
     const { next, applied, skipped } = foldEquipEvents(raw, [

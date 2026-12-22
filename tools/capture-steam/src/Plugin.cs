@@ -587,6 +587,9 @@ namespace GearSolverCapture
             "/character/interactionGift",
             // Geas reset: the response alone (CWebREQ_GiftRestore has no field).
             "/gift/restore",
+            // 0.8.0: a World Boss run gives in GradeRewardList and
+            // ClearRewardList, which HasReward doesn't look for.
+            "/worldBoss/complete",
         };
         private const string JournalFile = "equip-events.ndjson";
 

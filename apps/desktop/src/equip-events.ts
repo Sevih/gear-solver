@@ -55,8 +55,8 @@
  * Not modelled: the gem stack `gemInsert` consumes. The client decrements it
  * from its own request (`ItemUIDGem`), the response doesn't say — so the gem
  * pool may count one gem too many until the next lobby. Nor the materials a
- * dissolve gives (`CWebRES_ItemDissolve.RewardList`, `ItemUID` 0): they
- * aren't pieces. A dissolve line without `req` (journal of a 0.5.0 plugin,
+ * dissolve gives (`CWebRES_ItemDissolve.RewardList`, `ItemUID` 0): the count
+ * received, not the stack's new one, so a replay would add it again. A dissolve line without `req` (journal of a 0.5.0 plugin,
  * whose response has no piece to read) is skipped: that piece waits for the
  * lobby.
  *
@@ -195,6 +195,8 @@ const ITEM_FIELDS: ReadonlyMap<string, ItemFields> = new Map<string, ItemFields>
   ["/gift/restore", { upsert: [], simple: [], reward: "total", gain: true }],
   // CWebRES_AttendanceReward: the one handler that applies RT_NORMAL alone.
   ["/attendance/reward", { upsert: [], simple: [], reward: "normal", gain: true }],
+  // Plugin 0.8.0: its rewards are in GradeRewardList and ClearRewardList.
+  ["/worldBoss/complete", { upsert: [], simple: [], reward: "total", gain: true }],
 ]);
 
 /** Gestures whose pieces leave by the request's `ItemList` uids (the
@@ -309,6 +311,13 @@ function simpleOf(v: unknown): { ItemUID: string; Quantity: number } | null {
   return { ItemUID, Quantity };
 }
 
+/** The rewards of a response: `RewardList`, and the two a World Boss run gives
+ *  instead (`CWebRES_WorldBossComplete.OnApply`: the RT_TOTAL of each handed to
+ *  `CPlayer.SetRewardList`, the grade's first). */
+export function rewardsOf(res: Record<string, unknown>): unknown[] {
+  return ["RewardList", "GradeRewardList", "ClearRewardList"].flatMap((k) => (Array.isArray(res[k]) ? (res[k] as unknown[]) : []));
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 /** `REWARD_TYPE.RT_TOTAL`, the enum's first member: the wire sends it as 0
  *  (its name is accepted too). */
@@ -326,8 +335,8 @@ function entriesOf(e: EquipEvent, kind: "upsert" | "simple"): unknown[] {
   const out = fields[kind].flatMap((k) => (Array.isArray(r[k]) ? (r[k] as unknown[]) : r[k] != null ? [r[k]] : []));
   // One reward instead of a list (a Depth reward): applied whatever its type.
   if (kind === "upsert" && fields.reward && isRecord(r.RewardList) && Array.isArray(r.RewardList.ItemList)) out.push(...(r.RewardList.ItemList as unknown[]));
-  if (kind === "upsert" && fields.reward && Array.isArray(r.RewardList)) {
-    const list = r.RewardList as unknown[];
+  if (kind === "upsert" && fields.reward) {
+    const list = rewardsOf(r);
     for (const v of fields.reward === "first" ? list.slice(0, 1) : list) {
       const entry = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
       if (!entry || !Array.isArray(entry.ItemList)) continue;

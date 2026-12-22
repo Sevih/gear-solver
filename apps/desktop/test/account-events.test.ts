@@ -78,6 +78,14 @@ describe("foldAccountEvents", () => {
     expect(next.user_asset!.AssetList).toEqual([{ AssetType: 0, Quantity: 1200 }, { AssetType: 8, Quantity: 50 }]);
   });
 
+  it("a World Boss run: the currencies of its grade and clear rewards, the clear's total last (plugin 0.8.0)", () => {
+    const total = (AssetType: number, Quantity: number) => ({ RewardType: 0, AssetList: [{ AssetType, Quantity }] });
+    const { next } = foldAccountEvents(snaps(), [
+      ev(1, "/worldBoss/complete", { GradeRewardList: [total(0, 1500), total(8, 60)], ClearRewardList: [total(0, 1800)] }),
+    ]);
+    expect(next.user_asset!.AssetList).toEqual([{ AssetType: 0, Quantity: 1800 }, { AssetType: 8, Quantity: 60 }]);
+  });
+
   it("gift/enchant: the request's level, Personal Gift by hero, geas at CharID 0", () => {
     const { next } = foldAccountEvents(snaps(), [
       ev(1, "/gift/enchant", { AssetList: [], UseItemList: [] }, { GiftID: 1001, Level: 2, CharID: 2000037 }),

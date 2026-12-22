@@ -36,7 +36,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { writeAtomic } from "./atomic-write.js";
-import { EQUIP_JOURNAL, parseEquipJournal, type EquipEvent } from "./equip-events.js";
+import { EQUIP_JOURNAL, parseEquipJournal, rewardsOf, type EquipEvent } from "./equip-events.js";
 import { dlog, dwarn } from "./log.js";
 
 /** The snapshots this module folds into, by basename. */
@@ -75,7 +75,7 @@ function assetsOf(res: Json): Array<{ AssetType: number; Quantity: number }> {
     const asset = assetOf(a);
     if (asset) out.push(asset);
   }
-  for (const r of listOf(res.RewardList)) {
+  for (const r of rewardsOf(res)) {
     if (!isRecord(r) || !isTotal(r.RewardType)) continue;
     for (const a of listOf(r.AssetList)) {
       const asset = assetOf(a);
@@ -140,7 +140,7 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
     }
     for (const p of piecesOf(res.CharacterPiece)) set(pieces, String(p.CharID), p, true);
     for (const p of piecesOf(res.CharBreakPieceInfo)) set(breaks, String(p.CharID), p, true);
-    for (const r of listOf(res.RewardList)) {
+    for (const r of rewardsOf(res)) {
       if (isRecord(r) && isTotal(r.RewardType)) for (const p of piecesOf(r.PieceList)) set(pieces, String(p.CharID), p, true);
     }
     for (const a of assetsOf(res)) set(assets, String(a.AssetType), a, true);
