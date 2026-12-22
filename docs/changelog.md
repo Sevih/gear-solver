@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Optimizer : `useReco.ts` (audit 29, 2026-12-22)
+
+- ✅ « Load reco » (`useRecoLoad`) et le SOLVE qui prend les poids de la reco pour un héros sans priorité (`useRecoSolve`) sortent de `BuilderScreen`.
+- ✅ Essayé dans l'app construite : reco appliquée, choix entre plusieurs builds, statut effacé au changement de héros, « Priority from outerpedia reco » après un SOLVE.
+
 ### 🧩 Optimizer : `useHeroLibrary`, les builds et jeux de filtres gardés (audit 29, 2026-12-22)
 
 - ✅ Lecture, écriture et relecture après un import ou un patch de données passent par `useStored`, comme les listes d'App ; `BuilderScreen` n'a plus que l'affichage.
