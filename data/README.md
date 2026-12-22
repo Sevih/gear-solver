@@ -54,7 +54,7 @@ outerpedia datagen (solver generator)
   `modes[] { id, name, icon, bosses[] { id, name, element?, image, windows[] { start, end } } }`,
   `icon` / `image` paths under the image root without extension, `end` exclusive. Absent, the
   tab shows the custom modes and the unsorted teams only.
-- **`boss-targets.json`** (optional) — what the Optimizer's Target reads, per mode (`modes["dimensional-singularity"]`):
+- **`boss-targets.json`** (optional) — what the Optimizer's Target reads, per mode (`modes["dimensional-singularity"]`, `"world-boss"`, `"guild-raid"`; the last two by fight, see the wiki's Data Schema):
   `exBuffs[id] { value, element?, class? }`, `bosses[id] { element, tiers.SSS / tiers.EX { def, dmgRed, offElement?, exBuff? },
   passives[] { id, effect: dmg / crit_dmg / chc / def, value, class?, element?, team?, state?, stacks?, per?, unless? } }`, all in
   ‰; `dmgRed` includes the rank's, `team.count` is exact and counts the hero. Tiers may carry the boss's `atk`, `eff` and `hp`,

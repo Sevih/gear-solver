@@ -42,7 +42,7 @@ import {
   type ScalingMap,
   type TeamBuff,
 } from "../composeBuild.js";
-import { ratedDef, heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
+import { SINGULARITY_MODE, ratedDef, heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
 import { availableChaos, ownerGate, pickChaos } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
@@ -802,7 +802,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // passive is a real roll, not a projection. With a target, one against another
   // element than the boss's only picks the pieces.
   for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const) {
-    const required = emptySlots.has(slot) ? null : requiredFamiliesOf(filters.passivePicks, passiveGroupOf(slot), target?.element);
+    const required = emptySlots.has(slot) ? null : requiredFamiliesOf(filters.passivePicks, passiveGroupOf(slot), target?.element, target?.mode === SINGULARITY_MODE);
     if (required) pools[slot] = pools[slot].map((p) => withRequestedPassiveCounted(p, required));
   }
 

@@ -730,8 +730,8 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
       spd: (b[BP_VSSPDRATE] || named("vsNamedSpd", BP_NAMED.spd)
         ? applySpdRate(spdTotal, (scaling.spd?.buffPct ?? 0) + b[BP_SPDRATE]! + b[BP_VSSPDRATE]! + named("vsNamedSpd", BP_NAMED.spd))
         : out.spd) + b[BP_VSSPD]! + (plus.vsSpd ?? 0),
-      eff: b[BP_VSEFF] || named("vsNamedEff", BP_NAMED.eff)
-        ? composeMultStat(scaling.eff, b[F_EFF]!, b[P_EFF]!, b[BP_EFF]! + b[BP_VSEFF]! + named("vsNamedEff", BP_NAMED.eff), b[BF_EFF]!)
+      eff: b[BP_VSEFF] || named("vsNamedEff", BP_NAMED.eff) || plus.vsEffPct || plus.vsEff
+        ? Math.max(0, composeMultStat(scaling.eff, b[F_EFF]!, b[P_EFF]!, b[BP_EFF]! + b[BP_VSEFF]! + (plus.vsEffPct ?? 0) + named("vsNamedEff", BP_NAMED.eff), b[BF_EFF]! + (plus.vsEff ?? 0)))
         : out.eff,
     };
   }

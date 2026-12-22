@@ -15,7 +15,7 @@
 import type { Character, CharacterDef, GearPiece } from "@gear-solver/core";
 
 /** What a fight adds to a hero's stats, in display units (`ScalingMap.fight`). */
-export type FightBonus = Partial<Record<"vsAtkPct" | "vsDefPct" | "vsHpPct" | "vsSpd" | "vsCritRate" | "vsCritDmg" | "vsPen" | "vsDmg", number>>;
+export type FightBonus = Partial<Record<"vsAtkPct" | "vsDefPct" | "vsHpPct" | "vsSpd" | "vsCritRate" | "vsCritDmg" | "vsPen" | "vsDmg" | "vsEffPct" | "vsEff", number>>;
 
 const MAIN: Readonly<Record<string, keyof FightBonus>> = {
   atkPct: "vsAtkPct", defPct: "vsDefPct", hpPct: "vsHpPct", critRate: "vsCritRate", critDmg: "vsCritDmg", dmgUp: "vsDmg",

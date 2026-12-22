@@ -939,7 +939,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const dmgStat = meta.dmgStat ?? "atk";
     const { dmgSec, launchBuffs, dmgSkill } = heroKitOf(meta, selected, ee, choice);
     // The Astral Prisms in force against the target amplify like the hero's own rates.
-    const prisms = (k: string) => (target?.twice?.[k as "vsAtkPct"] ?? 0) + equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
+    const prisms = (k: string) => (target?.twice?.[k as "vsAtkPct"] ?? 0) + (target?.bonus?.[k as "vsAtkPct"] ?? 0) + equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
     const amp = (k: "atk" | "def" | "hp") => 1 + ((composed.scaling[k]?.buffPct ?? 0) + prisms(`vs${k[0]!.toUpperCase()}${k.slice(1)}Pct`)) / 100;
     const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
     return { current, currentCp, baseFlat, dmgStat, dmgSec, launchBuffs, dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill, sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile, kitAgainst: (c) => heroKitOf(meta, selected, ee, c), fight };

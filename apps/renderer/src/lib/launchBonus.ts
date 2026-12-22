@@ -24,7 +24,7 @@
  */
 import type { CharacterDef, GearPiece, LaunchBonus, LaunchSkill } from "@gear-solver/core";
 import { turnShares } from "./dmgRate.js";
-import { hasAdvantage, type DamageTarget, type TargetHero } from "./solver/target.js";
+import { SINGULARITY_MODE, hasAdvantage, type DamageTarget, type TargetHero } from "./solver/target.js";
 
 interface Bonus {
   /** PEN points, as the sheet shows them. */
@@ -108,7 +108,7 @@ const always = (b: LaunchRule, list: readonly LaunchRule[]): boolean => list.som
   && (!c.skills || (!!b.skills && b.skills.every((s) => c.skills!.includes(s))))
   && ((c as Partial<LaunchBonus>).value ?? 0) >= ((b as Partial<LaunchBonus>).value ?? 0));
 
-/** The states of the fight `buffs` ask for and a Dimensional Singularity boss can
+/** The states of the fight `buffs` ask for and a boss of the Target can
  *  meet, one entry per state; none for what is always on anyway. */
 export function statesOf(buffs: LaunchBuffs): Array<{ text: string; ids: string[]; pen: number; dmg: number }> {
   const out = new Map<string, { text: string; ids: string[]; pen: number; dmg: number }>();
@@ -173,13 +173,13 @@ const timesOf = (b: Pick<LaunchBonus, "id" | "per" | "max">, target: DamageTarge
 };
 
 /** Whether `b` counts against `target`. Without one the reference enemy is a
- *  boss, of no element nor class, not broken. Every target is a Dimensional
- *  Singularity boss today, and none is a Healer, the one class the data asks for. */
+ *  boss, of no element nor class, not broken. No target
+ *  is a Healer, the one class the data asks for. */
 function applies({ id, state, target: need }: LaunchRule, hero: TargetHero, target: DamageTarget | null | undefined, forced = false): boolean {
   if (state && !target?.on[id]) return false;
   if (!need) return true;
   if (need.boss === false || need.class || need.irregular) return false;
-  if (need.singularity && !target) return false;
+  if (need.singularity && target?.mode !== SINGULARITY_MODE) return false;
   if (need.broken && !target?.broken) return false;
   if (need.element && need.element !== target?.element) return false;
   return !need.weak || forced || (!!target && hasAdvantage(hero.element, target.element));
@@ -206,10 +206,12 @@ function sumOn(skill: LaunchSkill | null, buffs: readonly LaunchBonus[]): number
 
 /** What `buffs` bring against `target`; undefined when that is nothing. */
 export function launchOf(
-  buffs: LaunchBuffs,
+  own: LaunchBuffs,
   hero: TargetHero & Pick<CharacterDef, "bestSkill" | "rotation"> & Partial<Pick<CharacterDef, "attackRange">>,
   target?: DamageTarget | null,
 ): Launch | undefined {
+  // What the boss does to some of the attacks only counts like the hero's own.
+  const buffs = target?.attacks ? { ...own, dmg: [...own.dmg, ...target.attacks] } : own;
   const on = (skill: LaunchSkill | null): Bonus => {
     const forced = !!target?.forced && buffs.advantage.some((b) => servesOn(b, skill) && applies(b, hero, target));
     const sum = (list: readonly LaunchBonus[]) => sumOn(skill, list.flatMap((b) => {

@@ -3,7 +3,7 @@
  * heatmap and the columns menu.
  */
 import { targetLabel } from "./TargetPanel.js";
-import { passivesAgainst, targetMode } from "../../lib/solver/target.js";
+import { SINGULARITY_MODE, fightOf, passivesAgainst, targetMode } from "../../lib/solver/target.js";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { DEFAULT_RULES, gameRulesOf, type GameData, type GearPiece } from "@gear-solver/core";
@@ -328,13 +328,14 @@ export function ResultsTable({
   // none are absent (stable `undefined` for the row memo).
   const passivesByBuild = useMemo(() => {
     const m = new Map<SolveBuild, CountedPassivesByStat>();
-    const against = reforge.target ? targetMode(game)?.bosses[reforge.target.boss]?.element : undefined;
+    const against = reforge.target ? fightOf(targetMode(game, reforge.target.mode), reforge.target)?.boss.element : undefined;
+    const singularity = reforge.target?.mode === SINGULARITY_MODE;
     if (!reforge.passivePicks && !against) return m;
     for (const b of builds) {
       const pieces = b.pieceUids.map((uid) => pieceByUid.get(uid));
       // Those in force against the target count in the damage ratings only.
-      const vs = against ? passivesAgainst(pieces, against) : [];
-      const list = [...vs, ...countedPassivesOfBuild(pieces, reforge.passivePicks, against).filter((c) => !vs.some((v) => v.family === c.family))];
+      const vs = against ? passivesAgainst(pieces, against, singularity) : [];
+      const list = [...vs, ...countedPassivesOfBuild(pieces, reforge.passivePicks, against, singularity).filter((c) => !vs.some((v) => v.family === c.family))];
       if (list.length === 0) continue;
       const byStat: CountedPassivesByStat = {};
       for (const c of list) (byStat[c.stat] ??= []).push(c);

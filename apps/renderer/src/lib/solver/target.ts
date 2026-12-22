@@ -1,6 +1,7 @@
 /**
- * The boss a solve builds for — the Optimizer's Target. The only place that
- * knows what a Dimensional Singularity fight does to a hero's damage: the
+ * The boss a solve builds for — the Optimizer's Target: Dimensional Singularity,
+ * World Boss, Guild Raid. The only place that knows what such a fight does to a
+ * hero's damage: the
  * engine and the ratings read the numbers resolved here (`DamageTarget`), the
  * screens the choices. A correction of the model stays in this file and in
  * `boss-targets.json`.
@@ -16,12 +17,20 @@
  * Without an EX Buff the fight is at rank SSS, with one at EX: the first rank
  * that gives it. Higher EX ranks change nothing a hero's damage reads.
  *
+ * World Boss and Guild Raid: one boss of the Teams tab is several fights
+ * (`fightOf`: a league's phase, the raid's main boss or a sub-boss), each with
+ * its ranks or stages (`tierOf`: the last one unless picked). No EX Buff, no
+ * element penalty but the 0.8, and the +15 passives and prisms of Dimensional
+ * Singularity do nothing there. Some of these bosses give the team stats, the
+ * element advantage, or damage to some attacks (`DamageTarget.bonus`,
+ * `attacks`); the Geas picked against a raid's main boss are more passives.
+ *
  * Pure.
  */
 import {
   gameDayOf, trustExpToLevel,
   FORM_FIELDS, type BossTarget, type BossTargetMode, type Character, type CharacterDef, type DamageNode, type GameData, type GearPiece, type StatType,
-  type TargetPassive, type UserGeasLevels,
+  type LaunchBonus, type LaunchSkill, type BossTargetTier, type TargetPassive, type UserGeasLevels,
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
@@ -30,6 +39,12 @@ import { ownTeamBonus, talismanTwice, type FightBonus } from "./infusedTeamBonus
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
 export const SINGULARITY_MODE = "dimensional-singularity";
+export const WORLD_BOSS_MODE = "world-boss";
+export const GUILD_RAID_MODE = "guild-raid";
+/** The modes the Target offers, keys of `BossTargetsTable.modes`. */
+export const TARGET_MODES = [SINGULARITY_MODE, WORLD_BOSS_MODE, GUILD_RAID_MODE] as const;
+export type TargetModeId = (typeof TARGET_MODES)[number];
+const isMode = (v: unknown): v is TargetModeId => (TARGET_MODES as readonly unknown[]).includes(v);
 
 /** The most buffs counted on a hero (`TargetPassive.per`): the game sets no
  *  maximum, a field needs one. */
@@ -37,9 +52,15 @@ export const MAX_PER = 10;
 
 /** The target as the filters keep it. */
 export interface TargetChoice {
-  mode: typeof SINGULARITY_MODE;
-  /** A key of `BossTargetMode.bosses`. */
+  mode: TargetModeId;
+  /** A boss of the mode in `team-bosses.json`. */
   boss: string;
+  /** Which of its fights, a key of `BossTargetMode.bosses`; absent = `fightOf`'s. */
+  fight?: string;
+  /** A key of the fight's `tiers`, outside Dimensional Singularity; absent = the last. */
+  tier?: string;
+  /** The Geas taken, by id. */
+  geas?: string[];
   /** A key of `exBuffs`; null = no EX Buff (rank SSS); absent = the boss's own. */
   ex?: string | null;
   /** The conditions the player says are met, by passive id: 1, or the stacks. The
@@ -53,6 +74,7 @@ export interface TargetChoice {
 
 /** What the ratings read of a target. Rates as fractions, 1 = +100 %. */
 export interface DamageTarget {
+  mode: TargetModeId;
   def: number;
   /** Its own ATK, Effectiveness and Max HP; absent = unknown. */
   atk?: number;
@@ -91,15 +113,60 @@ export interface DamageTarget {
   forced?: { rate: number; mult: number };
   /** Added to the hero's stats in the fight (`ScalingMap.fight`). */
   affinity: FightFlats;
+  /** What the boss gives (or takes from) the hero's stats. */
+  bonus?: FightBonus;
+  /** What it does to some of the hero's attacks, or per debuff on it. */
+  attacks?: readonly LaunchBonus[];
   /** The infusion is counted, with what it counts twice. */
   twice?: FightBonus;
   /** The unique effects of the weapons and accessories (`gearEffects.ts`). */
   gear?: { table: NonNullable<GameData["gearEffects"]> };
 }
 
-/** The bosses the Target offers; undefined without the data. */
-export function targetMode(game: Pick<GameData, "bossTargets"> | null | undefined): BossTargetMode | undefined {
-  return game?.bossTargets?.modes[SINGULARITY_MODE];
+/** The fights of `mode` the Target offers; undefined without the data. */
+export function targetMode(game: Pick<GameData, "bossTargets"> | null | undefined, mode: string = SINGULARITY_MODE): BossTargetMode | undefined {
+  return game?.bossTargets?.modes[mode];
+}
+
+/** A fight of a boss, by its key. */
+export interface TargetFight { key: string; boss: BossTarget }
+
+/** The fights of boss `id`, in the data's order: itself in Dimensional
+ *  Singularity, else those placed at it. */
+export function fightsOf(table: BossTargetMode | undefined, id: string): TargetFight[] {
+  const own = table?.bosses[id];
+  if (own && !own.place) return [{ key: id, boss: own }];
+  return Object.entries(table?.bosses ?? {}).flatMap(([key, boss]) => (boss.place === id ? [{ key, boss }] : []));
+}
+
+/** The fight `choice` is about: the one picked, else a raid's main boss, else
+ *  the last (the hardest league's last phase). */
+export function fightOf(table: BossTargetMode | undefined, choice: Pick<TargetChoice, "boss" | "fight">): TargetFight | undefined {
+  const fights = fightsOf(table, choice.boss);
+  return fights.find((f) => f.key === choice.fight) ?? fights.find((f) => f.boss.role === "main") ?? fights[fights.length - 1];
+}
+
+/** The rank or stage it is fought at. */
+export function tierOf(boss: BossTarget, choice: Pick<TargetChoice, "tier">): string | undefined {
+  const keys = Object.keys(boss.tiers);
+  return choice.tier && keys.includes(choice.tier) ? choice.tier : keys[keys.length - 1];
+}
+
+/** Every field and value of a passive this version reads: newer data may carry
+ *  another, the passive is then left out, never taken as always on. */
+const FIELDS = new Set(["id", "effect", "value", "class", "element", "team", "state", "stacks", "per", "unless", "each", "skills", "range", "when", "needs"]);
+const EFFECTS = new Set(["dmg", "crit_dmg", "chc", "def", "pen", "atk", "hp", "hero_def", "eff", "eff_flat", "advantage"]);
+const PER = new Set([undefined, "hero_buffs", "hero_debuffs", "target_debuffs"]);
+const WHEN = new Set([undefined, "advantage", "equal", "disadvantage"]);
+const readable = (p: TargetPassive): boolean => Object.keys(p).every((k) => FIELDS.has(k)) && EFFECTS.has(p.effect) && PER.has(p.per) && WHEN.has(p.when)
+  // Limited to some attacks, or per debuff on the boss: damage only (`attacksOf`).
+  && ((!p.skills && !p.range && p.per !== "target_debuffs") || p.effect === "dmg");
+
+/** The boss's passives and those of the Geas taken: two Geas of one buff put it
+ *  on once. */
+export function passivesOf(boss: BossTarget, choice: Pick<TargetChoice, "geas">): TargetPassive[] {
+  const geas = new Map((boss.geas ?? []).filter((g) => choice.geas?.includes(g.id)).flatMap((g) => g.passives.map((p) => [p.id, p] as const)));
+  return [...(boss.passives ?? []), ...geas.values()].filter(readable);
 }
 
 /** A hero as a target sees them. */
@@ -135,8 +202,7 @@ export interface HeroFight {
 /** `launchCounts`: one buff per node taken, by whether the element advantage
  *  puts it on. Two nodes of one buff put on two: the game adds one per node,
  *  and the only buff two nodes share builds up (R-273). */
-function launchCounts(list: NonNullable<HeroFight["launch"]>, hero: string | null | undefined, boss: string): { always: number; forced: number } {
-  const edge = hasAdvantage(hero, boss);
+function launchCounts(list: NonNullable<HeroFight["launch"]>, edge: boolean): { always: number; forced: number } {
   const always = list.filter((q) => !q.when || edge).length;
   return { always, forced: list.length - always };
 }
@@ -206,26 +272,44 @@ const membersOf = (team: readonly TargetHero[], need: NonNullable<TargetPassive[
 /** Whether the player has to say if `p` is in force: a state of the fight, a
  *  number, or a team we don't know. */
 export function isDeclared(p: TargetPassive, teamKnown: boolean): boolean {
+  if (p.each) return !teamKnown || !!p.state;
   return !!p.state || maxTimes(p) > 1 || (!!p.team && !teamKnown);
 }
 
+/** The members `p.each` counts in `team`, or the hero alone. */
+const eachOf = (p: TargetPassive, hero: TargetHero, team: readonly TargetHero[] | null): number =>
+  Math.min(p.each!.max, membersOf(team ?? [hero], { ...p.each!, count: 0 }));
+
+/** How the hero's element stands, as `TargetPassive.when` says it. */
+const standing = (hero: string | null | undefined, boss: string): NonNullable<TargetPassive["when"]> => {
+  const rate = elementRate(hero, boss);
+  return rate > 1 ? "advantage" : rate < 1 ? "disadvantage" : "equal";
+};
+
 /** The most times `p` can apply: its stacks, else 1. */
 export function maxTimes(p: TargetPassive): number {
-  return p.per ? MAX_PER : p.stacks ?? 1;
+  return p.each ? p.each.max : p.per ? MAX_PER : p.stacks ?? 1;
 }
 
 /** How many times `p` applies to `hero`: 0 or 1, or its stacks. `team`: every
  *  member, the hero included; null when unknown. */
 function timesOf(
-  p: TargetPassive, boss: BossTarget, hero: TargetHero, team: readonly TargetHero[] | null, on: Readonly<Record<string, number>>,
+  p: TargetPassive, list: readonly TargetPassive[], hero: TargetHero, team: readonly TargetHero[] | null, on: Readonly<Record<string, number>>,
 ): number {
   if (!isOf(hero, p)) return 0;
-  const { team: need, unless } = p;
+  const { team: need, unless, needs } = p;
+  if (needs && team && !team.some((m) => isOf(m, needs))) return 0;
   if (need && team && membersOf(team, need) !== need.count) return 0;
   if (unless) {
-    const other = boss.passives?.find((q) => q.id === unless);
-    if (other && timesOf(other, boss, hero, team, on) > 0) return 0;
+    const other = list.find((q) => q.id === unless);
+    if (other && timesOf(other, list, hero, team, on) > 0) return 0;
   }
+  // One box for all those of a state, a Geas taken after it was ticked included.
+  if (p.state && !p.stacks && !p.per) {
+    const met = list.some((q) => q.state?.en === p.state!.en && (on[q.id] ?? 0) > 0);
+    return met ? (p.each ? eachOf(p, hero, team) : 1) : 0;
+  }
+  if (p.each) return team ? eachOf(p, hero, team) : Math.min(p.each.max, Math.max(eachOf(p, hero, null), Math.floor(on[p.id] ?? 0)));
   if (!isDeclared(p, !!team)) return 1;
   return Math.max(0, Math.min(Math.floor(on[p.id] ?? 0), maxTimes(p)));
 }
@@ -237,16 +321,19 @@ function timesOf(
 export function passivesFor(
   table: BossTargetMode, choice: TargetChoice, hero: TargetHero, team: readonly TargetHero[] | null,
 ): Array<{ passives: [TargetPassive, ...TargetPassive[]]; declared: boolean; times: number; members?: number }> {
-  const boss = table.bosses[choice.boss];
+  const boss = fightOf(table, choice)?.boss;
   const rows: ReturnType<typeof passivesFor> = [];
-  for (const p of boss?.passives ?? []) {
-    if (!isOf(hero, p)) continue;
+  const list = boss ? passivesOf(boss, choice) : [];
+  const stands = list.some((p) => p.effect === "advantage" && timesOf(p, list, hero, team, choice.on ?? {}) > 0) ? "advantage" : boss && standing(hero.element, boss.element);
+  for (const p of list) {
+    // Per debuff on the boss: one of the counts of the fight (`bossCounts`).
+    if (!isOf(hero, p) || p.per === "target_debuffs" || (p.when && p.when !== stands)) continue;
     const same = p.state && rows.find((r) => r.passives[0].state?.en === p.state!.en);
     if (same) same.passives.push(p);
     else {
       const members = p.team && team ? membersOf(team, p.team) : null;
       rows.push({
-        passives: [p], declared: isDeclared(p, !!team), times: timesOf(p, boss!, hero, team, choice.on ?? {}),
+        passives: [p], declared: isDeclared(p, !!team), times: timesOf(p, list, hero, team, choice.on ?? {}),
         ...(members != null && members !== p.team!.count ? { members } : {}),
       });
     }
@@ -262,8 +349,27 @@ export function exBuffHits(table: BossTargetMode, ex: string | null, hero: Targe
 
 /** The EX Buff `choice` is fought with; null = none. */
 export function exOf(table: BossTargetMode, choice: TargetChoice): string | null {
-  return choice.ex !== undefined ? choice.ex : table.bosses[choice.boss]?.tiers.EX?.exBuff ?? null;
+  return choice.ex !== undefined ? choice.ex : fightOf(table, choice)?.boss.tiers.EX?.exBuff ?? null;
 }
+
+/** The boss's damage per debuff on it, for the count the Target asks (`countsOf`). */
+export function bossCounts(boss: BossTarget, choice: Pick<TargetChoice, "geas">, hero: TargetHero): LaunchBonus[] {
+  return passivesOf(boss, choice).flatMap((p) => (p.per === "target_debuffs" && isOf(hero, p) ? [{ id: p.id, value: p.value ?? 0, per: p.per }] : []));
+}
+
+const ATTACKS: readonly LaunchSkill[] = ["S1", "S2", "S3", "B1", "B2", "B3"];
+
+/** The attacks of the hero `p` is limited to, null for all; none when the data
+ *  doesn't say how many enemies they hit. */
+function attacksOf(p: TargetPassive, hero: HeroAttacks): LaunchSkill[] | null {
+  if (!p.skills && !p.range) return null;
+  return ATTACKS.filter((s) => (!p.skills || p.skills.includes(s)) && (!p.range || hero.attackRange?.[s] === (p.range === "all" ? "ALL" : "SINGLE")));
+}
+
+/** Where each stat a boss changes goes, and what a point of the sheet is. */
+const BONUS: Partial<Record<TargetPassive["effect"], readonly [keyof FightBonus, number]>> = {
+  pen: ["vsPen", 10], atk: ["vsAtkPct", 10], hp: ["vsHpPct", 10], hero_def: ["vsDefPct", 10], eff: ["vsEffPct", 10], eff_flat: ["vsEff", 1],
+};
 
 /** The passive of a broken boss, in every boss's list. */
 const BROKEN = "BID_BREAK_1";
@@ -276,22 +382,41 @@ export function resolveTarget(
   hero: TargetHeroDef,
   team: readonly TargetHero[] | null = null,
 ): DamageTarget | null {
-  const table = targetMode(game);
-  const boss = choice && table?.bosses[choice.boss];
+  const table = choice ? targetMode(game, choice.mode) : undefined;
+  const boss = choice && fightOf(table, choice)?.boss;
   if (!table || !boss) return null;
   const exId = exOf(table, choice);
   const ex = exId != null ? table.exBuffs?.[exId] : undefined;
-  const tier = boss.tiers[ex ? "EX" : "SSS"];
+  const tier: BossTargetTier | undefined = boss.tiers[choice.mode === SINGULARITY_MODE ? (ex ? "EX" : "SSS") : tierOf(boss, choice) ?? ""];
   if (!tier) return null;
+  const list = passivesOf(boss, choice);
+  const times = (p: TargetPassive) => timesOf(p, list, hero, team, choice.on ?? {});
+  const given = list.some((p) => p.effect === "advantage" && times(p) > 0);
+  const stands = given ? "advantage" : standing(hero.element, boss.element);
   const sum = { dmg: 0, crit_dmg: 0, chc: 0, def: 0 };
-  for (const p of boss.passives ?? []) sum[p.effect] += p.value * timesOf(p, boss, hero, team, choice.on ?? {});
-  const element = elementRate(hero.element, boss.element);
+  const bonus: FightBonus = {}, attacks: LaunchBonus[] = [];
+  // What an attack that always has the advantage gains or loses of these.
+  let forcedDmg = 0;
+  for (const p of list) {
+    const value = p.value ?? 0;
+    if (p.when && p.effect === "dmg" && !p.skills && !p.range && !p.per) forcedDmg += (p.when === "advantage" ? 1 : p.when === stands ? -1 : 0) * value * times(p);
+    if (p.effect === "advantage" || (p.when && p.when !== stands)) continue;
+    if (p.per === "target_debuffs") { if (isOf(hero, p)) attacks.push({ id: p.id, value, per: p.per }); continue; }
+    const n = times(p);
+    if (!n) continue;
+    const skills = attacksOf(p, hero), to = BONUS[p.effect];
+    if (skills) attacks.push({ id: p.id, value: value * n, skills });
+    else if (to) bonus[to[0]] = (bonus[to[0]] ?? 0) + (value * n) / to[1];
+    else sum[p.effect as keyof typeof sum] += value * n;
+  }
+  const element = given ? ADVANTAGE : elementRate(hero.element, boss.element);
   const ult = dmgShareOf(["S3"], hero);
   const broken = (choice.on?.[BROKEN] ?? 0) > 0;
   const counts = { boss: true, advantage: element > 1, break: broken };
   const nodes = (hero.nodes ?? []).reduce((n, x) => n + (!x.when || counts[x.when] ? x.value : 0), 0);
   const final = element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000);
   return {
+    mode: choice.mode,
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
     ...(tier.atk != null ? { atk: tier.atk } : {}),
     ...(tier.eff != null ? { eff: tier.eff } : {}),
@@ -310,11 +435,13 @@ export function resolveTarget(
     broken,
     on: choice.on ?? {},
     ...(element > 1 || final <= 0 ? {} : {
-      forced: { rate: (hero.nodes ?? []).reduce((n, x) => n + (x.when === "advantage" ? x.value : 0), 0) / 1000, mult: ADVANTAGE / final },
+      forced: { rate: (forcedDmg + (hero.nodes ?? []).reduce((n, x) => n + (x.when === "advantage" ? x.value : 0), 0)) / 1000, mult: ADVANTAGE / final },
     }),
     affinity: hero.affinity ?? {},
+    ...(Object.keys(bonus).length ? { bonus } : {}),
+    ...(attacks.length ? { attacks } : {}),
     ...(twiceCounted(choice, hero) ? { twice: hero.twice ?? {} } : {}),
-    ...(hero.launch?.length ? { launch: launchCounts(hero.launch, hero.element, boss.element) } : {}),
+    ...(hero.launch?.length ? { launch: launchCounts(hero.launch, element > 1) } : {}),
     ...(game.gearEffects ? { gear: { table: game.gearEffects } } : {}),
   };
 }
@@ -322,22 +449,29 @@ export function resolveTarget(
 /** `scaling` for a build composed against `target`: its `FinalStats` then carry
  *  the fight's stats. */
 export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined): ScalingMap =>
-  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice ? { bonus: target.twice } : {}) } } : scaling;
+  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice || target.bonus ? { bonus: addBonus(target.twice, target.bonus) } : {}) } } : scaling;
+
+function addBonus(a: FightBonus = {}, b: FightBonus = {}): FightBonus {
+  const out = { ...a };
+  for (const k of Object.keys(b) as Array<keyof FightBonus>) out[k] = (out[k] ?? 0) + b[k]!;
+  return out;
+}
 
 /** The stat a piece's line that only works in some fights becomes against
  *  `target`: `vsDmg`, `vsUltDmg`, or null when it stays out. Damage taken is
  *  left out: the EHP ratings don't know how hard the boss hits. */
-function targetStatOf(m: GearPiece["main"][number], target: Pick<DamageTarget, "element">): "vsDmg" | "vsUltDmg" | null {
+function targetStatOf(m: GearPiece["main"][number], target: Pick<DamageTarget, "element" | "mode">): "vsDmg" | "vsUltDmg" | null {
   if (!m.combatOnly || m.stat !== "dmgUp") return null;
   if (m.source !== "singularity") return m.targetElement === target.element ? "vsDmg" : null;
   const key = passiveRowKey(passiveOf(m)?.family ?? "");
+  if ((key === "ds" || key === "dsult") && target.mode !== SINGULARITY_MODE) return null;
   if (key === "dsult") return "vsUltDmg";
   return key === "ds" || `CET_${key.toUpperCase()}` === target.element ? "vsDmg" : null;
 }
 
 /** The Astral Prisms of the mode: the bucket each stat goes to. Damage taken is
  *  left out, like the pieces' lines. */
-const PRISM_CONTENT = "BT_STAT_SINGULARITY";
+const PRISM_CONTENT: Partial<Record<TargetModeId, string>> = { [SINGULARITY_MODE]: "BT_STAT_SINGULARITY", [WORLD_BOSS_MODE]: "BT_STAT_WORLD_BOSS" };
 const PRISM_STAT: Readonly<Record<string, string>> = { atkPct: "vsAtkPct", defPct: "vsDefPct", hpPct: "vsHpPct", spd: "vsSpd", dmgUp: "vsDmg" };
 
 /** The damage of a Chaos Module, as lines the composer adds up. Out: the Dual
@@ -367,7 +501,7 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
   if (!target) return piece;
   const counted = { percent: true, fromBuff: true, combatOnly: false };
   const prisms = (piece.prisms ?? []).flatMap((p) => {
-    const stat = p.content === PRISM_CONTENT ? PRISM_STAT[p.stat] : undefined;
+    const stat = p.content && p.content === PRISM_CONTENT[target.mode] ? PRISM_STAT[p.stat] : undefined;
     return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
   });
   const gear = target.gear ? gearEffectLines(piece, { table: target.gear.table, on: target.on, kit: target.kit, broken: target.broken, hp: target.hp, atk: target.atk, eff: target.eff }) : [];
@@ -393,18 +527,19 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
  *  Ultimate only), that the game's « per buff on the team » counts: one line
  *  each, summed into `FinalStats.vsSelfBuffs`. The same one worn twice is put
  *  on twice: every such buff builds up (IsIDOverlap, R-274). */
-function launchBuffLines(piece: GearPiece, target: Pick<DamageTarget, "element">): Array<{ stat: string; value: number }> {
+function launchBuffLines(piece: GearPiece, target: Pick<DamageTarget, "element" | "mode">): Array<{ stat: string; value: number }> {
   if (piece.slot !== "weapon" && piece.slot !== "accessory") return [];
   const m = piece.main.find((l) => l.source === "singularity");
   if (!m || !targetStatOf(m, target)) return [];
   return [{ stat: passiveRowKey(passiveOf(m)?.family ?? "") === "dsult" ? "vsSelfUltBuffs" : "vsSelfBuffs", value: 1 }];
 }
 
-/** The +15 passives `pieces` count against a boss of `element`, as the results
- *  table lists them. */
-export function passivesAgainst(pieces: ReadonlyArray<GearPiece | undefined>, element: string): CountedPassive[] {
+/** The +15 passives `pieces` count against a boss of `element`, of Dimensional
+ *  Singularity or not, as the results table lists them. */
+export function passivesAgainst(pieces: ReadonlyArray<GearPiece | undefined>, element: string, singularity = true): CountedPassive[] {
+  const target = { element, mode: singularity ? SINGULARITY_MODE : WORLD_BOSS_MODE } as const;
   return pieces.flatMap((piece) => (piece?.main ?? []).flatMap((m) => {
-    const passive = m.source === "singularity" && targetStatOf(m, { element }) ? passiveOf(m) : null;
+    const passive = m.source === "singularity" && targetStatOf(m, target) ? passiveOf(m) : null;
     return passive ? [{ stat: "dmg", value: m.value, ...passive }] : [];
   }));
 }
@@ -412,14 +547,15 @@ export function passivesAgainst(pieces: ReadonlyArray<GearPiece | undefined>, el
 /** A stored target, or undefined when it isn't one. */
 export function sanitizeTarget(v: unknown): TargetChoice | undefined {
   const t = v as Partial<TargetChoice> | null | undefined;
-  if (!t || typeof t !== "object" || t.mode !== SINGULARITY_MODE || typeof t.boss !== "string" || !t.boss) return undefined;
+  if (!t || typeof t !== "object" || !isMode(t.mode) || typeof t.boss !== "string" || !t.boss) return undefined;
   const on = Object.entries(t.on && typeof t.on === "object" ? t.on : {}).filter(([id, n]) => id && Number.isInteger(n) && n > 0);
-  return { mode: SINGULARITY_MODE, boss: t.boss, ...(typeof t.ex === "string" || t.ex === null ? { ex: t.ex } : {}), ...(on.length > 0 ? { on: Object.fromEntries(on) } : {}), ...(typeof t.gift === "boolean" ? { gift: t.gift } : {}), ...(t.form === true ? { form: true } : {}) };
+  const geas = Array.isArray(t.geas) ? t.geas.filter((id) => typeof id === "string" && id) : [];
+  return { mode: t.mode, boss: t.boss, ...(typeof t.fight === "string" && t.fight ? { fight: t.fight } : {}), ...(typeof t.tier === "string" && t.tier ? { tier: t.tier } : {}), ...(geas.length > 0 ? { geas } : {}), ...(typeof t.ex === "string" || t.ex === null ? { ex: t.ex } : {}), ...(on.length > 0 ? { on: Object.fromEntries(on) } : {}), ...(typeof t.gift === "boolean" ? { gift: t.gift } : {}), ...(t.form === true ? { form: true } : {}) };
 }
 
 /** The target a team placed at `place` gives its members. */
 export function targetOfPlace(place: { mode: string; boss?: string } | undefined): TargetChoice | undefined {
-  return place?.mode === SINGULARITY_MODE && place.boss ? { mode: SINGULARITY_MODE, boss: place.boss } : undefined;
+  return place?.boss && isMode(place.mode) ? { mode: place.mode, boss: place.boss } : undefined;
 }
 
 /** The target in force: the one picked (null: none, on purpose), else the one
@@ -432,7 +568,8 @@ export function targetInForce(picked: TargetChoice | null | undefined, ofPlace: 
  *  same state. Of the passives that each
  *  ask for a number of the same members, one at most can be in force. */
 export function withCondition(table: BossTargetMode, choice: TargetChoice, id: string, n: number): TargetChoice {
-  const passives = table.bosses[choice.boss]?.passives ?? [];
+  const boss = fightOf(table, choice)?.boss;
+  const passives = boss ? passivesOf(boss, choice) : [];
   const groupOf = (p?: TargetPassive) => (p?.team && maxTimes(p) === 1 ? `${p.team.element ?? ""}|${p.team.class ?? ""}` : null);
   const target = passives.find((p) => p.id === id);
   const group = groupOf(target);
@@ -457,9 +594,9 @@ export function withCount(choice: TargetChoice, id: string, n: number): TargetCh
   return Object.keys(on).length > 0 ? { ...rest, on } : rest;
 }
 
-/** `choice` against another boss: what concerns the hero stays (the states and
+/** `choice` against another boss, or another fight of it (`to`): what concerns the hero stays (the states and
  *  counts `ids`, the Quirk Infusion, the form), what concerned the boss goes. */
-export function againstBoss(choice: TargetChoice | null | undefined, boss: string, ids: readonly string[]): TargetChoice {
-  const next: TargetChoice = { mode: SINGULARITY_MODE, boss, ...(choice?.gift !== undefined ? { gift: choice.gift } : {}), ...(choice?.form ? { form: true } : {}) };
+export function againstBoss(choice: TargetChoice | null | undefined, boss: string, ids: readonly string[], to: Partial<Pick<TargetChoice, "mode" | "fight">> = {}): TargetChoice {
+  const next: TargetChoice = { mode: to.mode ?? choice?.mode ?? SINGULARITY_MODE, boss, ...(to.fight ? { fight: to.fight } : {}), ...(choice?.gift !== undefined ? { gift: choice.gift } : {}), ...(choice?.form ? { form: true } : {}) };
   return ids.reduce((c, id) => withCount(c, id, choice?.on?.[id] ?? 0), next);
 }

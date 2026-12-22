@@ -419,7 +419,7 @@ bord gauche), puis :
   la ligne (`T+n`, titre « Transistone »). C'est un plafond : en jeu le palier 4 est un tirage à 5 %.
 
 #### Target (`screens/builder/TargetPanel.tsx`, `lib/solver/target.ts`)
-Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`). **Tout le modèle est dans
+Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; `SolverFilters.target`). **Tout le modèle est dans
 `target.ts` et `boss-targets.json`** ; le moteur et les notes ne lisent que des nombres résolus (`DamageTarget`).
 - Formule du calculateur du site : taux d'un coup = 1 (CHD en critique) + DMG+ + EX Buff − réduction (boss et rang),
   30 % au moins **par coup** ; puis élément (1,2 / 1 / 0,8) et ×0,3 sans avantage. DEF du boss au lieu de 2000.
@@ -499,6 +499,19 @@ Le boss de Dimensional Singularity visé et son EX Buff (`SolverFilters.target`)
     (`gearConditionsOf`), une ligne par clé.
 - **Forme transformée** (`CharacterDef.form`, Saeran et Luna) : `TargetChoice.form` note le héros avec le kit de la forme
   (`lib/heroKit.ts`), sinon avec le sien ; jamais un mélange. La forme notée est écrite sur les colonnes de dégâts.
+- **World Boss et Guild Raid** (22/12) : un boss de l'onglet Teams y est plusieurs combats (`fightsOf`, par `BossTarget.place` :
+  ligue et phase, boss principal ou sous-boss). `TargetChoice.fight` / `tier` / `geas` ; absents = le boss principal, sinon le
+  dernier combat (dernière phase de la ligue la plus dure), au dernier rang. Pas d'EX Buff ni de ×0,3.
+  - Stats données ou prises par le boss (ATK, HP, DEF, EFF, PEN) : `DamageTarget.bonus`, ajouté au `bonus` de `ScalingMap.fight`.
+  - Dégâts limités à des attaques (`skills`, `range`) ou par débuff du boss : `DamageTarget.attacks`, ajoutés aux `dmg` du kit
+    dans `launchOf`, donc comptés par attaque. Le nombre de débuffs est le même champ que celui des kits.
+  - `each` : une fois par membre, héros compris ; sans équipe connue, saisi (au moins le héros s'il en est).
+  - `when` : selon l'élément ; une attaque à avantage forcé échange le malus contre le bonus (`forced.rate`). `advantage` : le
+    boss donne l'avantage à tous.
+  - Geas : des passifs de plus ; deux geas du même buff comptent une fois. Un état partagé avec le boss reste une seule case.
+  - Passifs +15 « Dimensional Singularity » et `target.singularity` des kits : sans effet ici, même exigés dans les filtres.
+    Prismes : `BT_STAT_WORLD_BOSS` en World Boss, aucun en Guild Raid.
+  - Pas compté : SPD, jauge, DoT, chain et Dual Attack, plafond de dégâts par tour (Dahlia). Rien n'est mesuré en jeu.
 - Champ ou table absents : rien de compté.
 - Pas compté, et dit dans le panneau : ce que les armes et accessoires donnent aux seuls alliés ; sans `gear-effects.json`, aucun effet unique.
 - Pas compté : dégâts subis, SPD et dégâts de break du boss, DoT, attaques duo, buffs et débuffs en cours, ce

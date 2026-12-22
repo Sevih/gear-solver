@@ -191,13 +191,13 @@ describe("the choice", () => {
     for (const gift of [true, false]) expect(sanitizeTarget({ ...t, gift })).toEqual({ ...t, gift });
     expect(sanitizeTarget({ ...t, gift: 1 })).toEqual(t);
     expect(sanitizeTarget({ ...t, on: { poison: "x", mages: -1 } })).toEqual(choice(HARSHNA, { ex: null }));
-    for (const bad of [null, 3, {}, { mode: "world-boss", boss: "1" }, { mode: DS }]) expect(sanitizeTarget(bad)).toBeUndefined();
+    for (const bad of [null, 3, {}, { mode: "chaos-rift", boss: "1" }, { mode: DS }]) expect(sanitizeTarget(bad)).toBeUndefined();
   });
 
   it("the team's boss unless the member picked one, or none; a moved team forgets the picks", () => {
     const place = targetOfPlace({ mode: DS, boss: KSAI });
     expect(place).toEqual(choice(KSAI));
-    expect(targetOfPlace({ mode: "world-boss", boss: "1" })).toBeUndefined();
+    expect(targetOfPlace({ mode: "chaos-rift", boss: "1" })).toBeUndefined();
     expect([targetInForce(undefined, place), targetInForce(null, place), targetInForce(choice(HARSHNA), place)]).toEqual([place, null, choice(HARSHNA)]);
     const rule = { exclusion: new Set<string>(), gemReserved: new Set<string>(), talismanMains: new Map<string, string>(), talismanBuffs: [], target: place! };
     const solved = (target: TargetChoice | null | undefined) => {

@@ -3,7 +3,7 @@
  * banner, quick toggles and the popover buttons that open the filter panels.
  */
 import type { LaunchBuffs } from "../../lib/launchBonus.js";
-import { targetInForce, targetMode, type TargetChoice, type TargetHero, type TargetHeroDef } from "../../lib/solver/target.js";
+import { TARGET_MODES, targetInForce, targetMode, type TargetChoice, type TargetHero, type TargetHeroDef } from "../../lib/solver/target.js";
 import { TargetPanel, targetLabel } from "./TargetPanel.js";
 import { useEffect, useState, type Dispatch, type ReactNode } from "react";
 import type { GameData, Inventory } from "@gear-solver/core";
@@ -260,7 +260,7 @@ export function BuilderToolbar({
         <PopoverButton label="Empty slots" count={filters.options.emptySlots?.length ?? 0} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} dispatch={dispatch} />
         </PopoverButton>
-        {targetMode(game) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
+        {TARGET_MODES.some((m) => targetMode(game, m)) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
           <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} gear={targetGear} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
         </PopoverButton>}
         {target && <span className="text-[11px] text-cyan-200/90" data-target-label="">{target}</span>}

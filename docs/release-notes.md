@@ -32,7 +32,9 @@
 - **Target: build for a boss**: pick a Dimensional Singularity boss and the EX Buff you fight it with, next to **Empty
   slots**. Damage is then counted against that boss (its DEF and damage reduction, the element, the EX Buff, your +15
   passives that work there), tick what happens in the fight, and the results come sorted by damage: what pays most on
-  this boss with this buff. A team placed at a boss uses it for its members. World Boss and Guild Raid come later.
+  this boss with this buff. A team placed at a boss uses it for its members. **World Boss and Guild Raid**
+  are there too: pick the league and phase, or the main boss or a sub-boss, then the rank or stage and the Geas taken. What
+  these bosses give the team (damage per Striker or Mage, element advantage…) counts, and your World Boss Astral Prisms.
 - **Damage closer to the game**: the penetration and damage a hero's attacks have on their own (skills, transcendence, EE)
   now count, so penetration gear is worth less on a hero who already has plenty. Against a boss, your Geas, Personal Gift,
   affinity and Astral Prisms count too, and the day's Quirk Infusion has its box under

@@ -171,7 +171,11 @@ until you change them (**Clear** puts every weight back to 0).
   left empty ». **Apply to snapshot** and **+ Worklist** take off what the hero wears there (a
   « take off » line in the Worklist). Kept per hero with their filters, and per member in a
   team.
-- **Target** — the Dimensional Singularity boss this build is for, and the EX Buff you fight it with
+- **Target** — the boss this build is for. **World Boss**: pick the league and phase, and the rank reached. **Guild
+  Raid**: the main boss or a sub-boss, the stage, and the Geas taken against the main boss (only those that change the
+  damage are listed). Unless you pick, it is the last phase of the hardest league, or the main boss, at the highest rank
+  or stage; a member given per class or element (« per Striker in the team ») is counted from the team, or typed without
+  one. The +15 passives of Dimensional Singularity do nothing there. **Dimensional Singularity**: the boss and the EX Buff you fight it with
   (★ = the boss's own; a green one boosts this hero; **None** = up to rank SSS). **Dmg**, **DmgS**,
   **Mcd**, **McdS** and **DmgH** are then counted against that boss: its DEF and damage reduction, the
   element, the EX Buff, and the +15 passives that work there (DMG in Dimensional Singularity, its

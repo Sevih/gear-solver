@@ -1,16 +1,18 @@
 /**
  * "Target" popover — the boss the solve builds for (sevih, 20/12): a
- * Dimensional Singularity boss and the EX Buff it is fought with. The damage
+ * Dimensional Singularity boss and the EX Buff it is fought with, or a World Boss
+ * or Guild Raid one, its fight, its rank or stage and the Geas (22/12). The damage
  * ratings then score against it, its +15 passives count, and the results come
  * sorted by them. The model is all in `lib/solver/target.ts`.
  */
 import type { Dispatch, ReactNode } from "react";
-import type { GameData, TargetPassive } from "@gear-solver/core";
+import { useState } from "react";
+import type { BossTarget, BossTargetMode, GameData, TargetPassive } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import {
-  SINGULARITY_MODE, againstBoss, exBuffHits, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCount, withCondition, withStates,
-  type TargetChoice, type TargetHero, type TargetHeroDef,
+  GUILD_RAID_MODE, SINGULARITY_MODE, TARGET_MODES, againstBoss, bossCounts, exBuffHits, fightOf, fightsOf, tierOf, exOf, giftCounted, maxTimes, passivesFor, resolveTarget, targetInForce, targetMode, twiceCounted, uncountedModules, withCount, withCondition, withStates,
+  type TargetChoice, type TargetModeId, type TargetHero, type TargetHeroDef,
 } from "../../lib/solver/target.js";
 import { countsOf, launchOf, statesOf, type FightCount, type LaunchBuffs } from "../../lib/launchBonus.js";
 import { gearConditionsOf, gearForOthers, type GearCondition } from "../../lib/solver/gearEffects.js";
@@ -26,7 +28,32 @@ const kindLabel = (k: { element?: string; class?: string }): string => {
   return el ? el[0]!.toUpperCase() + el.slice(1) : CLASS_LABEL[k.class ?? ""] ?? "";
 };
 const signed = (pct: number): string => `${pct < 0 ? "−" : "+"}${Math.round(Math.abs(pct) * 10) / 10}%`;
-const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: "CHD", chc: "CHC", def: "boss DEF" };
+const EFFECT: Record<TargetPassive["effect"], string> = { dmg: "DMG", crit_dmg: "CHD", chc: "CHC", def: "boss DEF", pen: "PEN", atk: "ATK", hp: "HP", hero_def: "DEF", eff: "EFF", eff_flat: "EFF", advantage: "Element advantage" };
+/** What a passive gives, as text. Past −900 % nothing the hero has makes up for it. */
+const gives = (p: TargetPassive): string => {
+  const v = p.value ?? 0;
+  if (p.effect === "advantage") return EFFECT.advantage;
+  if (p.effect === "dmg" && v <= -9000) return "DMG held at its 30% floor";
+  return p.effect === "eff_flat" ? `${v < 0 ? "−" : "+"}${Math.abs(v)} EFF` : `${signed(v / 10)} ${EFFECT[p.effect]}`;
+};
+const WHEN: Record<NonNullable<TargetPassive["when"]>, string> = {
+  advantage: "with the element advantage", equal: "without an element advantage either way", disadvantage: "at an element disadvantage",
+};
+/** When, or per what, a passive counts. */
+function whenOf(p: TargetPassive): string {
+  const need = p.team ? `exactly ${p.team.count} ${kindLabel(p.team)}${p.team.count > 1 ? "s" : ""} in the team` : null;
+  return [
+    p.state?.en, need, p.each && `per ${kindLabel(p.each)} in the team, this hero included`,
+    p.per && (p.per === "hero_buffs" ? "per buff on the hero" : "per debuff on the hero"), p.stacks && "per stack",
+    p.when && WHEN[p.when], p.skills && `on ${p.skills.join(", ")}`,
+    p.range && (p.range === "all" ? "on attacks that hit all enemies" : "on attacks that hit one enemy"),
+  ].filter(Boolean).join(", ") || "always";
+}
+
+/** « Extreme League, phase 2 », « Main boss: Gornolf ». */
+const fightLabel = (b: BossTarget): string =>
+  b.role ? `${b.role === "main" ? "Main boss" : "Sub-boss"}: ${b.name ?? ""}` : [b.league, b.phase && `phase ${b.phase}`].filter(Boolean).join(", ") || b.name || "";
+const elementOf = (b: BossTarget): string => kindLabel({ element: b.element });
 
 /** The ratings counted against the target. */
 const DAMAGE_RATINGS = new Set(["dmg", "dmgs", "mcd", "mcds", "dmgh"]);
@@ -34,22 +61,32 @@ const DAMAGE_RATINGS = new Set(["dmg", "dmgs", "mcd", "mcds", "dmgh"]);
 type Targets = Pick<GameData, "bossTargets" | "teamBosses" | "chaosModuleOptions" | "gearEffects">;
 
 /** The bosses of the mode the data has numbers for, as the Teams tab names them. */
-function bossesOf(game: Targets | null | undefined): { mode: ModeView; bosses: ModeView["bosses"] } | null {
-  const table = targetMode(game);
-  const mode = modesOf(game?.teamBosses, []).find((m) => m.id === SINGULARITY_MODE);
-  return table && mode ? { mode, bosses: mode.bosses.filter((b) => table.bosses[b.id]) } : null;
+function bossesOf(game: Targets | null | undefined, id: string): { mode: ModeView; bosses: ModeView["bosses"] } | null {
+  const table = targetMode(game, id);
+  const mode = modesOf(game?.teamBosses, []).find((m) => m.id === id);
+  return table && mode ? { mode, bosses: mode.bosses.filter((b) => fightsOf(table, b.id).length > 0) } : null;
 }
 
-/** « Skuld (light) · EX Earth +200% », null when the target is unknown. */
+/** « Skuld (light) · EX Earth +200% », « Drakhan · Extreme League, phase 2 ·
+ *  rank SSS », null when the target is unknown. */
 export function targetLabel(game: Targets | null | undefined, choice: TargetChoice | null | undefined): string | null {
-  const table = targetMode(game);
-  const list = bossesOf(game);
+  const table = choice ? targetMode(game, choice.mode) : undefined;
+  const list = choice ? bossesOf(game, choice.mode) : null;
   const boss = choice && list?.bosses.find((b) => b.id === choice.boss);
   if (!table || !list || !boss) return null;
+  if (choice.mode !== SINGULARITY_MODE) {
+    const fight = fightOf(table, choice)!.boss, geas = (fight.geas ?? []).filter((g) => choice.geas?.includes(g.id)).length;
+    return [
+      ...(fight.role ? [fight.name ?? boss.name] : [bossLabel(boss, list.mode), fightLabel(fight)]), `${tierWord(choice.mode)} ${tierOf(fight, choice)}`,
+      geas > 0 && `${geas} Geas`, choice.form && "transformed",
+    ].filter(Boolean).join(" · ");
+  }
   const ex = exOf(table, choice);
   const buff = ex != null ? table.exBuffs?.[ex] : undefined;
   return `${bossLabel(boss, list.mode)} · ${buff ? `EX ${kindLabel(buff)} ${signed(buff.value / 10)}` : "no EX Buff"}${choice.form ? " · transformed" : ""}`;
 }
+
+const tierWord = (mode: TargetModeId): string => (mode === GUILD_RAID_MODE ? "stage" : "rank");
 
 const NO_GEAR: ReadonlyMap<string, string> = new Map();
 
@@ -70,16 +107,26 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
   ratingFilters?: Readonly<Record<string, { min?: number } | undefined>>;
   dispatch: Dispatch<SolverAction>;
 }) {
-  const table = targetMode(game);
-  const list = bossesOf(game);
   const choice = targetInForce(picked, ofTeam);
+  const modes = TARGET_MODES.filter((m) => bossesOf(game, m)?.bosses.length);
+  // The mode whose bosses show: the target's until another tab is clicked.
+  const [tab, setTab] = useState<TargetModeId | null>(null);
+  const mode = tab ?? choice?.mode ?? modes[0] ?? SINGULARITY_MODE;
+  const list = bossesOf(game, mode);
+  const table = choice ? targetMode(game, choice.mode) : undefined;
+  const fight = choice ? fightOf(table, choice) : undefined;
+  const boss = fight?.boss;
   const states = kit ? statesOf(kit) : [];
-  const counts = kit ? countsOf(kit) : [];
+  const own = kit ? countsOf(kit) : [];
+  const counts = boss && choice && hero ? countsOf({ pen: [], advantage: [], ...kit, dmg: [...(kit?.dmg ?? []), ...bossCounts(boss, choice, hero)] }) : own;
   // A count the kit asks for already: one input for both.
   const gearRows = gearConditionsOf(game?.gearEffects, gear).filter((r) => !counts.some((c) => c.id === r.key));
   const forOthers = gearForOthers(game?.gearEffects, gear);
   const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
-  const boss = choice ? table?.bosses[choice.boss] : undefined;
+  // What concerns the hero, kept from one boss to the next.
+  const kept = [...states.flatMap((s) => s.ids), ...own.map((c) => c.id), ...gearRows.map((r) => r.key)];
+  const fights = choice ? fightsOf(table, choice.boss) : [];
+  const tiers = boss && choice && choice.mode !== SINGULARITY_MODE ? Object.keys(boss.tiers) : [];
   const ex = table && choice ? exOf(table, choice) : null;
   const mins = SOLVER_RATINGS.filter((r) => DAMAGE_RATINGS.has(r.key) && ratingFilters[r.key]?.min != null).map((r) => r.label);
   const uncounted = uncountedModules(game?.chaosModuleOptions, hero?.cls);
@@ -91,7 +138,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
       title="Target"
       width="w-[32rem]"
       hintWidth={320}
-      hint="The Dimensional Singularity boss this build is for. Dmg, DmgS, Mcd, McdS and DmgH are then counted against it: its DEF and damage reduction, the EX Buff, the element, and the +15 passives that work there (in Dimensional Singularity, its Ultimate one, against the boss's element). The results come sorted by damage, and a minimum on Dmg in Ratings reads those numbers. Stats, CP, Score and EHP don't change. The numbers follow the game's formula and haven't all been checked in battle yet: compare builds with them rather than expect the exact hit."
+      hint="The boss this build is for: Dimensional Singularity, World Boss or Guild Raid. Dmg, DmgS, Mcd, McdS and DmgH are then counted against it: its DEF and damage reduction, the EX Buff, the element, what the boss gives the team, and the +15 passives that work there (against the boss's element, and those of Dimensional Singularity in that mode). The results come sorted by damage, and a minimum on Dmg in Ratings reads those numbers. Stats, CP, Score and EHP don't change. The numbers follow the game's formula and haven't all been checked in battle yet: compare builds with them rather than expect the exact hit."
       action={choice ? (
         <button type="button" onClick={() => set(ofTeam && picked !== undefined ? undefined : ofTeam ? null : undefined)} className="text-[10px] text-white/55 hover:text-white/80 hover:underline">
           {ofTeam && picked !== undefined ? "back to the team's boss" : "no target"}
@@ -100,22 +147,62 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
         <button type="button" onClick={() => set(undefined)} className="text-[10px] text-white/55 hover:text-white/80 hover:underline">back to the team&apos;s boss</button>
       ) : undefined}
     >
-      {!table || !list ? (
+      {!list ? (
         <div className="text-[10.5px] italic text-white/65">The bosses arrive with the game data.</div>
       ) : (
         <div className="space-y-2.5">
           {ofTeam && picked === undefined && <div className="text-[10.5px] text-violet-200/85">The boss the team is placed at.</div>}
+          {modes.length > 1 && (
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Mode">
+              {modes.map((m) => <Choice key={m} on={mode === m} onClick={() => setTab(m)}>{bossesOf(game, m)!.mode.name}</Choice>)}
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-1" role="group" aria-label="Boss">
             {list.bosses.map((b) => (
-              <Choice key={b.id} on={choice?.boss === b.id} onClick={() => set(againstBoss(choice, b.id, [...states.flatMap((s) => s.ids), ...counts.map((c) => c.id), ...gearRows.map((r) => r.key)]))}>
+              <Choice key={b.id} on={choice?.mode === mode && choice.boss === b.id} onClick={() => set(againstBoss(choice, b.id, kept, { mode }))}>
                 {b.image && <img src={`/img/${b.image}.webp`} alt="" className="h-6 w-6 shrink-0 rounded object-cover" loading="lazy" />}
                 <span className="min-w-0 leading-tight">{bossLabel(b, list.mode)}</span>
               </Choice>
             ))}
           </div>
-          {choice && boss && (
+          {choice && boss && table && choice.mode === mode && (
             <>
-              <Section title="EX Buff">
+              {fights.length > 1 && (
+                <Section title="Fight">
+                  <div className="grid grid-cols-2 gap-1" role="group" aria-label="Fight">
+                    {fights.map((f) => (
+                      <Choice key={f.key} on={f.key === fight!.key} onClick={() => set(againstBoss(choice, choice.boss, kept, { fight: f.key }))} title={f.boss.name}>
+                        <span className="min-w-0 leading-tight">{fightLabel(f.boss)} <span className="text-white/55">· {elementOf(f.boss)}</span></span>
+                      </Choice>
+                    ))}
+                  </div>
+                </Section>
+              )}
+              {tiers.length > 1 && (
+                <Section title={choice.mode === GUILD_RAID_MODE ? "Stage" : "Rank reached"}>
+                  <div className="flex flex-wrap gap-1" role="group" aria-label={choice.mode === GUILD_RAID_MODE ? "Stage" : "Rank reached"}>
+                    {tiers.map((t) => <Choice key={t} on={tierOf(boss, choice) === t} onClick={() => set({ ...choice, tier: t })}>{t}</Choice>)}
+                  </div>
+                </Section>
+              )}
+              {(boss.geas?.length ?? 0) > 0 && (
+                <Section title="Geas taken (those that change this damage)">
+                  <div className="max-h-40 space-y-1 overflow-y-auto" role="group" aria-label="Geas">
+                    {boss.geas!.map((g) => {
+                      const on = !!choice.geas?.includes(g.id);
+                      return (
+                        <label key={g.id} className="flex cursor-pointer items-center gap-2 text-[11px]">
+                          <span className="flex w-12 justify-center">
+                            <input type="checkbox" checked={on} onChange={() => { const { geas = [], ...rest } = choice, next = on ? geas.filter((id) => id !== g.id) : [...geas, g.id]; set(next.length > 0 ? { ...rest, geas: next } : rest); }} className="accent-cyan-400" />
+                          </span>
+                          <span>{g.desc.en.replaceAll("\\n", ", ")}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </Section>
+              )}
+              {table.exBuffs && <Section title="EX Buff">
                 <div className="flex flex-wrap gap-1" role="group" aria-label="EX Buff">
                   <Choice on={ex == null} onClick={() => set({ ...choice, ex: null })} title="Up to rank SSS, before the EX ranks">None</Choice>
                   {Object.entries(table.exBuffs ?? {}).map(([id, b]) => (
@@ -129,7 +216,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
                     </Choice>
                   ))}
                 </div>
-              </Section>
+              </Section>}
               {hero?.form && (
                 <Section title="Form rated">
                   <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Form rated">
@@ -142,7 +229,7 @@ export function TargetPanel({ picked, ofTeam, hero, kit, gear = NO_GEAR, team, g
                   </div>
                 </Section>
               )}
-              {hero && <Conditions choice={choice} hero={hero} states={states} counts={counts} bossBuffs={numbers?.buffs ?? 0} team={team} game={game!} set={set} />}
+              {hero && <Conditions table={table} choice={choice} hero={hero} states={states} counts={counts} bossBuffs={numbers?.buffs ?? 0} team={team} set={set} />}
               {gearRows.length > 0 && <GearConditions rows={gearRows} choice={choice} set={set} />}
               {!game?.gearEffects ? (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
@@ -198,13 +285,12 @@ const COUNT_TITLE: Readonly<Record<FightCount["per"], string>> = {
 
 /** What changes this hero's damage in the fight: a box or a count for what the
  *  player has to say, a mark for what the team decides. */
-function Conditions({ choice, hero, states, counts, bossBuffs, team, game, set }: {
-  choice: TargetChoice; hero: TargetHeroDef; states: ReturnType<typeof statesOf>; counts: ReturnType<typeof countsOf>;
+function Conditions({ table, choice, hero, states, counts, bossBuffs, team, set }: {
+  table: BossTargetMode; choice: TargetChoice; hero: TargetHeroDef; states: ReturnType<typeof statesOf>; counts: ReturnType<typeof countsOf>;
   /** The buffs the boss always has, counted for the player. */
   bossBuffs: number;
-  team: readonly TargetHero[] | null; game: Targets; set: (t: TargetChoice) => void;
+  team: readonly TargetHero[] | null; set: (t: TargetChoice) => void;
 }) {
-  const table = targetMode(game)!;
   const rows = passivesFor(table, choice, hero, team);
   if (rows.length === 0 && states.length === 0 && counts.length === 0 && !hero.infusion) return null;
   return (
@@ -212,16 +298,18 @@ function Conditions({ choice, hero, states, counts, bossBuffs, team, game, set }
       <div className="space-y-1">
         {rows.map(({ passives, declared, times, members }) => {
           const p = passives[0];
-          const value = passives.map((q) => `${signed(q.value / 10)} ${EFFECT[q.effect]}`).join(", ");
+          const value = passives.map(gives).join(", ");
           const max = maxTimes(p);
-          const need = p.team ? `exactly ${p.team.count} ${kindLabel(p.team)}${p.team.count > 1 ? "s" : ""} in the team` : null;
-          const what = [p.state?.en, need, p.per && (p.per === "hero_buffs" ? "per buff on the hero" : "per debuff on the hero"), p.stacks && "per stack"].filter(Boolean).join(", ") || "always";
-          const why = members != null && p.team ? ` — this team has ${members || "none"}` : "";
+          const what = whenOf(p);
+          const needs = p.needs && team && !team.some((m) => (!p.needs!.class || m.cls === p.needs!.class) && (!p.needs!.element || m.element === p.needs!.element));
+          const why = members != null && p.team ? ` — this team has ${members || "none"}` : needs ? ` — only with a ${kindLabel(p.needs!)} in the team` : "";
+          // Members the player counts: this hero is one already.
+          const n = p.each ? times : choice.on?.[p.id] ?? 0;
           const text = <><span className="text-white">{value}</span> <span className="text-white/65">{what}{why}</span></>;
           if (!declared) {
             return (
               <div key={p.id} className={cx("flex items-center gap-2 text-[11px]", times === 0 && "opacity-50")}>
-                <span className="w-12 text-center text-[10px] text-white/60">{times > 0 ? "on" : "off"}</span>
+                <span className="w-12 text-center text-[10px] text-white/60">{times > 1 ? `×${times}` : times > 0 ? "on" : "off"}</span>
                 <span>{text}</span>
               </div>
             );
@@ -231,9 +319,9 @@ function Conditions({ choice, hero, states, counts, bossBuffs, team, game, set }
             <label key={p.id} className={cx("flex items-center gap-2 text-[11px]", why ? "opacity-50" : "cursor-pointer")}>
               <span className="flex w-12 justify-center">
                 {max === 1
-                  ? <input type="checkbox" checked={(choice.on?.[p.id] ?? 0) > 0} onChange={(e) => put(e.target.checked ? 1 : 0)} className="accent-cyan-400" />
+                  ? <input type="checkbox" checked={(p.state ? times : n) > 0} disabled={!!needs} onChange={(e) => put(e.target.checked ? 1 : 0)} className="accent-cyan-400" />
                   : <input
-                      type="number" min={0} max={max} value={why ? 0 : choice.on?.[p.id] ?? 0} disabled={!!why}
+                      type="number" min={0} max={max} value={why ? 0 : n} disabled={!!why}
                       onChange={(e) => put(Math.max(0, Math.min(max, Math.floor(Number(e.target.value) || 0))))}
                       className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
                     />}

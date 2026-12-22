@@ -869,9 +869,12 @@ export interface TargetPassive {
   id: string;
   /** `dmg`: added to the damage rate · `crit_dmg`: to a critical hit's only ·
    *  `chc`: to the hero's CHC · `def`: to the boss's DEF, in ‰ of it. */
-  effect: "dmg" | "crit_dmg" | "chc" | "def";
-  /** ‰, positive = the hero hits harder (a stack's, with `stacks`). */
-  value: number;
+  effect: "dmg" | "crit_dmg" | "chc" | "def" | "pen" | "atk" | "hp" | "hero_def" | "eff" | "eff_flat" | "advantage";
+  /** ‰, positive = the hero hits harder (a stack's, with `stacks`). `pen` adds
+   *  to the hero's; `atk`, `hp`, `hero_def` and `eff` are ‰ of their stat, like
+   *  a buff; `eff_flat`, points. Absent on `advantage`: every hit has the element
+   *  advantage. */
+  value?: number;
   /** The only heroes it applies to. */
   class?: string;
   element?: string;
@@ -881,8 +884,19 @@ export interface TargetPassive {
   state?: { en: string };
   /** It builds up in battle: the most stacks. */
   stacks?: number;
-  /** `value` for each buff (debuff) on the hero, without a known maximum. */
-  per?: "hero_buffs" | "hero_debuffs";
+  /** `value` for each buff (debuff) on the hero, debuff on the boss, without a
+   *  known maximum. */
+  per?: "hero_buffs" | "hero_debuffs" | "target_debuffs";
+  /** `value` once per member of it, the hero included, `max` at most — for every
+   *  hero of the team. */
+  each?: { element?: string; class?: string; max: number };
+  /** The attacks it applies to, or those that hit every enemy, or one. */
+  skills?: LaunchSkill[];
+  range?: "all" | "single";
+  /** How the hero's element stands against the boss's. */
+  when?: "advantage" | "equal" | "disadvantage";
+  /** The state only happens with a member of it in the team. */
+  needs?: { element?: string; class?: string };
   /** The passive that replaces this one while in force. */
   unless?: string;
 }
@@ -906,6 +920,17 @@ export interface BossTargetTier {
 export interface BossTarget {
   /** `CET_*`. */
   element: string;
+  /** World Boss and Guild Raid, where one boss of `team-bosses.json` (`place`)
+   *  is several fights: this one's boss, its league and phase, its part in the raid. */
+  place?: string;
+  name?: string;
+  league?: string;
+  phase?: number;
+  role?: "main" | "sub";
+  /** The Geas a team can take against it, that change a hero's damage. */
+  geas?: Array<{ id: string; desc: { en: string }; passives: TargetPassive[] }>;
+  /** Dimensional Singularity: `SSS`, `EX`. Else by rank or stage, the last one
+   *  the hardest. */
   tiers: Record<string, BossTargetTier>;
   passives?: TargetPassive[];
   /** Enemies of its wave, itself included. */
@@ -923,7 +948,7 @@ export interface BossTargetMode {
 }
 
 /** `boss-targets.json`: the same values as the site's damage calculator, by
- *  the mode and boss ids of `team-bosses.json`. */
+ *  the mode ids of `team-bosses.json`, and its boss ids or `BossTarget.place`. */
 export interface BossTargetsTable { modes: Record<string, BossTargetMode> }
 
 /** A Geas or Personal Gift node that adds to the damage rate in a fight,

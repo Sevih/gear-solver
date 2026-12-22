@@ -224,6 +224,14 @@ are optional. In `chaos-module-options.json`, a combat effect's `skills`, `dualO
 attacks it works on and which stat it compares; in `boss-targets.json`, `atk`, `eff` and `hp` are the boss's (`hp`: its Max HP in
 the fight, the width of the rank's band), `enemies` how many there are in its wave, itself included.
 
+**World Boss and Guild Raid (`boss-targets.json`).** `modes["world-boss"]` and `modes["guild-raid"]` hold one entry per
+fight, not per boss: `place` is the boss of `team-bosses.json`, with `name`, `league` and `phase` (World Boss) or `role`
+`main` / `sub` (Guild Raid); `tiers` go by rank or stage, the hardest last. `geas` `[{ id, desc: { en }, passives }]`: those
+that can be taken. A passive may also have `effect` `pen`, `atk`, `hp`, `hero_def`, `eff` (‰), `eff_flat` (points) or
+`advantage`, `each { class | element, max }` (once per member, for all), `skills`, `range` `all` / `single`, `when`
+`advantage` / `equal` / `disadvantage`, `needs { class }`, `per: "target_debuffs"`. One with a field or a value the app
+doesn't know is left out.
+
 **Unique effects (`gear-effects.json`, optional).** By a weapon's or an accessory's `setId`, a list of `{ buff, effect, apply,
 values, skills?, range?, to?, scale?, per?, notCritical?, target?, state?, trigger?, turns?, chances?, cooldowns?, stacks?,
 tooltipId? }`. `values` holds the value at each breakthrough (0 to 4), in ‰ (`mult`: ×1000). `effect` is `dmg`, `atk`, `def`,

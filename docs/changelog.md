@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Target : World Boss et Guild Raid (22/12) (2026-12-22)
+
+- ✅ **Quoi.** Deux modes de plus dans Target : ligue et phase, ou boss principal et sous-boss, rang ou stage, Geas pris, bonus
+  que le boss donne à l'équipe. Détail : solver.md § Target. Données attendues de datagen (`boss-targets.json`) ; sans elles, les
+  deux modes n'apparaissent pas. Rien n'est encore mesuré en jeu.
+
 ### 🎯 Target : les dégâts du combat, mesurés en jeu (sevih, 20/12) (2026-12-20)
 
 - ✅ **Quoi.** Les notes contre un boss comptent maintenant les Geas et le Personal Gift de dégâts, l'affinité, les Astral

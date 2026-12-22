@@ -81,16 +81,18 @@ export type PassivePickStates = Record<string, Record<string, { state: string; m
  *  sheet, or null without any. Shared by the engine (pool step) and the results
  *  table (marker). `against`: the element (`CET_*`) of the target's boss, when
  *  there is one — a « vs ‹other element› » passive does nothing there: it still
- *  picks the pieces, and counts nothing. */
+ *  picks the pieces, and counts nothing. `singularity`: that boss is a
+ *  Dimensional Singularity one; those that only work there do nothing elsewhere. */
 export function requiredFamiliesOf(
   picks: PassivePickStates | null | undefined,
   group: PassiveGroup | null,
   against?: string | null,
+  singularity = true,
 ): Set<string> | null {
   if (!group) return null;
   const out = new Set<string>();
   for (const [family, p] of Object.entries(picks?.[group] ?? {})) {
-    if (p?.state !== "required") continue;
+    if (p?.state !== "required" || (against && !singularity && /Dimensional Singularity/.test(family))) continue;
     const element = against ? elementOfFamily(family) : null;
     if (!element || against === `CET_${element.toUpperCase()}`) out.add(family);
   }
@@ -125,12 +127,13 @@ export function countedPassivesOfBuild(
   pieces: ReadonlyArray<GearPiece | undefined>,
   picks: PassivePickStates | null | undefined,
   against?: string | null,
+  singularity = true,
 ): CountedPassive[] {
   const out: CountedPassive[] = [];
   if (!picks) return out;
   for (const piece of pieces) {
     if (!piece) continue;
-    const counted = countedPassiveOf(piece, requiredFamiliesOf(picks, passiveGroupOf(piece.slot), against));
+    const counted = countedPassiveOf(piece, requiredFamiliesOf(picks, passiveGroupOf(piece.slot), against, singularity));
     if (counted) out.push(counted);
   }
   return out;
