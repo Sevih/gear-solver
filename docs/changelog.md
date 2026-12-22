@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔁 Un import de réglages et une synchro ne se croisent plus (audit 32, 22/12) (2026-12-22)
+
+- ✅ Une passe de synchro partie juste avant « Import » ou « Not now » pouvait reproposer pendant 30 s ce qui venait d'être choisi. Passes, imports et retours en arrière se font l'un
+  après l'autre, et une passe ne propose plus un export déjà pris ou écarté.
+
 ### 🎁 Récompenses d'un World Boss suivies en direct (audit 30, 22/12) (2026-12-22)
 
 - ✅ `/worldBoss/complete` donne ses gains dans `GradeRewardList` et `ClearRewardList`, que le plugin et l'app ignoraient : ils n'arrivaient qu'à la connexion suivante. Journalisés

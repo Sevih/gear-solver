@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildBackup, replaceFromBackup, syncContentOf, syncKeysOf, type BackupBundle } from "../src/lib/storage/transfer.js";
 import {
-  changesLine, dismissOffer, importOffer, readSyncConfig, restorePrevious, syncPass, writeSyncConfig,
+  changesLine, dismissOffer, importOffer, readSyncConfig, restorePrevious, stillOffered, syncPass, writeSyncConfig,
   SYNC_ID_KEY, type SyncApi, type SyncConfig,
 } from "../src/lib/sync/settingsSync.js";
 
@@ -220,5 +220,38 @@ describe("settings sync", () => {
     await restorePrevious(api, "/sync", "0", fresh(), 200);
     expect(get(NOTES)).toEqual({ u1: "old" });
     expect(writes).toEqual(["tuf.previous-1"]);
+  });
+
+  it("an import asked during a pass, or a pass during an import: one after the other, nothing offered twice nor written back", async () => {
+    const { api, files, writes } = folderApi("tuf");
+    const last = fresh();
+    set(NOTES, { u1: "mine" });
+    await syncPass(api, REF, last, 100);
+    files.set("fixe", otherPc(500, { [NOTES]: { u1: "theirs" } }));
+    const offer = (await syncPass(api, REF, last, 600)).offer!;
+    const [before, , after] = await Promise.all([
+      syncPass(api, REF, last, 700),
+      importOffer(api, "/sync", offer, last, 700),
+      syncPass(api, REF, last, 700),
+    ]);
+    // The first ended before the import: its offer is no longer one by now.
+    expect(before.offer && stillOffered(before.offer)).toBe(false);
+    expect(after.offer).toBeNull();
+    expect(get(NOTES)).toEqual({ u1: "theirs" });
+    expect(files.get("tuf")![NOTES]).toEqual({ u1: "theirs" });
+    expect(writes).toEqual(["tuf", "tuf.previous-1", "tuf"]);
+  });
+
+  it("set aside while a pass reads that PC's file: not offered again; a failed pass doesn't hold the next", async () => {
+    const { api, files } = folderApi("tuf");
+    const last = fresh();
+    set(NOTES, { u1: "mine" });
+    await syncPass(api, REF, last, 100);
+    files.set("fixe", otherPc(500, { [NOTES]: { u1: "theirs" } }));
+    const offer = (await syncPass(api, REF, last, 600)).offer!;
+    const during: SyncApi = { ...api, read: async (f, pc) => { if (pc === "fixe") dismissOffer(offer); return api.read(f, pc); } };
+    expect((await syncPass(during, REF, last, 700)).offer).toBeNull();
+    await expect(syncPass({ ...api, list: async () => { throw new Error("down"); } }, REF, last, 800)).rejects.toThrow("down");
+    expect((await syncPass(api, REF, last, 900)).offer).toBeNull();
   });
 });

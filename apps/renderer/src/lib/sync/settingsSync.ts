@@ -120,6 +120,22 @@ export interface SyncPassResult { listing: SyncListing; offer: SyncOffer | null;
 
 const ALL = (b: unknown) => syncKeysOf(b, b);
 
+let turn: Promise<unknown> = Promise.resolve();
+/** Passes, imports and restores run one at a time, in the order asked: a pass
+ *  overlapping an import could offer again what was just taken, or write the
+ *  settings of before it over the new ones. */
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const run = turn.then(job);
+  turn = run.catch(() => undefined);
+  return run;
+}
+
+/** Whether `offer` still waits for an answer: neither taken nor set aside
+ *  since the pass that found it. */
+export function stillOffered(offer: Pick<SyncOffer, "pc" | "exportedAt">): boolean {
+  return offer.exportedAt > (readSeen()[offer.pc] ?? 0);
+}
+
 /**
  * One sync pass, on: find the other PC's file worth offering (the newest
  * exported after the last this PC took or set aside, with different
@@ -129,7 +145,11 @@ const ALL = (b: unknown) => syncKeysOf(b, b);
  * this PC holds back (waiting, or no file of its own while an offer waits).
  * `now` is the export time.
  */
-export async function syncPass(api: SyncApi, config: SyncConfig, lastWritten: { content: string | null }, now: number): Promise<SyncPassResult> {
+export function syncPass(api: SyncApi, config: SyncConfig, lastWritten: { content: string | null }, now: number): Promise<SyncPassResult> {
+  return inTurn(() => runPass(api, config, lastWritten, now));
+}
+
+async function runPass(api: SyncApi, config: SyncConfig, lastWritten: { content: string | null }, now: number): Promise<SyncPassResult> {
   const listing = await api.list(config.folder);
   if (!listing.folder) throw new Error(listing.error ?? "No sync folder.");
   const mine = buildBackup(now);
@@ -175,6 +195,7 @@ async function offerOf(api: SyncApi, folder: string, listing: SyncListing, mine:
     let keys: ReadonlySet<string>;
     try {
       keys = syncKeysOf(mine, bundle);
+      if (!stillOffered(f)) continue; // set aside while its file was read
       if (syncContentOf(bundle, keys) === syncContentOf(mine, keys) || (!holdsPlayerData(bundle, keys) && holdsPlayerData(mine, keys))) {
         markSeen(f.pc, f.exportedAt);
         settled = true;
@@ -206,7 +227,11 @@ async function writeMine(api: SyncApi, folder: string, lastWritten: { content: s
 /** Yes to an offer: this PC's settings kept aside, the other PC's taken (the
  *  keys both apps know), then written as this PC's; no longer waiting.
  *  Returns how many kinds of settings changed. */
-export async function importOffer(api: SyncApi, folder: string, offer: SyncOffer, lastWritten: { content: string | null }, now: number): Promise<number> {
+export function importOffer(api: SyncApi, folder: string, offer: SyncOffer, lastWritten: { content: string | null }, now: number): Promise<number> {
+  return inTurn(() => takeOffer(api, folder, offer, lastWritten, now));
+}
+
+async function takeOffer(api: SyncApi, folder: string, offer: SyncOffer, lastWritten: { content: string | null }, now: number): Promise<number> {
   const before = await keepAside(api, folder, now);
   const result = replaceFromBackup(offer.bundle, syncKeysOf(before, offer.bundle));
   markSeen(offer.pc, offer.exportedAt);
@@ -226,7 +251,11 @@ export function dismissOffer(offer: SyncOffer): void {
 /** « Restore »: this PC's settings back to copy `id` (the keys both know),
  *  after a copy of the current ones; then written as this PC's, only while
  *  the sync is on and not waiting (R-227). */
-export async function restorePrevious(api: SyncApi, folder: string, id: string, lastWritten: { content: string | null }, now: number): Promise<number> {
+export function restorePrevious(api: SyncApi, folder: string, id: string, lastWritten: { content: string | null }, now: number): Promise<number> {
+  return inTurn(() => restoreCopy(api, folder, id, lastWritten, now));
+}
+
+async function restoreCopy(api: SyncApi, folder: string, id: string, lastWritten: { content: string | null }, now: number): Promise<number> {
   const copy = await api.readPrevious(folder, id);
   const before = await keepAside(api, folder, now);
   const result = replaceFromBackup(copy, syncKeysOf(before, copy));

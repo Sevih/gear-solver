@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  dismissOffer, httpSyncApi, importOffer, onSyncConfig, readSyncConfig, syncPass, SYNC_EVERY_MS,
+  dismissOffer, httpSyncApi, importOffer, onSyncConfig, readSyncConfig, stillOffered, syncPass, SYNC_EVERY_MS,
   type SyncApi, type SyncListing, type SyncOffer,
 } from "./settingsSync.js";
 
@@ -16,6 +16,8 @@ export function useSettingsSync(report: (message: string) => void, api: SyncApi 
   const [offer, setOffer] = useState<SyncOffer | null>(null);
   const [listing, setListing] = useState<SyncListing | null>(null);
   const lastWritten = useRef<{ content: string | null }>({ content: null });
+  // While an import waits or runs, a pass ending meanwhile offers nothing.
+  const importing = useRef(false);
   const reportRef = useRef(report);
   useEffect(() => { reportRef.current = report; });
 
@@ -37,7 +39,8 @@ export function useSettingsSync(report: (message: string) => void, api: SyncApi 
         if (stopped) return;
         say(r.warning);
         setListing(r.listing);
-        setOffer((o) => (o && r.offer && o.pc === r.offer.pc && o.exportedAt === r.offer.exportedAt && o.first === r.offer.first ? o : r.offer));
+        const found = r.offer && !importing.current && stillOffered(r.offer) ? r.offer : null;
+        setOffer((o) => (o && found && o.pc === found.pc && o.exportedAt === found.exportedAt && o.first === found.first ? o : found));
       } catch (err) {
         say(`Settings sync failed: ${err instanceof Error ? err.message : String(err)}`);
       } finally {
@@ -50,13 +53,16 @@ export function useSettingsSync(report: (message: string) => void, api: SyncApi 
   }, [config.enabled, config.folder, config.waiting, api]);
 
   const accept = useCallback(async () => {
-    if (!offer) return;
+    if (!offer || importing.current) return;
+    importing.current = true;
     setOffer(null);
     try {
       const n = await importOffer(api, config.folder, offer, lastWritten.current, Date.now());
       reportRef.current(`Settings imported from ${offer.pc}${n === 0 ? " (nothing changed)" : ""}; this PC's previous ones can be restored in Settings › Backup`);
     } catch (err) {
       reportRef.current(`Settings import from ${offer.pc} failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      importing.current = false;
     }
   }, [offer, api, config.folder]);
 
