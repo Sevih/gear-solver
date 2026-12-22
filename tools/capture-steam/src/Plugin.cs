@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.7.0";
+        public const string Version = "0.8.0";
 
         internal static ManualLogSource Log;
 
@@ -120,7 +120,9 @@ namespace GearSolverCapture
         /// <summary>Request members of the 0.6.0 hooks: a property or a field
         /// (<c>CWebREQ_ItemPrismChangeOption.ItemUID</c> is a field).</summary>
         private static Func<object, object> _giftID, _giftLevel, _giftCharID, _prismChangeItemUID,
-            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList;
+            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList, _presetOrderType, _presetOrderList;
+        /// <summary><c>CWebREQ_ItemPresetOrderUpdate</c>, what the shared OnApply is filtered on.</summary>
+        private static Type _presetOrderRequest;
 
         /// <summary>False when no response can be read any more (the game
         /// changed): the app then says the capture is broken.</summary>
@@ -201,6 +203,17 @@ namespace GearSolverCapture
             _deckList = RequestMember("CWebREQ_UserDeckUpdate", "DeckList");
             if (!HookOnApply(harmony, "CWebRES_UserDeckUpdate", "/user/deckUpdate", nameof(AfterUserDeckUpdateApply), _deckList != null))
                 _deckList = null;
+
+            // 0.8.0: the presets' order. The response has no OnApply of its
+            // own: the client calls the base class's, empty and virtual, with
+            // the request. It runs for every response without an override, so
+            // the postfix looks at the request's type first.
+            _presetOrderRequest = AccessTools.TypeByName("CWebREQ_ItemPresetOrderUpdate");
+            _presetOrderType = RequestMember("CWebREQ_ItemPresetOrderUpdate", "PresetType");
+            _presetOrderList = RequestMember("CWebREQ_ItemPresetOrderUpdate", "PresetOrderList");
+            if (!HookOnApply(harmony, "CWebResponseBase", "/item/presetOrderUpdate", nameof(AfterBaseApply),
+                    _presetOrderType != null && _presetOrderList != null))
+                _presetOrderRequest = null;
             return log2 != null || decrypt != null;
         }
 
@@ -392,6 +405,30 @@ namespace GearSolverCapture
             catch (Exception e)
             {
                 Plugin.Log.LogError($"ItemPresetDelete.OnApply hook: {e}");
+            }
+        }
+
+        /// <summary>Every response without an OnApply of its own ends here: one
+        /// type comparison, nothing else, unless it is the presets' order.</summary>
+        private static void AfterBaseApply(object _req)
+        {
+            if (_req == null || _req.GetType() != _presetOrderRequest) return;
+            try
+            {
+                var list = _presetOrderList(_req) as System.Collections.IEnumerable;
+                if (list == null) return;
+                // WSItemPresetOrderData { PresetType, SortOrder: [{ Num, SortOrder }] }:
+                // the whole order, copied now. The inner type is always 0 in the
+                // client, the request's own says which list it is.
+                Sink.CaptureRequest("/item/presetOrderUpdate", new
+                {
+                    PresetType = Convert.ToInt32(_presetOrderType(_req)),
+                    PresetOrderList = JArray.FromObject(list),
+                });
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"presetOrderUpdate hook: {e}");
             }
         }
 

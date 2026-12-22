@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### ↕️ L'ordre des presets changé en jeu suit en direct (22/12) (2026-12-22)
+
+- ✅ **Plugin 0.8.0** : la réponse à un changement d'ordre n'a pas d'`OnApply` à elle ; le plugin écoute celui, vide, de la classe de base, et n'y retient que
+  `CWebREQ_ItemPresetOrderUpdate`. L'app remplace l'ordre de la liste concernée (`PresetOrderList`) sans attendre le lobby. **Pas encore essayé en jeu.**
+
 ### ⌨️ Le clavier reste dans la fenêtre ouverte (22/12) (2026-12-22)
 
 - ✅ Dans une fenêtre modale, Tab parcourait l'écran caché derrière. Les sept fenêtres passent par `design/Modal.tsx` : le focus y entre, y tourne, et revient au bouton de départ à la fermeture.

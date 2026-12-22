@@ -96,6 +96,7 @@ interface FoldableUserItem {
   ItemList: FoldableItem[];
   /** `RawPreset[]` — only `ItemUIDList` is read, as loosely as the uids. */
   PresetList?: unknown;
+  PresetOrderList?: unknown;
 }
 
 interface ItemFields {
@@ -380,6 +381,24 @@ function presetEdit(list: unknown, path: string, r: Record<string, unknown> | nu
   return at >= 0 ? list.map((p, i) => (i === at ? entry : p)) : [...list, entry];
 }
 
+/** The order the player gave the presets in game (plugin 0.8.0, the request
+ *  only): `CWebREQ_ItemPresetOrderUpdate { PresetType, PresetOrderList:
+ *  [{ PresetType (always 0), SortOrder: [{ Num, SortOrder }] }] }`, the whole
+ *  order of the list `PresetType`. Replaces that list's entry of the snapshot's
+ *  `PresetOrderList`; the others stay. Same ref when nothing changed, null
+ *  when the line has no usable request. */
+function presetOrderEdit(list: unknown, r: Record<string, unknown> | null): unknown[] | null {
+  const sent = r && Array.isArray(r.PresetOrderList) ? (r.PresetOrderList[0] as { SortOrder?: unknown } | undefined)?.SortOrder : null;
+  if (!r || typeof r.PresetType !== "number" || !Array.isArray(sent)) return null;
+  if (!sent.every((s) => typeof s?.Num === "number" && typeof s?.SortOrder === "number")) return null;
+  const orders = Array.isArray(list) ? (list as unknown[]) : [];
+  const at = orders.findIndex((o) => ((o as { PresetType?: unknown } | null)?.PresetType ?? 0) === r.PresetType);
+  const entry = { PresetType: r.PresetType, SortOrder: sent as unknown[] };
+  if (at < 0) return [...orders, entry];
+  if (JSON.stringify((orders[at] as { SortOrder?: unknown }).SortOrder) === JSON.stringify(sent)) return orders;
+  return orders.map((o, i) => (i === at ? entry : o));
+}
+
 /** `item/prismChangeOption` with no `Item` in the response: the client's
  *  `RemoveItem` of the request's uid, as a simple entry at quantity 0. */
 function prismRemovedOf(e: EquipEvent): Array<{ ItemUID: string; Quantity: number }> {
@@ -447,6 +466,7 @@ export function foldEquipEvents<T extends FoldableUserItem>(
   let skipped = 0;
   /** `PresetList` as the presets edited in game leave it (plugin 0.6.0). */
   let presetList: unknown = raw.PresetList;
+  let presetOrder: unknown = raw.PresetOrderList;
   let presetsChanged = 0;
   const upsert = (it: { ItemUID: string } & Record<string, unknown>) => {
     // Fields the response lacks (InvenType…) stay as the snapshot had them.
@@ -471,6 +491,12 @@ export function foldEquipEvents<T extends FoldableUserItem>(
       if (!it || to === null) { skipped++; continue; }
       if (it.CharUID !== to) items.set(item!, { ...it, CharUID: to });
       touched.add(item!);
+    }
+    if (e.path === "/item/presetOrderUpdate") {
+      const next = presetOrderEdit(presetOrder, reqOf(e));
+      if (next === null) { skipped++; continue; }
+      if (next !== presetOrder) { presetOrder = next; presetsChanged++; }
+      continue;
     }
     if (e.path === "/item/presetUpdate" || e.path === "/item/presetDelete") {
       const r = reqOf(e);
@@ -579,7 +605,7 @@ export function foldEquipEvents<T extends FoldableUserItem>(
   }
   const { presets, cleared } = clearPresetSlots(presetList, removed);
   if (cleared === 0 && presetsChanged === 0) return { next: { ...raw, ItemList }, applied, skipped };
-  return { next: { ...raw, ItemList, PresetList: presets as T["PresetList"] }, applied: applied + cleared + presetsChanged, skipped };
+  return { next: { ...raw, ItemList, PresetList: presets as T["PresetList"], ...(presetOrder !== undefined ? { PresetOrderList: presetOrder as T["PresetOrderList"] } : {}) }, applied: applied + cleared + presetsChanged, skipped };
 }
 
 /** What the follower last folded: the journal's first/last `seq` and the

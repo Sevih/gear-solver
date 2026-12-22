@@ -796,6 +796,22 @@ describe("foldEquipEvents — plugin 0.6.0 gestures", () => {
     expect(foldEquipEvents(base(), [ev(1, "/item/presetDelete", {})]).skipped).toBe(1);
   });
 
+  it("presets reordered in game: the list's whole order, the other type's untouched; a replay changes nothing", () => {
+    const order = (PresetType: number, ...nums: number[]) => ({ PresetType, SortOrder: nums.map((Num, i) => ({ Num, SortOrder: nums.length - i })) });
+    const raw = { ...base(), PresetOrderList: [order(0, 1, 2), order(1, 5)] };
+    // The client writes 0 inside whatever the list: the request's own type counts.
+    const move = ev(1, "/item/presetOrderUpdate", {}, { PresetType: 0, PresetOrderList: [order(0, 2, 1)] });
+    const once = foldEquipEvents(raw, [move]);
+    expect(once.next.PresetOrderList).toEqual([order(0, 2, 1), order(1, 5)]);
+    expect(once).toMatchObject({ applied: 1, skipped: 0 });
+    expect(foldEquipEvents(once.next, [move])).toMatchObject({ next: once.next, applied: 0 });
+    const master = ev(2, "/item/presetOrderUpdate", {}, { PresetType: 1, PresetOrderList: [order(0, 6, 5)] });
+    expect(foldEquipEvents(raw, [master]).next.PresetOrderList).toEqual([order(0, 1, 2), order(1, 6, 5)]);
+    // No order yet in the snapshot; a line without a request.
+    expect(foldEquipEvents(base(), [move]).next).toMatchObject({ PresetOrderList: [order(0, 2, 1)] });
+    expect(foldEquipEvents(raw, [ev(1, "/item/presetOrderUpdate", {})])).toMatchObject({ applied: 0, skipped: 1 });
+  });
+
   it("is idempotent: a replay onto the folded snapshot changes nothing", () => {
     const events = [
       ev(1, "/item/prismInsert", { Item: { ItemUID: W2, CharUID: HERO_A, ItemID: 2 }, ItemGemList: [{ ItemUID: PRISM, Quantity: 2 }] }),

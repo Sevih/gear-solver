@@ -119,8 +119,12 @@ Since 0.6.0 the journal also takes the hero gestures (`/character/levelup`, `lev
 consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/presetUpdate` and
 `presetDelete`, request only). The app folds the items and presets into `user_item.json`
 (equip-events.ts) and the heroes, hero pieces, currencies and gift levels into `user_character.json`,
-`user_asset.json` and `user_gift.json` (account-events.ts). The preset order (`presetOrderUpdate`) has no
-`OnApply`: it still waits for the lobby. Interaction gifts carry no affinity and aren't journaled.
+`user_asset.json` and `user_gift.json` (account-events.ts). Interaction gifts carry no affinity and aren't journaled.
+
+Since 0.8.0 the preset order follows (`/item/presetOrderUpdate`, sent when the player leaves the in-game
+sort mode, or creates a preset): `CWebRES_ItemPresetOrderUpdate` has no `OnApply`, so the postfix is on the
+empty virtual one of `CWebResponseBase`, which the client calls on success with the request, filtered on
+`CWebREQ_ItemPresetOrderUpdate`. The request carries the whole order.
 
 Since 0.7.0 the teams of the preparation screen follow too: `/user/deckUpdate` answers nothing, its
 request (`CWebREQ_UserDeckUpdate.DeckList`) carries the teams that changed, whole; the app folds them into
