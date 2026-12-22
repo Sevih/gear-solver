@@ -190,6 +190,8 @@ interface BuilderScreenProps {
   /** Whether a solve is running here — App greys the Teams tab's "Build
    *  team" out meanwhile (one solve at a time). */
   onSolvingChange?: (solving: boolean) => void;
+  /** A solve ended: App says it when another tab is shown. */
+  onSolveEnd?: (text: string) => void;
 }
 
 /** Why the "Equipped items" scope is greyed out in team context. */
@@ -226,7 +228,7 @@ function startFiltersFor(uid: string | null, map: HeroFiltersMap, savedBuilds: S
 /* ─────────────────────────────────────────────────────────────────────────
  * Top-level layout
  * ───────────────────────────────────────────────────────────────────────── */
-export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, presetRules, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange }: BuilderScreenProps) {
+export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, presetRules, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange, onSolveEnd }: BuilderScreenProps) {
   const [selectedUid, setSelectedUid] = useState<string | null>(initialHeroUid ?? null);
   // Team context applies while the open hero is the member it names; the
   // filters loaded follow it (`sourceKey`: the member, else the preset, else
@@ -371,7 +373,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
     displayedResults, resolvedWorkers, applyClientFilter, solveScope, regraded,
-  } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, rule: solveRule, workerCount, topN, topK });
+  } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, rule: solveRule, workerCount, topN, topK, onSolveEnd });
   // App's one-solve-at-a-time gate ("Build team" on the Teams tab).
   useEffect(() => { onSolvingChange?.(solving); }, [solving, onSolvingChange]);
   useEffect(() => () => onSolvingChange?.(false), [onSolvingChange]);

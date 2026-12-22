@@ -81,9 +81,18 @@ interface SolverSessionInput {
   workerCount: number | null;
   topN: number;
   topK: number;
+  /** Told once when a solve ends, with the sentence that says how. */
+  onSolveEnd?: (text: string) => void;
 }
 
-export function useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority: globalHeroPriority, excludedPieceUids: globalExcludedPieceUids, worklistClaims: globalWorklistClaims, presetHolds: globalPresetHolds, targetPresetNum: globalTargetPresetNum, team = null, rule, workerCount, topN, topK }: SolverSessionInput) {
+/** How a solve ended, for a toast: the player may be on another tab. */
+export function solveEndText(end: { builds: number } | { error: string }): string {
+  if ("error" in end) return `Solve failed — ${end.error}`;
+  if (end.builds === 0) return "Solve finished — no build found";
+  return `Solve finished — ${end.builds} build${end.builds === 1 ? "" : "s"}, in the Optimizer`;
+}
+
+export function useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority: globalHeroPriority, excludedPieceUids: globalExcludedPieceUids, worklistClaims: globalWorklistClaims, presetHolds: globalPresetHolds, targetPresetNum: globalTargetPresetNum, team = null, rule, workerCount, topN, topK, onSolveEnd }: SolverSessionInput) {
   // What the solve and the estimate read beyond the hero — the filters and the
   // account-wide rules, or a team member's piece rule in team context.
   const scope = useMemo(
@@ -103,6 +112,9 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
   // Solver state — orchestrator stays alive for the screen's lifetime so
   // the worker pool isn't torn down between solves. Lazy-init on first SOLVE.
   const orchestratorRef = useRef<SolverOrchestrator | null>(null);
+  // The orchestrator outlives the render that made it: read the latest one.
+  const onSolveEndRef = useRef(onSolveEnd);
+  useEffect(() => { onSolveEndRef.current = onSolveEnd; });
   /** Reforge context of the most recent solve — snapshotted at solve start so
    *  the async `onResult` reads the run's own value (not a later filter edit).
    *  The bottom gear band re-runs the deterministic `projectPieceForReforge`
@@ -194,10 +206,10 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     if (!orchestratorRef.current) {
       orchestratorRef.current = new SolverOrchestrator({
         onProgress: (p) => { progressStore.set({ permutations: p.permutations, searched: p.searched }); setLivePoolSizes(p.poolSizes ?? null); },
-        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(pickByRule(builds, (solveReforgeRef.current.sortBy ?? "score") as PickRule)); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); },
+        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(pickByRule(builds, (solveReforgeRef.current.sortBy ?? "score") as PickRule)); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); onSolveEndRef.current?.(solveEndText({ builds: builds.length })); },
         // A failed solve never shows builds: the orchestrator drops what the
         // finished workers returned (a partial search), the table stays empty.
-        onError:    (msg) => { setSolveError(msg); setSolving(false); setSolveResults([]); setSelectedBuild(null); },
+        onError:    (msg) => { setSolveError(msg); setSolving(false); setSolveResults([]); setSelectedBuild(null); onSolveEndRef.current?.(solveEndText({ error: msg })); },
       });
     }
     return orchestratorRef.current;

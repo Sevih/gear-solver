@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔔 Reload et fin de recherche : un message (22/12) (2026-12-22)
+
+- ✅ « Reload » n'écrivait que dans le journal de l'app, et une recherche finie pendant qu'on était sur un autre onglet ne se signalait pas. Les deux affichent
+  maintenant un message court : nombre de builds, aucun, ou la raison de l'échec.
+
 ### 🔙 Heroes : on retrouve la liste où on l'avait laissée (22/12) (2026-12-22)
 
 - ✅ « Optimize → » puis retour : la recherche, le filtre, le héros choisi et le défilement de Progress étaient perdus, à refaire pour chaque héros. Ils sont gardés
