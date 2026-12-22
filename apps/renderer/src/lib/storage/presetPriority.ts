@@ -45,6 +45,12 @@ export function markTypedPresetKeysDone(): void {
   try { localStorage.setItem(PRESET_TYPED_KEYS_KEY, "true"); } catch { /* full or locked storage: tried again next launch */ }
 }
 
+/** What was just imported may be keyed by the number alone (a backup, or a PC
+ *  synced, from before): the move runs once more. */
+export function forgetTypedPresetKeys(): void {
+  try { localStorage.removeItem(PRESET_TYPED_KEYS_KEY); } catch { /* locked storage: nothing was imported either */ }
+}
+
 export function loadSeenPresets(): Set<string> {
   return loadSeen(PRESET_SEEN_KEY);
 }

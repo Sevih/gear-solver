@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { applyBackup, buildBackup, onBackupImported } from "../src/lib/storage/transfer.js";
+import { applyBackup, buildBackup, onBackupImported, replaceFromBackup } from "../src/lib/storage/transfer.js";
 import { BACKUP_KEYS, backupLabels } from "../src/lib/storage/keys.js";
 import { addSavedBuild, loadSavedBuilds, persistSavedBuilds, type SavedBuild } from "../src/lib/storage/savedBuilds.js";
+import { PRESET_RANK_KEY, PRESET_RULES_KEY, markTypedPresetKeysDone, typedPresetKeysDone } from "../src/lib/storage/presetPriority.js";
+import { PRESET_HEROES_KEY } from "../src/lib/storage/presetHeroes.js";
+import { withTypedPresetKeys } from "../src/lib/presets/presetId.js";
 import { BackupPane, importSummary } from "../src/design/settings/BackupPane.js";
 
 // Minimal localStorage shim — the transfer module is the only storage code
@@ -378,5 +381,40 @@ describe("Settings › Backup", () => {
     expect(importSummary({ [SAVED_KEY]: 1, "gs.solver.topN": 1, "gs.solver.topK": 1 }))
       .toBe("Imported: 1 saved build · solver settings");
     expect(importSummary({ [SAVED_KEY]: 0 })).toMatch(/^Nothing new to import/);
+  });
+});
+
+describe("a backup from before the typed preset keys (R-334)", () => {
+  // A regular preset 1, a Master League one alone with its number, 5.
+  const presets = [0, 1].map((presetType) => ({ num: presetType ? 5 : 1, name: "", itemUids: [], favorite: false, presetType, sortOrder: 0 }));
+  const heroes = { referenceUid: "h", associatedUids: [] };
+  const old = v2({ [PRESET_RANK_KEY]: { 1: 1, 5: 2 }, [PRESET_RULES_KEY]: { 5: "dmg" }, [PRESET_HEROES_KEY]: { 5: heroes } });
+  const moved = (key: string) => withTypedPresetKeys(stored(key) as Record<string, unknown>, presets);
+
+  it("the move runs again after an import, and finds the entries", () => {
+    markTypedPresetKeysDone();
+    let atSignal: boolean | null = null;
+    const off = onBackupImported(() => { atSignal = typedPresetKeysDone(); });
+    applyBackup(old);
+    off();
+    // Before the listeners: the hook reads the flag when they wake it up.
+    expect(atSignal).toBe(false);
+    expect(moved(PRESET_RANK_KEY)).toEqual({ 1: 1, 1000005: 2 });
+    expect(moved(PRESET_RULES_KEY)).toEqual({ 1000005: "dmg" });
+    expect(moved(PRESET_HEROES_KEY)).toEqual({ 1000005: heroes });
+  });
+
+  it("the same after a sync from a PC on an older version", () => {
+    markTypedPresetKeysDone();
+    replaceFromBackup(old, new Set([PRESET_RANK_KEY]));
+    expect(typedPresetKeysDone()).toBe(false);
+    expect(moved(PRESET_RANK_KEY)).toEqual({ 1: 1, 1000005: 2 });
+  });
+
+  it("an entry already under the typed key is kept", () => {
+    markTypedPresetKeysDone();
+    store.set(PRESET_RULES_KEY, JSON.stringify({ 1000005: "ehp" }));
+    applyBackup(old);
+    expect(moved(PRESET_RULES_KEY)).toMatchObject({ 1000005: "ehp" });
   });
 });

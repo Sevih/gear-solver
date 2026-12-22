@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 📦 Sauvegarde d'avant : les réglages des presets Master League suivent (R-334, 22/12) (2026-12-22)
+
+- ✅ Une sauvegarde faite avant les clés par type, importée après, laissait rang, règle et héros d'un preset Master League sous l'ancienne clé, jamais relue. Le déplacement
+  repasse aussitôt après chaque import, et après une synchro avec un PC resté sur l'ancienne version ; une entrée déjà sous la nouvelle clé est gardée.
+
 ### 🧳 Le désinstalleur Windows prévient que le plugin reste (22/12) (2026-12-22)
 
 - ✅ Désinstaller l'app laissait BepInEx et le plugin écrire dans le jeu, sans un mot. Le désinstalleur le dit maintenant et propose d'arrêter pour passer d'abord par
