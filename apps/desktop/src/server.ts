@@ -115,41 +115,29 @@ function route(req: IncomingMessage, res: ServerResponse): void {
   serveStatic(req, res, index, "etag", headersFor(index));
 }
 
-/** Preferred fixed port for the embedded HTTP server. We bind here so the
- *  renderer's URL (`http://127.0.0.1:<PREFERRED_PORT>/`) is stable across
- *  launches — otherwise localStorage (used for `gs.onboarding.done`,
- *  `gs.tab`, …) is scoped to a fresh origin every time and the user sees
- *  the wizard pop on every launch. Falls back to an ephemeral port if the
- *  preferred one is taken (e.g. another app squatted it). */
-const PREFERRED_PORT = 17891;
+/** The embedded HTTP server's fixed port. The renderer's URL
+ *  (`http://127.0.0.1:<APP_PORT>/`) must not change between launches:
+ *  localStorage (builds, teams, Worklist, `gs.onboarding.done`…) belongs to
+ *  it. Refused (taken, or reserved by Windows) → port-conflict.ts asks. */
+export const APP_PORT = 17891;
 
-/** Start the HTTP server on a stable 127.0.0.1 port (PREFERRED_PORT, or
- *  ephemeral fallback). Resolve with the chosen port so the caller can
- *  `loadURL("http://127.0.0.1:<port>/")`. */
-export function startServer(): Promise<{ port: number; server: Server }> {
+/** Start the HTTP server on `127.0.0.1:<port>` (0 = any free one, for the
+ *  tests). Resolves with the port so the caller can load the page; rejects
+ *  with the listen error (its `code` says why). */
+export function startServer(port: number = APP_PORT): Promise<{ port: number; server: Server }> {
   return new Promise((resolve, reject) => {
     mkdirSync(CAPTURE_OUT, { recursive: true });
     const server = createServer(handle);
-    const tryListen = (port: number, isFallback: boolean) => {
-      server.removeAllListeners("error");
-      const onError = (err: NodeJS.ErrnoException) => {
-        if (!isFallback && err.code === "EADDRINUSE") {
-          dlog("server", `port ${port} in use — falling back to an ephemeral port`);
-          tryListen(0, true);
-        } else {
-          dwarn("server", "listen failed:", err.message);
-          reject(err);
-        }
-      };
-      server.on("error", onError);
-      server.listen(port, "127.0.0.1", () => {
-        const addr = server.address();
-        if (addr && typeof addr === "object") {
-          dlog("server", `listening on 127.0.0.1:${addr.port}${isFallback ? " (fallback)" : ""}`);
-          resolve({ port: addr.port, server });
-        } else reject(new Error("failed to bind"));
-      });
-    };
-    tryListen(PREFERRED_PORT, false);
+    server.once("error", (err) => {
+      dwarn("server", "listen failed:", err.message);
+      reject(err);
+    });
+    server.listen(port, "127.0.0.1", () => {
+      const addr = server.address();
+      if (addr && typeof addr === "object") {
+        dlog("server", `listening on 127.0.0.1:${addr.port}`);
+        resolve({ port: addr.port, server });
+      } else reject(new Error("failed to bind"));
+    });
   });
 }

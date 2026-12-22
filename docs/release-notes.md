@@ -79,6 +79,18 @@
   and Guild Raid banners, the Chaos Rift portraits, the Dimensional Singularity icons) instead of cut to a square, with
   the boss's element in the corner.
 
+### Startup
+- **Never opens empty any more**: when another program held the app's port, Gear Solver opened without your builds, teams and
+  Worklist. It now says so, with **Retry** and **Quit**.
+
+### Capture (plugin 0.7.0)
+- **Rewards followed live**: the Chaos gear of a Rift, and what missions, passes, Pursuit Operation or Terminus Isle give, reach
+  Gear Solver at once instead of at the next login. A Core Fusion and affinity gifts too.
+- **No more lost captures**: when an antivirus or a file sync was holding a file, what the game had just sent was dropped
+  without a word. The plugin now tries again.
+- **Capture broken by a game update**: the header now says **Capture broken** instead of **Live** when a patch stops the plugin
+  from reading the game, and **Apply to snapshot** works again meanwhile.
+
 ## [2.7.0] — 2026-12-18
 
 ### Heroes
@@ -120,14 +132,6 @@
   says so, with **Solve again for new candidates** (a new solve can find builds the old one never saw).
 - **The window no longer goes blank on a huge search**: with a Min on several stats and billions of combinations,
   the solve used more and more memory until the window died. Its memory is now capped; the results are the same.
-
-### Capture (plugin 0.7.0)
-- **Rewards followed live**: the Chaos gear of a Rift, and what missions, passes, Pursuit Operation or Terminus Isle give, reach
-  Gear Solver at once instead of at the next login. A Core Fusion and affinity gifts too.
-- **No more lost captures**: when an antivirus or a file sync was holding a file, what the game had just sent was dropped
-  without a word. The plugin now tries again.
-- **Capture broken by a game update**: the header now says **Capture broken** instead of **Live** when a patch stops the plugin
-  from reading the game, and **Apply to snapshot** works again meanwhile.
 
 ### Capture (plugin 0.6.0)
 - **More of the game followed live**: a hero levelled, a skill, transcendence, affinity, limit break or Personal Gift

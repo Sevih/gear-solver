@@ -12,7 +12,7 @@ let base: string;
 
 beforeAll(async () => {
   const { startServer } = await import("../src/server.js");
-  const started = await startServer();
+  const started = await startServer(0);
   server = started.server;
   base = `http://127.0.0.1:${started.port}`;
 });

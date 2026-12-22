@@ -10,7 +10,7 @@
  *   (see server.ts) that mirrors every endpoint the renderer expects —
  *   `/api/*`, `/gamedata/*`, `/captured/*`, `/img/*` (disk cache +
  *   GitHub CDN), plus serving the built `apps/renderer/dist`. The window is
- *   then loaded against that local server's ephemeral 127.0.0.1 port.
+ *   then loaded against that local server's fixed 127.0.0.1 port.
  *   Game data syncs in the background once the window is up (startup.ts).
  */
 import { app, BrowserWindow, dialog, Menu, shell } from "electron";
@@ -19,7 +19,8 @@ import { cpSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeAtomic } from "./atomic-write.js";
-import { startServer } from "./server.js";
+import { APP_PORT, startServer } from "./server.js";
+import { startOnPort } from "./port-conflict.js";
 import { setupAutoUpdate } from "./updater.js";
 import { dlog, dwarn } from "./log.js";
 import { syncGameData } from "./data-sync.js";
@@ -116,7 +117,13 @@ async function createWindow(): Promise<void> {
     await win.loadURL(DEV_URL);
     win.webContents.openDevTools({ mode: "detach" });
   } else {
-    const { port, server } = await startServer();
+    const started = await startOnPort({
+      port: APP_PORT,
+      start: () => startServer(),
+      ask: (options) => dialog.showMessageBox(win, options).then((r) => r.response),
+    });
+    if (!started) { app.quit(); return; }
+    const { port, server } = started;
     httpServer = server;
     await win.loadURL(`http://127.0.0.1:${port}/`);
   }

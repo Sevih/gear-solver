@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔌 Port 17891 pris ou réservé : l'app le dit (22/12) (2026-12-22)
+
+- ✅ Builds, teams et Worklist sont rangés pour `127.0.0.1:17891`. Port pris : l'app en prenait un autre et s'ouvrait vide, et ce qu'on y faisait
+  était perdu au lancement suivant. Port réservé par Windows (`EACCES`) : elle quittait sur une erreur brute.
+- **Comment.** Cinq essais silencieux (relance après une mise à jour), puis « Retry / Quit » avec la marche à suivre (`port-conflict.ts`). Plus de
+  port de secours. **Pas essayé sous Windows.**
+
 ### 🧪 Mise à jour : « téléchargée → installer » testée (22/12) (2026-12-22)
 
 - ✅ `updater-install.test.ts` : version trouvée, téléchargée, installée par la route `/api/update/install` (409 avant la fin, 204 après), avec
