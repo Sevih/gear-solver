@@ -169,11 +169,15 @@ function hostKey(host: string): string | null {
  *  it calls (Electron's 127.0.0.1:<port>, Vite's localhost:5173), while a page
  *  of another local server (`http://localhost:3000`) is a foreign origin even
  *  though its hostname is loopback. No `Origin` (curl, a same-origin GET) →
- *  the `Host` check alone. */
+ *  the `Host` check alone, unless the browser says another site asks
+ *  (`Sec-Fetch-Site`): an `<img>` or a `no-cors` GET sends no `Origin`, can't
+ *  read the answer, but would make the server work in a loop. */
 export function isLocalRequest(req: IncomingMessage): boolean {
   const hostHeader = req.headers.host ?? "";
   const host = hostHeader.split(":")[0];
   if (host !== "127.0.0.1" && host !== "localhost") return false;
+  const site = req.headers["sec-fetch-site"];
+  if (site !== undefined && site !== "same-origin" && site !== "none") return false;
   const origin = req.headers.origin;
   if (origin) {
     try {

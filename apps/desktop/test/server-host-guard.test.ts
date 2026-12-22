@@ -37,6 +37,17 @@ describe("Host guard on account reads", () => {
     });
   });
 
+  it("a GET another site makes the browser send is refused, though it carries no Origin", async () => {
+    await withServer(await setup(), async (call) => {
+      for (const site of ["cross-site", "same-site"]) {
+        expect((await call("/api/steam/status", { headers: { "sec-fetch-site": site } })).status).toBe(403);
+      }
+      for (const site of ["same-origin", "none"]) {
+        expect((await call("/api/capture/status", { headers: { "sec-fetch-site": site } })).status).toBe(200);
+      }
+    });
+  });
+
   it("the renderer's own same-origin reads still pass", async () => {
     await withServer(await setup(), async (call) => {
       const r = await call("/captured/user_item.json");

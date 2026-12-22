@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🚪 API locale : un autre site ne peut plus la solliciter (22/12) (2026-12-22)
+
+- ✅ Une page web pouvait faire travailler l'app en boucle (`/api/steam/status`) sans rien lire : ces requêtes ne portent pas d'`Origin`. `Sec-Fetch-Site` les fait refuser.
+  **Reste** : sous Linux, un autre utilisateur du même PC peut toujours lire la capture.
+
 ### 🎯 Une borne de CP ne retire plus la meilleure ligne d'une colonne (22/12) (2026-12-22)
 
 - ✅ La variante aux gemmes de la colonne jugée remplaçait le build d'origine avant le contrôle du CP : si elle sortait de la borne, les deux disparaissaient. Avec une borne, les deux restent candidats.
