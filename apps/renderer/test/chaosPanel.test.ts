@@ -154,7 +154,7 @@ describe("ChaosPanel", () => {
     expect(html).toContain(">Clear<");
     expect(html).toContain('aria-label="Reactor lines"');
     expect(html).toContain('aria-label="Module effects"');
-    expect(html).toContain('aria-label="Move C.DMG (place 1): arrow up or down"');
+    expect(html).toContain('aria-label="Move CHD (place 1): arrow up or down"');
     // A line not owned: not draggable, checkbox disabled, a dash for the rank.
     expect(html).toMatch(/draggable="false" title="You don&#x27;t own a reactor with this line"/);
     expect(html).toMatch(/disabled=""[^>]*aria-label="Want EFF"/);

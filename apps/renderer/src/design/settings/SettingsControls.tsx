@@ -6,6 +6,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { cx } from "../cx.js";
 import { SETTINGS, clampSetting, settingRange, type SettingName, type SettingValues } from "../../lib/settings.js";
+import { num } from "../../lib/format.js";
 
 /** Setter of a setting owned by App (`useSetting`). */
 export type Setter<N extends SettingName> = Dispatch<SetStateAction<SettingValues[N]>>;
@@ -61,7 +62,7 @@ export function Stepper({ value, onDec, onInc, dim, wide }: { value: number; onD
     <div className={cx("flex shrink-0 items-center overflow-hidden rounded-md border border-white/12 bg-zinc-900", dim && "opacity-40")}>
       <button type="button" onClick={onDec} className="grid h-7.5 w-7.5 place-items-center text-[15px] text-zinc-400 hover:bg-white/6 hover:text-white">−</button>
       <span className={cx("text-center font-mono text-[13px] font-semibold tabular-nums text-white", wide ? "min-w-15.5" : "min-w-12.5")}>
-        {value.toLocaleString()}
+        {num(value)}
       </span>
       <button type="button" onClick={onInc} className="grid h-7.5 w-7.5 place-items-center text-[15px] text-zinc-400 hover:bg-white/6 hover:text-white">+</button>
     </div>

@@ -126,18 +126,18 @@ describe("computeAdvice — rules 2/3 (set composition)", () => {
 describe("computeAdvice — rule 4 (wasted caps)", () => {
   it("flags CRC past the 102% tolerance and PEN past 100% with the rounded waste", () => {
     const out = computeAdvice(fullEntry([], { critRate: 112.5, pen: 104 } as never), null);
-    expect(out).toContainEqual({ tone: "warn", text: "Crit rate 112.5% — 10.5% wasted over the 102% cap" });
+    expect(out).toContainEqual({ tone: "warn", text: "Crit Chance 112.5% — 10.5% wasted over the 102% cap" });
     expect(out).toContainEqual({ tone: "warn", text: "Penetration 104% — 4% wasted over the 100% cap" });
   });
 
   it("tolerates crit rate up to 102% (anti crit-resist buffer) — no warn at 101", () => {
     const out = computeAdvice(fullEntry([], { critRate: 101, pen: 100 } as never), null);
-    expect(out.some((a) => a.text.includes("Crit rate"))).toBe(false);
+    expect(out.some((a) => a.text.includes("Crit Chance"))).toBe(false);
   });
 
   it("warns once crit rate clears the 102% tolerance", () => {
     const out = computeAdvice(fullEntry([], { critRate: 103.5, pen: 100 } as never), null);
-    expect(out).toContainEqual({ tone: "warn", text: "Crit rate 103.5% — 1.5% wasted over the 102% cap" });
+    expect(out).toContainEqual({ tone: "warn", text: "Crit Chance 103.5% — 1.5% wasted over the 102% cap" });
   });
 
   it("does not warn at or a hair over a cap (rounded waste must be > 0)", () => {

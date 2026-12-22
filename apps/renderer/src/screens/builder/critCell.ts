@@ -21,11 +21,11 @@ export function critCellParts(fs: Pick<FinalStats, "critRate" | "critRateUncappe
   return { shown: fs.critRate, over: over > 0 ? over : 0 };
 }
 
-/** "Crit rate 142% raw — capped at 100% in-game, 40% wasted over the 102%
+/** "Crit Chance 142% raw — capped at 100% in-game, 40% wasted over the 102%
  *  tolerance" (or "within the 2% buffer" up to 102); undefined when not over. */
 export function critCellTitle(fs: CritStats): string | undefined {
   if (critCellParts(fs).over === 0) return undefined;
-  const head = `Crit rate ${round1(critRawOf(fs))}% raw — capped at 100% in-game`;
+  const head = `Crit Chance ${round1(critRawOf(fs))}% raw — capped at 100% in-game`;
   const o = overcapOf(fs).find((x) => x.key === "critRate");
   return o
     ? `${head}, ${o.waste}% wasted over the ${o.cap}% tolerance`

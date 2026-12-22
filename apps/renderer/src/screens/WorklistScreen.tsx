@@ -30,6 +30,7 @@ import { EQUIP_FAILURE, equipAssignments, equipPieces } from "../equip.js";
 import { changeKey, gemSlotsByUid, isTakeOff, type EquippedByHero, type GemSlotsByUid, type WorklistChange, type WorklistEntry, type WorklistGem } from "../lib/storage/worklist.js";
 import { worklistTarget } from "../lib/worklist/changes.js";
 import { changeState, planWorklist } from "../lib/worklist/plan.js";
+import { num } from "../lib/format.js";
 
 interface WorklistScreenProps {
   inventory: Inventory | null;
@@ -512,7 +513,7 @@ function CardStatus({ entry, allApplied, remaining }: { entry: WorklistEntry; al
       {!!entry.missingSlots && <span className="text-amber-200" title="The game's save has no piece for these slots: what the hero wears there stays">{`· ${entry.missingSlots} slot${entry.missingSlots === 1 ? "" : "s"} missing`}</span>}
       <span>·</span>
       <span>{allApplied ? "all applied" : `${remaining} of ${entry.changes.length} to do`}</span>
-      {entry.cp != null && <><span>·</span><span>CP {entry.cp.toLocaleString()}</span></>}
+      {entry.cp != null && <><span>·</span><span>CP {num(entry.cp)}</span></>}
     </span>
   );
 }

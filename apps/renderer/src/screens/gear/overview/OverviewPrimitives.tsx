@@ -3,6 +3,7 @@
  * tip, breakdown bar and stat tile shared by the Overview cards.
  */
 import { cx } from "../../../design/cx.js";
+import { num } from "../../../lib/format.js";
 
 // ── small shared primitives ─────────────────────────────────────────────
 export function Card({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
@@ -99,7 +100,7 @@ export function Stat({ label, value, gradient }: { label: string; value: number;
       ) : (
         <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400">{label}</span>
       )}
-      <Num className={cx("text-[18px] font-bold", gradient ? "text-cyan-300" : "text-zinc-200")}>{value.toLocaleString()}</Num>
+      <Num className={cx("text-[18px] font-bold", gradient ? "text-cyan-300" : "text-zinc-200")}>{num(value)}</Num>
     </div>
   );
 }

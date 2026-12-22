@@ -8,6 +8,7 @@ import type { SlotId } from "../../design/tokens.js";
 import type { SolveDebugInfo } from "../../lib/solver/orchestrator.js";
 import type { PoolSizes } from "../../lib/solver/types.js";
 import type { SolveCountsStore } from "./solveCounts.js";
+import { num } from "../../lib/format.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Filter / Search details footer — horizontal stat strip pinned at the
@@ -142,7 +143,7 @@ function FilterBig({ label, value, title }: { label: string; value: number; titl
   return (
     <span className="inline-flex items-baseline gap-1" title={title}>
       <span className="text-white/70">{label}</span>
-      <span className="text-white">{value.toLocaleString()}</span>
+      <span className="text-white">{num(value)}</span>
     </span>
   );
 }

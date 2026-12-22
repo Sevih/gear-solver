@@ -66,8 +66,8 @@ export const STAT: Record<string, StatTokens> = {
   def:       { label: "DEF",   longLabel: "Defense",           kind: "def",  color: "#93c5fd", icon: "CM_Stat_Icon_DEF" },
   defPct:    { label: "DEF%",  longLabel: "Defense",           kind: "def",  color: "#93c5fd", icon: "CM_Stat_Icon_DEF" },
   spd:       { label: "SPD",   longLabel: "Speed",             kind: "util", color: "#22d3ee", icon: "CM_Stat_Icon_SPEED" },
-  critRate:  { label: "CRC",   longLabel: "Crit Chance",       kind: "off",  color: "#fbbf24", icon: "CM_Stat_Icon_CRITICAL" },
-  critDmg:   { label: "C.DMG", longLabel: "Crit DMG",          kind: "off",  color: "#fbbf24", icon: "CM_Stat_Icon_CRITICAL_DMG" },
+  critRate:  { label: "CHC",   longLabel: "Crit Chance",       kind: "off",  color: "#fbbf24", icon: "CM_Stat_Icon_CRITICAL" },
+  critDmg:   { label: "CHD",   longLabel: "Crit DMG",          kind: "off",  color: "#fbbf24", icon: "CM_Stat_Icon_CRITICAL_DMG" },
   eff:       { label: "EFF",   longLabel: "Effectiveness",     kind: "util", color: "#38bdf8", icon: "CM_Stat_Icon_CHANCE" },
   // In-game name is "Resilience" (not "Effect Resistance" — that's other games' jargon).
   effRes:    { label: "RES",   longLabel: "Resilience",        kind: "util", color: "#38bdf8", icon: "CM_Stat_Icon_RESIST" },

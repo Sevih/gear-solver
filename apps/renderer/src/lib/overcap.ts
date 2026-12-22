@@ -32,12 +32,12 @@ export function overcapOf(stats: Pick<FinalStats, "critRate" | "critRateUncapped
     const waste = round1(v - cap);
     if (waste > 0) out.push({ key, label, value: round1(v), cap, waste });
   };
-  check("critRate", "Crit rate", stats.critRateUncapped ?? stats.critRate, CRIT_TOLERANCE);
+  check("critRate", "Crit Chance", stats.critRateUncapped ?? stats.critRate, CRIT_TOLERANCE);
   check("pen", "Penetration", stats.pen, 100);
   return out;
 }
 
-/** "Crit rate 142% — 40% wasted over the 102% cap". */
+/** "Crit Chance 142% — 40% wasted over the 102% cap". */
 export function overcapText(o: Overcap): string {
   return `${o.label} ${o.value}% — ${o.waste}% wasted over the ${o.cap}% cap`;
 }

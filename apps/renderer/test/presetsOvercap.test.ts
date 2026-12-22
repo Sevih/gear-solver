@@ -27,8 +27,8 @@ describe("overcapOf", () => {
 
   it("reads the raw crit sum past the sheet's 100 bound", () => {
     const [o] = overcapOf(stats(100, 0, 142));
-    expect(o).toEqual({ key: "critRate", label: "Crit rate", value: 142, cap: 102, waste: 40 });
-    expect(overcapText(o!)).toBe("Crit rate 142% — 40% wasted over the 102% cap");
+    expect(o).toEqual({ key: "critRate", label: "Crit Chance", value: 142, cap: 102, waste: 40 });
+    expect(overcapText(o!)).toBe("Crit Chance 142% — 40% wasted over the 102% cap");
   });
 
   it("falls back on critRate without the raw sum", () => {

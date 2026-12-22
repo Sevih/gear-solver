@@ -23,6 +23,7 @@ import { SLOT_LABEL } from "../lib/heroes/slotChoices.js";
 import { FirstCapture } from "./FirstCapture.js";
 import { SlotPicker } from "./heroes/SlotPicker.js";
 import type { SteamStatus } from "../steam.js";
+import { num } from "../lib/format.js";
 
 /** Per-stat-axis dump spec — pairs the engine stat key with its `*Pct` /
  *  flat bucket name in the aggregated gear maps. EFF/RES use unsuffixed
@@ -697,10 +698,10 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
         {bp != null && (
           <div
             className="rounded-md border border-cyan-400/30 bg-cyan-500/6 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-cyan-200"
-            title={`Combat Power: ${bp.toLocaleString()}`}
+            title={`Combat Power: ${num(bp)}`}
           >
             <span className="text-[8.5px] uppercase tracking-wider text-cyan-400/80">CP</span>{" "}
-            {bp.toLocaleString()}
+            {num(bp)}
           </div>
         )}
         {presetName && (

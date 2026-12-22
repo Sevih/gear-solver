@@ -107,6 +107,7 @@ import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js"
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
 import { scrollOnDragOver } from "../../lib/ui/dragAutoScroll.js";
+import { num } from "../../lib/format.js";
 
 interface PresetsScreenProps {
   inventory: Inventory | null;
@@ -169,7 +170,7 @@ const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero
 /** Same rounding as the Builder's results table. */
 function fmtNum(v: number | null | undefined): string {
   if (v == null) return "—";
-  return Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : String(Math.round(v * 10) / 10);
+  return Math.abs(v) >= 100 ? num(Math.round(v)) : String(Math.round(v * 10) / 10);
 }
 
 interface HeroView {

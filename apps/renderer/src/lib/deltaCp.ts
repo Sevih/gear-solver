@@ -8,6 +8,7 @@
  * rather than silently mixing the two.
  */
 import type { ReforgeMode } from "./solver/engine.js";
+import { num } from "./format.js";
 
 /** Text + tooltip for the ΔCP span. `modeLabel` is the reforge mode's chip
  *  label (e.g. "+10R6"); ignored for "disable", where both sides are the
@@ -17,7 +18,7 @@ export function deltaCpLabel(
   reforgeMode: ReforgeMode,
   modeLabel: string,
 ): { text: string; title: string | null } {
-  const base = `ΔCP ${deltaCp > 0 ? "+" : ""}${Math.round(deltaCp).toLocaleString()}`;
+  const base = `ΔCP ${deltaCp > 0 ? "+" : ""}${num(Math.round(deltaCp))}`;
   if (reforgeMode === "disable") return { text: base, title: null };
   return {
     text: `${base} vs equipped (build at ${modeLabel})`,

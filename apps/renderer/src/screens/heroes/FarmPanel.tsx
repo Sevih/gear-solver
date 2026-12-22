@@ -8,6 +8,7 @@ import { itemLabel } from "../../data.js";
 import { cx } from "../../design/cx.js";
 import type { FarmRow } from "../../lib/heroes/heroCosts.js";
 import type { AxisId } from "../../lib/heroes/heroProgress.js";
+import { num } from "../../lib/format.js";
 
 const GOLD_ICON = "CM_Goods_Gold";
 
@@ -49,7 +50,6 @@ function topIcon(game: GameData, list: { id: string; value: number }[] | undefin
   return top ? game.items[top.id]?.icon ?? null : null;
 }
 
-export const num = (n: number) => n.toLocaleString("en-US");
 
 export function FarmPanel({ game, preset, all, drawn, chestGold }: {
   game: GameData;

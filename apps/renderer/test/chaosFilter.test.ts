@@ -181,9 +181,9 @@ describe("module effect pills", () => {
     expect(render(emptyFilters(), [], [])).not.toContain("Chaos (Reactor / Module)");
     const html = render(emptyFilters(), ["critDmg", "atkPct", "dmgUp@CET_FIRE"], ["UO_MODULE_MAGE_01"]);
     expect(html).toContain("Chaos (Reactor / Module)");
-    // The game's order: ATK% before C.DMG, ELEM lines last.
-    expect(html.indexOf("ATK%")).toBeLessThan(html.indexOf("C.DMG"));
-    expect(html.indexOf("C.DMG")).toBeLessThan(html.indexOf("DMG+ vs Fire"));
+    // The game's order: ATK% before CHD, ELEM lines last.
+    expect(html.indexOf("ATK%")).toBeLessThan(html.indexOf("CHD"));
+    expect(html.indexOf("CHD")).toBeLessThan(html.indexOf("DMG+ vs Fire"));
     expect(html).toContain("Mage best X%");
     for (const label of [">A+<", ">S+<", ">SSS<"]) expect(html).toContain(label);
     const kept = render({ ...emptyFilters(), chaosLines: new Set(["hpPct"]) }, [], []);

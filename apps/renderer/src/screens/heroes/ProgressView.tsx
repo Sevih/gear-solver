@@ -19,8 +19,9 @@ import { TREE_LABEL, type GiftNodeState } from "../../lib/heroes/personalGift.js
 import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { isTracked, type TrackedHeroes } from "../../lib/storage/trackedHeroes.js";
-import { FarmPanel, GoodsIcon, goodsOf, num } from "./FarmPanel.js";
+import { FarmPanel, GoodsIcon, goodsOf } from "./FarmPanel.js";
 import { AxisMarks } from "./AxisMarks.js";
+import { num } from "../../lib/format.js";
 
 type Shown = "all" | "left" | "maxed";
 const SHOWN: { id: Shown; label: string }[] = [

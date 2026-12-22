@@ -88,7 +88,7 @@ describe("2. CHC bounded to [0, 100] on the sheet, the raw sum kept apart", () =
       inventoryPieces: [],
       heroUid: "h",
     }, null);
-    expect(out).toContainEqual({ tone: "warn", text: "Crit rate 112.5% — 10.5% wasted over the 102% cap" });
+    expect(out).toContainEqual({ tone: "warn", text: "Crit Chance 112.5% — 10.5% wasted over the 102% cap" });
   });
 
   it("the solver's overshoot reallocation reads the raw sum (sheet 100, raw 107 → crit gems trimmed)", async () => {

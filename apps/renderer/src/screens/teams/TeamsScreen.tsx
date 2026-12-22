@@ -75,6 +75,7 @@ import { CHAOS_RIFT_MODE } from "../../lib/teams/riftPlan.js";
 import { BossGrid, Breadcrumb, ModeHub, PlaceArt } from "./TeamsModes.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
+import { num } from "../../lib/format.js";
 
 interface TeamsScreenProps {
   inventory: Inventory | null;
@@ -779,7 +780,7 @@ function MemberRow({
               );
           }} />
           <div className="flex flex-col text-[11px] leading-tight">
-            <span className="font-mono tabular-nums text-white">{build.cp != null ? `${Math.round(build.cp).toLocaleString("en-US")} CP` : "CP —"}</span>
+            <span className="font-mono tabular-nums text-white">{build.cp != null ? `${num(Math.round(build.cp))} CP` : "CP —"}</span>
             <span className="text-zinc-400">{build.fromLineup ? "Saved lineup" : build.mode === "cp" ? "Solve CP" : "Solve Score"}</span>
           </div>
           {slotsMissing > 0 && (

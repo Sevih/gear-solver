@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔤 Nombres et noms de stats, partout pareils (22/12) (2026-12-22)
+
+- ✅ `lib/format.ts` : tous les nombres à l'anglaise (« 4,230,188 »). La moitié des écrans suivait la langue du PC (« 4 230 188 » sur Gear,
+  « 735,894 » sur Teams). « 1 heroes » devient « 1 hero ».
+- ✅ La même stat portait deux sigles : CRC et C.DMG (pièces, Presets) contre CHC et CHD (Optimizer, Teams). CHC et CHD partout ;
+  « Crit Chance » au lieu de « Crit rate », le nom du jeu.
+
 ### 🧬 Core Fusion : les niveaux de compétence du rang (22/12, M5) (2026-12-22)
 
 - ✅ Un héros fusionné a les compétences de son rang de fusion (`CharacterFusionLevelTemplet`), pas celles du héros d'origine que donne la capture :

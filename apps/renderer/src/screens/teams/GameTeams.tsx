@@ -16,6 +16,7 @@ import { toUiPiece } from "../../design/adapter.js";
 import { toEngineSlot } from "../../design/tokens.js";
 import { gameTeamName, LINEUP_CONTENTS, lineupBossOf, lineupPieceCounts, lineupPieceIn, lineupPieceState, lineupSlotsMissing } from "../../lib/teams/gameTeams.js";
 import { PlaceArt } from "./TeamsModes.js";
+import { num } from "../../lib/format.js";
 
 export interface GameTeamsHero { name: string; displayCharId: number; cls: string | null; element: string | null }
 
@@ -50,7 +51,7 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
                 <Diamond uids={t.heroes} heroes={heroes} chain={null} />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <span className="max-w-full truncate text-[13px] font-semibold text-white" title={gameTeamName(t)}>{gameTeamName(t)}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-zinc-300">{t.cp > 0 ? `${t.cp.toLocaleString("en-US")} CP` : "CP —"}</span>
+                  <span className="font-mono text-[11px] tabular-nums text-zinc-300">{t.cp > 0 ? `${num(t.cp)} CP` : "CP —"}</span>
                   <button type="button" className={importButton} disabled={!inRoster(t.heroes)} onClick={() => onImportTeam(t)} title="Make a Gear Solver team of these heroes">Import</button>
                 </div>
               </div>
@@ -127,7 +128,7 @@ function LineupRow({ lineup, boss, canImport, game, heroes, pieceByUid, onImport
         <div className="flex w-56 min-w-0 flex-col">
           <span className="truncate text-[12.5px] font-semibold text-white" title={boss.name}>{boss.name}</span>
           <span className="text-[11px] text-zinc-400">
-            <span className="font-mono tabular-nums text-zinc-200">{lineup.damage.toLocaleString("en-US")}</span> damage
+            <span className="font-mono tabular-nums text-zinc-200">{num(lineup.damage)}</span> damage
             {lineup.savedAt && ` · ${lineup.savedAt.slice(0, 10)}`}
           </span>
         </div>

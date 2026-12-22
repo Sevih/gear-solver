@@ -25,6 +25,7 @@ import { IC_QUALITY, IC_ROSTER, IC_GEAR, IC_ELEMENT, IC_CLASS, IC_SLOT, IC_SETS 
 import { ExportRosterButton } from "./overview/ExportRosterButton.js";
 import { SlotHead, ClassEffectRow, EffectChipView } from "./overview/ClassEffectRow.js";
 import { OopartsTable } from "./overview/OopartsTable.js";
+import { counted, num } from "../../lib/format.js";
 
 // Shown on the section's info tooltip — how the grade is computed.
 const QUALITY_METRIC_HINT =
@@ -56,7 +57,7 @@ export function QualityBar({ tiers, onDrill }: { tiers: ReturnType<typeof comput
           disabled={!onDrill || t.count === 0}
           onClick={() => onDrill?.({ quality: t.tier })}
           title={onDrill ? `${t.hint}\n\nClick to see these ${t.label} pieces in Gear` : t.hint}
-          aria-label={`${t.label}: ${t.count.toLocaleString()} pieces`}
+          aria-label={`${t.label}: ${num(t.count)} pieces`}
           className={cx("opacity-92 transition-opacity", onDrill && t.count > 0 ? "cursor-pointer hover:opacity-100" : "cursor-help")}
           style={{ flex: `${t.count} 1 0`, background: t.color }}
         />
@@ -93,9 +94,9 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
       {/* snapshot — a discreet line, not a card: what the capture holds and
           when it was taken */}
       <div className="flex items-center gap-1.5 px-1 text-[11px] text-zinc-400">
-        <Num className="text-zinc-200">{stats.heroes.toLocaleString()}</Num> heroes
+        <Num className="text-zinc-200">{num(stats.heroes)}</Num> {stats.heroes === 1 ? "hero" : "heroes"}
         <span>·</span>
-        <Num className="text-zinc-200">{stats.gear.toLocaleString()}</Num> pieces
+        <Num className="text-zinc-200">{num(stats.gear)}</Num> pieces
         {lastCap && (
           <>
             <span>·</span>
@@ -111,7 +112,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
           tint="#fbbf24"
           right={
             <div className="flex items-center gap-2">
-              <Num className="text-[10px] text-zinc-400">{stats.totalGraded.toLocaleString()} pieces graded by substat roll quality</Num>
+              <Num className="text-[10px] text-zinc-400">{num(stats.totalGraded)} pieces graded by substat roll quality</Num>
               <InfoTip text={QUALITY_METRIC_HINT} />
             </div>
           }
@@ -136,7 +137,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} />
                 {t.label}
               </span>
-              <Num className="text-[23px] font-bold" color={t.color}>{t.count.toLocaleString()}</Num>
+              <Num className="text-[23px] font-bold" color={t.color}>{num(t.count)}</Num>
               <Num className="text-[10px] text-zinc-400">{t.pct} of pool</Num>
             </button>
           ))}
@@ -154,7 +155,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
             right={
               <span className="flex items-center gap-2">
                 <ExportRosterButton inventory={inventory} game={game} />
-                <Num className="text-[10px] text-zinc-400">{stats.heroes.toLocaleString()} heroes</Num>
+                <Num className="text-[10px] text-zinc-400">{counted(stats.heroes, "hero", "heroes")}</Num>
               </span>
             }
           >Roster</SectionLabel>

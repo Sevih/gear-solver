@@ -54,6 +54,8 @@
 - **Damage from a second stat** is now counted as in the game: heroes whose damage grows with Speed, HP, DEF,
   Effectiveness or Crit Chance get a damage bonus of up to +100%, where the app used to add to their ATK. Damage numbers
   change for those heroes, and the builds that win can too.
+- **Same names and numbers on every screen**: Crit Chance is CHC and Crit DMG is CHD everywhere, and numbers read 4,230,188 whatever
+  the PC's language is.
 - **Core Fusion heroes: the right skill levels**: their skills are those of the fusion tier, not of the hero underneath. Their CP
   was up to 1,600 too low, and a stat given by a skill could be missing.
 - **Equip or take off a piece from Heroes**: in Stats and gear, click a slot to pick another piece for it or take off the one

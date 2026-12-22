@@ -1,5 +1,5 @@
 /**
- * Crit rate past the sheet's 100 bound in the Builder — `critCellParts` /
+ * Crit Chance past the sheet's 100 bound in the Builder — `critCellParts` /
  * `critCellTitle` (the "100% ⁺42" cell and its tooltip) and the results
  * table's heatmap ranges, which read the raw sum.
  */
@@ -32,11 +32,11 @@ describe("critCellParts", () => {
 
 describe("critCellTitle", () => {
   it("names the raw sum and the waste past the 102% tolerance", () => {
-    expect(critCellTitle(fs(142))).toBe("Crit rate 142% raw — capped at 100% in-game, 40% wasted over the 102% tolerance");
+    expect(critCellTitle(fs(142))).toBe("Crit Chance 142% raw — capped at 100% in-game, 40% wasted over the 102% tolerance");
   });
 
   it("within the buffer up to 102", () => {
-    expect(critCellTitle(fs(101.5))).toBe("Crit rate 101.5% raw — capped at 100% in-game, within the 2% buffer");
+    expect(critCellTitle(fs(101.5))).toBe("Crit Chance 101.5% raw — capped at 100% in-game, within the 2% buffer");
   });
 
   it("no tooltip when not over", () => {

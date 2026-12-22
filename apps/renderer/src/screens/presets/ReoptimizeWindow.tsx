@@ -30,6 +30,7 @@ import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
 import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
 import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
 import type { ReoptimizeState } from "./useReoptimizePresets.js";
+import { num } from "../../lib/format.js";
 
 /** What App hands the Presets tab for the pass (`useReoptimizePresets`). */
 export interface ReoptimizeHook {
@@ -56,7 +57,7 @@ export interface ReoptimizeHero {
 function fmt(v: number | null, unit = ""): string {
   if (v == null) return "—";
   if (unit === "%") return `${Math.round(v * 10) / 10}%`;
-  return Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : String(Math.round(v * 10) / 10);
+  return Math.abs(v) >= 100 ? num(Math.round(v)) : String(Math.round(v * 10) / 10);
 }
 
 function delta(before: number | null, after: number | null, unit = ""): { text: string; tone: string } {

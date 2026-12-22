@@ -20,6 +20,7 @@ import {
   type RiftPlan as Plan, type RiftPlans,
 } from "../../lib/teams/riftPlan.js";
 import { PlaceArt } from "./TeamsModes.js";
+import { num } from "../../lib/format.js";
 
 const CODEC = { deserialize: parseRiftPlans };
 const KIND_NAME: Record<RiftKind, string> = { rift: "Rift", depths: "Depths" };
@@ -188,7 +189,7 @@ function Fight({ fight, table, tier, drawn, mode, game, teams, pick, issuesOf, o
   const name = boss?.name ?? `Boss ${fight.boss}`;
   const needs = table.bosses[fight.boss]?.needs ?? [];
   const rewards = [
-    `${atTier(table, tier, fight.gold).toLocaleString("en-US")} gold`,
+    `${num(atTier(table, tier, fight.gold))} gold`,
     ...fight.items.map((i) => `${atTier(table, tier, i.count)} × ${itemLabel(game, i.id)}`),
   ];
   return (
