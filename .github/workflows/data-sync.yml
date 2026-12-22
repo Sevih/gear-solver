@@ -4,15 +4,18 @@ name: Data sync
 # client reference apps/desktop/src/game-client.json), pushed to main, never
 # released from here: the same `data/sync.mjs` as `npm run data:sync`, against a
 # fresh checkout of the public Sevih/outerpedia repo. OUTERPLANE patches land on
-# Tuesday morning UTC and outerpedia is pushed within the hour: 09:00 UTC picks
-# them up the same day. No PR: the packaged app already follows outerpedia at
+# Tuesday morning UTC and outerpedia is pushed within the hour. The hour below is
+# the earliest start, not the real one: GitHub queues scheduled runs, most of all
+# on the hour (09:00 used to start between 14:52 and 18:39 UTC, 12/2026), hence
+# an early, odd minute. A run that starts before the patch's push leaves it to
+# the next day's, or to `gh workflow run data-sync.yml`. No PR: the packaged app already follows outerpedia at
 # runtime (data-sync.ts, REPO mode), this commit only keeps the mirror current.
 # A push made with GITHUB_TOKEN does not trigger ci.yml, so this job runs
 # typecheck + tests itself before pushing: a failure leaves the run red and
 # pushes nothing.
 on:
   schedule:
-    - cron: '0 9 * * *'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
