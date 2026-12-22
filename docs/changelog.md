@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Solveur : `comboBudget.ts`, la coupe au budget (audit 29, 2026-12-22)
+
+- ✅ La coupe des pools selon Top % (classement par objectif, planchers des Min, pièces épinglées) sort de `precomputeContext`, qui passe de 780 à moins de 500 lignes ;
+  `engine.ts` en fait 1 756 (2 961 au départ). Même mesure : 256 calculs identiques, temps inchangé.
+- La boucle de recherche (`solveChunk`) reste d'un bloc : c'est elle qui prend le temps, et la couper n'apporterait que des appels en plus.
+
 ### 🧩 Solveur : `poolAdmission.ts`, qui entre dans un pool (audit 29, 2026-12-22)
 
 - ✅ Les règles qui laissent ou non une pièce entrer (propriétaire, exclusions, presets, « Maxed only », qualité, classe, main, effets, passif +15, sets) sortent de
