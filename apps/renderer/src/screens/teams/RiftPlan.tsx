@@ -10,8 +10,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { ChaosRiftFight, ChaosRiftTable, GameData, RiftKind, RiftState } from "@gear-solver/core";
 import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { cx } from "../../design/cx.js";
+import type { DesignRarity } from "../../design/tokens.js";
 import { CyanButton, GhostButton } from "../../design/Shell.js";
-import { CharacterPortrait } from "../../design/EquipmentIcon.js";
+import { CharacterPortrait, raritySlotBg, SlotIcon } from "../../design/EquipmentIcon.js";
 import { itemLabel } from "../../data.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import type { Team } from "../../lib/teams/teams.js";
@@ -199,17 +200,27 @@ function Fight({ fight, table, tier, drawn, mode, game, teams, pick, issuesOf, o
   const boss = mode.bosses.find((b) => b.id === fight.boss);
   const name = boss?.name ?? `Boss ${fight.boss}`;
   const needs = table.bosses[fight.boss]?.needs ?? [];
-  const rewards = [
-    `${num(atTier(table, tier, fight.gold))} gold`,
-    ...fight.items.map((i) => `${atTier(table, tier, i.count)} × ${itemLabel(game, i.id)}`),
-  ];
   return (
     <div className={cx("flex flex-col gap-2 rounded-lg border bg-black/20 p-2.5", pick ? "border-cyan-400/45" : "border-white/8")}>
       <div className="flex items-start gap-2.5">
         <PlaceArt path={boss?.image ?? null} name={name} size={48} />
         <div className="flex min-w-0 flex-col gap-0.5 text-[11px] text-zinc-400">
-          <button type="button" onClick={onOpen} title="Open this boss's teams" className="truncate text-left text-[12.5px] font-semibold text-white hover:underline">{name}</button>
-          <span>{[boss?.element && elementName(boss.element), ...needs.map((n) => `needs ${n.count} ${elementName(n.element)}`)].filter(Boolean).join(" · ")}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            {boss?.element && <ElementIcon element={boss.element} label={`${elementName(boss.element)} boss`} />}
+            <button type="button" onClick={onOpen} title="Open this boss's teams" className="truncate text-left text-[12.5px] font-semibold text-white hover:underline">{name}</button>
+          </span>
+          {needs.length > 0 && (
+            <span className="flex gap-1.5">
+              {needs.map((n) => {
+                const what = `Needs ${n.count} ${elementName(n.element)} hero${n.count === 1 ? "" : "es"} in the team`;
+                return (
+                  <span key={n.element} role="img" aria-label={what} title={what} className="inline-flex items-center gap-1 rounded-md border border-white/12 bg-white/5 py-0.5 pl-1 pr-1.5 text-[12px] font-semibold tabular-nums text-white">
+                    <ElementIcon element={n.element} />{n.count}
+                  </span>
+                );
+              })}
+            </span>
+          )}
         </div>
       </div>
       <ul className="flex flex-col gap-0.5 text-[11px] leading-snug text-zinc-300">
@@ -217,9 +228,14 @@ function Fight({ fight, table, tier, drawn, mode, game, teams, pick, issuesOf, o
           : drawn && drawn.length > 0 ? drawn.map((id) => <li key={id}>{table.effects[id]?.desc.en ?? `Effect ${id}`}</li>)
           : <li className="text-zinc-500">{`${fight.effects} effect${fight.effects === 1 ? "" : "s"}, not drawn yet`}</li>}
       </ul>
-      <p className="text-[11px] leading-snug text-amber-100/80" title="What this fight always gives, before your account's gold bonuses. Gear drops come on top.">
-        {rewards.join(" · ")}{fight.dropUp && <span className="text-emerald-300"> · better drop rates</span>}
-      </p>
+      <ul aria-label="Rewards" className="flex flex-wrap gap-1.5">
+        <Reward icon="CM_Goods_Gold" count={atTier(table, tier, fight.gold)} name="gold" note="before your account's gold bonuses" />
+        {fight.items.map((i) => {
+          const item = game.items?.[i.id];
+          return <Reward key={i.id} icon={item?.icon ?? null} plate={PLATE[item?.grade ?? ""]} count={atTier(table, tier, i.count)} name={itemLabel(game, i.id)} />;
+        })}
+        <GearDrops up={fight.dropUp ?? false} />
+      </ul>
       <div role="group" aria-label={`Teams for ${name}`} className="flex flex-col gap-1">
         {teams.length === 0 ? (
           <button type="button" onClick={onOpen} className="self-start text-[11px] text-cyan-200 hover:underline">No team yet: make one</button>
@@ -238,5 +254,45 @@ function Fight({ fight, table, tier, drawn, mode, game, teams, pick, issuesOf, o
         })}
       </div>
     </div>
+  );
+}
+
+/** An element's icon; decorative (its parent says it) without a `label`. */
+function ElementIcon({ element, label }: { element: string; label?: string }) {
+  return <img src={`/img/ui/elem/IG_Turn_Element_${elementName(element)}.webp`} alt={label ?? ""} title={label} className="h-4.5 w-4.5 shrink-0 object-contain" draggable={false} />;
+}
+
+/** The plate under an item's art, by its grade. */
+const PLATE: Partial<Record<string, DesignRarity>> = { IG_NORMAL: "normal", IG_MAGIC: "superior", IG_RARE: "epic", IG_UNIQUE: "legendary" };
+const TILE = "relative grid h-10 w-10 shrink-0 place-items-center rounded-md bg-cover";
+
+/** A reward the fight always gives: its icon and how many; its name written
+ *  out when it has no icon. */
+function Reward({ icon, plate, count, name, note }: { icon: string | null; plate?: DesignRarity; count: number; name: string; note?: string }) {
+  const what = `${num(count)} ${name === "gold" ? name : `× ${name}`}`;
+  return (
+    <li title={`${what} (always given${note ? `, ${note}` : ""})`} aria-label={what} className="flex items-center gap-1 text-[12px] font-semibold tabular-nums text-white">
+      {icon ? (
+        <>
+          <span className={cx(TILE, !plate && "bg-white/5")} style={plate ? { backgroundImage: `url(/img/ui/bg/${raritySlotBg(plate)}.webp)` } : undefined}>
+            <img src={`/img/items/${icon}.webp`} alt="" className="h-8 w-8 object-contain" draggable={false} />
+          </span>
+          {num(count)}
+        </>
+      ) : what}
+    </li>
+  );
+}
+
+/** The gear the fight may drop, marked when the game raises its drop rates. */
+function GearDrops({ up }: { up: boolean }) {
+  const what = up ? "Random drops, Chaos gear among them: better drop rates in this fight" : "Random drops, Chaos gear among them";
+  return (
+    <li title={what} aria-label={what} className="flex items-center">
+      <span className={cx(TILE, "bg-white/5", up && "ring-1 ring-emerald-400/60")}>
+        <SlotIcon slot="reactor" size={28} />
+        {up && <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid h-4.5 w-4.5 place-items-center rounded-full bg-emerald-500 text-[10px] font-bold leading-none text-black">▲</span>}
+      </span>
+    </li>
   );
 }

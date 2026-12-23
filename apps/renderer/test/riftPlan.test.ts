@@ -94,7 +94,7 @@ describe("the panel", () => {
 
   it("the five fights, drawn effects or how many, rewards at the tier, the gauge", () => {
     const h = html(state());
-    for (const t of ["Wave 1", "Boss A", "Boss E", "Boss Damage Reduction +50%", "Effect 99", "1 effect, not drawn yet", "2 effects, not drawn yet", "72,000 gold", "3 × Fragment of Potential", "better drop rates", "needs 2 Fire", "2 more Fire heroes needed", "Depths 3/10", "1 entry left today · 1 more for 250 Ether", "[ABCDE]"]) expect(h).toContain(t);
+    for (const t of ["Wave 1", "Boss A", "Boss E", "Boss Damage Reduction +50%", "Effect 99", "1 effect, not drawn yet", "2 effects, not drawn yet", "72,000 gold (always given", "3 × Fragment of Potential", "better drop rates in this fight", "Needs 2 Fire heroes in the team", "2 more Fire heroes needed", "Depths 3/10", "1 entry left today · 1 more for 250 Ether", "[ABCDE]"]) expect(h).toContain(t);
     expect(h).not.toContain("Boss F");
     expect(h).not.toContain("Rift or Depths");
   });
