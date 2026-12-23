@@ -1203,7 +1203,11 @@ avant utilisent maintenant les gemmes est périmé (`gemsTaken`). Dans un plan W
 du mode World Boss, la saison qui se combat (sinon la suivante, sinon la dernière : `seasonAt`), et sur la page d'un
 boss la sienne. Douze héros : deux équipes qui se relaient et quatre supporters qui ne combattent pas. Chaque groupe est
 une team ordinaire de `gs.teams`, marquée par `Team.plan` (`team1`, `team2`, `supporters`) et rangée sous le boss ; elle
-n'apparaît ni dans les listes ni dans les comptes de l'onglet. Un supporter porte sa position (`TeamMember.slot`).
+n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre porte sa position (`TeamMember.slot`,
+`positionsOf`), distincte de l'ordre de build d'une équipe.
+- **Affichage** (sevih, 23/12) : celui des « In-game teams » (`Positions` de `GameTeams.tsx`), les deux équipes côte à côte, puis les supporters
+  avec leur bonus sur chaque place, vide comprise, et le portrait de K. Sous chaque héros son CP, porté puis avec le build. Un clic ouvre sa
+  ligne (`MemberRow` : build, Optimize, règle, position) ou le sélecteur sur une place vide ; glisser un portrait échange deux places.
 - **Une pièce et un héros une seule fois sur les douze** : `planOutside` ajoute à l'exclusion d'un membre les pièces de
   tous ceux placés avant lui, leur build ou, sans build, ce qu'ils portent. Porter une pièce hors du plan ne la protège
   pas. Une pièce reprise par une autre partie rend le build périmé. Gemmes : « Une gemme une seule fois », ci-dessous.

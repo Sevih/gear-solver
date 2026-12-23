@@ -5,7 +5,7 @@
  * and where each saved piece is now). "Import" makes a Gear Solver team out of
  * either; nothing is written to the game.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { isChaosSlot, type GameData, type GameTeam, type GearPiece, type Lineup } from "@gear-solver/core";
 import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
 import { GearCardBody } from "../../design/GearCard.js";
@@ -207,7 +207,18 @@ function HeroName({ uid, heroes }: { uid: string; heroes: ReadonlyMap<string, Ga
 const AREA: ReadonlyArray<{ gridColumn: number; gridRow: number }> = [
   { gridColumn: 3, gridRow: 2 }, { gridColumn: 2, gridRow: 1 }, { gridColumn: 2, gridRow: 3 }, { gridColumn: 1, gridRow: 2 },
 ];
-const POSITION_NAMES = ["right", "top", "bottom", "left"];
+export const POSITION_NAMES = ["right", "top", "bottom", "left"];
+
+/** Four cells laid out as on the game's team screen: `h` px high, the side ones
+ *  at mid-height of the two others. */
+export function Positions({ w, h, cell }: { w: number; h: number; cell: (position: number) => ReactNode }) {
+  const row = Math.round(h * 0.56);
+  return (
+    <div className="grid shrink-0 gap-x-1" style={{ gridTemplateColumns: `repeat(3, ${w}px)`, gridTemplateRows: `repeat(3, ${row}px)`, marginBlock: Math.ceil((h - row) / 2) }}>
+      {AREA.map((area, i) => <div key={i} data-position={i} style={{ ...area, height: h, width: w }} className="self-center">{cell(i)}</div>)}
+    </div>
+  );
+}
 
 /** Four heroes laid out as on the game's team screen, with their rank in the
  *  chain order when it is known. */

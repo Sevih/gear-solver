@@ -85,7 +85,7 @@ export interface TeamMember {
   /** How « Build team » picks this member's build among the results
    *  (`pickRule.ts`); absent = the default of the hero's class. */
   rule?: PickRule;
-  /** A World Boss supporter's position, 0 to 3 (`worldBossPlan.ts`). */
+  /** The position in a World Boss plan, 0 to 3 (`worldBossPlan.ts`). */
   slot?: number;
 }
 

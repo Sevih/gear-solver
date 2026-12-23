@@ -8,7 +8,7 @@ import { WorldBossPlan, type WorldBossPlanProps } from "../src/screens/teams/Wor
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
 import { memberExclusion, buildStaleness, retainBuild, type Team, type TeamBuild } from "../src/lib/teams/teams.js";
 import {
-  addToPlan, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveSupporter, partsOf, planOf, planOutside, seasonAt, starsOwned, updatePart,
+  addToPlan, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveToPosition, partsOf, planOf, planOutside, positionsOf, seasonAt, starsOwned, updatePart,
 } from "../src/lib/teams/worldBossPlan.js";
 
 const healer = { class: "CCT_PRIEST", rate: 800 };
@@ -97,8 +97,21 @@ describe("the twelve", () => {
     const full = addToPlan(teams, "V", "team1", "z", filters(), io);
     expect(addToPlan(full, "V", "team1", "s1", filters(), io, undefined, partsOf(NORMAL))).toBe(full);
   });
+  it("everyone stands where the game has them; a team keeps its build order when places change", () => {
+    const at = (t: Team | undefined) => positionsOf(t).map((m) => m?.heroUid ?? null);
+    const plan = planOf(imported(), "V");
+    expect([at(plan.team1), at(plan.team2), at(undefined)]).toEqual([["a", "b", null, "c"], ["d", null, null, null], [null, null, null, null]]);
+    const moved = moveToPosition(plan.team1!, "c", 0);
+    expect([at(moved), moved.members.map((m) => m.heroUid)]).toEqual([["c", "b", null, "a"], ["a", "b", "c"]]);
+    // A hero added without a place takes the first free one.
+    expect(at(planOf(addToPlan(imported(), "V", "team1", "z", filters(), io), "V").team1)).toEqual(["a", "b", "z", "c"]);
+  });
+  it("a plan made before the positions were kept: the free places, in order", () => {
+    const old = { members: [{ heroUid: "a" }, { heroUid: "b", slot: 0 }, { heroUid: "c", slot: 0 }] } as unknown as Team;
+    expect(positionsOf(old).map((m) => m?.heroUid ?? null)).toEqual(["b", "a", "c", null]);
+  });
   it("two supporters trade places", () => {
-    const moved = moveSupporter(planOf(imported(), "V").supporters!, "s4", 1);
+    const moved = moveToPosition(planOf(imported(), "V").supporters!, "s4", 1);
     expect(moved.members.map((m) => [m.heroUid, m.slot])).toEqual([["s1", 0], ["s4", 1], ["s2", 3]]);
   });
 });
@@ -132,8 +145,11 @@ describe("the screen", () => {
   })).replace(/&#x27;/g, "'");
   it("both teams, the four positions and their bonus, K", () => {
     const html = render();
-    for (const s of ["Venion · fights until", "Team 1", "Team 2", "Supporters", "Hero s4", "✓ Healer +80% CP", "No bonus", "K's damage per Break", "Build all"]) expect(html).toContain(s);
-    expect(html.match(/>Healer \+80% CP/g)).toHaveLength(2);
+    for (const s of ["Venion · fights until", "Team 1", "Team 2", "Supporters", "Hero s4", "K's damage per Break", "FI_2000001", "Build all"]) expect(html).toContain(s);
+    // Three positions carry a bonus, the empty one too; one is met.
+    expect(html.match(/IG_Turn_Class_Healer\.webp" alt="Healer" class="h-3/g)).toHaveLength(3);
+    expect(html.match(/✓ \+80%/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Empty (bottom)"');
   });
   it("the game's team is offered on its own season only", () => {
     const off = /<button disabled=""[^>]*>Import from the game/;
@@ -150,7 +166,7 @@ describe("the screen", () => {
   });
   it("a league with one team: no Team 2, no supporters, K's damage fixed", () => {
     const html = render({ deck: { ...DECK, league: "1" } });
-    expect(html).toContain("K deals 25,000");
+    expect(html).toContain("25,000");
     expect(html).not.toContain("Team 2");
   });
   it("a build in progress: who, how many, Cancel; a hero without a build says why", () => {

@@ -1,10 +1,11 @@
 /**
  * Teams › World Boss — the plan of a season (sevih, 23/12): the two teams that
  * take turns, then the four supporters, whose Combat Power sets K's damage on
- * the boss's Break. Rules in `lib/teams/worldBossPlan.ts`; the two teams are the
- * tab's own cards. « Build all » goes through the twelve in order.
+ * the boss's Break. Rules in `lib/teams/worldBossPlan.ts`. Shown like the
+ * in-game teams, each hero at their position with their Combat Power; a click on
+ * a hero opens their line (build, Optimize, rule…), on an empty place the picker.
  */
-import { useMemo, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useMemo, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels, WorldBossDeck, WorldBossLeague, WorldBossSeason } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { CyanButton, GhostButton } from "../../design/Shell.js";
@@ -12,15 +13,17 @@ import { HeroPicker } from "../../design/HeroPicker.js";
 import { num } from "../../lib/format.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
-import { buildPieces, buildStaleness, moveMember, removeMember, setMemberRule, setMemberTeamCritRate, TEAM_MAX_MEMBERS, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { buildPieces, buildStaleness, moveMember, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import {
-  addToPlan, placeSupporters, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveSupporter, PART_NAME, partsOf, planHeroes, planOf, planOutside, starsOwned, supporterAt,
+  addToPlan, placeSupporters, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveToPosition, partsOf, planHeroes, planOf, planOutside, positionsOf, starsOwned,
 } from "../../lib/teams/worldBossPlan.js";
 import { teamWorklistFor } from "../../lib/teams/teamWorklist.js";
 import { composeSelected } from "../builder/composition.js";
 import type { SolveCountsStore } from "../builder/solveCounts.js";
-import { MemberRow, newId, TeamCard, type HeroView, type OutsideOf, type PlanCard } from "./TeamCard.js";
+import { MemberRow, newId, type HeroView, type OutsideOf } from "./TeamCard.js";
+import { POSITION_NAMES, Positions } from "./GameTeams.js";
+import { CharacterPortrait } from "../../design/EquipmentIcon.js";
 import { PlaceArt } from "./TeamsModes.js";
 import type { SupporterProposal, TeamBuildState } from "./useTeamBuild.js";
 
@@ -63,6 +66,8 @@ export interface WorldBossPlanProps {
 export function WorldBossPlan(props: WorldBossPlanProps) {
   const { season, mode, deck, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onSuggest, proposal, onDismiss, onOptimize, onAddToWorklist } = props;
   const [picked, setPicked] = useState<string | null>(null);
+  /** The place whose line is open. */
+  const [open, setOpen] = useState<{ part: PlanPart; slot: number } | null>(null);
   const [confirm, setConfirm] = useState<"import" | "clear" | "use" | null>(null);
   const boss = mode.bosses.find((b) => b.id === season.boss) ?? null;
   const league = season.leagues.find((l) => l.id === picked) ?? leagueOf(season, deck);
@@ -72,20 +77,20 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const taken = useMemo(() => planHeroes(Object.fromEntries((league ? partsOf(league) : []).map((p) => [p, plan[p]]))), [plan, league]);
   const stars = useMemo(() => starsOwned(inventory.characters, game.characters), [inventory, game]);
   const supporters = plan.supporters;
-  // Each supporter's Combat Power, as they stand and with their build.
+  // Everyone's Combat Power, as they stand and with their build.
   const cps = useMemo(() => {
     const cpOf = (uid: string, gear: GearPiece[]) => composeSelected({
       inventory: { ...inventory, gear: gear.map((g) => ({ ...g, equippedBy: uid })) }, game, selected: inventory.characters.find((c) => c.uid === uid) ?? null,
       userGeasLevels, userCodexLevel, teamBuffs: [], targetChoice: null, team: null,
     })?.currentCp ?? null;
     const planned = new Set(Object.values(plan).flatMap((t) => t.members.flatMap((m) => (m.build ? buildPieces(m.build) : []))));
-    return new Map((supporters?.members ?? []).map((m) => {
+    return new Map(Object.values(plan).flatMap((t) => t.members).map((m) => {
       const worn = inventory.gear.filter((g) => g.equippedBy === m.heroUid);
       const wears = cpOf(m.heroUid, worn);
       const then = m.build ? m.build.cp ?? cpOf(m.heroUid, buildPieces(m.build).flatMap((u) => pieceByUid.get(u) ?? [])) : worn.some((g) => planned.has(g.uid)) ? cpOf(m.heroUid, worn.filter((g) => !planned.has(g.uid))) : wears;
       return [m.heroUid, { wears, then }] as const;
     }));
-  }, [supporters, plan, inventory, game, userGeasLevels, userCodexLevel, pieceByUid]);
+  }, [plan, inventory, game, userGeasLevels, userCodexLevel, pieceByUid]);
 
   if (!league) return null;
   const parts = partsOf(league);
@@ -106,25 +111,127 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t)).entries);
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
 
-  const slots = Array.from({ length: TEAM_MAX_MEMBERS }, (_, slot) => {
-    const member = supporterAt(supporters, slot);
-    const bonus = league.supporters?.[slot];
+  const places = (part: PlanPart): Place[] => positionsOf(plan[part]).map((member, slot) => {
+    const bonus = part === "supporters" ? league.supporters?.[slot] : undefined;
     const met = bonusMet(bonus, member ? heroes.get(member.heroUid) ?? null : null);
     const cp = member ? cps.get(member.heroUid) : undefined;
-    return { slot, member, bonus, met, wears: countedCp(cp?.wears ?? 0, bonus, met), then: countedCp(cp?.then ?? 0, bonus, met), cp };
+    return { slot, member, bonus, met, wears: countedCp(cp?.wears ?? 0, bonus, met), then: countedCp(cp?.then ?? 0, bonus, met) };
   });
-  const found = proposal?.boss === season.boss && league.supporters ? proposal.members.map((m) => {
-    const bonus = league.supporters?.[m.slot ?? 0];
-    const met = bonusMet(bonus, heroes.get(m.heroUid) ?? null);
-    return { member: m, bonus, met, cp: m.build?.cp ?? 0, counted: countedCp(m.build?.cp ?? 0, bonus, met) };
+  const slots = places("supporters");
+  const found: Place[] | null = proposal?.boss === season.boss && league.supporters ? positionsOf(proposal).map((member, slot) => {
+    const bonus = league.supporters?.[slot];
+    const met = bonusMet(bonus, member ? heroes.get(member.heroUid) ?? null : null);
+    const cp = countedCp(member?.build?.cp ?? 0, bonus, met);
+    return { slot, member, bonus, met, wears: cp, then: cp };
   }) : null;
   const placeFound = () => {
-    if (found) onTeamsChange((ts) => placeSupporters(ts, season.boss, found.map((x) => x.member), io));
+    if (found) onTeamsChange((ts) => placeSupporters(ts, season.boss, proposal!.members, io));
     onDismiss?.();
     setConfirm(null);
   };
   const kNow = kDamage(league, slots.map((s) => s.wears), stars.stars);
   const kThen = kDamage(league, slots.map((s) => s.then), stars.stars);
+
+  /** Why a member needs a look: no build found, or a stale one. */
+  const noteOf = (team: Team, m: TeamMember): string | null => {
+    if (!m.build) return reasons[team.id]?.[m.heroUid] ? `No build: ${reasons[team.id]![m.heroUid]}` : null;
+    return buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))?.stale ? "Stale build, click to see why" : null;
+  };
+  /** A part as on the game's team screen. */
+  const panel = (part: PlanPart) => {
+    const team = plan[part];
+    const at = places(part);
+    const now = total(at, "wears"), then = total(at, "then");
+    const support = part === "supporters";
+    const teamBlocked = team?.members.length ? blockedOf(team) : "Add a hero first";
+    return (
+      <>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h4 className="font-display text-[13px] font-semibold text-white" title={support ? "They don't fight: their Combat Power sets the damage K deals each time the boss breaks." : undefined}>{TITLE[part]}</h4>
+          <span className="font-mono text-[12px] tabular-nums text-zinc-300" title={support ? "Bonuses included" : undefined}>
+            {now > 0 ? `${num(now)} CP` : "CP —"}
+            {then !== now && <span className={cx("ml-1.5", then > now ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(then)}`}</span>}
+          </span>
+          <span className="ml-auto flex gap-1.5">
+            {support && (
+              <span title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these »."}>
+                <GhostButton onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null}>Suggest supporters</GhostButton>
+              </span>
+            )}
+            <span title={teamBlocked ?? "Build these heroes only, on what the ones before leave"}>
+              <GhostButton onClick={() => { if (team) onBuild?.(team.id); }} disabled={!onBuild || teamBuild != null || teamBlocked != null}>Build</GhostButton>
+            </span>
+          </span>
+        </div>
+        <div className="flex justify-center">
+          <Positions w={CELL_W} h={CELL_H} cell={(i) => {
+            const place = at[i]!;
+            const m = place.member;
+            return (
+              <PlaceCell
+                place={place} heroes={heroes} open={open?.part === part && open.slot === i}
+                solving={m != null && teamBuild?.heroUid === m.heroUid} note={team && m ? noteOf(team, m) : null}
+                onOpen={() => setOpen(open?.part === part && open.slot === i ? null : { part, slot: i })}
+                onDropHero={(uid) => { if (team) edit(team.id, (t) => moveToPosition(t, uid, i)); }}
+              />
+            );
+          }} />
+        </div>
+      </>
+    );
+  };
+  /** The line of the place clicked: the member's own, or the picker. */
+  const detail = (part: PlanPart, slot: number) => {
+    const team = plan[part];
+    const m = positionsOf(team)[slot];
+    const close = <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-zinc-400 hover:bg-white/6 hover:text-zinc-200">✕</button>;
+    const where = `${TITLE[part]}, ${POSITION_NAMES[slot]}`;
+    if (!team || !m) {
+      return (
+        <div aria-label="Position" className="flex flex-wrap items-center gap-3 rounded-lg border border-cyan-400/30 bg-black/20 px-2.5 py-2">
+          <span className="text-[12px] text-zinc-300">{`${where}: pick a hero`}</span>
+          <div className="w-56">
+            <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onTeamsChange((ts) => addToPlan(ts, season.boss, part, uid, blankFilters(), io, slot, parts)); }} disabledUids={taken} disabledTitle="Already in the plan" />
+          </div>
+          <span className="ml-auto">{close}</span>
+        </div>
+      );
+    }
+    const nothing = () => {};
+    const support = part === "supporters";
+    const index = team.members.indexOf(m);
+    const wears = cps.get(m.heroUid)?.wears;
+    return (
+      <div aria-label="Position" className="flex flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-black/10 p-1.5">
+        <div className="flex items-center gap-2 pl-1 text-[11.5px] text-zinc-400">
+          <label className="inline-flex items-center gap-1.5">
+            {TITLE[part]}
+            <select
+              value={slot} aria-label="Position in the team" title="Trades places with the hero there. You can also drag a portrait onto another."
+              onChange={(e) => { const to = Number(e.target.value); edit(team.id, (t) => moveToPosition(t, m.heroUid, to)); setOpen({ part, slot: to }); }}
+              className="h-6 rounded-md border border-white/8 bg-bg-elev-2 px-1 text-[11.5px] text-white"
+            >{POSITION_NAMES.map((n, i) => <option key={n} value={i}>{n}</option>)}</select>
+          </label>
+          {!support && <span>{`· built ${index + 1} of ${team.members.length}, ▲▼ to change`}</span>}
+          <span className="ml-auto">{close}</span>
+        </div>
+        <MemberRow
+          member={m} index={index} count={team.members.length} hero={heroes.get(m.heroUid) ?? null}
+          staleness={buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))}
+          nameOf={nameOf} positionOf={(uid) => team.members.findIndex((x) => x.heroUid === uid) + 1} game={game} pieceByUid={pieceByUid}
+          {...(support ? { lead: <span /> } : {})}
+          idle={wears == null ? "No build yet" : `No build yet, wears ${num(wears)} CP`}
+          solving={teamBuild?.heroUid === m.heroUid} noBuildReason={reasons[team.id]?.[m.heroUid] ?? null}
+          dragOver={false} onDragStart={nothing} onDragOver={nothing} onDragLeave={nothing} onDrop={nothing}
+          onMove={(to) => edit(team.id, (t) => moveMember(t, m.heroUid, to))}
+          onSetTeamCrit={(v) => edit(team.id, (t) => setMemberTeamCritRate(t, m.heroUid, v))}
+          onSetRule={(rule) => edit(team.id, (t) => setMemberRule(t, m.heroUid, rule))}
+          onOptimize={() => onOptimize(team.id, m.heroUid)}
+          onRemove={() => { edit(team.id, (t) => removeMember(t, m.heroUid)); setOpen(null); }}
+        />
+      </div>
+    );
+  };
 
   return (
     <section aria-label={PLAN_LABEL} className="flex flex-col gap-2.5 rounded-xl border border-white/8 bg-black/15 p-3">
@@ -167,104 +274,121 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
         </div>
       </header>
       {pass && <Progress pass={pass} name={pass.heroUid ? nameOf(pass.heroUid) : null} store={progress} />}
-      {members === 0 && <p className="text-[11.5px] text-zinc-400">Import the team set in the game, or add the heroes below. A hero and a piece serve once over the whole plan.</p>}
+      {members === 0 && <p className="text-[11.5px] text-zinc-400">Import the team set in the game, or click a place to add a hero. A hero and a piece serve once over the whole plan.</p>}
 
-      {parts.filter((p) => p !== "supporters").map((part) => {
-        const team = plan[part] ?? { id: `new:${part}`, name: PART_NAME[part], members: [], createdAt: 0, plan: part };
-        const card: PlanCard = { title: TITLE[part], taken, outsideOf: outsideOf(team) };
-        return (
-          <TeamCard
-            key={part}
-            team={team} plan={card} game={game} inventory={inventory} heroes={heroes} roster={roster} pieceByUid={pieceByUid}
-            building={teamBuild?.teamId === team.id ? teamBuild : null}
-            buildBlocked={blockedOf(team)}
-            noBuildReasons={reasons[team.id] ?? {}}
-            onAddMember={(uid) => onTeamsChange((ts) => addToPlan(ts, season.boss, part, uid, blankFilters(), io, undefined, parts))}
-            onRemoveMember={(uid) => edit(team.id, (t) => removeMember(t, uid))}
-            onMoveMember={(uid, to) => edit(team.id, (t) => moveMember(t, uid, to))}
-            onSetTeamCrit={(uid, v) => edit(team.id, (t) => setMemberTeamCritRate(t, uid, v))}
-            onSetRule={(uid, rule) => edit(team.id, (t) => setMemberRule(t, uid, rule))}
-            onOptimize={(uid) => onOptimize(team.id, uid)}
-            onAddToWorklist={onAddToWorklist}
-            onBuild={onBuild ? () => onBuild(team.id) : undefined}
-            onCancelBuild={onCancel}
-          />
-        );
-      })}
+      <div className="grid gap-2.5" style={{ gridTemplateColumns: COLUMNS }}>
+        {parts.filter((p) => p !== "supporters").map((part) => <div key={part} className={card}>{panel(part)}</div>)}
+      </div>
+      {open && open.part !== "supporters" && parts.includes(open.part) && detail(open.part, open.slot)}
 
-      {league.supporters ? (
-        <section aria-label="Supporters" className="flex flex-col gap-1.5 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h4 className="font-display text-[13px] font-semibold text-white">{TITLE.supporters}</h4>
-            <span className="text-[11px] text-zinc-400">They don't fight: their Combat Power sets the damage K deals each time the boss breaks.</span>
-            <span className="ml-auto" title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these »."}>
-              <GhostButton onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null}>Suggest supporters</GhostButton>
-            </span>
+      <section aria-label="Supporters" className={card}>
+        <div className="grid gap-x-4 gap-y-2.5" style={{ gridTemplateColumns: COLUMNS }}>
+          {league.supporters && <div className="flex min-w-0 flex-col gap-2">{panel("supporters")}</div>}
+          <div className="flex min-w-0 flex-col justify-center gap-2.5">
+            {found && (
+              <div aria-label="Suggested supporters" className="flex flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/5 px-2.5 py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[12px] font-semibold text-cyan-100">Suggested</span>
+                  <span className="font-mono text-[12px] tabular-nums text-white">{`K ${num(kDamage(league, found.map((x) => x.then), stars.stars))}`}</span>
+                  <span className="text-[11px] text-zinc-400">{`with new builds; your four: ${num(kNow)} now, ${num(kThen)} with their builds`}</span>
+                  <span className="ml-auto flex gap-1.5">
+                    {confirm === "use" ? (
+                      <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
+                        Replace your supporters and their builds?
+                        <GhostButton onClick={placeFound}>Yes</GhostButton>
+                        <GhostButton onClick={() => setConfirm(null)}>No</GhostButton>
+                      </span>
+                    ) : (
+                      <>
+                        <CyanButton size="sm" onClick={() => (supporters?.members.length ? setConfirm("use") : placeFound())}>Use these</CyanButton>
+                        <GhostButton onClick={onDismiss}>Dismiss</GhostButton>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-center"><Positions w={CELL_W} h={CELL_H} cell={(i) => <PlaceCell place={found[i]!} heroes={heroes} />} /></div>
+              </div>
+            )}
+            <KDamage league={league} now={{ cp: total(slots, "wears"), k: kNow }} then={{ cp: total(slots, "then"), k: kThen }} stars={stars} />
           </div>
-          {found && (
-            <div aria-label="Suggested supporters" className="flex flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/5 px-2.5 py-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12px] font-semibold text-cyan-100">Suggested</span>
-                <span className="font-mono text-[12px] tabular-nums text-white">{`K ${num(kDamage(league, found.map((x) => x.counted), stars.stars))}`}</span>
-                <span className="text-[11px] text-zinc-400">{`with new builds; your four: ${num(kNow)} now, ${num(kThen)} with their builds`}</span>
-                <span className="ml-auto flex gap-1.5">
-                  {confirm === "use" ? (
-                    <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
-                      Replace your supporters and their builds?
-                      <GhostButton onClick={placeFound}>Yes</GhostButton>
-                      <GhostButton onClick={() => setConfirm(null)}>No</GhostButton>
-                    </span>
-                  ) : (
-                    <>
-                      <CyanButton size="sm" onClick={() => (supporters?.members.length ? setConfirm("use") : placeFound())}>Use these</CyanButton>
-                      <GhostButton onClick={onDismiss}>Dismiss</GhostButton>
-                    </>
-                  )}
-                </span>
-              </div>
-              {found.map((x) => (
-                <div key={x.member.heroUid} className="flex flex-wrap items-center gap-3 text-[12px] text-white">
-                  <SlotLead slot={x.member.slot ?? 0} bonus={x.bonus} met={x.met} />
-                  <span className="w-44 truncate font-medium">{nameOf(x.member.heroUid)}</span>
-                  <span className="font-mono text-[11.5px] tabular-nums text-zinc-300">{`${num(x.cp)} CP${x.met ? `, counts as ${num(x.counted)}` : ""}`}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {slots.map(({ slot, member, bonus, met, then, cp }) => {
-            const lead = (
-              <SlotLead
-                slot={slot} bonus={bonus} met={met}
-                onMove={member && supporters ? (to) => edit(supporters.id, (t) => moveSupporter(t, member.heroUid, to)) : undefined}
-              />
-            );
-            if (!member || !supporters) {
-              return (
-                <div key={slot} className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-white/10 bg-black/20 px-2 py-1.5">
-                  {lead}
-                  <div className="w-56">
-                    <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onTeamsChange((ts) => addToPlan(ts, season.boss, "supporters", uid, blankFilters(), io, slot, parts)); }} disabledUids={taken} disabledTitle="Already in the plan" />
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div key={slot} className="flex flex-col gap-0.5">
-                <SupporterRow {...{ member, lead, props, team: supporters, outsideOf: outsideOf(supporters), solving: teamBuild?.heroUid === member.heroUid, reason: reasons[supporters.id]?.[member.heroUid] ?? null, nameOf }}
-                  idle={cp?.wears == null ? "Combat Power unknown" : `Wears ${num(cp.wears)} CP`}
-                  onRemove={() => edit(supporters.id, (t) => removeMember(t, member.heroUid))}
-                  onOptimize={() => onOptimize(supporters.id, member.heroUid)}
-                />
-                {met && <span className="pl-2 text-[11px] text-emerald-300">{`Counts as ${num(then)} CP with the bonus`}</span>}
-              </div>
-            );
-          })}
-          <Total league={league} now={{ cp: slots.reduce((n, s) => n + s.wears, 0), k: kNow }} then={{ cp: slots.reduce((n, s) => n + s.then, 0), k: kThen }} planned={supporters?.members.some((m) => m.build) || kNow !== kThen} stars={stars} />
-        </section>
-      ) : (
-        <p className="text-[11.5px] text-zinc-400">{`This league has no supporters: K deals ${num(league.minDamage)} each time the boss breaks.`}</p>
-      )}
+        </div>
+        {open?.part === "supporters" && league.supporters && detail("supporters", open.slot)}
+      </section>
     </section>
+  );
+}
+
+/** Two side by side, one under the other in a narrow window. */
+const COLUMNS = "repeat(auto-fit, minmax(min(100%, 420px), 1fr))";
+const card = "flex min-w-0 flex-col gap-2 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5";
+const CELL_W = 112, CELL_H = 112, FACE = 72;
+
+/** A position: who stands there, its bonus, and the Combat Power it counts for,
+ *  worn and with the plan's builds. */
+interface Place {
+  slot: number;
+  member: TeamMember | null;
+  bonus: NonNullable<WorldBossLeague["supporters"]>[number] | undefined;
+  met: boolean | null;
+  wears: number;
+  then: number;
+}
+const total = (places: readonly Place[], of: "wears" | "then") => places.reduce((n, p) => n + p[of], 0);
+
+/** One position, as on the game's team screen. `note` marks a hero to look at. */
+function PlaceCell({ place, heroes, open, solving, note, onOpen, onDropHero }: {
+  place: Place;
+  heroes: ReadonlyMap<string, HeroView>;
+  open?: boolean;
+  solving?: boolean;
+  note?: string | null;
+  onOpen?: () => void;
+  /** Heroes trade places by drag and drop. */
+  onDropHero?: (heroUid: string) => void;
+}) {
+  const { slot, member, bonus, met, wears, then } = place;
+  const hero = member ? heroes.get(member.heroUid) : null;
+  const where = POSITION_NAMES[slot];
+  const face = hero
+    ? <CharacterPortrait charId={hero.displayCharId} name={hero.name} cls={hero.cls} element={hero.element} size={FACE} />
+    : <span style={{ width: FACE, height: FACE }} className={cx("grid place-items-center rounded-lg border border-dashed text-[20px] text-zinc-500", member ? "border-amber-400/40" : "border-white/15 group-hover:border-cyan-400/50 group-hover:text-cyan-200")}>{member ? "?" : "+"}</span>;
+  const title = [`${member ? hero?.name ?? "Not in the roster" : "Empty"} (${where})`, note, met ? "Combat Power shown with the bonus" : null].filter(Boolean).join(" — ");
+  const body = (
+    <>
+      <span className={cx("relative rounded-lg", open && "ring-2 ring-cyan-300", !open && solving && "animate-pulse ring-2 ring-cyan-400/60", !open && !solving && note && "ring-2 ring-amber-400/70")}>
+        {face}
+        {note && <span className="absolute -left-1.5 -top-1.5 z-20 grid h-4 w-4 place-items-center rounded-full bg-amber-400 text-[11px] font-bold leading-none text-black">!</span>}
+        {bonus?.rate ? <BonusBadge bonus={bonus} met={met} /> : null}
+      </span>
+      <span className={cx("font-mono text-[11.5px] leading-tight tabular-nums", bonus?.rate ? "mt-2" : "mt-0.5", met ? "text-emerald-200" : "text-white")}>{member ? (wears > 0 ? num(wears) : "CP —") : ""}</span>
+      {member && then !== wears && <span className={cx("font-mono text-[11px] leading-tight tabular-nums", then > wears ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(then)}`}</span>}
+    </>
+  );
+  const box = "group flex h-full w-full flex-col items-center";
+  if (!onOpen) return <div className={box} title={title}>{body}</div>;
+  return (
+    <button
+      type="button" className={box} title={title} aria-label={title} aria-expanded={open} onClick={onOpen}
+      draggable={!!member}
+      onDragStart={(e) => { if (member) e.dataTransfer.setData("text/plain", member.heroUid); }}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => { e.preventDefault(); onDropHero?.(e.dataTransfer.getData("text/plain")); }}
+    >{body}</button>
+  );
+}
+
+/** A supporter position's bonus: its class or element, lit once the hero fits. */
+function BonusBadge({ bonus, met }: { bonus: NonNullable<Place["bonus"]>; met: boolean | null }) {
+  const what = bonus.class ? CLASS_NAME[bonus.class] ?? bonus.class : elementName(bonus.element ?? "");
+  const rate = `+${(bonus.rate ?? 0) / 10}%`;
+  return (
+    <span
+      title={met ? `${what}: the hero here gets ${rate} Combat Power` : `A ${what} here gets ${rate} Combat Power`}
+      className={cx("absolute -bottom-2 left-1/2 z-20 inline-flex w-max -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border px-1.5 py-px text-[10.5px] font-semibold leading-tight", met ? "border-emerald-300/70 bg-emerald-700 text-white" : "border-white/20 bg-zinc-800 text-zinc-300")}
+    >
+      <img src={bonus.class ? `/img/ui/class/IG_Turn_Class_${what}.webp` : `/img/ui/elem/IG_Turn_Element_${what}.webp`} alt={what} className={cx("h-3.5 w-3.5 object-contain", !met && "opacity-70")} />
+      {`${met ? "✓ " : ""}${rate}`}
+    </span>
   );
 }
 
@@ -274,66 +398,27 @@ function stamped(entries: WorklistEntry[]): WorklistEntry[] {
   return entries.map((e) => ({ ...e, id: newId(), createdAt }));
 }
 
-/** A supporter's row: the member's own, without what belongs to a fight. */
-function SupporterRow({ member, lead, props, team, outsideOf, solving, reason, idle, nameOf, onRemove, onOptimize }: {
-  member: TeamMember; lead: ReactNode; props: WorldBossPlanProps; team: Team; outsideOf: OutsideOf; solving: boolean; reason: string | null;
-  idle: string; nameOf: (uid: string) => string; onRemove: () => void; onOptimize: () => void;
-}) {
-  const nothing = () => {};
+/** K and what they deal each time the boss breaks. */
+function KDamage({ league, now, then, stars }: { league: WorldBossLeague; now: { cp: number; k: number }; then: { cp: number; k: number }; stars: { stars: number; max: number } }) {
+  const arrow = (a: number, b: number) => a !== b && <span className={cx("ml-2", b > a ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(b)}`}</span>;
   return (
-    <MemberRow
-      member={member} index={member.slot ?? 0} count={TEAM_MAX_MEMBERS} hero={props.heroes.get(member.heroUid) ?? null}
-      staleness={buildStaleness(team, member.heroUid, props.pieceByUid, outsideOf(member.heroUid))}
-      nameOf={nameOf} positionOf={() => 0} game={props.game} pieceByUid={props.pieceByUid}
-      lead={lead} idle={idle} solving={solving} noBuildReason={reason}
-      dragOver={false} onDragStart={nothing} onDragOver={nothing} onDragLeave={nothing} onDrop={nothing} onMove={nothing} onSetTeamCrit={nothing} onSetRule={nothing}
-      onOptimize={onOptimize} onRemove={onRemove}
-    />
-  );
-}
-
-/** A supporter position: its number, its bonus, lit once the hero fits. */
-function SlotLead({ slot, bonus, met, onMove }: { slot: number; bonus: NonNullable<WorldBossLeague["supporters"]>[number] | undefined; met: boolean | null; onMove?: (to: number) => void }) {
-  const what = bonus?.class ? CLASS_NAME[bonus.class] ?? bonus.class : bonus?.element ? elementName(bonus.element) : null;
-  const arrow = "grid h-5 w-5 place-items-center rounded border border-white/8 bg-white/3 text-[9px] text-zinc-300 hover:bg-white/6 disabled:cursor-not-allowed disabled:opacity-30";
-  return (
-    <div className="flex w-48 shrink-0 items-center gap-1.5">
-      <span className="w-4 text-center font-mono text-[12px] tabular-nums text-zinc-300">{slot + 1}</span>
-      {onMove && (
-        <div className="flex flex-col gap-0.5">
-          <button type="button" className={arrow} disabled={slot === 0} onClick={() => onMove(slot - 1)} aria-label="Move up" title="Trade places with the position above">▲</button>
-          <button type="button" className={arrow} disabled={slot === TEAM_MAX_MEMBERS - 1} onClick={() => onMove(slot + 1)} aria-label="Move down" title="Trade places with the position below">▼</button>
+    <div aria-label="K's damage" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-white/7 bg-black/20 px-3 py-2.5">
+      <CharacterPortrait charId={K_CHAR_ID} name="K" size={64} />
+      <div className="flex flex-col">
+        <span className="text-[11px] text-zinc-400">K's damage per Break</span>
+        <span className="font-mono text-[20px] font-semibold leading-tight tabular-nums text-white">{num(now.k)}{arrow(now.k, then.k)}</span>
+      </div>
+      {league.supporters ? (
+        <div className="flex flex-col text-[11px] text-zinc-400">
+          <span>Supporters' Combat Power, bonuses included: <span className="font-mono tabular-nums text-zinc-200">{num(now.cp)}{arrow(now.cp, then.cp)}</span></span>
+          <span title="Every base 3★ hero you own counts, placed or not">{`Stars ${stars.stars}/${stars.max}: +${Math.round(stars.stars * league.starRate) / 100}%`}</span>
         </div>
-      )}
-      {what && bonus?.rate ? (
-        <span
-          title={met ? "The hero here gets this position's bonus" : `A ${what} here has their Combat Power raised by ${bonus.rate / 10}%`}
-          className={cx("rounded border px-1.5 py-0.5 text-[11px]", met ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-100" : "border-white/10 bg-white/3 text-zinc-400")}
-        >{`${met ? "✓ " : ""}${what} +${bonus.rate / 10}% CP`}</span>
-      ) : <span className="text-[11px] text-zinc-500">No bonus</span>}
+      ) : <span className="text-[11.5px] text-zinc-400">This league has no supporters: always the same.</span>}
     </div>
   );
 }
-
-function Total({ league, now, then, planned, stars }: { league: WorldBossLeague; now: { cp: number; k: number }; then: { cp: number; k: number }; planned: boolean; stars: { stars: number; max: number } }) {
-  const cell = (label: string, a: number, b: number) => (
-    <div className="flex flex-col">
-      <span className="text-[11px] text-zinc-400">{label}</span>
-      <span className="font-mono text-[15px] tabular-nums text-white">
-        {num(a)}
-        {planned && <span className={cx("ml-2", b > a ? "text-emerald-300" : b < a ? "text-rose-200" : "text-zinc-300")} title="With the builds of the plan">{`→ ${num(b)}`}</span>}
-      </span>
-    </div>
-  );
-  return (
-    <div aria-label="K's damage" className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2 border-t border-white/7 pt-2.5">
-      {cell("Supporters' Combat Power, bonuses included", now.cp, then.cp)}
-      {cell("K's damage per Break", now.k, then.k)}
-      <span className="text-[11px] text-zinc-400" title="Every base 3★ hero you own counts, placed or not">{`Stars ${stars.stars}/${stars.max}: +${Math.round(stars.stars * league.starRate) / 100}%`}</span>
-      {planned && <span className="text-[11px] text-zinc-500">now → with the plan's builds</span>}
-    </div>
-  );
-}
+/** K, the hero: the game shows the same face on the Break. */
+const K_CHAR_ID = "2000001";
 
 /** Where the pass is: the hero, the count, and the search moving. */
 function Progress({ pass, name, store }: { pass: TeamBuildState; name: string | null; store: SolveCountsStore | undefined }) {

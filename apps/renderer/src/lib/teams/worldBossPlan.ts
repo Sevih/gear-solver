@@ -99,7 +99,7 @@ export function updatePart(teams: Team[], boss: string, part: PlanPart, io: { ne
   return current ? teams.map((t) => (t === current ? next : t)) : [...teams, next];
 }
 
-/** `heroUid` added to a part, at `slot` for a supporter; the teams unchanged
+/** `heroUid` added to a part, at `slot` (else the first free position); the teams unchanged
  *  when the hero is already in one of the parts `played` or the place is taken.
  *  A hero waiting in a part the league doesn't play leaves it. */
 export function addToPlan(teams: Team[], boss: string, part: PlanPart, heroUid: string, filters: SolverFilters, io: { newId: () => string; now: number }, slot?: number, played: readonly PlanPart[] = PLAN_PARTS): Team[] {
@@ -107,19 +107,33 @@ export function addToPlan(teams: Team[], boss: string, part: PlanPart, heroUid: 
   if (played.some((p) => plan[p]?.members.some((m) => m.heroUid === heroUid))) return teams;
   const freed = teams.map((t) => (t.plan && t === plan[t.plan] && t.members.some((m) => m.heroUid === heroUid) ? { ...t, members: t.members.filter((m) => m.heroUid !== heroUid) } : t));
   const added = updatePart(freed, boss, part, io, (t) => {
-    if (slot == null) return addMember(t, heroUid, filters);
-    if (supporterAt(t, slot)) return null;
+    const at = positionsOf(t);
+    const to = slot ?? at.indexOf(null);
+    if (to < 0 || at[to]) return null;
     const next = addMember(t, heroUid, filters);
-    return next && atSlots(next, (m) => (m.heroUid === heroUid ? slot : m.slot));
+    return next && atSlots(next, (m) => (m.heroUid === heroUid ? to : at.indexOf(m)));
   });
   return added === freed ? teams : added;
 }
 
-/** The members with their positions set by `slotOf`, in position order: the
- *  supporters are built in the order the screen shows. */
-function atSlots(team: Team, slotOf: (m: TeamMember) => number | undefined): Team {
-  const members = team.members.map((m) => { const slot = slotOf(m); return slot == null ? m : { ...m, slot }; });
-  return { ...team, members: members.sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)) };
+/** The members with their positions set by `slotOf`. The supporters are built in
+ *  position order; a team keeps its own build order. */
+function atSlots(team: Team, slotOf: (m: TeamMember) => number): Team {
+  const members = team.members.map((m) => ({ ...m, slot: slotOf(m) }));
+  return { ...team, members: team.plan === "supporters" ? members.sort((a, b) => a.slot - b.slot) : members };
+}
+
+/** Who stands at each of the four positions. A member without one (a plan made
+ *  before they were kept) takes the first free. */
+export function positionsOf(team: Pick<Team, "members"> | undefined): Array<TeamMember | null> {
+  const out: Array<TeamMember | null> = Array(TEAM_MAX_MEMBERS).fill(null);
+  const rest: TeamMember[] = [];
+  for (const m of team?.members ?? []) {
+    if (m.slot != null && m.slot < TEAM_MAX_MEMBERS && !out[m.slot]) out[m.slot] = m;
+    else rest.push(m);
+  }
+  for (const m of rest) out[out.indexOf(null)] = m;
+  return out;
 }
 
 /** `members` as the plan's supporters, but those who joined a team since. */
@@ -128,13 +142,12 @@ export function placeSupporters(teams: Team[], boss: string, members: TeamMember
   return updatePart(teams, boss, "supporters", io, (t) => ({ ...t, members: members.filter((m) => !fighters.has(m.heroUid)) }));
 }
 
-export const supporterAt = (team: Team | undefined, slot: number): TeamMember | null => team?.members.find((m) => m.slot === slot) ?? null;
-
-/** Supporter `heroUid` moved to `slot`, trading places with who is there. */
-export function moveSupporter(team: Team, heroUid: string, slot: number): Team {
-  const from = team.members.find((m) => m.heroUid === heroUid)?.slot;
-  if (from == null || from === slot || slot < 0 || slot >= TEAM_MAX_MEMBERS) return team;
-  return atSlots(team, (m) => (m.heroUid === heroUid ? slot : m.slot === slot ? from : m.slot));
+/** `heroUid` moved to position `slot`, trading places with who is there. */
+export function moveToPosition(team: Team, heroUid: string, slot: number): Team {
+  const at = positionsOf(team);
+  const from = at.findIndex((m) => m?.heroUid === heroUid);
+  if (from < 0 || from === slot || slot < 0 || slot >= TEAM_MAX_MEMBERS) return team;
+  return atSlots(team, (m) => (m.heroUid === heroUid ? slot : m === at[slot] ? from : at.indexOf(m)));
 }
 
 /** The game's World Boss team as the plan of `boss`, in place of the current
@@ -147,7 +160,7 @@ export function importDeck(teams: readonly Team[], boss: string, deck: WorldBoss
   deck.heroes.forEach((uid, i) => {
     const part = PLAN_PARTS[Math.floor(i / TEAM_MAX_MEMBERS)];
     if (!uid || !part || !io.roster.has(uid)) return;
-    out = addToPlan(out, boss, part, uid, known.get(uid)?.filters ?? io.filters(), io, part === "supporters" ? i % TEAM_MAX_MEMBERS : undefined);
+    out = addToPlan(out, boss, part, uid, known.get(uid)?.filters ?? io.filters(), io, i % TEAM_MAX_MEMBERS);
   });
   return out.map((t) => (t.plan && t.place?.boss === boss
     ? { ...t, members: t.members.map((m) => { const k = known.get(m.heroUid); return k ? { ...m, ...(k.rule ? { rule: k.rule } : {}), ...(k.teamCritRate ? { teamCritRate: k.teamCritRate } : {}) } : m; }) }
