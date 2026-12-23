@@ -73,8 +73,8 @@ export interface InventoryScreenProps {
   /** Gear › Pieces (default) or Gear › Scrap: Scrap keeps its own filter
    *  rules, one list for Gear (`gs.gear.scrap.filters`) and one for Special
    *  Gear (`.specialFilters`); a piece shows when it matches any rule of its
-   *  own category, and the active rule is the one the Filter modal and the
-   *  SlotBar edit; the All tab shows both lists)
+   *  own category, and the active rule is the one the Filter modal
+   *  edits, the SlotBar only filtering the view; the All tab shows both lists)
    *  and select mode (`gs.gear.scrap.selectMode`, on by default), and always
    *  shows the Scrap value card. Sub-tab, sort, piece shown and selection are
    *  shared by both. Estimates only: nothing here acts on the game. */
@@ -672,9 +672,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
                   onClick={() => clickScrapRule(c, i)}
                   aria-current={c === category && i === ruleIdx}
                   aria-pressed={!!highlighted && c === category && i === ruleIdx}
-                  title={c !== category || i !== ruleIdx ? "Highlight this rule's pieces, and edit it with Filter and the slot buttons"
-                    : highlighted ? "Stop highlighting. Filter and the slot buttons edit this rule"
-                    : "Highlight this rule's pieces. Filter and the slot buttons edit this rule"}
+                  title={c !== category || i !== ruleIdx ? "Highlight this rule's pieces, and edit it with Filter"
+                    : highlighted ? "Stop highlighting. Filter edits this rule"
+                    : "Highlight this rule's pieces. Filter edits this rule"}
                   className="h-full px-2"
                 >
                   {`${tab === "all" ? `${CATEGORY_LABEL[c]} ` : ""}${i + 1} · ${ruleLabel(r)}`}

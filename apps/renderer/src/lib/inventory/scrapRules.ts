@@ -89,7 +89,7 @@ function statsLabel(stats: Set<string>, noun: string): string {
 
 /** Short, stable label of a rule for its chip: only what is active, in a
  *  fixed order, joined by ` · ` (Special Gear slots picked are named, Gear's
- *  left out: the SlotBar shows them).
+ *  left out: its Filter window shows them).
  *  Nothing active → `Any piece` of the slots picked, `New rule` without one. */
 export function ruleLabel(f: FilterState): string {
   const parts: string[] = [];
