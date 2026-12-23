@@ -83,12 +83,14 @@ export function win32Platform(): Platform {
       child.unref();
     },
     /** Through PowerShell (no zip lib in the Electron main bundle). The path
-     *  MUST end in `.zip` — Expand-Archive refuses any other extension outright. */
+     *  MUST end in `.zip` — Expand-Archive refuses any other extension outright.
+     *  The paths go through the environment, never into the command: a user name
+     *  may hold a `$`, an apostrophe or a space. `-LiteralPath`: or a `[ ]`. */
     expandZip(zipPath, dest) {
       const r = spawnSync("powershell.exe", [
         "-NoProfile", "-NonInteractive", "-Command",
-        `$ErrorActionPreference='Stop'; Expand-Archive -Force -Path "${zipPath}" -DestinationPath "${dest}"`,
-      ], { windowsHide: true, encoding: "utf-8" });
+        "$ErrorActionPreference='Stop'; Expand-Archive -Force -LiteralPath $env:GS_ZIP -DestinationPath $env:GS_DEST",
+      ], { windowsHide: true, encoding: "utf-8", env: { ...process.env, GS_ZIP: zipPath, GS_DEST: dest } });
       if (r.status !== 0) {
         const detail = (r.stderr || "").trim().split("\n")[0] || `exit ${r.status}`;
         throw new Error(`extracting ${zipPath} failed: ${detail}`);

@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Plugin sous Windows : dossiers à caractères spéciaux (audit 35, 2026-12-23)
+
+- ✅ L'extraction de BepInEx échouait quand le chemin portait un `$`, un `[ ]` ou une apostrophe (nom d'utilisateur Windows) : les chemins passent par
+  l'environnement et `-LiteralPath`. Reproduit puis corrigé sur le fixe ; `expand-zip.test.ts` lance le vrai PowerShell (Windows seulement).
+
 ### 🧩 Optimizer : `composeSelected` et `compareSidesOf` (audit 29, 2026-12-22)
 
 - ✅ Le calcul de la fiche du héros (panneaux de droite) et celui des deux côtés de Compare deviennent des fonctions sans React (`composition.ts`, `compareSides.ts`).
