@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏆 Teams › World Boss : un seul ordre de build pour les deux équipes (demande du 23/12, 2026-12-23)
+
+- ✅ « Build order » : les héros de Team 1 et Team 2 dans une seule liste, glisser-déposer et ▲▼, avec les réglages des équipes ordinaires. Un héros de Team 2 peut passer avant un de Team 1.
+- ✅ « Build all » et « Build » suivent la liste ; les supporters restent derniers. L'ordre est gardé avec le plan ; un plan existant garde le sien.
+- ✅ L'ordre de passage repris d'un joueur du classement tient quel que soit l'ordre de build (testé sur les 24 ordres de quatre héros).
+- ✅ Fenêtre étroite : les réglages d'un membre passent à la ligne au lieu d'écraser ses pièces, dans toutes les équipes.
+
 ### 🏆 Teams › World Boss : « Suggest supporters » calcule tous les héros 3★ (demande du 23/12, 2026-12-23)
 
 - ✅ Un build pour chaque héros de base 3★ hors des deux équipes, même de bas niveau ; la présélection ne sert plus qu'à ajouter des 1★ et 2★.

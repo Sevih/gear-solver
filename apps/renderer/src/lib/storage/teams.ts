@@ -53,6 +53,7 @@ function readMember(m: unknown): TeamMember | null {
     heroUid: m.heroUid, filters: cloneFilters(deserializeFilters(f as unknown as SerializedFilters)), build: readBuild(m.build),
     ...(teamCritRate ? { teamCritRate } : {}), ...(isPickRule(m.rule) ? { rule: m.rule } : {}),
     ...(typeof m.slot === "number" && Number.isInteger(m.slot) && m.slot >= 0 && m.slot < TEAM_MAX_MEMBERS ? { slot: m.slot } : {}),
+    ...(typeof m.order === "number" && Number.isInteger(m.order) && m.order >= 0 ? { order: m.order } : {}),
     ...(goals ? { ranked: { ...goals, stars: Number((m.ranked as Record<string, unknown>).stars) || 0 } } : {}),
   };
 }

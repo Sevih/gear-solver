@@ -1207,7 +1207,11 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
 - **Affichage** (sevih, 23/12) : celui des « In-game teams » (`Positions` de `GameTeams.tsx`), les deux équipes et la carte des supporters
   sur une seule ligne, serrées sur leur contenu ; dans la troisième, K (portrait, dégâts, CP total) au-dessus des quatre supporters en ligne,
   chaque place avec son bonus, vide comprise. La suggestion se place sous cette carte, sans l'élargir (`FOLLOW`). Sous chaque héros son CP, porté puis avec le build. Un clic ouvre sa
-  ligne (`MemberRow` : build, Optimize, règle, position) ou le sélecteur sur une place vide ; glisser un portrait échange deux places.
+  ligne (celle d'un supporter sous les cartes, celle d'un combattant dans « Build order ») ou le sélecteur sur une place vide ; glisser un portrait échange deux places.
+- **Build order** (sevih, 23/12, `planOrder`, `moveInOrder`) : une seule liste pour les héros des deux équipes, sous les cartes et en pleine largeur,
+  avec les lignes des équipes ordinaires (`MemberRow`) et le nom de l'équipe. Le rang est gardé sur le membre (`TeamMember.order`) et `members` suit le même
+  ordre ; sans rang, Team 1 puis Team 2, comme avant. « Build » d'une équipe suit l'ordre relatif ; talismans et passifs restent ceux de sa propre équipe.
+  Un import ou « Ranked team » repart de leur ordre, un héros ajouté passe dernier. Ligue à une équipe : l'autre attend et ne retient aucune pièce (`played`).
 - **Une pièce et un héros une seule fois sur les douze** : `planOutside` ajoute à l'exclusion d'un membre les pièces de
   tous ceux placés avant lui, leur build ou, sans build, ce qu'ils portent. Porter une pièce hors du plan ne la protège
   pas. Une pièce reprise par une autre partie rend le build périmé. Gemmes : « Une gemme une seule fois », ci-dessous.
@@ -1223,7 +1227,9 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   - **Repère** (`lib/teams/rankedUnusual.ts`) : une ligne douteuse sort des 10 et passe en bas, avec sa raison ; elle reste utilisable, « Show
     normally » la remet et « Mark again » le défait. Ligue la plus haute seulement. Score : au moins 3 fois la médiane des 10 suivants. Équipe : la moitié des héros, et au moins 3, sous 6★, sous le niveau 100
     ou avec trois pièces sous +5 (une pièce absente ne dit rien, les équipes enregistrées par le jeu en perdent), ou aucun héros commun avec les autres équipes ouvertes (au moins 3).
-  - **Vitesse** : au moins celle du joueur, dans son ordre de passage. Le plus rapide est construit d'abord, chacun reste sous ceux d'avant (`speedRange`).
+  - **Vitesse** : au moins celle du joueur, dans son ordre de passage. Le plus rapide est construit d'abord, chacun reste sous les plus rapides (`speedRange`).
+    Dans un autre ordre de build, un héros lent construit d'abord laisse la place aux plus rapides ; si l'un d'eux ne peut pas suivre, le lent est refait
+    derrière lui, sur ce que tous les héros déjà construits laissent (`runTeamBuild`). « turn order » n'est signalé que si même cela échoue.
   - **Relâche** (`solveRanked`), dans cet ordre : effets (arme, accessoire, Talisman), sets, CHC, EFF, stats principales, vitesse, ordre ; ce qui n'était pas en cause est redemandé ensuite, et une
     vitesse relâchée remonte aussi haut que possible (`SPEED_TRIES`). Le build garde la liste (`TeamBuild.ranked`) : « ! » et une ligne sur le héros.
 - **Import** : `parseWorldBossDeck` lit l'équipe de `/worldBoss/info` (places 0 à 3, 4 à 7, 8 à 11). Un
@@ -1232,8 +1238,8 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   position (`countedCp`), puis (somme + 500) × (1 + étoiles × starRate / 10000), en simple précision et tronqué, jamais
   sous `minDamage` (`kDamage`). Étoiles : transcendance de tous les héros 3★ de base possédés, placés ou non. Une ligue
   sans supporters donne `minDamage`. Vérifié sur l'écran du jeu le 23/12 : 1 033 154.
-- **Build all** : un seul passage sur les parties de la ligue, dans l'ordre (`useTeamBuild.start` avec plusieurs teams),
-  chacune sur l'état que la précédente laisse. La ligne de progression dit le héros, son rang et les combinaisons
+- **Build all** : un seul passage sur les héros de la ligue, dans l'ordre de `planOrder` (`useTeamBuild.start` avec plusieurs teams),
+  chacun sur l'état que le précédent laisse. La ligne de progression dit le héros, son rang et les combinaisons
   essayées (store externe, pour ne pas redessiner App). Un héros sans résultat dit pourquoi et le passage continue.
 - **Suggest supporters** (`lib/teams/suggestSupporters.ts`, `useTeamBuild.suggest`) : tous les héros de base 3★ hors Team 1 et Team 2
   (sevih, 23/12), plus les 12 plus prometteurs par genre de position parmi tout le roster, donc les 1★ et 2★ qui en valent la peine.

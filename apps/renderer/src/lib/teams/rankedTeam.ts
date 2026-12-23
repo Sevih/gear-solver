@@ -11,7 +11,9 @@
  * a full build rolls everywhere; from the player's substats without one.
  *
  * The order the player's heroes act in is kept (sevih, 23/12): the fastest is
- * built first, and each one stays slower than those before them. Gear that
+ * built first, and each one stays slower than the faster ones. The user may build
+ * them in another order (`planOrder`): a slower one built first leaves room above
+ * them, and is built again when a faster one can't follow (`buildTeam.ts`). Gear that
  * can't follow: one thing given up at a time, speed last and by as little as
  * can be.
  *
@@ -144,18 +146,24 @@ export function placeRanked(teams: readonly Team[], boss: string, picks: readonl
 }
 
 /** Where the speed of member `heroUid` may go in the player's order: `above`
- *  the heroes built whom the player has slower, `under` those faster (their
- *  goal while they have no build). */
+ *  the heroes built whom the player has slower, `under` those faster. One built
+ *  before them leaves room for those in between still to come; a faster one to
+ *  come counts at most for their goal, never under this member's own. */
 export interface SpeedRange { above: number; under: number }
 
 export function speedRange(team: Pick<Team, "members">, heroUid: string): SpeedRange {
-  const mine = team.members.find((m) => m.heroUid === heroUid)?.ranked?.spd;
+  const me = team.members.findIndex((m) => m.heroUid === heroUid);
+  const mine = team.members[me]?.ranked?.spd;
   let above = -Infinity, under = Infinity;
-  for (const m of team.members) {
-    if (mine == null || m.heroUid === heroUid || !m.ranked) continue;
-    const got = m.build?.ranked?.spd;
-    if (m.ranked.spd < mine && got != null) above = Math.max(above, Math.floor(got) + 1);
-    if (m.ranked.spd > mine) under = Math.min(under, Math.ceil(got ?? Math.floor(m.ranked.spd)) - 1);
+  for (const [i, m] of team.members.entries()) {
+    if (mine == null || i === me || !m.ranked) continue;
+    const got = m.build?.ranked?.spd, goal = m.ranked.spd;
+    const between = i > me ? 0 : team.members.filter((x, j) => j > me && x.ranked && x.ranked.spd > Math.min(goal, mine) && x.ranked.spd < Math.max(goal, mine)).length;
+    if (goal < mine && got != null) above = Math.max(above, Math.floor(got) + 1 + between);
+    if (goal > mine) {
+      if (got != null) under = Math.min(under, Math.ceil(got) - 1 - between);
+      if (got == null || i > me) under = Math.min(under, Math.max(Math.floor(goal) - 1, Math.floor(mine)));
+    }
   }
   return { above, under };
 }

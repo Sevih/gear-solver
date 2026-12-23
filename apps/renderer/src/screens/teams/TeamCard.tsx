@@ -356,8 +356,10 @@ export function TeamCard({
 
 export function MemberRow({
   member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetTeamCrit, onSetRule,
-  solving = false, noBuildReason = null, lead, idle, blocked = null, uses = null,
+  solving = false, noBuildReason = null, lead, tag, idle, blocked = null, uses = null,
 }: {
+  /** A World Boss plan: the member's team, after the order's buttons. */
+  tag?: ReactNode;
   uses?: HeroUses | null;
   /** Why "Optimize →" waits, null when it doesn't. */
   blocked?: string | null;
@@ -433,6 +435,7 @@ export function MemberRow({
           <button type="button" className={arrow} disabled={index === count - 1} onClick={() => onMove(index + 1)} aria-label="Move down" title="Move down">▼</button>
         </div>
       </div>}
+      {tag}
       <div className="flex w-44 shrink-0 items-center gap-2">
         {hero ? <RiftHero uid={member.heroUid} uses={uses} charId={hero.displayCharId} name={hero.name} cls={hero.cls} element={hero.element} size={32} /> : <div className="h-8 w-8 rounded-md border border-dashed border-white/12" />}
         <span className="truncate text-[12px] font-medium text-white">{hero?.name ?? "Not in the roster"}</span>
@@ -440,7 +443,7 @@ export function MemberRow({
       {solving && <span className="shrink-0 animate-pulse text-[10.5px] uppercase tracking-wider text-cyan-300/80">Solving…</span>}
 
       {build ? (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+        <div className="flex min-w-70 flex-1 flex-wrap items-center gap-3">
           <GearGrid gap="gap-1" cell={(designSlot) => {
               const slot = toEngineSlot(designSlot);
               // The Chaos reactor / module: the build's `chaosUids`, by slot.

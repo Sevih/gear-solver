@@ -5,7 +5,7 @@
  * build, or "no build" and the reason, shown on its line until it has a build
  * again), and a toast says how the pass ended. Cancel stops at once: the
  * member being solved keeps what they had. A World Boss plan is one pass over
- * its teams, each one on the pieces the ones before it leave.
+ * its heroes in their build order (`planOrder`), whatever their team.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { GameData, Inventory, UserGeasLevels, WorldBossLeague } from "@gear-solver/core";
@@ -15,10 +15,10 @@ import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { recoPriorityOf } from "../../lib/reco/recoPriority.js";
 import { runTeamBuild, teamBuildNotice, type TeamBuildSummary } from "../../lib/teams/buildTeam.js";
 import { teamPassivesReader } from "../../lib/teams/teamPassives.js";
-import { clearBuild, retainBuild, setMemberFilters, updateTeam, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { clearBuild, retainBuild, setMemberFilters, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
-import { planHeroes, planOf, planOutside, PART_NAME, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
+import { planHeroes, planOf, planOrder, planOutside, PART_NAME, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
 import { bestFour, shortlist, type Candidate } from "../../lib/teams/suggestSupporters.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import { composeSelected } from "../builder/composition.js";
@@ -77,8 +77,9 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
 
   useEffect(() => () => { stopRef.current = true; disposeRef.current?.(); }, []);
 
-  /** Build one team, or the teams of a plan in order, as `label`. */
-  const start = useCallback((ids: string | readonly string[], label?: string) => {
+  /** Build one team, or teams of a plan in its build order, as `label`;
+   *  `played`: the parts its league plays. */
+  const start = useCallback((ids: string | readonly string[], label?: string, played?: readonly PlanPart[]) => {
     const { teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, topN, topK, notify } = inputs.current;
     const queue = (typeof ids === "string" ? [ids] : ids).filter((id) => (teams.find((t) => t.id === id)?.members.length ?? 0) > 0);
     const first = teams.find((t) => t.id === queue[0]);
@@ -86,7 +87,11 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
     runningRef.current = true;
     stopRef.current = false;
     const name = label ?? first.name;
-    const total = queue.reduce((n, id) => n + teams.find((t) => t.id === id)!.members.length, 0);
+    const queued = queue.map((id) => teams.find((t) => t.id === id)!);
+    const steps = first.plan
+      ? planOrder(Object.fromEntries(queued.map((t) => [t.plan!, t]))).map((s) => ({ teamId: queued.find((t) => t.plan === s.part)!.id, heroUid: s.member.heroUid }))
+      : queued.flatMap((t) => t.members.map((m) => ({ teamId: t.id, heroUid: m.heroUid })));
+    const total = steps.length;
     setPass({ teamId: first.id, teamName: name, heroUid: null, stopping: false, done: 0, total, since: Date.now() });
     setReasons((r) => ({ ...r, ...Object.fromEntries(queue.map((id) => [id, {}])) }));
     const charIdOf = (uid: string) => inventory.characters.find((c) => c.uid === uid)?.charId ?? null;
@@ -107,14 +112,15 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       const all: TeamBuildSummary = { teamName: name, size: total, built: [], noBuild: [], cpFallback: [], notReached: [] };
       const pieces = new Map(inventory.gear.map((g) => [g.uid, g]));
       const passivesOf = teamPassivesReader(inventory, game.characters);
-      const rebuilding = new Set(queue.flatMap((id) => teams.find((t) => t.id === id)?.plan ?? []));
-      const buildOne = (teamId: string) => {
+      const rebuilding = new Set(queued.flatMap((t) => t.plan ?? []));
+      const buildOne = ({ teamId, heroUid: only }: { teamId: string; heroUid: string }) => {
         const team = work.find((t) => t.id === teamId)!;
         return runTeamBuild({
           team,
+          keep: new Set(team.members.flatMap((m) => (m.heroUid === only ? [] : m.heroUid))),
           excludedPieces,
           pieces,
-          outsideOf: (t, uid) => planOutside(work, t, uid, pieces, rebuilding),
+          outsideOf: (t, uid) => planOutside(work, t, uid, pieces, rebuilding, played),
           solve: solver.solve,
           passivesOf,
           recoPriority: async (uid) => {
@@ -131,23 +137,24 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
             progress.set(ZERO_SOLVE_COUNTS);
             setPass((p) => (p ? { ...p, teamId, heroUid, since: Date.now() } : p));
           },
-          onMemberDone: ({ heroUid, build, reason, filters }) => {
+          onMemberDone: ({ heroUid, build, reason, filters, again }) => {
             const land = (ts: Team[]) => updateTeam(ts, teamId, (t) => {
               const next = filters ? setMemberFilters(t, heroUid, filters) : t;
               return build ? retainBuild(next, heroUid, build) : clearBuild(next, heroUid);
             });
             work = land(work);
             setTeams(land);
-            setPass((p) => (p ? { ...p, done: p.done + 1 } : p));
+            if (!again) setPass((p) => (p ? { ...p, done: p.done + 1 } : p));
             if (reason) setReasons((r) => ({ ...r, [teamId]: { ...r[teamId], [heroUid]: reason } }));
           },
         });
       };
       try {
-        for (const id of queue) {
-          const s = await buildOne(id);
-          for (const k of ["built", "cpFallback", "notReached"] as const) all[k].push(...s[k]);
+        for (const [i, step] of steps.entries()) {
+          const s = await buildOne(step);
+          for (const k of ["built", "cpFallback"] as const) all[k].push(...s[k]);
           all.noBuild.push(...s.noBuild);
+          if (s.notReached.length > 0) { all.notReached = steps.slice(i).map((x) => x.heroUid); break; }
         }
         return all;
       } finally {

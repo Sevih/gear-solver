@@ -98,6 +98,9 @@ export interface TeamMember {
   rule?: PickRule;
   /** The position in a World Boss plan, 0 to 3 (`worldBossPlan.ts`). */
   slot?: number;
+  /** The turn in the build order of a plan's two teams (`planOrder`); absent =
+   *  after those who have one, Team 1 first. */
+  order?: number;
   /** Set up after a ranked player's hero (`rankedTeam.ts`). */
   ranked?: RankedModel;
 }
@@ -155,7 +158,7 @@ export interface Team {
   played?: { at: number; boss: string; heroes: string[]; won?: true };
 }
 
-/** The parts of a World Boss plan, in the order they are built. */
+/** The parts of a World Boss plan. */
 export const PLAN_PARTS = ["team1", "team2", "supporters"] as const;
 export type PlanPart = (typeof PLAN_PARTS)[number];
 

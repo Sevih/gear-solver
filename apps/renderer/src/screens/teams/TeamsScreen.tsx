@@ -53,6 +53,7 @@ import { TEAM_MODES_KEY, parseTeamModes } from "../../lib/storage/teamModes.js";
 import {
   addMember, addTeam, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberRule, setMemberTeamCritRate,
   TEAM_NAME_MAX, validTeamName, type Team,
+  type PlanPart,
 } from "../../lib/teams/teams.js";
 import {
   addCustomBoss, addCustomMode, bossLabel, modesOf, moveTargets, removeCustomBoss, removeCustomMode, resolvePlace, samePlace,
@@ -97,7 +98,7 @@ interface TeamsScreenProps {
   /** « Re-optimize presets » is running: no Build team meanwhile. */
   presetsPassRunning?: boolean;
   /** Build a team, or the teams of a plan in order. */
-  onBuildTeam?: (ids: string | readonly string[], label?: string) => void;
+  onBuildTeam?: (ids: string | readonly string[], label?: string, played?: readonly PlanPart[]) => void;
   /** « Suggest supporters » of a World Boss plan, and what it found. */
   onSuggestSupporters?: WorldBossPlanProps["onSuggest"];
   supporterProposal?: WorldBossPlanProps["proposal"];

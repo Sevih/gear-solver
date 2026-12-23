@@ -27,6 +27,10 @@
  * reached keep their previous build (marked stale by the usual rule if it now
  * is).
  *
+ * Set up after a ranked player (`rankedTeam.ts`), a member who can't be faster
+ * than a slower one built before them has that one built again, behind them, on
+ * what everyone built so far leaves.
+ *
  * Pure: the solve and the reco are injected (`lib/teams/teamSolver.ts` runs
  * them on the solver's worker pool), the caller applies each member's outcome
  * to the live list as it lands.
@@ -38,9 +42,9 @@ import { solveDecision } from "../reco/recoPriority.js";
 import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
-import { clearBuild, memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
+import { clearBuild, memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, moveMember, retainBuild, setMemberFilters, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamMember, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 import type { PickRule } from "../solver/pickRule.js";
-import { solveRanked, speedRange } from "./rankedTeam.js";
+import { solveRanked, speedRange, type SpeedRange } from "./rankedTeam.js";
 import { hasScorePriority, scoreRecoPriority } from "../solver/noCrit.js";
 
 /** What one member's solve came back with: its best build, or none and why. */
@@ -96,6 +100,8 @@ export interface MemberBuilt {
   filters?: SolverFilters;
   /** Score without a priority nor reco weights: solved by CP this once. */
   cpFallback: boolean;
+  /** Already done in this pass, built again to keep the turn order. */
+  again?: true;
 }
 
 export interface TeamBuildSummary {
@@ -157,13 +163,31 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
   // The pass's own copy of the team: each retained build joins the exclusion
   // of the members after it, whatever happens to the live list meanwhile.
   let working = team;
+  /** One member's build on what `from` leaves them. */
+  const solveFor = async (from: Team, member: TeamMember, filters: SolverFilters, mode: SolveMode, range: SpeedRange) => {
+    const { heroUid } = member;
+    const outside = pass.outsideOf?.(from, heroUid);
+    const exclusion = memberExclusion(from, heroUid, excludedPieces, outside);
+    const gemReserved = reservedGemPieces(from, heroUid, outside);
+    const gemReservedIds = reservedGemIds(from, heroUid, pass.pieces, outside);
+    const talismanMains = reservedTalismanMains(from, heroUid, pass.pieces);
+    const talismanBuffs = teamTalismanBuffs(from, heroUid, pass.pieces);
+    const passives = pass.passivesOf?.(from, heroUid);
+    const rule = member.rule ?? pass.defaultRule?.(heroUid) ?? "score";
+    const solve = (f: SolverFilters) => pass.solve({ heroUid, filters: f, mode, exclusion, gemReserved, gemReservedIds, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
+    // Set up after a ranked player: what the gear can't match is given up.
+    const { outcome, loosened } = member.ranked ? await solveRanked(filters, range, solve) : { outcome: await solve(filters), loosened: [] };
+    const made = outcome.build ? teamBuildOf(outcome.build, mode, pass.now()) : null;
+    const s = outcome.build?.finalStats;
+    return { outcome, build: made && s && member.ranked ? { ...made, ranked: { spd: s.spd, critRate: s.critRate, eff: s.eff, loosened } } : made };
+  };
   for (let i = 0; i < team.members.length; i++) {
     const member = team.members[i]!;
+    if (pass.keep?.has(member.heroUid)) continue;
     if (pass.shouldStop()) {
       summary.notReached = team.members.slice(i).map((m) => m.heroUid);
       break;
     }
-    if (pass.keep?.has(member.heroUid)) continue;
     pass.onMemberStart?.(member.heroUid);
     // World Boss supporters only bring their Combat Power.
     const mode: SolveMode = team.plan === "supporters" ? "cp" : member.build?.mode ?? "score";
@@ -177,30 +201,46 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
       if (decision === "score-with-reco" && weights) filters = withPriority(filters, weights);
       else if (decision === "cp-fallback") { runMode = "cp"; cpFallback = true; }
     }
-    const outside = pass.outsideOf?.(working, member.heroUid);
-    const exclusion = memberExclusion(working, member.heroUid, excludedPieces, outside);
-    const gemReserved = reservedGemPieces(working, member.heroUid, outside);
-    const gemReservedIds = reservedGemIds(working, member.heroUid, pass.pieces, outside);
-    const talismanMains = reservedTalismanMains(working, member.heroUid, pass.pieces);
-    const talismanBuffs = teamTalismanBuffs(working, member.heroUid, pass.pieces);
-    const passives = pass.passivesOf?.(working, member.heroUid);
-    const rule = member.rule ?? pass.defaultRule?.(member.heroUid) ?? "score";
-    const solve = (f: SolverFilters) => pass.solve({ heroUid: member.heroUid, filters: f, mode: runMode, exclusion, gemReserved, gemReservedIds, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
-    // Set up after a ranked player: what the gear can't match is given up.
-    const { outcome, loosened } = member.ranked ? await solveRanked(filters, speedRange(working, member.heroUid), solve) : { outcome: await solve(filters), loosened: [] };
+    if (filters !== member.filters) working = setMemberFilters(working, member.heroUid, filters);
+    const range = speedRange(working, member.heroUid);
+    let made = await solveFor(working, member, filters, runMode, range);
+    let next = working;
+    const again: MemberBuilt[] = [];
+    if (!made.outcome.cancelled && range.above > -Infinity && (!made.build || made.build.ranked?.loosened.includes("order"))) {
+      // Slower ones stand in the way: this member as fast as their gear goes,
+      // then each of those built before, the fastest first, back behind.
+      const free = await solveFor(working, member, filters, runMode, { ...range, above: -Infinity });
+      if (free.build || free.outcome.cancelled) made = free;
+      if (free.build) next = retainBuild(working, member.heroUid, free.build);
+      const before = working.members.slice(0, i).filter((m) => m.build && m.ranked && m.ranked.spd < (member.ranked?.spd ?? 0)).sort((x, y) => y.ranked!.spd - x.ranked!.spd);
+      for (const m of free.build ? before : []) {
+        const under = Math.min(...next.members.slice(0, i + 1).flatMap((x) => (x.ranked && x.ranked.spd > m.ranked!.spd && x.build?.ranked ? [Math.ceil(x.build.ranked.spd) - 1] : [])));
+        if (m.build!.ranked!.spd <= under) continue;
+        pass.onMemberStart?.(m.heroUid);
+        const turn = next.members[i]!.order;
+        const last = moveMember({ ...next, members: next.members.map((x) => (x.heroUid === m.heroUid ? { ...x, ...(turn != null ? { order: turn } : {}) } : x)) }, m.heroUid, i);
+        const slower = await solveFor(last, m, m.filters, m.build!.mode, { above: -Infinity, under });
+        if (slower.outcome.cancelled) { made = slower; break; }
+        if (!slower.build || slower.build.ranked!.loosened.includes("order")) {
+          made = { ...made, build: { ...made.build!, ranked: { ...made.build!.ranked!, loosened: [...made.build!.ranked!.loosened, "order"] } } };
+          break;
+        }
+        next = retainBuild(next, m.heroUid, slower.build);
+        again.push({ heroUid: m.heroUid, build: slower.build, reason: null, cpFallback: false, again: true });
+      }
+    }
+    const { outcome, build } = made;
     if (outcome.cancelled) {
       summary.notReached = team.members.slice(i).map((m) => m.heroUid);
       break;
     }
-    const made = outcome.build ? teamBuildOf(outcome.build, runMode, pass.now()) : null;
-    const s = outcome.build?.finalStats;
-    const build = made && s && member.ranked ? { ...made, ranked: { spd: s.spd, critRate: s.critRate, eff: s.eff, loosened } } : made;
     const reason = build ? null : (outcome.reason ?? "No build passes the filters");
-    working = build ? retainBuild(working, member.heroUid, build) : clearBuild(working, member.heroUid);
+    working = build ? retainBuild(next, member.heroUid, build) : clearBuild(working, member.heroUid);
     if (build) summary.built.push(member.heroUid);
     else summary.noBuild.push({ heroUid: member.heroUid, reason: reason! });
     if (cpFallback) summary.cpFallback.push(member.heroUid);
     pass.onMemberDone?.({ heroUid: member.heroUid, build, reason, ...(filters !== member.filters ? { filters } : {}), cpFallback });
+    for (const a of again) pass.onMemberDone?.(a);
   }
   return summary;
 }

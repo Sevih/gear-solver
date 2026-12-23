@@ -2,8 +2,9 @@
  * The World Boss plan (sevih, 23/12): twelve heroes for one boss — two teams
  * that take turns, and four supporters who don't fight. A hero and a piece
  * serve once over the twelve. The three groups are ordinary teams (`gs.teams`)
- * marked with their part (`Team.plan`), built in that order; a hero with no
- * build counts for what they wear, so a later one never strips them.
+ * marked with their part (`Team.plan`). The two teams share one build order
+ * (`planOrder`), the supporters come after; a hero with no build counts for what
+ * they wear, so a later one never strips them.
  *
  * On the boss's Break, K strikes for the supporters' Combat Power. The hero in
  * a position whose class or element fits has theirs raised first. Checked
@@ -50,6 +51,33 @@ export function planOf(teams: readonly Team[], boss: string | undefined): WorldB
 /** Every hero of the plan, whatever their part. */
 export const planHeroes = (plan: WorldBossPlan): Set<string> => new Set(PLAN_PARTS.flatMap((p) => plan[p]?.members.map((m) => m.heroUid) ?? []));
 
+/** A hero of the plan, at their turn in the build order. */
+export interface PlanStep { part: PlanPart; member: TeamMember }
+
+/** The heroes in the order they are built: the two teams' as the user set it
+ *  (`TeamMember.order`), else Team 1 then Team 2, each in its own order; then
+ *  the supporters. */
+export function planOrder(plan: WorldBossPlan): PlanStep[] {
+  const of = (part: PlanPart) => (plan[part]?.members ?? []).map((member) => ({ part, member }));
+  const one = of("team1"), two = of("team2"), out: PlanStep[] = [];
+  const turn = (s: PlanStep) => s.member.order ?? Infinity;
+  while (one.length > 0 && two.length > 0) out.push((turn(two[0]!) < turn(one[0]!) ? two : one).shift()!);
+  return [...out, ...one, ...two, ...of("supporters")];
+}
+
+/** `heroUid` built at turn `to` among the fighters of the parts `played`; a
+ *  team's own members follow the same order. Their positions don't change. */
+export function moveInOrder(teams: Team[], boss: string, heroUid: string, to: number, played: readonly PlanPart[] = PLAN_PARTS): Team[] {
+  const plan = planOf(teams, boss);
+  const list = planOrder(plan).filter((s) => s.part !== "supporters" && played.includes(s.part));
+  const from = list.findIndex((s) => s.member.heroUid === heroUid);
+  const target = Math.max(0, Math.min(list.length - 1, Math.trunc(to)));
+  if (from < 0 || from === target) return teams;
+  list.splice(target, 0, ...list.splice(from, 1));
+  return teams.map((t) => (t.plan && t === plan[t.plan] && list.some((s) => s.part === t.plan)
+    ? { ...t, members: list.flatMap((s, order) => (s.part === t.plan ? [{ ...s.member, order }] : [])) } : t));
+}
+
 /** Hero uid → the pieces they wear. */
 function wornBy(pieces: TeamPieces): Map<string, string[]> {
   const out = new Map<string, string[]>();
@@ -63,8 +91,9 @@ const NONE: ReadonlySet<PlanPart> = new Set();
  *  placed before them, of the other parts or worn by a teammate without a
  *  build (the team's own rule covers its builds). Gems: of every other hero,
  *  but those placed after in a part this pass builds again (`rebuilding`).
+ *  A part the league doesn't play (`played`) holds no piece.
  *  Undefined for a team outside any plan. */
-export function planOutside(teams: readonly Team[], team: Team, heroUid: string, pieces: TeamPieces, rebuilding: ReadonlySet<PlanPart> = NONE): TeamOutside | undefined {
+export function planOutside(teams: readonly Team[], team: Team, heroUid: string, pieces: TeamPieces, rebuilding: ReadonlySet<PlanPart> = NONE, played: readonly PlanPart[] = PLAN_PARTS): TeamOutside | undefined {
   if (!team.plan) return undefined;
   const plan = { ...planOf(teams, team.place?.boss), [team.plan]: team };
   const worn = wornBy(pieces);
@@ -74,17 +103,17 @@ export function planOutside(teams: readonly Team[], team: Team, heroUid: string,
   const gemIds: number[] = [];
   const gemsBefore: Array<{ heroUid: string; ids: number[] }> = [];
   let before = true;
-  for (const part of PLAN_PARTS) {
-    for (const m of plan[part]?.members ?? []) {
-      if (m.heroUid === heroUid) { before = false; continue; }
-      const own = part === team.plan;
-      if (before && !(own && m.build)) for (const uid of held(m)) if (!claims.has(uid)) claims.set(uid, m.heroUid);
-      if (before && !(own && m.build)) gemsBefore.push({ heroUid: m.heroUid, ids: m.build ? gemsUsed(m.build, pieces) : held(m).flatMap((uid) => pieces.get(uid)?.gemSlots?.filter(Boolean) ?? []) });
-      if (!before && rebuilding.has(part)) continue;
-      // A build solved without gems holds none back.
-      if (!m.build?.noGems) for (const uid of held(m)) gems.add(uid);
-      if (!own && m.build) gemIds.push(...gemsFromElsewhere(m.build, pieces));
+  for (const { part, member: m } of planOrder(plan)) {
+    if (m.heroUid === heroUid) { before = false; continue; }
+    const own = part === team.plan;
+    if (before && played.includes(part) && !(own && m.build)) {
+      for (const uid of held(m)) if (!claims.has(uid)) claims.set(uid, m.heroUid);
+      gemsBefore.push({ heroUid: m.heroUid, ids: m.build ? gemsUsed(m.build, pieces) : held(m).flatMap((uid) => pieces.get(uid)?.gemSlots?.filter(Boolean) ?? []) });
     }
+    if (!before && rebuilding.has(part)) continue;
+    // A build solved without gems holds none back.
+    if (!m.build?.noGems) for (const uid of held(m)) gems.add(uid);
+    if (!own && m.build) gemIds.push(...gemsFromElsewhere(m.build, pieces));
   }
   return { claims, gems, gemIds, gemsBefore };
 }

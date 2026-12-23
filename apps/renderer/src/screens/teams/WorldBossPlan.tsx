@@ -2,10 +2,11 @@
  * Teams › World Boss — the plan of a season (sevih, 23/12): the two teams that
  * take turns, then the four supporters, whose Combat Power sets K's damage on
  * the boss's Break. Rules in `lib/teams/worldBossPlan.ts`. Shown like the
- * in-game teams, each hero at their position with their Combat Power; a click on
- * a hero opens their line (build, Optimize, rule…), on an empty place the picker.
+ * in-game teams, each hero at their position with their Combat Power. Under them,
+ * the two teams' heroes in one build order, with an ordinary team's rows; a click
+ * on a portrait opens the hero's row, on an empty place the picker.
  */
-import { Children, useMemo, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { Children, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, RankedTeam, UserGeasLevels, WorldBossDeck, WorldBossLeague, WorldBossSeason } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { CyanButton, GhostButton } from "../../design/Shell.js";
@@ -17,10 +18,10 @@ import { loosenedNote, placeRanked, rankedHeroes } from "../../lib/teams/rankedT
 import type { Ranked } from "../../hooks/useLineups.js";
 import { rankedPicks } from "./rankedPicks.js";
 import { RankedPanel } from "./RankedPanel.js";
-import { buildPieces, buildStaleness, moveMember, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { buildPieces, buildStaleness, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import {
-  addToPlan, placeSupporters, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveToPosition, partsOf, planHeroes, planOf, planOutside, positionsOf, starsOwned,
+  addToPlan, placeSupporters, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveInOrder, moveToPosition, partsOf, planHeroes, planOf, planOrder, planOutside, positionsOf, starsOwned, type PlanStep,
 } from "../../lib/teams/worldBossPlan.js";
 import { teamWorklistFor } from "../../lib/teams/teamWorklist.js";
 import { composeSelected } from "../builder/composition.js";
@@ -59,7 +60,7 @@ export interface WorldBossPlanProps {
   reasons: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Why nothing can be built now, null when it can. */
   blockedOf: (team: Team) => string | null;
-  onBuild?: (ids: string | readonly string[], label?: string) => void;
+  onBuild?: (ids: string | readonly string[], label?: string, played?: readonly PlanPart[]) => void;
   onCancel?: () => void;
   /** Look for the best four supporters; `proposal` is what it found. */
   onSuggest?: (boss: string, league: WorldBossLeague, filters: () => SolverFilters) => void;
@@ -78,6 +79,8 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   /** The ranked player whose team is being read (its recos are fetched). */
   const [reading, setReading] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const dragged = useRef<string | null>(null);
   const boss = mode.bosses.find((b) => b.id === season.boss) ?? null;
   const league = season.leagues.find((l) => l.id === picked) ?? leagueOf(season, deck);
   const plan = useMemo(() => planOf(teams, season.boss), [teams, season.boss]);
@@ -106,7 +109,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const live = now >= Date.parse(season.start) && now < Date.parse(season.end);
   const io = { newId, now };
   const edit = (id: string, update: (t: Team) => Team | null) => onTeamsChange((ts) => updateTeam(ts, id, update));
-  const outsideOf = (team: Team): OutsideOf => (uid) => planOutside(teams, team, uid, pieceByUid);
+  const outsideOf = (team: Team): OutsideOf => (uid) => planOutside(teams, team, uid, pieceByUid, undefined, parts);
   const built = parts.flatMap((p) => plan[p] ?? []);
   const members = built.reduce((n, t) => n + t.members.length, 0);
   const pass = teamBuild && (teamBuild.suggestFor === season.boss || built.some((t) => t.id === teamBuild.teamId)) ? teamBuild : null;
@@ -136,7 +139,10 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     if (!plan.team1 && !plan.team2 && joining === 0) return null;
     return `Replace Team 1 and Team 2, and their builds?${joining > 0 ? ` ${joining} of your supporters ${joining === 1 ? "joins them and loses its build" : "join them and lose their builds"}.` : ""}`;
   };
-  const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t)).entries);
+  const order = planOrder(Object.fromEntries(parts.map((p) => [p, plan[p]])));
+  const turnOf = (uid: string) => order.findIndex((s) => s.member.heroUid === uid);
+  const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t)).entries).sort((a, b) => turnOf(a.heroUid) - turnOf(b.heroUid));
+  const lineup = order.filter((s) => s.part !== "supporters");
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
 
   const places = (part: PlanPart): Place[] => positionsOf(plan[part]).map((member, slot) => {
@@ -186,7 +192,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     const why = team?.members.length ? blockedOf(team) : "Add a hero first";
     return (
       <span title={why ?? "Build these heroes only, on what the ones before leave"}>
-        <GhostButton className={SMALL} onClick={() => { if (team) onBuild?.(team.id); }} disabled={!onBuild || teamBuild != null || why != null || reading != null}>Build</GhostButton>
+        <GhostButton className={SMALL} onClick={() => { if (team) onBuild?.(team.id, undefined, parts); }} disabled={!onBuild || teamBuild != null || why != null || reading != null}>Build</GhostButton>
       </span>
     );
   };
@@ -223,44 +229,74 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
         </div>
       );
     }
-    const nothing = () => {};
-    const support = part === "supporters";
-    const index = team.members.indexOf(m);
-    const wears = cps.get(m.heroUid)?.wears;
     return (
       <div aria-label="Position" className="flex w-0 min-w-full flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-black/10 p-1.5">
-        <div className="flex items-center gap-2 pl-1 text-[11.5px] text-zinc-400">
-          <label className="inline-flex items-center gap-1.5">
-            {TITLE[part]}
-            <select
-              value={slot} aria-label="Position in the team" title="Trades places with the hero there. You can also drag a portrait onto another."
-              onChange={(e) => { const to = Number(e.target.value); edit(team.id, (t) => moveToPosition(t, m.heroUid, to)); setOpen({ part, slot: to }); }}
-              className="h-6 rounded-md border border-white/8 bg-bg-elev-2 px-1 text-[11.5px] text-white"
-            >{POSITION_NAMES.map((n, i) => <option key={n} value={i}>{placeName(part, i)}</option>)}</select>
-          </label>
-          {!support && <span>{`· built ${index + 1} of ${team.members.length}, ▲▼ to change`}</span>}
-          <span className="ml-auto">{close}</span>
-        </div>
-        <MemberRow
-          member={m} index={index} count={team.members.length} hero={heroes.get(m.heroUid) ?? null}
-          staleness={buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))}
-          nameOf={nameOf} positionOf={(uid) => team.members.findIndex((x) => x.heroUid === uid) + 1} game={game} pieceByUid={pieceByUid}
-          {...(support ? { lead: <span /> } : {})}
-          idle={wears == null ? "No build yet" : `No build yet, wears ${num(wears)} CP`}
-          solving={teamBuild?.heroUid === m.heroUid} noBuildReason={reasons[team.id]?.[m.heroUid] ?? null}
-          dragOver={false} onDragStart={nothing} onDragOver={nothing} onDragLeave={nothing} onDrop={nothing}
-          onMove={(to) => edit(team.id, (t) => moveMember(t, m.heroUid, to))}
-          onSetTeamCrit={(v) => edit(team.id, (t) => setMemberTeamCritRate(t, m.heroUid, v))}
-          onSetRule={(rule) => edit(team.id, (t) => setMemberRule(t, m.heroUid, rule))}
-          onOptimize={() => onOptimize(team.id, m.heroUid)}
-          onRemove={() => { edit(team.id, (t) => removeMember(t, m.heroUid)); setOpen(null); }}
-        />
-        {m.ranked && <RankedLine member={m} stars={roster.find((c) => c.uid === m.heroUid)?.stars ?? null} />}
+        <div className="flex items-center gap-2 pl-1 text-[11.5px] text-zinc-400">{placePicker(part, slot, team, m)}<span className="ml-auto">{close}</span></div>
+        {row({ part, member: m })}
       </div>
     );
   };
+  const placePicker = (part: PlanPart, slot: number, team: Team, m: TeamMember) => (
+    <label className="inline-flex items-center gap-1.5">
+      {TITLE[part]}
+      <select
+        value={slot} aria-label="Position in the team" title="Trades places with the hero there. You can also drag a portrait onto another."
+        onChange={(e) => { const to = Number(e.target.value); edit(team.id, (t) => moveToPosition(t, m.heroUid, to)); setOpen({ part, slot: to }); }}
+        className="h-6 rounded-md border border-white/8 bg-bg-elev-2 px-1 text-[11.5px] text-white"
+      >{POSITION_NAMES.map((n, i) => <option key={n} value={i}>{placeName(part, i)}</option>)}</select>
+    </label>
+  );
+  /** A hero's row, an ordinary team's; `index`: their turn among the fighters. */
+  const row = ({ part, member: m }: PlanStep, index = 0) => {
+    const team = plan[part]!;
+    const support = part === "supporters";
+    const wears = cps.get(m.heroUid)?.wears;
+    return (
+      <MemberRow
+        member={m} index={index} count={lineup.length} hero={heroes.get(m.heroUid) ?? null}
+        staleness={buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))}
+        nameOf={nameOf} positionOf={(uid) => lineup.findIndex((s) => s.member.heroUid === uid) + 1} game={game} pieceByUid={pieceByUid}
+        {...(support ? { lead: <span /> } : fighters.length > 1 ? { tag: <span className="shrink-0 rounded-full border border-white/12 bg-white/5 px-1.5 text-[10.5px] text-zinc-300">{TITLE[part]}</span> } : {})}
+        idle={wears == null ? "No build yet" : `No build yet, wears ${num(wears)} CP`}
+        solving={teamBuild?.heroUid === m.heroUid} noBuildReason={reasons[team.id]?.[m.heroUid] ?? null}
+        dragOver={!support && dragOver === index}
+        onDragStart={() => { dragged.current = m.heroUid; }} onDragOver={() => setDragOver(index)} onDragLeave={() => setDragOver((d) => (d === index ? null : d))}
+        onDrop={() => { const uid = dragged.current; dragged.current = null; setDragOver(null); if (uid && !support) reorder(uid, index); }}
+        onMove={(to) => reorder(m.heroUid, to)}
+        onSetTeamCrit={(v) => edit(team.id, (t) => setMemberTeamCritRate(t, m.heroUid, v))}
+        onSetRule={(rule) => edit(team.id, (t) => setMemberRule(t, m.heroUid, rule))}
+        onOptimize={() => onOptimize(team.id, m.heroUid)}
+        onRemove={() => { edit(team.id, (t) => removeMember(t, m.heroUid)); setOpen(null); }}
+      />
+    );
+  };
+  const reorder = (uid: string, to: number) => onTeamsChange((ts) => moveInOrder(ts, season.boss, uid, to, parts));
+  /** The two teams' heroes in the order they are built. */
+  const orderList = lineup.length > 0 && (
+    <section aria-label="Build order" className="flex flex-col gap-1.5 rounded-xl border border-white/7 bg-bg-elev-2 px-2.5 py-2">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h4 className="font-display text-[13px] font-semibold text-white">Build order</h4>
+        <span className="text-[11.5px] text-zinc-400">{`The first one picks among all your gear, each next one in what is left.${league.supporters ? " The supporters come last." : ""} Positions and turn order in the fight don't change.`}</span>
+      </div>
+      {lineup.map((s, i) => {
+        const team = plan[s.part]!, slot = positionsOf(team).indexOf(s.member);
+        const here = open?.part === s.part && open.slot === slot;
+        return (
+          <div key={s.member.heroUid} ref={here ? showRow : null} className={cx("flex flex-col gap-1 rounded-lg", here && "bg-cyan-500/5 p-1 ring-1 ring-cyan-300/60")}>
+            {row(s, i)}
+            {here && <div className="flex flex-wrap items-center gap-x-3 pl-1 text-[11.5px] text-zinc-400">
+              {placePicker(s.part, slot, team, s.member)}
+              {s.member.ranked && <RankedLine member={s.member} stars={roster.find((c) => c.uid === s.member.heroUid)?.stars ?? null} />}
+            </div>}
+          </div>
+        );
+      })}
+    </section>
+  );
+  const openIsRow = open != null && open.part !== "supporters" && positionsOf(plan[open.part])[open.slot] != null;
 
   return (
+    <div className="flex flex-col gap-2">
     <section aria-label={PLAN_LABEL} className="flex w-fit max-w-full flex-col gap-2 rounded-xl border border-white/8 bg-black/15 p-2.5">
       <header className={cx(FOLLOW, "flex flex-wrap items-center gap-x-3 gap-y-1.5")}>
         <PlaceArt path={boss?.image ?? null} name={boss?.name ?? PLAN_LABEL} size={32} />
@@ -297,8 +333,8 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           {pass ? (
             <GhostButton onClick={onCancel} disabled={pass.stopping}>{pass.stopping ? "Stopping…" : "Cancel"}</GhostButton>
           ) : (
-            <span title={blocked ?? `Build every hero of the plan in order: ${league.supporters ? "the teams, then the supporters by Combat Power, on what the teams leave" : "each one on what those before leave"}. Any piece can be taken, whoever outside the plan wears it.`}>
-              <CyanButton size="sm" onClick={() => onBuild?.(built.map((t) => t.id), PLAN_LABEL)} disabled={!onBuild || blocked != null || reading != null}>Build all</CyanButton>
+            <span title={blocked ?? `Build every hero of the plan in the build order below, each one on what those before leave${league.supporters ? ", then the supporters by Combat Power" : ""}. Any piece can be taken, whoever outside the plan wears it.`}>
+              <CyanButton size="sm" onClick={() => onBuild?.(built.map((t) => t.id), PLAN_LABEL, parts)} disabled={!onBuild || blocked != null || reading != null}>Build all</CyanButton>
             </span>
           )}
         </div>
@@ -355,11 +391,15 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           )}
         </div>
       </div>
-      {open && parts.includes(open.part) && detail(open.part, open.slot)}
+      {open && !openIsRow && parts.includes(open.part) && detail(open.part, open.slot)}
     </section>
+    {orderList}
+    </div>
   );
 }
 
+/** The row of the portrait clicked, brought into view. */
+const showRow = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 /** As wide as the row of cards, whatever it holds: never what widens the plan. */
 const FOLLOW = "w-0 min-w-full";
 const SMALL = "h-6! px-2!";

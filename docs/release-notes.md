@@ -12,7 +12,9 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Teams
+- **World Boss plan: one build order for your two teams**: the heroes of Team 1 and Team 2 are in a single list. Drag them, or use
+  ▲▼, to choose who picks among your gear first, whatever their team. Positions and turn order in the fight don't change.
 
 ## [2.8.0] — 2026-12-23
 
