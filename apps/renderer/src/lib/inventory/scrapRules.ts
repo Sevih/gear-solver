@@ -26,11 +26,15 @@ export function matchesAnyRule(p: UiPiece, rules: readonly FilterState[]): boole
   return rules.some((f) => !isBlankRule(f) && matchesFilters(p, f));
 }
 
-/** Whether Gear › Scrap offers `p`: by the rules of its own category. An EE
- *  never is, whatever the rules. */
+/** Whether one of `category`'s `rules` offers `p`: a rule judges its own
+ *  category only, and an EE is never offered. */
+export function offeredBy(p: UiPiece, category: ScrapCategory, rules: readonly FilterState[]): boolean {
+  return p.slot !== "exclusive" && matchesTab(p, category) && matchesAnyRule(p, rules);
+}
+
+/** Whether Gear › Scrap offers `p`. */
 export function matchesScrap(p: UiPiece, rules: Record<ScrapCategory, readonly FilterState[]>): boolean {
-  if (p.slot === "exclusive") return false;
-  return (matchesTab(p, "gear") && matchesAnyRule(p, rules.gear)) || (matchesTab(p, "special") && matchesAnyRule(p, rules.special));
+  return offeredBy(p, "gear", rules.gear) || offeredBy(p, "special", rules.special);
 }
 
 /** The rules Gear › Scrap opens a category on: one per Scrap default filter set. */

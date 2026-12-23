@@ -113,24 +113,24 @@ describe("Scrap filters", () => {
     expect(defaultRules("gear")).toEqual([SCRAP_6.filters(), { ...emptyFilters(), stars: new Set([4]) }]);
     const html = render(inventory, "scrap", two);
     expect(html).toContain(`>${SCRAP_6.name} + Junk sets</button>`);
-    expect(html).toContain(`>1 · ${ruleLabel(SCRAP_6.filters())}</button>`);
-    expect(html).toContain(">2 · 4★</button>");
+    expect(html).toContain(`>1 · ${ruleLabel(SCRAP_6.filters())}<span`);
+    expect(html).toContain(">2 · 4★<span");
     expect(html).toContain('title="Remove this rule"');
     expect(html).toContain("Pieces matching any rule");
   });
 
   it("All: both lists, each chip and + button naming its category", () => {
     const html = render(inventory, "scrap");
-    expect(html).toContain(`>Gear 1 · ${ruleLabel(SCRAP_5.filters())}</button>`);
-    expect(html).toContain(`>Special 1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}</button>`);
-    expect(html).toContain(`>Special 3 · ${ruleLabel(SCRAP_REACTOR_ELEMENT.filters())}</button>`);
+    expect(html).toContain(`>Gear 1 · ${ruleLabel(SCRAP_5.filters())}<span`);
+    expect(html).toContain(`>Special 1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}<span`);
+    expect(html).toContain(`>Special 3 · ${ruleLabel(SCRAP_REACTOR_ELEMENT.filters())}<span`);
     expect(html).toContain(">+ Gear rule</button>");
     expect(html).toContain(">+ Special rule</button>");
   });
 
   it("Special Gear: its own rules, none of Gear's, no EE chip", () => {
     const html = render(inventory, "scrap", { "gs.inv.tab": JSON.stringify("special") });
-    expect(html).toContain(`>1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}</button>`);
+    expect(html).toContain(`>1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}<span`);
     expect(html).not.toContain("3/3/3/X");
     expect(html).toContain("TAL</button>");
     expect(html).not.toContain("EE</button>");
@@ -145,16 +145,16 @@ describe("Scrap filters", () => {
 
   it("the default: three rules, in order, and the union note", () => {
     const html = render(inventory, "scrap", onGear);
-    expect(html).toContain(`>1 · ${ruleLabel(SCRAP_5.filters())}</button>`);
-    expect(html).toContain(`>2 · ${ruleLabel(SCRAP_6.filters())}</button>`);
-    expect(html).toContain(`>3 · ${ruleLabel(SCRAP_NON_LEGENDARY.filters())}</button>`);
+    expect(html).toContain(`>1 · ${ruleLabel(SCRAP_5.filters())}<span`);
+    expect(html).toContain(`>2 · ${ruleLabel(SCRAP_6.filters())}<span`);
+    expect(html).toContain(`>3 · ${ruleLabel(SCRAP_NON_LEGENDARY.filters())}<span`);
     expect(html).toContain("Pieces matching any rule");
   });
 
   it("one rule: its chip, removable, and + Rule, no union note", () => {
     stubStorage(chosen);
     const html = render(inventory, "scrap", chosen);
-    expect(html).toContain(">1 · 4★</button>");
+    expect(html).toContain(">1 · 4★<span");
     expect(html).toContain('title="Add a rule for Gear: the grid shows the pieces matching any rule"');
     expect(html).toContain('title="Remove this rule"');
     expect(html).not.toContain("Pieces matching any rule");

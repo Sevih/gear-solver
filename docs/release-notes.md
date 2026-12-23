@@ -98,6 +98,8 @@
   **Scrap element reactors** (unequipped, unlocked, only DMG Increase or DMG Reduction against an element, all below rank
   A) and **Scrap extra modules** (beyond the 5 best copies of the same effect for the same class). Equipped
   and locked copies count among those kept. An EE is never offered.
+- **See what a Scrap rule picks**: each rule shows how many pieces it offers; click it to outline them in the grid and dim
+  the others, click again to stop. Your selection doesn't change.
 - **An empty Scrap list, or a rule with nothing picked, offers no piece**, where it used to offer all of them.
 - **New filters**: **Hide locked**, **No gems**, **Reactor line ranks** (which lines, and how many at which rank) and
   **Extra copies** (Talismans and Modules).

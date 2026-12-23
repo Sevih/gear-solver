@@ -186,6 +186,49 @@ describe("InventoryScreen — Scrap lists", () => {
   /** Tables just full enough for the Scrap value card. */
   const scrapGame = new Proxy({ equipment: { 1: { canSell: true } } }, { get: (t, k) => (t as Record<PropertyKey, unknown>)[k] ?? {} }) as unknown as GameData;
 
+  /** The rule chips, by their text without the count. */
+  const chip = (tree: unknown, start: string) => [...walk(tree)].find((el) => el.type === "button"
+    && String([(el.props as { children: unknown }).children].flat()[0]).startsWith(start)) as ReactElement<{ onClick: () => void; "aria-pressed": boolean; children: unknown[] }>;
+  const countOf = (tree: unknown, start: string) => (chip(tree, start).props.children[1] as ReactElement<{ children: number }>).props.children;
+  const lit = (tree: unknown) => find<{ highlighted?: Set<string> }>(tree, VirtualGearGrid).props.highlighted;
+
+  it("a click on a rule highlights its pieces, a second one stops; the list and the selection don't move", () => {
+    const five = { ...helmet, uid: "5", star: 5, enhanceLevel: 0 };
+    const two = { gear: [five, { ...helmet, enhanceLevel: 0 }, talisman], characters: [] } as unknown as Inventory;
+    const draw = (mode: "scrap" | "pieces" = "scrap") => runtime.render(() => InventoryScreen({ inventory: two, game: null, mode }));
+    session.set("gs.inv.tab", JSON.stringify("gear"));
+    session.set("gs.gear.scrap.filters", rulesCodec("gear").serialize([SCRAP_5.filters(), { ...emptyFilters(), stars: new Set([6]) }]));
+    let tree = draw();
+    expect(lit(tree)).toBeUndefined();
+    expect([countOf(tree, "1 ·"), countOf(tree, "2 ·")]).toEqual([1, 1]);
+    const before = shown(tree);
+    const selection = session.get("gs.inv.selection");
+    chip(tree, "1 ·").props.onClick();
+    tree = draw();
+    expect(lit(tree)).toEqual(new Set(["5"]));
+    expect(chip(tree, "1 ·").props["aria-pressed"]).toBe(true);
+    chip(tree, "2 ·").props.onClick();
+    tree = draw();
+    expect(lit(tree)).toEqual(new Set(["1"]));
+    // It follows the rule's edits.
+    find<ModalProps>(tree, FilterModal).props.onApply({ ...emptyFilters(), stars: new Set([5, 6]) });
+    tree = draw();
+    expect(lit(tree)).toEqual(new Set(["5", "1"]));
+    expect(countOf(tree, "2 ·")).toBe(2);
+    expect(shown(tree)).toEqual(before);
+    expect(session.get("gs.inv.selection")).toBe(selection);
+    chip(tree, "2 ·").props.onClick();
+    expect(lit(draw())).toBeUndefined();
+    // Off again after a visit to Pieces or another tab.
+    chip(draw(), "1 ·").props.onClick();
+    expect(lit(draw())).toBeDefined();
+    expect(lit(draw("pieces"))).toBeUndefined();
+    expect(lit(draw())).toBeUndefined();
+    chip(draw(), "1 ·").props.onClick();
+    find<{ setTab: (t: string) => void }>(draw(), SubTabBar).props.setTab("special");
+    expect(lit(draw())).toBeUndefined();
+  });
+
   it("an EE selected on Pieces isn't counted on Scrap, and stays selected on Pieces", () => {
     session.set("gs.inv.selection", JSON.stringify(["2", "3"]));
     const grid = (mode: "scrap" | "pieces") => find<{ selection?: Set<string> }>(

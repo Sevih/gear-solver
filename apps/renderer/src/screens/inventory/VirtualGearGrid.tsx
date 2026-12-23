@@ -25,6 +25,9 @@ interface GearItemProps {
   selected?: boolean;
   /** Stable handler (screen-owned, useCallback), same as `onToggleExclude`. */
   onToggleSelect?: (id: string) => void;
+  /** While a Scrap rule is highlighted: whether it offers this piece (green
+   *  outline) or not (dimmed). Only shown: the clicks don't change. */
+  highlight?: boolean;
 }
 
 /** Icon-only grid tile — clicking it surfaces the full detail in the left
@@ -43,7 +46,7 @@ interface GearItemProps {
  *                 rose "never used" mark steps left of it).
  *  The displayed piece is conveyed by a soft cyan halo (ring + outer glow)
  *  rather than a hard border so the focus reads as ambient light, not a frame. */
-export const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect, excluded, onToggleExclude, selected, onToggleSelect }: GearItemProps) {
+export const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect, excluded, onToggleExclude, selected, onToggleSelect, highlight }: GearItemProps) {
   // Ctrl+click toggles the selection without touching the panel; a plain
   // click goes to the screen, which decides (selection mode or not).
   const onClick = useCallback((e: MouseEvent) => {
@@ -83,7 +86,9 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
         // column (see size below).
         active
           ? "border-cyan-300 bg-cyan-500/10 shadow-[0_0_8px_0_rgba(34,211,238,0.9),0_0_22px_4px_rgba(34,211,238,0.5)]"
-          : excluded
+          : highlight
+            ? "border-emerald-400 bg-emerald-500/10"
+            : excluded
             ? "border-rose-400/60 bg-rose-500/5"
             : "border-white/5 bg-white/[0.012] hover:border-white/15 hover:bg-white/3",
       )}
@@ -91,7 +96,7 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
       {/* Icon size tuned to grid column min (96px) minus the 4px border so
           the cyan stroke sits right on the icon's visual edge with no
           leftover lateral whitespace. Excluded pieces are dimmed. */}
-      <EquipmentIcon piece={piece.iconPiece} size={92} className={excluded ? "opacity-40" : undefined} />
+      <EquipmentIcon piece={piece.iconPiece} size={92} className={highlight === false ? "opacity-25" : excluded ? "opacity-40" : undefined} />
       {/* Top-right corner: the selection tick takes the very corner; the
           "never used" mark steps left of it when both show, so neither
           hides the other. The wearer's face lives on the left. */}
@@ -169,7 +174,7 @@ export function gridColumns(width: number): number {
   return Math.max(1, Math.floor((width + TILE_GAP) / (TILE_SIZE + TILE_GAP)));
 }
 export function VirtualGearGrid({
-  items, selectedId, onSelect, charsByUid, excludedPieces, onToggleExclude, selection, onToggleSelect,
+  items, selectedId, onSelect, charsByUid, excludedPieces, onToggleExclude, selection, onToggleSelect, highlighted,
 }: {
   items: UiPiece[];
   selectedId: string | null;
@@ -179,6 +184,8 @@ export function VirtualGearGrid({
   onToggleExclude?: (id: string) => void;
   selection?: Set<string>;
   onToggleSelect?: (id: string) => void;
+  /** The pieces of the highlighted Scrap rule, the others dimmed; absent = none highlighted. */
+  highlighted?: Set<string>;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -243,6 +250,7 @@ export function VirtualGearGrid({
                       onToggleExclude={onToggleExclude}
                       selected={selection?.has(p.id) ?? false}
                       onToggleSelect={onToggleSelect}
+                      highlight={highlighted?.has(p.id)}
                     />
                   );
                 })}

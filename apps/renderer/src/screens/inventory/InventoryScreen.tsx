@@ -15,7 +15,7 @@ import { ScrapCard } from "./ScrapCard.js";
 import { hasScrapFields, scrapValue } from "../../lib/inventory/scrapValue.js";
 import { addAll, materialRows, pruneSelection, pruneShown, scrapScope, toggleSelection } from "../../lib/inventory/scrapCard.js";
 import { scrapDefaultPresets } from "../../lib/storage/inventoryFilterPresets.js";
-import { addRule, clampRuleIndex, defaultRules, matchesScrap, removeRule, ruleLabel, rulesCodec, setRule, type ScrapRules } from "../../lib/inventory/scrapRules.js";
+import { addRule, clampRuleIndex, defaultRules, matchesScrap, offeredBy, removeRule, ruleLabel, rulesCodec, setRule, type ScrapRules } from "../../lib/inventory/scrapRules.js";
 import { passiveOfUiPiece } from "../../lib/singularityPassives.js";
 import { cx } from "../../design/cx.js";
 
@@ -121,6 +121,11 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   }, [category, storedRuleIdx, setGearRules, setSpecialRules]);
   const f = scrapMode ? scrapF : piecesF;
   const setF = scrapMode ? setScrapF : setPiecesF;
+  // Whether Scrap highlights the active rule's pieces (a click on its chip). A
+  // visual aid only: neither the selection nor the Scrap value card reads it.
+  // Off each time Scrap opens (Pieces is the same component) or the tab changes.
+  const [ruleLit, setRuleLit] = useState(false);
+  if (!scrapMode && ruleLit) setRuleLit(false);
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
   const [dir, setDir] = useSessionState<"asc" | "desc">("gs.inv.dir", "desc");
   const [selectedId, setSelectedId] = useSessionState<string | null>("gs.inv.selected", null);
@@ -166,6 +171,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const setTab = useCallback((next: InvTab) => {
     appliedRef.current = null;
     setTabState(next);
+    setRuleLit(false);
     if (scrapMode) return;
     setF((prev) => {
       const allowed = new Set(TAB_SLOTS[next]);
@@ -241,6 +247,17 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     [ui, tab, f, scrapMode, allRules],
   );
 
+  // How many pieces each Scrap rule offers, for its chip.
+  const ruleCounts = useMemo(() => {
+    if (!scrapMode) return null;
+    const count = (c: ScrapCategory) => allRules[c].map((r) => ui.reduce((n, p) => n + Number(offeredBy(p, c, [r])), 0));
+    return { gear: count("gear"), special: count("special") };
+  }, [scrapMode, ui, allRules]);
+  // The active rule's pieces while it is highlighted, so they follow its edits.
+  const highlighted = useMemo(
+    () => (scrapMode && ruleLit && !noRule ? new Set(filtered.filter((p) => offeredBy(p, category, [scrapF])).map((p) => p.id)) : undefined),
+    [scrapMode, ruleLit, noRule, filtered, category, scrapF],
+  );
   // Pieces matching the CURRENT view + slot filter, ignoring the main/sub
   // filter — used to compute which stat pills should appear in the Main /
   // Sub filter groups + the Sub-sort dropdown. We deliberately scope BEFORE
@@ -509,18 +526,26 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     setCategory(c);
     setRuleIdxOf[c](i);
   };
+  // A click on a chip also highlights the rule's pieces, a second one stops.
+  const clickScrapRule = (c: ScrapCategory, i: number) => {
+    setRuleLit(!(ruleLit && c === category && i === ruleIdx));
+    pickScrapRule(c, i);
+  };
   const addScrapRule = (c: ScrapCategory) => {
     setRulesOf[c]((prev) => addRule(prev, emptyFilters()));
     pickScrapRule(c, allRules[c].length);
+    setRuleLit(false);
     setFilterModalOpen(true);
   };
   const removeScrapRule = (c: ScrapCategory, i: number) => {
     setRulesOf[c]((prev) => removeRule(prev, i));
     const active = clampRuleIndex(c === "gear" ? gearRuleIdx : specialRuleIdx, allRules[c].length);
+    if (c === category && i === active) setRuleLit(false);
     if (i < active) setRuleIdxOf[c](active - 1);
     else if (i === active) setRuleIdxOf[c](Math.max(0, i - 1));
   };
   const resetScrapRules = () => {
+    setRuleLit(false);
     for (const c of shownCategories) {
       setRulesOf[c](defaultRules(c));
       setRuleIdxOf[c](0);
@@ -609,18 +634,22 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
                 className={cx(
                   "inline-flex h-7 items-center rounded-md border text-[11px] font-medium transition-colors",
                   c === category && i === ruleIdx
-                    ? "border-cyan-400 bg-cyan-500/30 text-cyan-100 ring-1 ring-cyan-400/60"
+                    ? highlighted ? "border-emerald-400 bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/60" : "border-cyan-400 bg-cyan-500/30 text-cyan-100 ring-1 ring-cyan-400/60"
                     : "border-white/7 bg-black/25 text-white hover:bg-white/10",
                 )}
               >
                 <button
                   type="button"
-                  onClick={() => pickScrapRule(c, i)}
-                  aria-pressed={c === category && i === ruleIdx}
-                  title={c === category && i === ruleIdx ? "Selected: Filter and the slot buttons edit this rule" : "Select this rule, to edit it with Filter and the slot buttons"}
+                  onClick={() => clickScrapRule(c, i)}
+                  aria-current={c === category && i === ruleIdx}
+                  aria-pressed={!!highlighted && c === category && i === ruleIdx}
+                  title={c !== category || i !== ruleIdx ? "Highlight this rule's pieces, and edit it with Filter and the slot buttons"
+                    : highlighted ? "Stop highlighting. Filter and the slot buttons edit this rule"
+                    : "Highlight this rule's pieces. Filter and the slot buttons edit this rule"}
                   className="h-full px-2"
                 >
                   {`${tab === "all" ? `${CATEGORY_LABEL[c]} ` : ""}${i + 1} · ${ruleLabel(r)}`}
+                  <span className="ml-1.5 font-mono text-[10px] opacity-70">{ruleCounts?.[c][i]}</span>
                 </button>
                 <button
                   type="button"
@@ -698,6 +727,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
           onToggleExclude={onToggleExclude}
           selection={scrapReady ? selection : undefined}
           onToggleSelect={scrapReady ? onToggleSelect : undefined}
+          highlighted={highlighted}
         />
       </div>
       <FilterModal

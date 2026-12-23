@@ -848,6 +848,8 @@ The same grid, set up to pick what to sell or dissolve:
   rule. With two rules or more the grid shows the pieces matching **any** rule (the line "Pieces
   matching any rule" says so), and the Scrap value card prices them together: for example
   "6★, not ≥ 3/3/2/X" plus "5★".
+- Each chip ends with the number of pieces its rule offers. Clicking a chip also outlines them in **green** and
+  dims the others, which stay clickable; a second click stops. It never changes the selection (amber check).
 - The link at the right of the slot bar puts the rules Scrap opens on back. To choose them, pick a
   filter set in **Filter › Filter sets** and click **Use for Scrap**: it is added as one more rule, in the list of the kind it is about
   (marked "(Scrap default)" in the list); on a set already in, the button reads **Drop from Scrap**
