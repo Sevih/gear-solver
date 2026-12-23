@@ -63,7 +63,7 @@ export interface WorldBossPlanProps {
 export function WorldBossPlan(props: WorldBossPlanProps) {
   const { season, mode, deck, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onSuggest, proposal, onDismiss, onOptimize, onAddToWorklist } = props;
   const [picked, setPicked] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<"import" | "clear" | null>(null);
+  const [confirm, setConfirm] = useState<"import" | "clear" | "use" | null>(null);
   const boss = mode.bosses.find((b) => b.id === season.boss) ?? null;
   const league = season.leagues.find((l) => l.id === picked) ?? leagueOf(season, deck);
   const plan = useMemo(() => planOf(teams, season.boss), [teams, season.boss]);
@@ -116,6 +116,11 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     const met = bonusMet(bonus, heroes.get(m.heroUid) ?? null);
     return { member: m, bonus, met, cp: m.build?.cp ?? 0, counted: countedCp(m.build?.cp ?? 0, bonus, met) };
   }) : null;
+  const placeFound = () => {
+    if (found) onTeamsChange((ts) => placeSupporters(ts, season.boss, found.map((x) => x.member), io));
+    onDismiss?.();
+    setConfirm(null);
+  };
   const kNow = kDamage(league, slots.map((s) => s.wears), stars.stars);
   const kThen = kDamage(league, slots.map((s) => s.then), stars.stars);
 
@@ -133,7 +138,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           {season.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {confirm ? (
+          {confirm === "import" || confirm === "clear" ? (
             <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
               {confirm === "import" ? "Replace the plan and its builds with the game's team?" : "Empty the plan?"}
               <GhostButton onClick={confirm === "import" ? doImport : () => { onTeamsChange((ts) => clearPlan(ts, season.boss)); setConfirm(null); }}>Yes</GhostButton>
@@ -201,8 +206,18 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
                 <span className="font-mono text-[12px] tabular-nums text-white">{`K ${num(kDamage(league, found.map((x) => x.counted), stars.stars))}`}</span>
                 <span className="text-[11px] text-zinc-400">{`with new builds; your four: ${num(kNow)} now, ${num(kThen)} with their builds`}</span>
                 <span className="ml-auto flex gap-1.5">
-                  <CyanButton size="sm" onClick={() => { onTeamsChange((ts) => placeSupporters(ts, season.boss, found.map((x) => x.member), io)); onDismiss?.(); }}>Use these</CyanButton>
-                  <GhostButton onClick={onDismiss}>Dismiss</GhostButton>
+                  {confirm === "use" ? (
+                    <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
+                      Replace your supporters and their builds?
+                      <GhostButton onClick={placeFound}>Yes</GhostButton>
+                      <GhostButton onClick={() => setConfirm(null)}>No</GhostButton>
+                    </span>
+                  ) : (
+                    <>
+                      <CyanButton size="sm" onClick={() => (supporters?.members.length ? setConfirm("use") : placeFound())}>Use these</CyanButton>
+                      <GhostButton onClick={onDismiss}>Dismiss</GhostButton>
+                    </>
+                  )}
                 </span>
               </div>
               {found.map((x) => (
