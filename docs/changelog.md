@@ -8,6 +8,10 @@
 
 ## Items de backlog clôturés (index)
 
+### 🪟 Windows : extraction des zips depuis un terminal PowerShell 7 (CI du 23/12, 2026-12-23)
+
+- ✅ Lancée depuis PowerShell 7, l'app lui empruntait `PSModulePath` : `powershell.exe` 5.1 chargeait l'`Expand-Archive` de PowerShell 7 et l'installation de BepInEx échouait. `expandZip` ne lui donne plus que ses propres modules.
+
 ### 🧹 Restes de l'audit du 22/12 : API locale et code mort (constats 36 et 41, 2026-12-23)
 
 - ✅ `/img/*` est refusé à un autre site, comme `/api/*` et `/captured/*` l'étaient déjà : une image absente part au téléchargement, une page web pouvait en demander en boucle.

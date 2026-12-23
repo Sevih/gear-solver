@@ -56,6 +56,16 @@ function run(file: string, args: string[], timeout: number): Promise<string> {
 // Windows
 // ---------------------------------------------------------------------------
 
+/** The environment for Windows PowerShell, with its own modules only. Started
+ *  from a PowerShell 7 terminal, the app inherits that one's `PSModulePath`:
+ *  Windows PowerShell would load its `Expand-Archive`, which calls a .NET
+ *  method it doesn't have, and every extraction would fail. */
+function powershellEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
+  const inherited = Object.entries(process.env).filter(([k]) => k.toLowerCase() !== "psmodulepath");
+  const modules = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "Modules");
+  return { ...Object.fromEntries(inherited), PSModulePath: modules, ...extra };
+}
+
 export function win32Platform(): Platform {
   return {
     name: "win32",
@@ -90,7 +100,7 @@ export function win32Platform(): Platform {
       const r = spawnSync("powershell.exe", [
         "-NoProfile", "-NonInteractive", "-Command",
         "$ErrorActionPreference='Stop'; Expand-Archive -Force -LiteralPath $env:GS_ZIP -DestinationPath $env:GS_DEST",
-      ], { windowsHide: true, encoding: "utf-8", env: { ...process.env, GS_ZIP: zipPath, GS_DEST: dest } });
+      ], { windowsHide: true, encoding: "utf-8", env: powershellEnv({ GS_ZIP: zipPath, GS_DEST: dest }) });
       if (r.status !== 0) {
         const detail = (r.stderr || "").trim().split("\n")[0] || `exit ${r.status}`;
         throw new Error(`extracting ${zipPath} failed: ${detail}`);
