@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Runs the plugin's file writes (src/CaptureFiles.cs) for real, without the
-       game: `npm run capture-steam:test`. No package, so nothing to download. -->
+  <!-- Runs the plugin's file writes (src/CaptureFiles.cs, RankedFiles.cs) for real,
+       without the game: `npm run capture-steam:test`. Newtonsoft.Json from NuGet, as in
+       capture-steam-check. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -12,6 +13,8 @@
 
   <ItemGroup>
     <Compile Include="../capture-steam/src/CaptureFiles.cs" />
+    <Compile Include="../capture-steam/src/RankedFiles.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
 </Project>

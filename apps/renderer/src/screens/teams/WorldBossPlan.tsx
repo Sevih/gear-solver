@@ -14,7 +14,9 @@ import { num } from "../../lib/format.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { loosenedNote, placeRanked, rankedHeroes } from "../../lib/teams/rankedTeam.js";
+import type { Ranked } from "../../hooks/useLineups.js";
 import { rankedPicks } from "./rankedPicks.js";
+import { RankedPanel } from "./RankedPanel.js";
 import { buildPieces, buildStaleness, moveMember, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import {
@@ -39,8 +41,8 @@ export interface WorldBossPlanProps {
   season: WorldBossSeason;
   mode: ModeView;
   deck: WorldBossDeck | null;
-  /** The team of the last ranked player opened in the game, and when. */
-  ranked?: { team: RankedTeam; at: number } | null;
+  /** The World Boss ranking, and the teams opened in it. */
+  ranked?: Ranked | null;
   teams: Team[];
   onTeamsChange: Dispatch<SetStateAction<Team[]>>;
   inventory: Inventory;
@@ -72,9 +74,10 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const [picked, setPicked] = useState<string | null>(null);
   /** The place whose line is open. */
   const [open, setOpen] = useState<{ part: PlanPart; slot: number } | null>(null);
-  const [confirm, setConfirm] = useState<"import" | "ranked" | "clear" | "use" | null>(null);
-  /** The ranked team being read (its recos are fetched). */
-  const [reading, setReading] = useState(false);
+  const [confirm, setConfirm] = useState<"import" | "clear" | "use" | null>(null);
+  /** The ranked player whose team is being read (its recos are fetched). */
+  const [reading, setReading] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const boss = mode.bosses.find((b) => b.id === season.boss) ?? null;
   const league = season.leagues.find((l) => l.id === picked) ?? leagueOf(season, deck);
   const plan = useMemo(() => planOf(teams, season.boss), [teams, season.boss]);
@@ -114,18 +117,25 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const deckHere = deck?.season === season.season;
   const inRoster = deckHere ? deck.heroes.filter((u) => u && heroes.has(u)).length : 0;
   const doImport = () => { if (deck) onTeamsChange((ts) => importDeck(ts, season.boss, deck, { roster: new Set(heroes.keys()), filters: blankFilters, ...io })); setConfirm(null); };
-  // The answer doesn't say which boss: only one opened during this season counts.
-  const rankedHere = ranked && ranked.at >= Date.parse(season.start) && ranked.at < Date.parse(season.end) ? ranked.team : null;
-  const takeRanked = () => {
-    setConfirm(null);
-    if (!rankedHere || reading) return;
-    setReading(true);
-    void rankedPicks(rankedHere, game, inventory.characters, parts, blankFilters)
-      .then((picks) => { onTeamsChange((ts) => placeRanked(ts, season.boss, picks, io)); setOpen(null); })
-      .finally(() => setReading(false));
+  // The answers don't say which boss: only what was read during this season counts.
+  const inSeason = (at: number) => at >= Date.parse(season.start) && at < Date.parse(season.end);
+  const leagueRanking = ranked?.rankings[league.id];
+  const ranking = leagueRanking && inSeason(leagueRanking.at) ? leagueRanking : null;
+  const rankedTeams = (ranked?.teams ?? []).filter((t) => t.league === league.id && inSeason(t.at));
+  const canChoose = ranking != null || rankedTeams.length > 0;
+  const takeRanked = (team: RankedTeam) => {
+    if (reading) return;
+    setReading(team.player);
+    void rankedPicks(team, game, inventory.characters, parts, blankFilters)
+      .then((picks) => { onTeamsChange((ts) => placeRanked(ts, season.boss, picks, io)); setOpen(null); setChoosing(false); })
+      .finally(() => setReading(null));
   };
-  /** Supporters the ranked team takes: they lose their place and their build. */
-  const joining = rankedHere && supporters?.members.length ? rankedHeroes(rankedHere, inventory.characters, parts).filter((h) => supporters.members.some((m) => m.heroUid === h.heroUid)).length : 0;
+  /** What a ranked team replaces, the supporters it takes included. */
+  const rankedWarning = (team: RankedTeam): string | null => {
+    const joining = supporters?.members.length ? rankedHeroes(team, inventory.characters, parts).filter((h) => supporters.members.some((m) => m.heroUid === h.heroUid)).length : 0;
+    if (!plan.team1 && !plan.team2 && joining === 0) return null;
+    return `Replace Team 1 and Team 2, and their builds?${joining > 0 ? ` ${joining} of your supporters ${joining === 1 ? "joins them and loses its build" : "join them and lose their builds"}.` : ""}`;
+  };
   const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t)).entries);
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
 
@@ -176,7 +186,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     const why = team?.members.length ? blockedOf(team) : "Add a hero first";
     return (
       <span title={why ?? "Build these heroes only, on what the ones before leave"}>
-        <GhostButton className={SMALL} onClick={() => { if (team) onBuild?.(team.id); }} disabled={!onBuild || teamBuild != null || why != null || reading}>Build</GhostButton>
+        <GhostButton className={SMALL} onClick={() => { if (team) onBuild?.(team.id); }} disabled={!onBuild || teamBuild != null || why != null || reading != null}>Build</GhostButton>
       </span>
     );
   };
@@ -264,10 +274,10 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           {season.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {confirm === "import" || confirm === "clear" || confirm === "ranked" ? (
+          {confirm === "import" || confirm === "clear" ? (
             <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
-              {confirm === "import" ? "Replace the plan and its builds?" : confirm === "clear" ? "Empty the plan?" : `Replace Team 1 and Team 2, and their builds?${joining > 0 ? ` ${joining} of your supporters ${joining === 1 ? "joins them and loses its build" : "join them and lose their builds"}.` : ""}`}
-              <GhostButton onClick={confirm === "import" ? doImport : confirm === "ranked" ? takeRanked : () => { onTeamsChange((ts) => clearPlan(ts, season.boss)); setConfirm(null); }}>Yes</GhostButton>
+              {confirm === "import" ? "Replace the plan and its builds?" : "Empty the plan?"}
+              <GhostButton onClick={confirm === "import" ? doImport : () => { onTeamsChange((ts) => clearPlan(ts, season.boss)); setConfirm(null); }}>Yes</GhostButton>
               <GhostButton onClick={() => setConfirm(null)}>No</GhostButton>
             </span>
           ) : (
@@ -275,11 +285,9 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
               <span title={inRoster > 0 ? "The World Boss team set in the game, with what its heroes wear now. Nothing changes in the game." : deck && !deckHere ? "The team set in the game is for another season's boss" : "Open the World Boss screen in the game once, with the capture plugin up to date (Settings › Setup)"}>
                 <GhostButton onClick={() => (planHeroes(plan).size > 0 ? setConfirm("import") : doImport())} disabled={inRoster === 0 || pass != null}>Import</GhostButton>
               </span>
-              {rankedHere && (
-                <span title="The two teams of the ranked player you last opened in the game, each hero set up like theirs: sets, effects, main stats, stat priorities, speed and turn order. Build all then looks in your own gear.">
-                  <GhostButton onClick={() => (plan.team1 || plan.team2 || joining > 0 ? setConfirm("ranked") : takeRanked())} disabled={pass != null || reading}>{reading ? "Reading…" : "Ranked team"}</GhostButton>
-                </span>
-              )}
+              <span title={canChoose ? "Take the two teams of a player of the ranking, each hero set up like theirs: sets, effects, main stats, stat priorities, speed and turn order. Build all then looks in your own gear." : "Open this league's World Boss ranking in the game once, with the capture plugin up to date (Settings › Setup)"}>
+                <GhostButton onClick={() => setChoosing(!choosing)} disabled={!canChoose || pass != null || reading != null}>{reading ? "Reading…" : "Ranked team"}</GhostButton>
+              </span>
               <GhostButton onClick={() => setConfirm("clear")} disabled={planHeroes(plan).size === 0 || pass != null}>Clear</GhostButton>
               <span title="Queue every build of the plan that isn't stale">
                 <GhostButton onClick={() => onAddToWorklist?.(PLAN_LABEL, stamped(entries))} disabled={!onAddToWorklist || entries.length === 0 || pass != null}>{`+ Worklist${entries.length > 0 ? ` (${entries.length})` : ""}`}</GhostButton>
@@ -290,12 +298,19 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
             <GhostButton onClick={onCancel} disabled={pass.stopping}>{pass.stopping ? "Stopping…" : "Cancel"}</GhostButton>
           ) : (
             <span title={blocked ?? `Build every hero of the plan in order: ${league.supporters ? "the teams, then the supporters by Combat Power, on what the teams leave" : "each one on what those before leave"}. Any piece can be taken, whoever outside the plan wears it.`}>
-              <CyanButton size="sm" onClick={() => onBuild?.(built.map((t) => t.id), PLAN_LABEL)} disabled={!onBuild || blocked != null || reading}>Build all</CyanButton>
+              <CyanButton size="sm" onClick={() => onBuild?.(built.map((t) => t.id), PLAN_LABEL)} disabled={!onBuild || blocked != null || reading != null}>Build all</CyanButton>
             </span>
           )}
         </div>
       </header>
       {pass && <div className={FOLLOW}><Progress pass={pass} name={pass.heroUid ? nameOf(pass.heroUid) : null} store={progress} /></div>}
+      {choosing && canChoose && pass == null && (
+        <RankedPanel
+          ranking={ranking} teams={rankedTeams} roster={inventory.characters} parts={parts}
+          nameOf={(id) => game.characters[String(id)]?.name ?? "Unknown hero"}
+          reading={reading} busy={reading != null} warningOf={rankedWarning} onUse={takeRanked} onClose={() => setChoosing(false)}
+        />
+      )}
       {members === 0 && <p className={cx(FOLLOW, "text-[11.5px] text-zinc-400")}>Import the team set in the game, or click a place to add a hero. A hero and a piece serve once over the whole plan.</p>}
 
       <div className="flex flex-wrap items-start gap-2">
@@ -306,7 +321,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
               <div className="flex items-center gap-1.5">
                 <h4 className="mr-auto font-display text-[13px] font-semibold text-white" title="They don't fight: their Combat Power sets the damage K deals each time the boss breaks.">{TITLE.supporters}</h4>
                 <span title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these »."}>
-                  <GhostButton className={SMALL} onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null || reading}>Suggest supporters</GhostButton>
+                  <GhostButton className={SMALL} onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null || reading != null}>Suggest supporters</GhostButton>
                 </span>
                 {buildButton("supporters")}
               </div>

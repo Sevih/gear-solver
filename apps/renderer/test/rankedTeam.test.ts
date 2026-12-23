@@ -138,16 +138,17 @@ describe("on screen", () => {
     const season: WorldBossSeason = { season: 27, boss: "V", start: "2026-12-22T00:00:00Z", end: "2026-12-29T00:00:00Z", leagues: [{ id: "9", level: 9, dungeon: "1", name: "Extreme League", teams: 2, starRate: 15, minDamage: 0, supporters: [{}, {}, {}, {}] }] };
     const uids = ["a", "b", "c", "s1", "s3"];
     const props = {
-      season, mode: { bosses: [{ id: "V", name: "Venion", image: null }] }, deck: null, ranked: { team: { heroes: [], inventory: { characters: [], gear: [] } } as unknown as RankedTeam, at: Date.parse(at) }, teams, onTeamsChange: () => {},
+      season, mode: { bosses: [{ id: "V", name: "Venion", image: null }] }, deck: null, ranked: { rankings: { 9: { at: Date.parse(at), server: [], global: [] } }, teams: [] }, teams, onTeamsChange: () => {},
       inventory: { characters: [], gear: [] } as unknown as Inventory, game: { characters: {} } as unknown as GameData, userGeasLevels: null, userCodexLevel: null,
       heroes: new Map(uids.map((u) => [u, { name: `Hero ${u}`, displayCharId: 1, cls: null, element: null }])), roster: [], pieceByUid: new Map(), blankFilters: blank, now: Date.parse("2026-12-23T12:00:00Z"),
       teamBuild: null, reasons: {}, blockedOf: () => null, onOptimize: () => {},
     } as unknown as WorldBossPlanProps;
     return renderToStaticMarkup(createElement(WorldBossPlan, props));
   };
-  it("the button only with a player opened during this season", () => {
-    expect(render("2026-12-22T18:33:00Z")).toContain("Ranked team");
-    expect(render("2026-12-20T18:33:00Z")).not.toContain("Ranked team");
+  it("the ranking counts only when read during this season", () => {
+    const off = /<button disabled=""[^>]*>Ranked team</;
+    expect(render("2026-12-22T18:33:00Z")).not.toMatch(off);
+    expect(render("2026-12-20T18:33:00Z")).toMatch(off);
   });
   it("a hero not owned shows on their place; what was given up marks the portrait", () => {
     const teams = place();

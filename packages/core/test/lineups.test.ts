@@ -2,29 +2,41 @@
 // shapes captured on 20/12 (Singularity, Pursuit Operation) and the client's
 // classes for the two without a capture (World Boss, Guild Raid).
 import { describe, expect, it } from "vitest";
-import { parseGameTeams, parseInventory, parseLineups, parseRankedTeam, parseWorldBossDeck } from "../src/index.js";
+import { parseGameTeams, parseInventory, parseLineups, parseRankedTeams, parseWorldBossRankings, parseWorldBossDeck } from "../src/index.js";
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 const item = (ItemUID: string, CharUID: string) => ({ ItemUID, CharUID, ItemID: 775, Exp: 0, BreakLimitLevel: 0, Quantity: 1, SmeltingCount: 0, IsLock: 0, OptionList: [24, 0, 0], SubOptionList: [] });
 const entry = (CharUID: string, CharID: number, items: string[] = []) => ({ CharData: { CharUID, CharID }, ItemList: items.map((u) => item(u, CharUID)) });
 const EMPTY = { CharData: { CharUID: "0", CharID: 0 }, ItemList: null };
 
-describe("parseRankedTeam", () => {
+describe("parseWorldBossRankings", () => {
+  it("by league, by rank; a broken line or file gives none", () => {
+    const row = (Player: unknown, Ranking: number) => ({ Player, Ranking, TotalDamage: 10 * Ranking, FavoriteCharID: 2000001 });
+    const at = "2026-12-22T17:33:00.0000000Z";
+    const r = parseWorldBossRankings({ Leagues: { 9: { At: at, RankingList: null, GlobalRankingList: [row("b", 2), row("a", 1), row(3, 3), null] }, 8: null } });
+    expect(r).toEqual({ 9: { at: Date.parse(at), server: [], global: [{ player: "a", rank: 1, damage: 10, favorite: 2000001 }, { player: "b", rank: 2, damage: 20, favorite: 2000001 }] } });
+    expect([null, {}, { Leagues: [] }].map(parseWorldBossRankings)).toEqual([{}, {}, {}]);
+  });
+});
+
+describe("parseRankedTeams", () => {
   it("the twelve places, the heroes' gear, the account's geas and archive, each hero's own gift", () => {
-    const raw = { RankingUserDeckData: {
+    const raw = { At: "2026-12-22T17:33:00Z", League: "9", Player: "a", RankingUserDeckData: {
       CharAndItemList: [entry("11", 2000001, ["901", "902"]), EMPTY, entry("13", 2000003, ["903"])],
       GiftList: [{ CharID: 0, GiftID: 1, Level: 10 }, { CharID: 2000003, GiftID: 7, Level: 2 }],
       ArchiveCompleteCount: 480, Damage: 59, TotalStarCount: 525,
     } };
     for (const e of raw.RankingUserDeckData.CharAndItemList) for (const i of e.ItemList ?? []) (i.SubOptionList as unknown[]).push({ OptionID: 1, Level: 1 });
-    const r = parseRankedTeam(raw)!;
+    const r = parseRankedTeams({ Decks: [raw] })[0]!;
+    expect([r.player, r.league, r.at]).toEqual(["a", "9", Date.parse("2026-12-22T17:33:00Z")]);
     expect(r.heroes).toEqual(["11", null, "13", ...Array(9).fill(null)]);
     expect([r.damage, r.archive, r.geasLevels]).toEqual([59, 480, { 1: 10 }]);
     expect(r.inventory.gear.map((g) => [g.uid, g.equippedBy])).toEqual([["901", "11"], ["902", "11"], ["903", "13"]]);
     expect(r.inventory.characters.map((c) => [c.uid, c.personalGift])).toEqual([["11", undefined], ["13", { 7: 2 }]]);
   });
   it("no team, an empty one, a broken answer: none", () => {
-    expect([null, {}, { RankingUserDeckData: null }, { RankingUserDeckData: { CharAndItemList: [EMPTY, null] } }].map((r) => parseRankedTeam(r))).toEqual([null, null, null, null]);
+    const decks = [null, {}, { Player: "a", RankingUserDeckData: null }, { Player: "a", RankingUserDeckData: { CharAndItemList: [EMPTY, null] } }, { RankingUserDeckData: { CharAndItemList: [entry("11", 2000001)] } }];
+    expect([parseRankedTeams({ Decks: decks }), parseRankedTeams(null), parseRankedTeams({})]).toEqual([[], [], []]);
   });
 });
 

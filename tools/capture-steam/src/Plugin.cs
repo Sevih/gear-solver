@@ -81,6 +81,13 @@ namespace GearSolverCapture
                 "For development. Also keep the game responses Gear Solver doesn't use, under OutDir/_unknown/. " +
                 "They hold private data (friends, mail, purchases): don't share that folder.");
 
+            // 0.10.0: what turns a ranked player's id into a code. Random, made
+            // once, never sent anywhere.
+            var rankingKey = Config.Bind("Capture", "RankingKey", "",
+                "Made by the plugin. Turns the ids of the ranked World Boss players into codes, so that no id is written. " +
+                "Emptied, a new one is made and the players hidden in Gear Solver show again.");
+            if (rankingKey.Value.Length == 0) rankingKey.Value = Guid.NewGuid().ToString("N");
+
             if (!enabled.Value)
             {
                 Log.LogInfo($"{Name} {Version} — disabled by config.");
@@ -99,7 +106,7 @@ namespace GearSolverCapture
                 return;
             }
 
-            Sink.Init(dir, keepUnused.Value);
+            Sink.Init(dir, keepUnused.Value, rankingKey.Value);
             var hooked = false;
             try { hooked = Hooks.Apply(); }
             catch (Exception e) { Log.LogError($"hooks: {e}"); }
@@ -123,9 +130,12 @@ namespace GearSolverCapture
         /// <summary>Request members of the 0.6.0 hooks: a property or a field
         /// (<c>CWebREQ_ItemPrismChangeOption.ItemUID</c> is a field).</summary>
         private static Func<object, object> _giftID, _giftLevel, _giftCharID, _prismChangeItemUID,
-            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList, _presetOrderType, _presetOrderList, _riftDungeon, _riftDeck;
+            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList, _presetOrderType, _presetOrderList, _riftDungeon, _riftDeck,
+            _rankingLeague, _rankedLeague, _rankedServer, _rankedPlayer;
         /// <summary><c>CWebREQ_ItemPresetOrderUpdate</c>, what the shared OnApply is filtered on.</summary>
         private static Type _presetOrderRequest;
+        /// <summary><c>CWebREQ_WorldBossGetUserDeck</c>, same.</summary>
+        private static Type _rankedRequest;
 
         /// <summary>False when no response can be read any more (the game
         /// changed): the app then says the capture is broken.</summary>
@@ -224,6 +234,20 @@ namespace GearSolverCapture
             _riftDeck = RequestMember("CWebREQ_ChaosRiftWaveStart", "Deck");
             if (!HookOnApply(harmony, "CWebRES_ChaosRiftWaveStart", Sink.RiftWaveStart, nameof(AfterRiftWaveStartApply), _riftDungeon != null && _riftDeck != null))
                 _riftDungeon = _riftDeck = null;
+
+            // 0.10.0: the World Boss ranking and the teams opened in it. The
+            // answers don't say the league, nor whose team it is; the requests
+            // do. A team's answer has no OnApply of its own (as the presets' order).
+            _rankingLeague = RequestMember("CWebREQ_WorldBossRankingList", "LeagueID");
+            if (!HookOnApply(harmony, "CWebRES_WorldBossRankingList", Sink.WorldBossRanking, nameof(AfterWorldBossRankingApply), _rankingLeague != null))
+                _rankingLeague = null;
+            _rankedRequest = AccessTools.TypeByName("CWebREQ_WorldBossGetUserDeck");
+            _rankedLeague = RequestMember("CWebREQ_WorldBossGetUserDeck", "LeagueID");
+            _rankedServer = RequestMember("CWebREQ_WorldBossGetUserDeck", "SelectServerGroupUID");
+            _rankedPlayer = RequestMember("CWebREQ_WorldBossGetUserDeck", "SelectUserUID");
+            if (!HookOnApply(harmony, "CWebResponseBase", Sink.WorldBossRanked, nameof(AfterRankedDeckApply),
+                    _rankedLeague != null && _rankedServer != null && _rankedPlayer != null))
+                _rankedRequest = null;
             return log2 != null || decrypt != null;
         }
 
@@ -475,6 +499,26 @@ namespace GearSolverCapture
             }
         }
 
+        private static void AfterWorldBossRankingApply(object _req)
+        {
+            try { Sink.CaptureRanking(Convert.ToString(_rankingLeague(_req))); }
+            catch (Exception e) { Plugin.Log.LogError($"WorldBossRankingList.OnApply hook: {e}"); }
+        }
+
+        /// <summary>On the base class, like <see cref="AfterBaseApply"/>: one
+        /// type comparison for every other response.</summary>
+        private static void AfterRankedDeckApply(object _req)
+        {
+            if (_req == null || _req.GetType() != _rankedRequest) return;
+            try
+            {
+                // An enum in the client, a number in the ranking.
+                var server = Convert.ToInt32(_rankedServer(_req)).ToString();
+                Sink.CaptureRankedDeck(Convert.ToString(_rankedLeague(_req)), server, Convert.ToString(_rankedPlayer(_req)));
+            }
+            catch (Exception e) { Plugin.Log.LogError($"WorldBossGetUserDeck.OnApply hook: {e}"); }
+        }
+
         private static void AfterDecryptMsg(string __result)
         {
             try
@@ -514,9 +558,9 @@ namespace GearSolverCapture
         /// <summary>The player's saved lineups (0.7.0): response path → output
         /// basename and the list that holds them. Written only when the response
         /// has that list: outside a World Boss season, for one, the response
-        /// lacks it, and the last lineups seen stay. The World Boss team of a
-        /// ranked player the user opens (0.10.0) comes the same way: the last one
-        /// opened, its response names nobody. Other players' teams elsewhere
+        /// lacks it, and the last lineups seen stay. The World Boss teams of
+        /// the ranked players the user opens (0.10.0) go by
+        /// <see cref="CaptureRankedDeck"/>. Other players' teams elsewhere
         /// (<c>/singularity/getUserDeck</c>, <c>/dungeon/clearDeckInfo</c>) are
         /// left to <c>_unknown/</c>.</summary>
         private static readonly Dictionary<string, KeyValuePair<string, string>> Lineups = new Dictionary<string, KeyValuePair<string, string>>(StringComparer.Ordinal)
@@ -524,7 +568,6 @@ namespace GearSolverCapture
             { "/singularity/info", new KeyValuePair<string, string>("lineups_singularity", "SingularitySaveDeckInfo") },
             { "/irregular/chase/saveDeckInfo", new KeyValuePair<string, string>("lineups_pursuit", "IrregularChaseSaveDeckList") },
             { "/worldBoss/info", new KeyValuePair<string, string>("lineups_world_boss", "WorldBossSaveDeckList") },
-            { "/worldBoss/getUserDeck", new KeyValuePair<string, string>("lineups_world_boss_ranked", "RankingUserDeckData") },
             { "/guild/raid/saveDeckInfo", new KeyValuePair<string, string>("lineups_guild_raid", "GuildRaidSaveDeck") },
         };
 
@@ -659,10 +702,11 @@ namespace GearSolverCapture
             return Path.GetFullPath(Environment.ExpandEnvironmentVariables(v));
         }
 
-        public static void Init(string dir, bool keepUnknown)
+        public static void Init(string dir, bool keepUnknown, string rankingKey)
         {
             _dir = dir;
             _keepUnknown = keepUnknown;
+            _rankingKey = rankingKey;
             new Thread(Drain) { IsBackground = true, Name = "GearSolverCapture writer" }.Start();
         }
 
@@ -826,6 +870,45 @@ namespace GearSolverCapture
                 {
                     LastRes.Remove(path);
                     AppendRift(path, JsonConvert.SerializeObject(req), "req");
+                }
+                catch (Exception e)
+                {
+                    Plugin.Log.LogError($"write {path}: {e.Message}");
+                }
+            });
+        }
+
+        public const string WorldBossRanking = "/worldBoss/rankingList";
+        public const string WorldBossRanked = "/worldBoss/getUserDeck";
+        private static string _rankingKey = "";
+
+        /// <summary>The ranking of a league just read (<see cref="RankedFiles.Ranking"/>).</summary>
+        public static void CaptureRanking(string league)
+        {
+            RankedWrite(WorldBossRanking, "lineups_world_boss_ranking",
+                (current, res) => RankedFiles.Ranking(current, res, league, _rankingKey, DateTime.UtcNow));
+        }
+
+        /// <summary>The team of a ranked player the user just opened (<see cref="RankedFiles.Decks"/>).</summary>
+        public static void CaptureRankedDeck(string league, string server, string userUid)
+        {
+            RankedWrite(WorldBossRanked, "lineups_world_boss_ranked",
+                (current, res) => RankedFiles.Decks(current, res, league, RankedFiles.PlayerCode(_rankingKey, server, userUid), DateTime.UtcNow));
+        }
+
+        private static void RankedWrite(string path, string name, Func<string, string, string> update)
+        {
+            if (_dir == null) return;
+            Writes.Add(() =>
+            {
+                try
+                {
+                    string res;
+                    if (!LastRes.TryGetValue(path, out res)) return;
+                    LastRes.Remove(path);
+                    var file = Path.Combine(_dir, name + ".json");
+                    var json = update(File.Exists(file) ? File.ReadAllText(file) : null, res);
+                    if (json != null) WriteKnown(name, json, path);
                 }
                 catch (Exception e)
                 {

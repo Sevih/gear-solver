@@ -37,7 +37,8 @@
  * (`gs.teams.modes`, `lib/storage/teamModes.ts`).
  */
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import type { GameData, GearPiece, Inventory, Lineup, RiftState, RiftWins, UserGeasLevels, RankedTeam, WorldBossDeck } from "@gear-solver/core";
+import type { GameData, GearPiece, Inventory, Lineup, RiftState, RiftWins, UserGeasLevels, WorldBossDeck } from "@gear-solver/core";
+import type { Ranked } from "../../hooks/useLineups.js";
 import { effectiveCharacter } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
 import { cx } from "../../design/cx.js";
@@ -108,8 +109,8 @@ interface TeamsScreenProps {
   lineups?: readonly Lineup[];
   /** The World Boss team set in the game. */
   worldBossDeck?: WorldBossDeck | null;
-  /** The World Boss team of the last ranked player opened in the game, and when. */
-  rankedTeam?: { team: RankedTeam; at: number } | null;
+  /** The World Boss ranking, and the teams opened in it. */
+  ranked?: Ranked | null;
   /** The account-wide levels the Combat Power reads. */
   userGeasLevels?: UserGeasLevels | null;
   userCodexLevel?: number | null;
@@ -133,7 +134,7 @@ const HUB: TeamsView = { mode: null, boss: null, unsorted: false, compact: false
 const stampNow = () => Date.now();
 const TEAM_MODES_CODEC = { deserialize: parseTeamModes };
 
-export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, teamBuildProgress, onSuggestSupporters, supporterProposal = null, onDismissProposal, lineups = [], worldBossDeck = null, rankedTeam = null, userGeasLevels = null, userCodexLevel = null, rift = null, riftWins = null, now: nowProp }: TeamsScreenProps) {
+export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, teamBuildProgress, onSuggestSupporters, supporterProposal = null, onDismissProposal, lineups = [], worldBossDeck = null, ranked = null, userGeasLevels = null, userCodexLevel = null, rift = null, riftWins = null, now: nowProp }: TeamsScreenProps) {
   const [draftName, setDraftName] = useState("");
   // "Live now" is read at mount (a tab reopened reads it again).
   const [mountedAt] = useState(stampNow);
@@ -223,7 +224,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   const worldBossPlan = season && game && mode && (
     <WorldBossPlan
       key={season.season}
-      season={season} mode={mode} deck={worldBossDeck} ranked={rankedTeam} teams={teams} onTeamsChange={onTeamsChange}
+      season={season} mode={mode} deck={worldBossDeck} ranked={ranked} teams={teams} onTeamsChange={onTeamsChange}
       inventory={inventory} game={game} userGeasLevels={userGeasLevels} userCodexLevel={userCodexLevel}
       heroes={heroes} roster={pickerHeroes} pieceByUid={pieceByUid}
       blankFilters={() => filterDefaults(defaultReforgeMode, defaultRerollPotential)} now={now}

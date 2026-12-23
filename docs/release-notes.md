@@ -28,8 +28,9 @@
   a hero or a piece twice. Each supporter position shows its bonus and whether your hero gets it, with the damage K deals
   when the boss breaks, now and with the new builds. **Suggest supporters** looks for four heroes that raise it; you decide.
   Nothing changes in the game.
-- **Start from a ranked player's World Boss team**: open a player of the World Boss ranking in the game, then click
-  **Ranked team** in the plan. Your Team 1 and Team 2 take their heroes, set up like theirs: sets, effects, main stats,
+- **Start from a ranked player's World Boss team**: open the World Boss ranking in the game, then **Ranked team** in the
+  plan: the ten first players with their score, Global or Server. Open one in the game and **Use this team** lights up.
+  **Hide** leaves a player out for good. Your Team 1 and Team 2 take their heroes, set up like theirs: sets, effects, main stats,
   priorities, speed and turn order. **Build all** then looks in your own gear, and each hero says what it couldn't match.
   Needs the capture plugin updated (Settings › Setup).
 - **A gem serves once in a team**: a build could count on a gem another member already took from a hero outside the team.

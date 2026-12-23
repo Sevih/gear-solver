@@ -10,7 +10,8 @@
 
 ### 🏆 Teams › World Boss : partir de l'équipe d'un joueur du classement (demande du 23/12, 2026-12-23)
 
-- ✅ Plugin 0.10.0 : `/worldBoss/getUserDeck` est gardé dans `lineups_world_boss_ranked.json`, le dernier joueur ouvert seulement. Lecture seule, aucun nom dans la réponse.
+- ✅ Plugin 0.10.0 : `/worldBoss/rankingList` et `/worldBoss/getUserDeck` sont gardés dans `lineups_world_boss_ranking.json` (par ligue) et `lineups_world_boss_ranked.json` (40 équipes, 14 jours). Lecture seule ; ni nom ni identifiant, un code par joueur (`RankedFiles.cs`, testé par `capture-steam:test`).
+- ✅ Choix parmi les 10 premiers, « Global » ou « Server », score affiché ; « Hide » écarte un joueur d'une saison à l'autre, sur cette installation seulement (jamais dans la sauvegarde).
 - ✅ « Ranked team » reprend ses deux équipes et règle chaque héros d'après son build ; « Build all » cherche dans l'équipement de l'utilisateur. Vitesse au moins égale, ordre de passage tenu.
 - ✅ Ce que l'équipement ne permet pas est relâché une chose à la fois et dit sur le héros. Héros absent du roster : son portrait grisé sur sa place.
 - ✅ Vérifié : le même calcul sur une équipe de Singularity capturée redonne le CP du jeu (248 011). Pas de CP dans la réponse World Boss.

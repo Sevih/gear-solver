@@ -1213,11 +1213,14 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   tous ceux placés avant lui, leur build ou, sans build, ce qu'ils portent. Porter une pièce hors du plan ne la protège
   pas. Une pièce reprise par une autre partie rend le build périmé. Gemmes : « Une gemme une seule fois », ci-dessous.
 - **Supporters** : toujours résolus au Combat Power, sans buff d'équipe ni règle des Talismans ; ils n'en donnent pas.
-- **Ranked team** (sevih, 23/12, `lib/teams/rankedTeam.ts`) : l'équipe du dernier joueur du classement ouvert en jeu (plugin 0.10.0,
-  `parseRankedTeam`, aucun nom) remplace Team 1 et Team 2, chaque héros réglé d'après le sien. Repris tels quels : sets, stat principale et effet
+- **Ranked team** (sevih, 23/12, `lib/teams/rankedTeam.ts`) : l'équipe d'un joueur du classement (plugin 0.10.0, `parseRankedTeams`)
+  remplace Team 1 et Team 2, chaque héros réglé d'après le sien. Repris tels quels : sets, stat principale et effet
   de l'arme et de l'accessoire, effet du Talisman. Minimums tirés de ses stats finales (`composeSelected` sur son compte) : vitesse, CHC et EFF si
-  le build les cherche. Poids : la reco, complétée à 1 par ce que ses pièces roulent. Proposé seulement si la réponse date de la saison en cours
-  (elle ne nomme pas le boss). L'ordre des places est déduit des équipes enregistrées, au même format.
+  le build les cherche. Poids : la reco, complétée à 1 par ce que ses pièces roulent. Ne compte que ce qui a été lu pendant la saison en cours
+  (les réponses ne nomment pas le boss), dans la ligue affichée. L'ordre des places est déduit des équipes enregistrées, au même format.
+  - **Choix** (`lib/teams/rankedList.ts`, `RankedPanel.tsx`) : les 10 premiers, mondial ou serveur, avec leur score ; l'équipe n'est connue qu'une fois
+    le joueur ouvert en jeu. « Hide » écarte un joueur pour de bon, le suivant prend sa place ; plus bas, les autres équipes ouvertes. Aucun nom ni
+    identifiant : un code fait par le plugin avec une clé propre à l'installation (`RankingKey`). La liste des joueurs écartés n'est pas dans la sauvegarde.
   - **Vitesse** : au moins celle du joueur, dans son ordre de passage. Le plus rapide est construit d'abord, chacun reste sous ceux d'avant (`speedRange`).
   - **Relâche** (`solveRanked`), dans cet ordre : effets (arme, accessoire, Talisman), sets, CHC, EFF, stats principales, vitesse, ordre ; ce qui n'était pas en cause est redemandé ensuite, et une
     vitesse relâchée remonte aussi haut que possible (`SPEED_TRIES`). Le build garde la liste (`TeamBuild.ranked`) : « ! » et une ligne sur le héros.

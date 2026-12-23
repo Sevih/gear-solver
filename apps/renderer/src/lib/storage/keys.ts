@@ -219,6 +219,9 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   appState("gs.teams.rift", "Rift plan", "screens/teams/RiftPlan.tsx"),
   // The last Rift fight of this install's capture filed under its boss.
   appState("gs.teams.riftSeen", "Rift teams kept", "hooks/useRiftPlayed.ts"),
+  // Codes only the capture plugin of this install makes: they match nobody
+  // elsewhere, and whom the user hid is theirs alone.
+  appState("gs.teams.rankedHidden", "Ranked players hidden", "screens/teams/RankedPanel.tsx"),
   // ── Session view state ─────────────────────────────────────────────────
   session(FILTERS_STORAGE_KEY, "Gear filters", "screens/inventory/filters.ts"),
   session("gs.inv.tab", "Gear tab", "screens/inventory/InventoryScreen.tsx"),

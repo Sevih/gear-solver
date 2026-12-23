@@ -53,6 +53,11 @@ export interface WorldBossDeck {
 /** The World Boss team of a ranked player, opened in the game (plugin
  *  0.10.0+): their heroes with what sets their stats. Nobody is named. */
 export interface RankedTeam {
+  /** Whose: a code made by the plugin, the same as in the ranking. */
+  player: string;
+  league: string;
+  /** When it was opened (ms). */
+  at: number;
   damage: number;
   /** Twelve positions, as `WorldBossDeck.heroes`: uids of `inventory`. */
   heroes: Array<string | null>;
@@ -61,6 +66,22 @@ export interface RankedTeam {
   geasLevels: UserGeasLevels;
   /** Archive rewards unlocked (`resolveCodexLevel`). */
   archive: number;
+}
+
+/** A line of the World Boss ranking. Nobody is named: `player` is a code. */
+export interface RankedEntry {
+  player: string;
+  rank: number;
+  damage: number;
+  /** charId of the hero on their profile, 0 when unknown. */
+  favorite: number;
+}
+
+/** One league's ranking, as last read in the game (plugin 0.10.0+). */
+export interface WorldBossRanking {
+  at: number;
+  server: RankedEntry[];
+  global: RankedEntry[];
 }
 
 type Json = Record<string, unknown>;
@@ -109,9 +130,27 @@ export function parseWorldBossDeck(raw: unknown): WorldBossDeck | null {
   return heroes.some(Boolean) ? { season: num(info.WorldBossID), league: String(info.LeagueID ?? ""), heroes } : null;
 }
 
-/** The team of the `/worldBoss/getUserDeck` answer; null when it has none. */
-export function parseRankedTeam(raw: unknown, game?: GameData): RankedTeam | null {
-  const data = isRecord(raw) && isRecord(raw.RankingUserDeckData) ? raw.RankingUserDeckData : null;
+/** The rankings kept by the plugin, by league. */
+export function parseWorldBossRankings(raw: unknown): Record<string, WorldBossRanking> {
+  const leagues = isRecord(raw) && isRecord(raw.Leagues) ? raw.Leagues : {};
+  const rows = (list: unknown): RankedEntry[] => (Array.isArray(list) ? list : [])
+    .filter((r): r is Json => isRecord(r) && typeof r.Player === "string" && num(r.Ranking) > 0)
+    .map((r) => ({ player: String(r.Player), rank: num(r.Ranking), damage: num(r.TotalDamage), favorite: num(r.FavoriteCharID) }))
+    .sort((a, b) => a.rank - b.rank);
+  return Object.fromEntries(Object.entries(leagues).flatMap(([league, l]) =>
+    isRecord(l) ? [[league, { at: Date.parse(String(l.At)) || 0, server: rows(l.RankingList), global: rows(l.GlobalRankingList) }]] : []));
+}
+
+/** The ranked players' teams kept by the plugin, newest first. */
+export function parseRankedTeams(raw: unknown, game?: GameData): RankedTeam[] {
+  return (isRecord(raw) && Array.isArray(raw.Decks) ? raw.Decks : []).flatMap((d: unknown) => {
+    const team = isRecord(d) && typeof d.Player === "string" ? parseRankedTeam(d, game) : null;
+    return team ? [team] : [];
+  });
+}
+
+function parseRankedTeam(raw: Json, game?: GameData): RankedTeam | null {
+  const data = isRecord(raw.RankingUserDeckData) ? raw.RankingUserDeckData : null;
   const entries = (Array.isArray(data?.CharAndItemList) ? data.CharAndItemList : []).slice(0, 3 * TEAM_POSITIONS)
     .map((e: unknown) => (isRecord(e) && isRecord(e.CharData) && gameUidOf(e.CharData.CharUID) && num(e.CharData.CharID) ? e : null));
   if (!data || !entries.some(Boolean)) return null;
@@ -119,6 +158,7 @@ export function parseRankedTeam(raw: unknown, game?: GameData): RankedTeam | nul
   const items = own.flatMap((e) => (Array.isArray(e.ItemList) ? e.ItemList : []).filter((i): i is RawItem => isRecord(i) && gameUidOf(i.ItemUID) != null));
   const gifts = (Array.isArray(data.GiftList) ? data.GiftList : []).filter(isRecord);
   return {
+    player: String(raw.Player), league: String(raw.League ?? ""), at: Date.parse(String(raw.At)) || 0,
     damage: num(data.Damage),
     heroes: Array.from({ length: 3 * TEAM_POSITIONS }, (_, i) => gameUidOf((entries[i]?.CharData as Json | undefined)?.CharUID)),
     inventory: withPersonalGift(

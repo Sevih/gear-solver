@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,6 +34,37 @@ namespace GearSolverCapture
 
         private static int Main()
         {
+            Case("the ranking: no name, no id, one list per league, the same code everywhere", dir =>
+            {
+                var now = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+                var res = "{\"RankingList\":[],\"GlobalRankingList\":[{\"UserUID\":\"555001\",\"ServerGroupUID\":5,\"HeroName\":\"Someone\",\"FavoriteCharID\":7,\"Ranking\":1,\"TotalDamage\":90}]}";
+                var a = RankedFiles.Ranking(null, res, "9", "k", now);
+                var b = RankedFiles.Ranking(a, res, "8", "k", now);
+                var code = RankedFiles.PlayerCode("k", "5", "555001");
+                Equal("16", code.Length.ToString());
+                Equal("False", (code == RankedFiles.PlayerCode("other", "5", "555001")).ToString());
+                Equal("{\"Leagues\":{\"9\":{\"At\":\"2026-12-23T12:00:00.0000000Z\",\"RankingList\":[],\"GlobalRankingList\":[{\"Player\":\"" + code + "\",\"Ranking\":1,\"TotalDamage\":90,\"FavoriteCharID\":7}]}}}", a);
+                Equal("True True False False", $"{b.Contains("\"9\"")} {b.Contains("\"8\"")} {b.Contains("Someone")} {b.Contains("555001")}");
+            });
+
+            Case("the teams opened: newest first, one per player and league, the old ones gone", dir =>
+            {
+                var now = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+                Func<string, string> of = d => "{\"RankingUserDeckData\":{\"Damage\":" + d + ",\"CreateTime\":\"2026-01-02T03:04:05\"}}";
+                var f = RankedFiles.Decks(null, of("1"), "9", "a", now.AddDays(-20));
+                f = RankedFiles.Decks(f, of("2"), "9", "b", now.AddDays(-2));
+                f = RankedFiles.Decks(f, of("3"), "9", "c", now.AddDays(-1));
+                f = RankedFiles.Decks(f, of("4"), "9", "b", now);
+                Func<string, string> shown = x => string.Join(",", System.Text.RegularExpressions.Regex.Matches(x, "\"Damage\":(\\d+)").Select(m => m.Groups[1].Value));
+                Equal("4,3", shown(f));
+                Equal("True", f.Contains("2026-01-02T03:04:05\"").ToString());
+                Equal("5,4,3", shown(RankedFiles.Decks(f, of("5"), "8", "b", now)));
+                Equal("", RankedFiles.Decks(f, "{\"RankingUserDeckData\":null}", "9", "d", now) ?? "");
+                Equal("6", shown(RankedFiles.Decks("{half", of("6"), "9", "d", now)));
+                for (var i = 0; i < 60; i++) f = RankedFiles.Decks(f, of("7"), "9", "p" + i, now);
+                Equal("40", shown(f).Split(',').Length.ToString());
+            });
+
             Case("a login empties the journal and writes the snapshot", dir =>
             {
                 var journal = Path.Combine(dir, "equip-events.ndjson");
