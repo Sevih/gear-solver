@@ -237,11 +237,6 @@ export interface SolveRequest {
   chunkIndex: number;
   /** Total workers in the pool (== chunkCount). */
   chunkCount: number;
-  /** Shared precompute (per-slot filtered pools, baseline, scoredGems, …)
-   *  built once by the orchestrator on the main thread and broadcast to
-   *  every worker. Absent → worker falls back to running `precomputeContext`
-   *  itself (compat for non-orchestrator callers). */
-  precomputed?: PrecomputedSolveContext;
 }
 
 /** Bumps the worker's generation counter — any in-flight `runSolve` whose
@@ -267,7 +262,12 @@ export interface InitMessage {
  *  `game` + `inventory` (sent once via `InitMessage`, cached worker-side). The
  *  worker re-merges the cached pair before handing a complete `SolveRequest`
  *  to the engine, so engine signatures are unchanged. */
-export type SolveRequestMsg = Omit<SolveRequest, "game" | "inventory">;
+export interface SolveRequestMsg extends Omit<SolveRequest, "game" | "inventory"> {
+  /** Shared precompute (per-slot filtered pools, baseline, scoredGems, …)
+   *  built once by the orchestrator on the main thread and broadcast to
+   *  every worker. */
+  precomputed: PrecomputedSolveContext;
+}
 
 /** Pre-solve pool-size estimate — main thread → the orchestrator's dedicated
  *  estimate worker. Runs the exact `precomputeContext` a solve would (same
@@ -380,9 +380,6 @@ export interface SolveProgress {
   permutations: number;
   /** Cumulative permutations that survived all filters and got scored. */
   searched: number;
-  /** Only set on the first progress message; pool sizes computed in
-   *  worker's phase 2 (after per-slot pre-filter). */
-  poolSizes?: PoolSizes;
 }
 
 /** Final result message — fires once per worker when its chunk completes. */

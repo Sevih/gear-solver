@@ -3,7 +3,8 @@
 // superseded or cancelled, an error before `init`, and a partial `init` that
 // keeps the other half. The rest of the suite plays the worker itself.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkerInput, WorkerOutput } from "../src/lib/solver/types.js";
+import { precomputeContext } from "../src/lib/solver/engine.js";
+import type { SolveRequest, WorkerInput, WorkerOutput } from "../src/lib/solver/types.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
 
 const scope: { onmessage: ((e: { data: WorkerInput }) => void) | null; postMessage: (m: WorkerOutput) => void; performance: Performance } = {
@@ -11,10 +12,14 @@ const scope: { onmessage: ((e: { data: WorkerInput }) => void) | null; postMessa
 };
 let out: WorkerOutput[] = [];
 const send = (data: WorkerInput) => scope.onmessage!({ data });
-const solve = (solveId: number) => send({
-  type: "solve", solveId, mode: "score", heroUid: "H", userGeasLevels: null, userCodexLevel: null, heroPriority: {},
-  userSkills: SKILLS, filters: FILTERS, topK: 1000, chunkIndex: 0, chunkCount: 1,
-});
+/** What the orchestrator sends: the lean request and the precompute of `inventory`. */
+const solve = (solveId: number, inventory = INV) => {
+  const lean: Omit<SolveRequest, "game" | "inventory"> = {
+    type: "solve", solveId, mode: "score", heroUid: "H", userGeasLevels: null, userCodexLevel: null, heroPriority: {},
+    userSkills: SKILLS, filters: FILTERS, topK: 1000, chunkIndex: 0, chunkCount: 1,
+  };
+  send({ ...lean, precomputed: precomputeContext({ ...lean, game: GAME, inventory }) });
+};
 const results = () => out.filter((m) => m.type === "result");
 /** Long enough for a solve of this inventory to answer, were it going to. */
 const settle = () => new Promise((r) => setTimeout(r, 200));
@@ -61,8 +66,9 @@ describe("solver worker", () => {
 
   it("an init with the inventory alone keeps the tables", async () => {
     send({ type: "init", game: GAME, inventory: INV });
-    send({ type: "init", inventory: { ...INV, gear: INV.gear.filter((g) => !g.uid.endsWith("-F")) } });
-    solve(3);
+    const less = { ...INV, gear: INV.gear.filter((g) => !g.uid.endsWith("-F")) };
+    send({ type: "init", inventory: less });
+    solve(3, less);
     await vi.waitFor(() => expect(results()).toHaveLength(1));
     expect(results()[0]).toMatchObject({ solveId: 3, permutations: 64 });
   });

@@ -520,7 +520,8 @@ export function computeFinalStatsPlusRoll(
   return finalStatsFromBuckets(baseline, scaling, b);
 }
 
-/** Solver hot-path variant of `computeFinalStats`. Instead of re-summing all
+/** The record form of the solver's hot path, which runs on typed buckets
+ *  (below): only the tests call it, as the reference both must equal. Instead of re-summing all
  *  6 (+EE) invariant pieces on every talisman, it starts from a `prefix`
  *  (weapon..accessory, aggregated once per accessory iteration via
  *  `aggregatePrefixBuckets`), clones it, and tops up with only the varying

@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧹 Restes de l'audit du 22/12 : API locale et code mort (constats 36 et 41, 2026-12-23)
+
+- ✅ `/img/*` est refusé à un autre site, comme `/api/*` et `/captured/*` l'étaient déjà : une image absente part au téléchargement, une page web pouvait en demander en boucle.
+- ✅ Le worker du solveur ne sait plus refaire le précalcul lui-même : l'orchestrateur l'envoie toujours (`SolveRequestMsg.precomputed`, obligatoire). Résultats inchangés.
+- ✅ `Plugin.cs` ne cite plus `tools/capture/addon.py`, supprimé. Commentaires seuls, version inchangée.
+
 ### 🏆 Teams › World Boss : partir de l'équipe d'un joueur du classement (demande du 23/12, 2026-12-23)
 
 - ✅ Plugin 0.10.0 : `/worldBoss/rankingList` et `/worldBoss/getUserDeck` sont gardés dans `lineups_world_boss_ranking.json` (par ligue) et `lineups_world_boss_ranked.json` (40 équipes, 14 jours). Lecture seule ; ni nom ni identifiant, un code par joueur (`RankedFiles.cs`, testé par `capture-steam:test`).

@@ -73,8 +73,7 @@ au finalize deviennent des no-op idempotents.
 
 Les phases 1-3 (`precomputeContext`) tournent **une fois sur le main thread**
 (orchestrator) et le résultat est broadcast aux workers via
-`SolveRequest.precomputed` — un worker ne les recalcule (fallback, même code)
-que si le précalcul est absent. Les phases 4-6 tournent **dans chaque worker,
+`SolveRequestMsg.precomputed` — un worker ne les refait jamais. Les phases 4-6 tournent **dans chaque worker,
 sur son chunk**.
 
 ### Phase 1 — Précompute hero

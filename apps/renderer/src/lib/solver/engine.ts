@@ -73,7 +73,7 @@ export { type ReforgeMode, maxedFloorOf, meetsMaxedFloor, pieceReforgePlan, proj
 /** Everything `solveChunk` / `finalizeBuilds` need that doesn't depend on
  *  which chunk a worker is running. Computed once per solve (by the
  *  orchestrator on the main thread) and broadcast to every worker via
- *  `SolveRequest.precomputed`, so the same per-slot filter / reforge sim
+ *  `SolveRequestMsg.precomputed`, so the same per-slot filter / reforge sim
  *  / gem-pool work isn't re-done N times across the worker pool.
  *
  *  Structured-clone safe: only plain objects, arrays, `Map`s and `Set`s. */
@@ -179,8 +179,6 @@ export interface SolveContext extends PrecomputedSolveContext {
   req: SolveRequest;
 }
 
-/** Build a SolveContext for one solve run. Throws if the hero isn't found
- *  or compose ingredients are missing. */
 /** The piece of a slot left empty (`options.emptySlots`): no uid (`""` in
  *  `pieceUids`), no slot (so no gem slot, no set, nothing in a diff), no stat. */
 export function emptyPieceOf(_slot: string): GearPiece {
@@ -199,16 +197,17 @@ export function emptiedWornCount(req: Pick<SolveRequest, "inventory" | "heroUid"
   return req.inventory.gear.filter((g) => g.equippedBy === req.heroUid && g.slot != null && empty.includes(g.slot)).length;
 }
 
+/** Build a SolveContext on the calling thread, for a run that doesn't go
+ *  through the workers. Throws if the hero isn't found or compose ingredients
+ *  are missing. */
 export function prepareContext(req: SolveRequest): SolveContext {
   return { req, ...precomputeContext(req) };
 }
 
 /** Chunk-independent half of `prepareContext`. The orchestrator calls this
  *  once on the main thread and broadcasts the result via
- *  `SolveRequest.precomputed`, so the 8-worker fan-out doesn't repeat the
- *  same per-slot filter / reforge sim / gem-pool work N times. Workers fall
- *  back to running it themselves if `precomputed` is missing (e.g. a future
- *  caller that doesn't go through the orchestrator). */
+ *  `SolveRequestMsg.precomputed`, so the 8-worker fan-out doesn't repeat the
+ *  same per-slot filter / reforge sim / gem-pool work N times. */
 export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const { game, filters, heroUid } = req;
   // Game rules read from the contract (gem slots, reforge budget, evolution

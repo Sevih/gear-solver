@@ -653,7 +653,6 @@ export class SolverOrchestrator {
     if (!this.active || ev.solveId !== this.solveId) return;
     if (ev.type === "progress") {
       this.stats[workerIdx] = { permutations: ev.permutations, searched: ev.searched };
-      if (ev.poolSizes && !this.poolSizes) this.poolSizes = ev.poolSizes;
       // Aggregate throttle — every worker posts ~each 100ms, so the raw
       // per-message callback scaled to ~10×W React updates/s on big pools.
       // Counters are cumulative, so skipped emissions lose nothing; flush()

@@ -17,7 +17,7 @@ class EngineWorker {
   postMessage(msg: SolveRequestMsg | { type: "init" | "cancel" }): void {
     if (msg.type !== "solve") return;
     solves.push(msg);
-    const ctx = { req: { ...msg, game: GAME, inventory: INV }, ...msg.precomputed! };
+    const ctx = { req: { ...msg, game: GAME, inventory: INV }, ...msg.precomputed };
     void solveChunk(ctx, msg.chunkIndex, msg.chunkCount, msg.topK).then((r) => this.onmessage?.({ data: {
       ...r, type: "result", solveId: msg.solveId,
       builds: finalizeBuilds(ctx, r.builds, msg.mode), columnBuilds: finalizeBuilds(ctx, withGemsForColumn(ctx, r), msg.mode),

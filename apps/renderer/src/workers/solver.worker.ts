@@ -28,8 +28,9 @@
  * to ~4ms minimum, giving ~9.6s of pure throttle for 10M permutations.)
  */
 import type { GameData, Inventory } from "@gear-solver/core";
+import type { SolveContext } from "../lib/solver/engine.js";
 import type { SolveRequest, WorkerInput, WorkerOutput } from "../lib/solver/types.js";
-import { finalizeBuilds, precomputeContext, prepareContext, solveChunk, withGemsForColumn } from "../lib/solver/engine.js";
+import { finalizeBuilds, precomputeContext, solveChunk, withGemsForColumn } from "../lib/solver/engine.js";
 
 interface WorkerCtx {
   onmessage: ((e: MessageEvent<WorkerInput>) => void) | null;
@@ -96,12 +97,14 @@ ctx.onmessage = (e) => {
       return;
     }
     // Re-attach the cached constants → a complete SolveRequest for the engine.
-    const req: SolveRequest = { ...msg, game: cachedGame, inventory: cachedInventory };
-    void runSolve(req, currentGen);
+    const { precomputed, ...seed } = msg;
+    const req: SolveRequest = { ...seed, game: cachedGame, inventory: cachedInventory };
+    void runSolve({ req, ...precomputed }, currentGen);
   }
 };
 
-async function runSolve(req: SolveRequest, myGen: number): Promise<void> {
+async function runSolve(solveCtx: SolveContext, myGen: number): Promise<void> {
+  const { req } = solveCtx;
   // Per-run MessageChannel — replaces a previous module-scoped
   // `pendingYieldResolve` that two concurrent runs would clobber, leaving
   // one of them stuck on an unresolved promise (memory leak + the chain
@@ -120,20 +123,6 @@ async function runSolve(req: SolveRequest, myGen: number): Promise<void> {
   const isStale = (): boolean => myGen !== currentGen;
 
   try {
-    // Fast path: orchestrator did the precompute on the main thread and
-    // broadcast it via `req.precomputed`. Slow path (compat): no precompute,
-    // worker runs it itself — same code, just N× duplicated CPU. The pool
-    // sizes are already surfaced by the orchestrator on the fast path, so
-    // we skip the redundant initial progress event in that case.
-    const solveCtx = req.precomputed
-      ? { req, ...req.precomputed }
-      : prepareContext(req);
-    if (isStale()) return;
-
-    if (!req.precomputed) {
-      post({ type: "progress", solveId: req.solveId, permutations: 0, searched: 0, poolSizes: solveCtx.poolSizes });
-    }
-
     let lastTick = perfNow();
     const tickIntervalMs = 100;
 

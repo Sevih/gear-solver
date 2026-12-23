@@ -74,8 +74,8 @@ at finalize become idempotent no-ops.
 ## 3. Detailed pipeline
 
 Phases 1-3 (`precomputeContext`) run **once on the main thread** (orchestrator)
-and the result is broadcast to the workers via `SolveRequest.precomputed` — a
-worker only recomputes them (fallback, same code) when the precompute is absent.
+and the result is broadcast to the workers via `SolveRequestMsg.precomputed` — a
+worker never redoes them.
 Phases 4-6 run **inside each worker, on its chunk**.
 
 ### Phase 1 — Hero precompute
