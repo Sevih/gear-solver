@@ -76,6 +76,24 @@ namespace GearSolverCapture
                 Equal("new", File.ReadAllText(snapshot));
             });
 
+            Case("two ranked teams at once: neither is given, the next one is", dir =>
+            {
+                Func<int, string> of = d => "{\"RankingUserDeckData\":{\"Damage\":" + d + "}}";
+                var a = new RankedFiles.Answers();
+                a.Seen("p", of(1));
+                Equal(of(1), a.Take("p"));
+                Equal("", a.Take("p") ?? "");
+                a.Seen("p", of(1));
+                a.Seen("p", of(2));
+                Equal("", a.Take("p") ?? "");
+                Equal("", a.Take("p") ?? "");
+                a.Seen("p", "{\"Error\":3}");
+                a.Seen("p", of(3));
+                a.Seen("other", "{\"RankingList\":[]}");
+                Equal(of(3), a.Take("p"));
+                Equal("{\"RankingList\":[]}", a.Take("other"));
+            });
+
             Case("a journal held for a moment is emptied once it is free", dir =>
             {
                 var journal = Path.Combine(dir, "equip-events.ndjson");

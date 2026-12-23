@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.10.1";
+        public const string Version = "0.10.2";
 
         internal static ManualLogSource Log;
 
@@ -747,7 +747,8 @@ namespace GearSolverCapture
                 Writes.Add(() =>
                 {
                     NoteSeen(rp);
-                    LastRes[rp] = json;
+                    if (rp == WorldBossRanking || rp == WorldBossRanked) RankedAnswers.Seen(rp, json);
+                    else LastRes[rp] = json;
                 });
                 return;
             }
@@ -884,6 +885,8 @@ namespace GearSolverCapture
         public const string WorldBossRanking = "/worldBoss/rankingList";
         public const string WorldBossRanked = "/worldBoss/getUserDeck";
         private static string _rankingKey = "";
+        /// <summary>Writer thread only.</summary>
+        private static readonly RankedFiles.Answers RankedAnswers = new RankedFiles.Answers();
 
         /// <summary>The ranking of a league just read (<see cref="RankedFiles.Ranking"/>).</summary>
         public static void CaptureRanking(string league)
@@ -906,9 +909,8 @@ namespace GearSolverCapture
             {
                 try
                 {
-                    string res;
-                    if (!LastRes.TryGetValue(path, out res)) return;
-                    LastRes.Remove(path);
+                    var res = RankedAnswers.Take(path);
+                    if (res == null) return;
                     var file = Path.Combine(_dir, name + ".json");
                     var json = update(File.Exists(file) ? File.ReadAllText(file) : null, res);
                     if (json != null) WriteKnown(name, json, path);

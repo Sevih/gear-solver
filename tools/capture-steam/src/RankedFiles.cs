@@ -61,6 +61,34 @@ namespace GearSolverCapture
             return new JObject { ["Decks"] = decks }.ToString(Formatting.None);
         }
 
+        /// <summary>The answers seen and not yet applied, one per path. The
+        /// answer comes first, then the request that says whose it is: with two
+        /// answers waiting, nothing tells which is whose, so neither is given
+        /// and the player is opened again. An answer without a team or a
+        /// ranking (an error) never waits.</summary>
+        internal sealed class Answers
+        {
+            private readonly Dictionary<string, string> _held = new Dictionary<string, string>(StringComparer.Ordinal);
+            private readonly HashSet<string> _doubt = new HashSet<string>(StringComparer.Ordinal);
+
+            internal void Seen(string path, string response)
+            {
+                var res = Read(response);
+                if (!(res["RankingUserDeckData"] is JObject || res["RankingList"] is JArray || res["GlobalRankingList"] is JArray)) return;
+                string held;
+                if (_held.TryGetValue(path, out held) && held != response) _doubt.Add(path);
+                _held[path] = response;
+            }
+
+            internal string Take(string path)
+            {
+                string held;
+                if (!_held.TryGetValue(path, out held)) return null;
+                _held.Remove(path);
+                return _doubt.Remove(path) ? null : held;
+            }
+        }
+
         private static JArray Rows(JToken list, string key)
         {
             var rows = new JArray();

@@ -121,6 +121,9 @@ consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/pr
 (equip-events.ts) and the heroes, hero pieces, currencies and gift levels into `user_character.json`,
 `user_asset.json` and `user_gift.json` (account-events.ts). Interaction gifts carry no affinity and aren't journaled.
 
+Since 0.10.2 a ranking or a team is dropped when a second one comes before the first is applied: nothing would say which
+player each belongs to (`RankedFiles.Answers`). Opening the player again reads it.
+
 Since 0.10.1 every hook takes the client's parameters by position (`__0`), never by name: `OnApply` spells its own
 `_req`, `_Req`, `_reqBase` or `request` depending on the class, and Harmony refuses a hook whose name differs, in game
 only. `apps/desktop/test/plugin-hooks.test.ts` checks it. Before that, `/chaosRift/wave/start` was never journaled.
