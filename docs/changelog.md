@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Gear › Scrap : « Scrap non-legendary » (demande du 23/12, 2026-12-23)
+
+- ✅ Troisième règle d'office, à côté de Scrap 5★ et Scrap 6★ (inchangées) : les pièces normales sous Legendary, toutes étoiles et tous jets, avec les conditions communes.
+- ✅ Un réglage enregistré, hérité ou importé qui est exactement l'ancien défaut (5★ et 6★) reçoit la troisième ; tout autre choix reste. La retirer à la main tient :
+  la liste enregistrée porte alors un repère (`storedScrapIds`).
+- ✅ Un jeu de filtres enregistré sous un nom devenu celui d'une règle d'office reste lisible (il disparaissait de la liste).
+
 ### 🧩 Plugin sous Windows : dossiers à caractères spéciaux (audit 35, 2026-12-23)
 
 - ✅ L'extraction de BepInEx échouait quand le chemin portait un `$`, un `[ ]` ou une apostrophe (nom d'utilisateur Windows) : les chemins passent par

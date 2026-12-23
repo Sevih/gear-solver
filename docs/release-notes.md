@@ -86,6 +86,11 @@
   and Guild Raid banners, the Chaos Rift portraits, the Dimensional Singularity icons) instead of cut to a square, with
   the boss's element in the corner.
 
+### Gear
+- **Scrap non-legendary**: Gear › Scrap has a third rule, every Normal, Superior and Epic piece (weapon, accessory, armor),
+  unequipped, at +0, T0 and never reforged, whatever its stars and rolls. Scrap 5★ and Scrap 6★ are unchanged. If Scrap
+  opened on these two, it now opens on the three; a choice of your own stays as it is.
+
 ### Startup
 - **Never opens empty any more**: when another program held the app's port, Gear Solver opened without your builds, teams and
   Worklist. It now says so, with **Retry** and **Quit**.

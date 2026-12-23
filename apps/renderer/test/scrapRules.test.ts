@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseGearPiece, type RawItem } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { FILTER_CODEC, emptyFilters, matchesFilters, type FilterState } from "../src/screens/inventory/filters.js";
-import { SCRAP_5, SCRAP_6 } from "../src/lib/storage/inventoryFilterPresets.js";
+import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY } from "../src/lib/storage/inventoryFilterPresets.js";
 import { RULES_CODEC, addRule, clampRuleIndex, matchesAnyRule, removeRule, ruleLabel, setRule } from "../src/lib/inventory/scrapRules.js";
 
 // RULES_CODEC's default reads the Scrap default: an empty localStorage → the built-in.
@@ -60,7 +60,7 @@ describe("RULES_CODEC", () => {
 
   it("empty, unreadable or holding no object → the default rules", () => {
     for (const raw of ["", "{", "[]", "[1, null]", "42"]) {
-      expect(RULES_CODEC.deserialize(raw), raw).toEqual([SCRAP_5.filters(), SCRAP_6.filters()]);
+      expect(RULES_CODEC.deserialize(raw), raw).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);
     }
   });
 });
@@ -69,6 +69,7 @@ describe("ruleLabel", () => {
   it("names only what is active, in order", () => {
     expect(ruleLabel(SCRAP_5.filters())).toBe("5★ · unequipped · +0 · T0 · not reforged");
     expect(ruleLabel(SCRAP_6.filters())).toBe("6★ · not ≥ 3/3/3/X · unequipped · +0 · T0 · not reforged");
+    expect(ruleLabel(SCRAP_NON_LEGENDARY.filters())).toBe("Normal Superior Epic · unequipped · +0 · T0 · not reforged");
     expect(ruleLabel(emptyFilters())).toBe("All pieces");
     expect(ruleLabel(five)).toBe("5★");
   });

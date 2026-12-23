@@ -24,7 +24,7 @@ import { FILTER_PRESETS_KEY, isReadableFilterPreset } from "./filterPresets.js";
 import { HERO_FILTERS_KEY } from "./heroFilters.js";
 import { PRESET_FILTERS_KEY } from "./presetFilters.js";
 import { PRESET_HEROES_KEY } from "./presetHeroes.js";
-import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, builtinScrapSet, expandLegacyScrapIds, isReadableInventoryPreset } from "./inventoryFilterPresets.js";
+import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, builtinScrapSet, isReadableInventoryPreset, readScrapIds, storedScrapIds } from "./inventoryFilterPresets.js";
 import { LOCAL_PRESETS_KEY, isReadableLocalPreset } from "./localPresets.js";
 import { EXCLUDED_PIECES_KEY } from "./excludedPieces.js";
 import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
@@ -128,15 +128,13 @@ function normalizeSetting<N extends SettingName>(name: N, value: unknown): Setti
 
 /** The Scrap default's import value, read once the Gear filter sets are merged
  *  (they come first in the registry): a list of non-empty ids, or one id (the
- *  one-set format) as a list of one, keeping the built-ins' (the former single
- *  built-in's id read as the two) and the ids of the
- *  merged sets. An id whose set the merge skipped (a stored set holds its name)
+ *  one-set format) as a list of one, read as a stored one (`readScrapIds`),
+ *  keeping the built-ins' and the ids of the merged sets. An id whose set the merge skipped (a stored set holds its name)
  *  becomes that stored set's id; any other id is dropped. Nothing left →
  *  refused, the stored default stays. */
 function normalizeScrapDefault(value: unknown, ctx: MergeContext): string[] | undefined {
   const raw: unknown[] = typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
-  // The former single built-in reads as the two built-ins.
-  const ids = expandLegacyScrapIds(raw.filter((id): id is string => typeof id === "string"));
+  const ids = readScrapIds(raw.filter((id): id is string => typeof id === "string"));
   const sets = (v: unknown) => (Array.isArray(v) ? v.filter(isRecord) : []);
   const merged = sets(ctx.merged(INVENTORY_FILTER_PRESETS_KEY)).filter(isReadableInventoryPreset);
   const file = sets(ctx.incoming(INVENTORY_FILTER_PRESETS_KEY));
@@ -151,7 +149,7 @@ function normalizeScrapDefault(value: unknown, ctx: MergeContext): string[] | un
     const local = typeof name === "string" ? merged.find((s) => s.name === name)?.id : undefined;
     if (typeof local === "string") kept.push(local);
   }
-  return kept.length > 0 ? kept : undefined;
+  return kept.length > 0 ? storedScrapIds(kept) : undefined;
 }
 
 function settingKeys(): StorageKeySpec[] {

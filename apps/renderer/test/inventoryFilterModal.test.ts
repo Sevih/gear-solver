@@ -102,11 +102,11 @@ describe("FilterModal — Use for Scrap", () => {
     expect(scrapDefaultButton(builtin, true, [builtin, "u1"]))
       .toEqual({ label: "Drop from Scrap", disabled: false, title: "Gear › Scrap stops opening on this filter set" });
     expect(scrapDefaultButton("u1", true, ["u1"]))
-      .toEqual({ label: "Drop from Scrap", disabled: false, title: "Gear › Scrap goes back to opening on Scrap 5★ and Scrap 6★" });
+      .toEqual({ label: "Drop from Scrap", disabled: false, title: "Gear › Scrap goes back to opening on Scrap 5★, Scrap 6★ and Scrap non-legendary" });
   });
 
-  it("a built-in alone can't be dropped; one of the two can", () => {
-    for (const id of ["builtin:scrap-5", "builtin:scrap-6"]) {
+  it("a built-in alone can't be dropped; one of several can", () => {
+    for (const id of ["builtin:scrap-5", "builtin:scrap-6", "builtin:scrap-non-legendary"]) {
       expect(scrapDefaultButton(id, true, [id]))
         .toEqual({ label: "Drop from Scrap", disabled: true, title: "Gear › Scrap opens on this filter set alone" });
     }
@@ -125,7 +125,7 @@ describe("FilterModal — Use for Scrap", () => {
     const presets = [{ id: "u1", name: "Junk", filters: "{}", createdAt: 0 }, { id: "u2", name: "Other", filters: "{}", createdAt: 0 }];
     const local = {
       "gs.inv.filterPresets": JSON.stringify(presets),
-      // The former built-in's id: read as the two built-ins.
+      // The former built-in's id: read as the two it became.
       "gs.gear.scrap.default": JSON.stringify(["builtin:scrap-candidates", "u1"]),
     };
     const prev = globalThis.localStorage;

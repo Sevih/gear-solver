@@ -8,6 +8,7 @@ import { PRESET_RANK_KEY, PRESET_RULES_KEY, markTypedPresetKeysDone, typedPreset
 import { PRESET_HEROES_KEY } from "../src/lib/storage/presetHeroes.js";
 import { withTypedPresetKeys } from "../src/lib/presets/presetId.js";
 import { BackupPane, importSummary } from "../src/design/settings/BackupPane.js";
+import { scrapDefaultPresets } from "../src/lib/storage/inventoryFilterPresets.js";
 
 // Minimal localStorage shim — the transfer module is the only storage code
 // exercised here and it only needs get/set. Vitest runs in the `node`
@@ -117,6 +118,7 @@ describe("transfer — Scrap default", () => {
   const BUILTIN = "builtin:scrap-6";
   const LEGACY = "builtin:scrap-candidates";
   const BUILTINS = ["builtin:scrap-5", "builtin:scrap-6"];
+  const NON_LEGENDARY = "builtin:scrap-non-legendary";
 
   it("is merged after the Gear filter sets (registry order)", () => {
     const keys = BACKUP_KEYS.map((s) => s.key);
@@ -157,12 +159,23 @@ describe("transfer — Scrap default", () => {
     expect(stored(SCRAP)).toEqual(["b"]);
   });
 
-  it("a file naming the former built-in (\"Scrap candidates\") brings the two built-ins in its place", () => {
+  it("a file naming the former built-in (\"Scrap candidates\") brings the two it became in its place; alone, today's default", () => {
     store.set(INV_KEY, JSON.stringify([invPreset("a", "A")]));
     expect(applyBackup(v2({ [SCRAP]: [LEGACY, "a"] }))[SCRAP]).toBe(1);
     expect(stored(SCRAP)).toEqual([...BUILTINS, "a"]);
     expect(applyBackup(v2({ [SCRAP]: LEGACY }))[SCRAP]).toBe(1);
-    expect(stored(SCRAP)).toEqual(BUILTINS);
+    expect(stored(SCRAP)).toEqual([...BUILTINS, NON_LEGENDARY]);
+  });
+
+  it("the former default (Scrap 5★ and Scrap 6★) comes in as today's; a list left with those two by the import, or chosen so, stays two", () => {
+    expect(applyBackup(v2({ [SCRAP]: BUILTINS }))[SCRAP]).toBe(1);
+    expect(stored(SCRAP)).toEqual([...BUILTINS, NON_LEGENDARY]);
+    expect(applyBackup(v2({ [SCRAP]: [...BUILTINS, "gone"] }))[SCRAP]).toBe(1);
+    expect(scrapDefaultPresets().map((p) => p.id)).toEqual(BUILTINS);
+    const chosen = stored(SCRAP);
+    store.delete(SCRAP);
+    applyBackup(v2({ [SCRAP]: chosen }));
+    expect(stored(SCRAP)).toEqual(chosen);
   });
 
   it("without a name conflict the file's sets and default come in as they are", () => {
@@ -221,10 +234,11 @@ describe("transfer — merge rules", () => {
     const res = applyBackup(v2({ [INV_KEY]: [
       invPreset("a", "other"), invPreset("z", "A"), invPreset("b", "B"),
       { id: "c", name: "", filters: "{}", createdAt: 0 }, { id: "d", name: "bad json", filters: "{", createdAt: 0 },
-      { id: "f", name: "Scrap 5★", filters: "{}", createdAt: 0 },
+      // A name that became a built-in's since: the set is the user's, it comes in.
+      { id: "f", name: "Scrap non-legendary", filters: "{}", createdAt: 0 },
     ] }));
-    expect(res[INV_KEY]).toBe(1);
-    expect((stored(INV_KEY) as Array<{ id: string }>).map((e) => e.id)).toEqual(["a", "b"]);
+    expect(res[INV_KEY]).toBe(2);
+    expect((stored(INV_KEY) as Array<{ id: string }>).map((e) => e.id)).toEqual(["a", "b", "f"]);
   });
 
   it("local presets: the stored entry wins on id, an entry the loader rejects counts 0", () => {

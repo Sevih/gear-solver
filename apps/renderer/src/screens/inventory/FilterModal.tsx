@@ -217,8 +217,8 @@ function BaseRollsInputs({
   );
 }
 
-/** "Scrap 5★ and Scrap 6★" — what Gear › Scrap opens on by default. */
-const BUILTINS_LABEL = SCRAP_BUILTINS.map((b) => b.name).join(" and ");
+/** "Scrap 5★, Scrap 6★ and Scrap non-legendary" — what Gear › Scrap opens on by default. */
+const BUILTINS_LABEL = SCRAP_BUILTINS.map((b) => b.name).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /** The Scrap default button for the selected filter set (`known`: a
  *  built-in or one of the user's; `scrapDefaults`: the ids Gear › Scrap opens

@@ -1,8 +1,8 @@
 /**
  * Inventory filter presets — named snapshots of the Inventory's
  * `FilterState`, global (not per hero, unlike the Builder's
- * `filterPresets.ts`), plus the two built-in Scrap sets ("Scrap 5★",
- * "Scrap 6★").
+ * `filterPresets.ts`), plus the three built-in Scrap sets ("Scrap 5★",
+ * "Scrap 6★", "Scrap non-legendary").
  *
  * On disk each entry keeps `filters` as the `FILTER_CODEC.serialize` string,
  * so a preset saved before a filter field existed reads that field's current
@@ -10,10 +10,10 @@
  * stored: a preset is a set of criteria, not a lookup.
  *
  * Also owns `gs.gear.scrap.default`: the ids of the filter sets Gear › Scrap
- * opens on, one rule each, in order (the two built-ins when absent, empty or
- * all unknown). The id of the former single built-in ("Scrap candidates",
- * 5★ and 6★ not ≥ 3/3/3/X) reads as the two built-ins.
+ * opens on, one rule each, in order (the built-ins when absent, empty or all
+ * unknown). Older lists are read through `readScrapIds`.
  */
+import { RARITY, type DesignRarity } from "../../design/tokens.js";
 import { FILTER_CODEC, TAB_SLOTS, emptyFilters, type FilterState } from "../../screens/inventory/filters.js";
 
 export interface InventoryFilterPreset {
@@ -51,7 +51,7 @@ export interface BuiltinScrapSet {
   filters: () => FilterState;
 }
 
-/** What both built-ins keep: the six gear slots (never a Talisman, an EE or
+/** What every built-in keeps: the six gear slots (never a Talisman, an EE or
  *  a Chaos piece: a 5★ Talisman exists), unequipped, +0, T0, never reforged. */
 const untouched = (): FilterState => ({
   ...emptyFilters(),
@@ -64,7 +64,7 @@ const untouched = (): FilterState => ({
 
 /** Defined in code on top of `emptyFilters()` so they follow the filter shape
  *  as it evolves. Listed first, never stored, never deletable. Gear › Scrap
- *  opens on both (one rule each: a piece shows when it matches either). */
+ *  opens on them all (one rule each: a piece shows when it matches any). */
 export const SCRAP_5: BuiltinScrapSet = {
   id: "builtin:scrap-5",
   name: "Scrap 5★",
@@ -77,20 +77,44 @@ export const SCRAP_6: BuiltinScrapSet = {
   title: "Keeps the unequipped 6★ gear (weapon, accessory, armor) at +0, T0 and never reforged that lacks three sub lines at base tier 3 or better.",
   filters: () => ({ ...untouched(), stars: new Set([6]), baseRolls: { op: "gte", lines: [3, 3, 3, null], not: true } }),
 };
-export const SCRAP_BUILTINS: readonly BuiltinScrapSet[] = [SCRAP_5, SCRAP_6];
+export const SCRAP_NON_LEGENDARY: BuiltinScrapSet = {
+  id: "builtin:scrap-non-legendary",
+  name: "Scrap non-legendary",
+  title: "Keeps the unequipped Normal, Superior and Epic gear (weapon, accessory, armor) at +0, T0 and never reforged, whatever its stars and rolls.",
+  filters: () => ({ ...untouched(), rarities: new Set((Object.keys(RARITY) as DesignRarity[]).filter((r) => r !== "legendary")) }),
+};
+export const SCRAP_BUILTINS: readonly BuiltinScrapSet[] = [SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY];
 /** The ids Gear › Scrap opens on by default. */
 export const SCRAP_BUILTIN_IDS: readonly string[] = SCRAP_BUILTINS.map((b) => b.id);
-/** The former single built-in ("Scrap candidates"): a stored or imported
- *  Scrap default naming it reads as the two built-ins. */
+/** The former single built-in ("Scrap candidates", 5★ and 6★ not ≥ 3/3/3/X):
+ *  a stored or imported Scrap default naming it reads as Scrap 5★ and Scrap 6★. */
 export const LEGACY_SCRAP_CANDIDATES_ID = "builtin:scrap-candidates";
 
 export function builtinScrapSet(id: string): BuiltinScrapSet | undefined {
   return SCRAP_BUILTINS.find((b) => b.id === id);
 }
 
-/** `ids` with the former built-in's id replaced by the two built-ins'. */
-export function expandLegacyScrapIds(ids: readonly string[]): string[] {
-  return ids.flatMap((id) => (id === LEGACY_SCRAP_CANDIDATES_ID ? [...SCRAP_BUILTIN_IDS] : [id]));
+/** Written after a list that is exactly Scrap 5★ and Scrap 6★ by choice (the
+ *  user dropped the third built-in): without it that list is the former
+ *  default. No filter set bears this id. */
+const TWO_BY_CHOICE = "builtin:scrap-two";
+
+function isFormerDefault(ids: readonly string[]): boolean {
+  return ids.length === 2 && ids.includes(SCRAP_5.id) && ids.includes(SCRAP_6.id);
+}
+
+/** The ids of a stored or imported list: the former single built-in replaced
+ *  by the two it became, then the former default (exactly those two) read as
+ *  today's, with Scrap non-legendary. Any other list is the user's, kept. */
+export function readScrapIds(stored: readonly string[]): string[] {
+  const ids = stored.flatMap((id) => (id === LEGACY_SCRAP_CANDIDATES_ID ? [SCRAP_5.id, SCRAP_6.id] : [id]));
+  if (isFormerDefault(ids)) return [...ids, SCRAP_NON_LEGENDARY.id];
+  return ids.filter((id) => id !== TWO_BY_CHOICE);
+}
+
+/** The list to store for `ids`: `readScrapIds` gives `ids` back. */
+export function storedScrapIds(ids: readonly string[]): string[] {
+  return isFormerDefault(ids) ? [...ids, TWO_BY_CHOICE] : [...ids];
 }
 
 // ── storage ─────────────────────────────────────────────────────────────
@@ -108,7 +132,8 @@ function readStored(): StoredPreset[] {
 function isStoredPreset(e: unknown): e is StoredPreset {
   if (!e || typeof e !== "object") return false;
   const s = e as Partial<StoredPreset>;
-  return typeof s.id === "string" && typeof s.name === "string" && validPresetName(s.name) === s.name
+  // Not `validPresetName`: a set saved under a name that became a built-in's stays.
+  return typeof s.id === "string" && typeof s.name === "string" && s.name.trim() === s.name && s.name !== "" && s.name.length <= PRESET_NAME_MAX
     && typeof s.filters === "string" && typeof s.createdAt === "number";
 }
 
@@ -179,15 +204,15 @@ export const SCRAP_DEFAULT_KEY = "gs.gear.scrap.default";
 /** The ids stored under the key, whatever they point to: an array of
  *  non-empty strings (other entries dropped), or a single string (the
  *  one-set format, saves included) as one id; null when absent or neither.
- *  The former built-in's id reads as the two built-ins. */
+ *  Through `readScrapIds`. */
 function readScrapDefaultIds(): string[] | null {
   try {
     const raw = localStorage.getItem(SCRAP_DEFAULT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed === "string") return parsed ? expandLegacyScrapIds([parsed]) : null;
+    if (typeof parsed === "string") return parsed ? readScrapIds([parsed]) : null;
     if (!Array.isArray(parsed)) return null;
-    return expandLegacyScrapIds(parsed.filter((id): id is string => typeof id === "string" && id !== ""));
+    return readScrapIds(parsed.filter((id): id is string => typeof id === "string" && id !== ""));
   } catch {
     return null;
   }
@@ -207,7 +232,7 @@ function builtinDefault(b: BuiltinScrapSet): ScrapDefaultPreset {
 /** The filter sets Gear › Scrap opens on, one rule each: the sets the key
  *  names that exist here (a built-in by its id, the user's sets), in
  *  order; ids unknown here (a deleted set, an imported id) are skipped, and
- *  the two built-ins stand when nothing is left. `filters` carries no
+ *  the built-ins stand when nothing is left. `filters` carries no
  *  search. */
 export function scrapDefaultPresets(): ScrapDefaultPreset[] {
   const ids = readScrapDefaultIds() ?? [];
@@ -227,10 +252,10 @@ export function scrapDefaultPresets(): ScrapDefaultPreset[] {
 }
 
 /** Make `ids` (built-ins' or the user's sets) the Scrap default, in order;
- *  an empty list writes the two built-ins'. */
+ *  an empty list writes the built-ins'. */
 export function setScrapDefault(ids: string[]): void {
   try {
-    localStorage.setItem(SCRAP_DEFAULT_KEY, JSON.stringify(ids.length > 0 ? ids : [...SCRAP_BUILTIN_IDS]));
+    localStorage.setItem(SCRAP_DEFAULT_KEY, JSON.stringify(ids.length > 0 ? storedScrapIds(ids) : [...SCRAP_BUILTIN_IDS]));
   } catch {
     // Quota — silently skip.
   }

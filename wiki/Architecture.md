@@ -40,7 +40,7 @@ by hand (manual import).
   `screens/gear/overview/`, its numbers computed by the pure `lib/gear/overviewStats.ts` —,
   **Pieces** — table + per-piece detail, `screens/inventory/` — and **Scrap** — the same
   screen on a list of filter rules, the grid showing the union (`lib/inventory/scrapRules.ts`),
-  opened on one rule per Scrap default filter set — "Scrap 5★" and "Scrap 6★" unless the user picks
+  opened on one rule per Scrap default filter set — "Scrap 5★", "Scrap 6★" and "Scrap non-legendary" unless the user picks
   others with Use for Scrap — with the Scrap value card),
   **Presets** (the in-game equipment presets — wearers, a reference hero and its associated
   heroes, the preset scored on each with the EE gems proposed for them, "+ Worklist" per hero;

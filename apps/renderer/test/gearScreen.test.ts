@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { GearPiece, GearSlot, Inventory } from "@gear-solver/core";
 import { GearScreen } from "../src/screens/gear/GearScreen.js";
 import { scrapDefaultFilters } from "../src/screens/inventory/InventoryScreen.js";
-import { SCRAP_5, SCRAP_6 } from "../src/lib/storage/inventoryFilterPresets.js";
+import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY } from "../src/lib/storage/inventoryFilterPresets.js";
 import { ruleLabel } from "../src/lib/inventory/scrapRules.js";
 import { emptyFilters } from "../src/screens/inventory/filters.js";
 import { BuildsScreen } from "../src/screens/BuildsScreen.js";
@@ -77,17 +77,17 @@ describe("GearScreen", () => {
     expect(html).not.toContain(SCRAP_5.name);
   });
 
-  it("Scrap: the Scrap 5★ + Scrap 6★ link, and why no card when the tables lack scrap prices", () => {
+  it("Scrap: the link naming the built-ins, and why no card when the tables lack scrap prices", () => {
     const html = render(inventory, "scrap");
-    expect(html).toContain(`>${SCRAP_5.name} + ${SCRAP_6.name}</button>`);
+    expect(html).toContain(`>${SCRAP_5.name} + ${SCRAP_6.name} + ${SCRAP_NON_LEGENDARY.name}</button>`);
     expect(html).toContain("The loaded game tables carry no scrap prices");
     for (const label of [">All<", ">Gear<", ">Special Gear<"]) expect(html).toContain(label);
   });
 });
 
 describe("Scrap filters", () => {
-  it("default to the two built-ins, Scrap 5★ then Scrap 6★, one rule each", () => {
-    expect(scrapDefaultFilters()).toEqual([SCRAP_5.filters(), SCRAP_6.filters()]);
+  it("default to the three built-ins, one rule each", () => {
+    expect(scrapDefaultFilters()).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);
   });
 
   // One getItem-only store stands in for both Web Storages here.
@@ -104,7 +104,7 @@ describe("Scrap filters", () => {
   });
 
   it("the built-ins' link title adds their descriptions", () => {
-    expect(render(inventory, "scrap")).toContain(`title="Back to the filters Gear › Scrap opens on — ${SCRAP_5.title} — ${SCRAP_6.title}"`);
+    expect(render(inventory, "scrap")).toContain(`title="Back to the filters Gear › Scrap opens on — ${SCRAP_5.title} — ${SCRAP_6.title} — ${SCRAP_NON_LEGENDARY.title}"`);
   });
 
   it("two default sets → two rules, the link names both", () => {
@@ -119,10 +119,11 @@ describe("Scrap filters", () => {
     expect(html).toContain("Pieces matching any rule");
   });
 
-  it("the default: two rules, Scrap 5★ then Scrap 6★, and the union note", () => {
+  it("the default: three rules, in order, and the union note", () => {
     const html = render(inventory, "scrap");
     expect(html).toContain(`>1 · ${ruleLabel(SCRAP_5.filters())}</button>`);
     expect(html).toContain(`>2 · ${ruleLabel(SCRAP_6.filters())}</button>`);
+    expect(html).toContain(`>3 · ${ruleLabel(SCRAP_NON_LEGENDARY.filters())}</button>`);
     expect(html).toContain("Pieces matching any rule");
   });
 
