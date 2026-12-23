@@ -135,6 +135,13 @@ describe("the screen", () => {
     for (const s of ["Venion · fights until", "Team 1", "Team 2", "Supporters", "Hero s4", "✓ Healer +80% CP", "No bonus", "K's damage per Break", "Build all"]) expect(html).toContain(s);
     expect(html.match(/>Healer \+80% CP/g)).toHaveLength(2);
   });
+  it("the game's team is offered on its own season only", () => {
+    const off = /<button disabled=""[^>]*>Import from the game/;
+    expect(render()).not.toMatch(off);
+    const other = render({ deck: { ...DECK, season: 26 } });
+    expect(other).toMatch(off);
+    expect(other).toContain("another season's boss");
+  });
   it("a league with one team: no Team 2, no supporters, K's damage fixed", () => {
     const html = render({ deck: { ...DECK, league: "1" } });
     expect(html).toContain("K deals 25,000");

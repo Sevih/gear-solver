@@ -93,7 +93,9 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const members = built.reduce((n, t) => n + t.members.length, 0);
   const pass = teamBuild && built.some((t) => t.id === teamBuild.teamId) ? teamBuild : null;
   const blocked = built.find((t) => t.members.length > 0) ? blockedOf(built.find((t) => t.members.length > 0)!) : "Add a hero first";
-  const inRoster = deck?.heroes.filter((u) => u && heroes.has(u)).length ?? 0;
+  // The game holds the team of the season being fought only.
+  const deckHere = deck?.season === season.season;
+  const inRoster = deckHere ? deck.heroes.filter((u) => u && heroes.has(u)).length : 0;
   const doImport = () => { if (deck) onTeamsChange((ts) => importDeck(ts, season.boss, deck, { roster: new Set(heroes.keys()), filters: blankFilters, ...io })); setConfirm(null); };
   const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t)).entries);
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
@@ -130,7 +132,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
             </span>
           ) : (
             <>
-              <span title={inRoster > 0 ? "The twelve heroes of the World Boss team set in the game, with what they wear now. Nothing changes in the game." : "Open the World Boss screen in the game once, with the capture plugin up to date (Settings › Setup)"}>
+              <span title={inRoster > 0 ? "The World Boss team set in the game, with what its heroes wear now. Nothing changes in the game." : deck && !deckHere ? "The team set in the game is for another season's boss" : "Open the World Boss screen in the game once, with the capture plugin up to date (Settings › Setup)"}>
                 <GhostButton onClick={() => (planHeroes(plan).size > 0 ? setConfirm("import") : doImport())} disabled={inRoster === 0 || pass != null}>Import from the game</GhostButton>
               </span>
               <GhostButton onClick={() => setConfirm("clear")} disabled={planHeroes(plan).size === 0 || pass != null}>Clear</GhostButton>
