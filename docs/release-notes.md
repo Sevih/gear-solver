@@ -96,7 +96,7 @@
   own kind. **All** shows both. Special Gear opens on four: **Scrap 5★ talismans** (unequipped, unlocked, +0, no gem),
   **Scrap extra talismans** (same, beyond 4 copies of the same talisman with the same main stat),
   **Scrap element reactors** (Epic, unequipped, unlocked, only DMG Increase or DMG Reduction against an element, all below rank
-  A) and **Scrap extra modules** (Epic ones beyond the 5 best copies of the same effect for the same class,). Equipped
+  A) and **Scrap extra modules** (Epic ones beyond the 5 best copies of the same effect for the same class). Equipped
   and locked copies count among those kept. They never offer a Legendary Reactor or
   Module, nor an EE.
 - **See what a Scrap rule picks**: each rule shows how many pieces it offers; click it to outline them in the grid and dim
