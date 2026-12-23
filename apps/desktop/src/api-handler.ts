@@ -285,11 +285,13 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
     // Reject non-local Hosts up front on every mutation (all state-changing
     // endpoints are POSTs) AND on every read of account data: `/captured/*` is
     // the player's snapshot and `/api/*` GETs expose capture/Steam state —
-    // a DNS-rebinding page could otherwise read them. Static renderer files,
-    // `/gamedata/*` and `/img/*` are public and stay open. A POST with a body
+    // a DNS-rebinding page could otherwise read them. `/img/*` holds nothing
+    // private, but a miss is fetched from the bucket: another site could make
+    // the app download in a loop. Static renderer files and `/gamedata/*`
+    // (plain disk reads) stay open. A POST with a body
     // must then be JSON (415 otherwise): a no-cors `text/plain` request never
     // reaches a write route, on top of the Origin check.
-    if ((req.method === "POST" || url.startsWith("/captured/") || url.startsWith("/api/")) && !isLocalRequest(req)) {
+    if ((req.method === "POST" || url.startsWith("/captured/") || url.startsWith("/api/") || url.startsWith("/img/")) && !isLocalRequest(req)) {
       warnOnce("origin", `refused ${req.method} ${url}: non-local Host/Origin (Host ${req.headers.host ?? "-"}, Origin ${req.headers.origin ?? "-"})`);
       res.statusCode = 403;
       res.end("forbidden: non-local origin");

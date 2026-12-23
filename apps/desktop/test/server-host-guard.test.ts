@@ -48,6 +48,19 @@ describe("Host guard on account reads", () => {
     });
   });
 
+  it("an image another site asks for is refused before any download", async () => {
+    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 404 }));
+    try {
+      await withServer(await setup(), async (call) => {
+        expect((await call("/img/other-site.webp", { headers: { "sec-fetch-site": "cross-site" } })).status).toBe(403);
+        expect((await call("/img/other-site.webp", { headers: rebound })).status).toBe(403);
+        expect(fetched).not.toHaveBeenCalled();
+        expect((await call("/img/other-site.webp", { headers: { "sec-fetch-site": "same-origin" } })).status).toBe(404);
+        expect(fetched).toHaveBeenCalled();
+      });
+    } finally { fetched.mockRestore(); }
+  });
+
   it("the renderer's own same-origin reads still pass", async () => {
     await withServer(await setup(), async (call) => {
       const r = await call("/captured/user_item.json");
