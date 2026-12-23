@@ -1219,7 +1219,7 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   le build les cherche. Poids : la reco, complétée à 1 par ce que ses pièces roulent. Proposé seulement si la réponse date de la saison en cours
   (elle ne nomme pas le boss). L'ordre des places est déduit des équipes enregistrées, au même format.
   - **Vitesse** : au moins celle du joueur, dans son ordre de passage. Le plus rapide est construit d'abord, chacun reste sous ceux d'avant (`speedRange`).
-  - **Relâche** (`solveRanked`) : effets, sets, CHC, EFF, stats principales, vitesse, ordre ; ce qui n'était pas en cause est redemandé ensuite, et une
+  - **Relâche** (`solveRanked`), dans cet ordre : effets (arme, accessoire, Talisman), sets, CHC, EFF, stats principales, vitesse, ordre ; ce qui n'était pas en cause est redemandé ensuite, et une
     vitesse relâchée remonte aussi haut que possible (`SPEED_TRIES`). Le build garde la liste (`TeamBuild.ranked`) : « ! » et une ligne sur le héros.
 - **Import** : `parseWorldBossDeck` lit l'équipe de `/worldBoss/info` (places 0 à 3, 4 à 7, 8 à 11). Un
   héros déjà dans le plan garde ses filtres, sa règle et sa crit d'équipe ; les builds partent.
