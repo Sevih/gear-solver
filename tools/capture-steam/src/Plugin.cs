@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.10.0";
+        public const string Version = "0.10.1";
 
         internal static ManualLogSource Log;
 
@@ -298,14 +298,18 @@ namespace GearSolverCapture
             }
         }
 
-        // Parameter names MUST match the original signature for Harmony to bind them.
-        private static void AfterLog2InternalWeb(string message, string cmd, bool request)
+        // Parameters are bound by position (__0, __1…), never by the client's names:
+        // they change from one class to the next (OnApply has _req, _Req, _reqBase
+        // and request), and a wrong one only fails in game.
+        // Checked by apps/desktop/test/plugin-hooks.test.ts.
+        // Here: message, cmd, request.
+        private static void AfterLog2InternalWeb(string __0, string __1, bool __2)
         {
             try
             {
-                if (request) return;          // outgoing payload — we only want responses
+                if (__2) return;          // outgoing payload — we only want responses
                 PathHookFired = true;
-                Sink.Capture(cmd, message);
+                Sink.Capture(__1, __0);
             }
             catch (Exception e)
             {
@@ -315,11 +319,11 @@ namespace GearSolverCapture
 
         // Only the request's fields are copied here; the line is built on the
         // writer thread.
-        private static void AfterItemSellApply(object _req)
+        private static void AfterItemSellApply(object __0)
         {
             try
             {
-                var list = _sellItemList.GetValue(_req, null) as IEnumerable<string>;
+                var list = _sellItemList.GetValue(__0, null) as IEnumerable<string>;
                 if (list == null) return;
                 Sink.CaptureRequest("/item/sell", new { ItemList = new List<string>(list) });
             }
@@ -329,11 +333,11 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterItemDissolveApply(object _req)
+        private static void AfterItemDissolveApply(object __0)
         {
             try
             {
-                var list = _dissolveItemList.GetValue(_req, null) as IEnumerable<string>;
+                var list = _dissolveItemList.GetValue(__0, null) as IEnumerable<string>;
                 if (list == null) return;
                 Sink.CaptureRequest("/item/dissolve", new { ItemList = new List<string>(list) });
             }
@@ -343,12 +347,12 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterItemLockApply(object _req)
+        private static void AfterItemLockApply(object __0)
         {
             try
             {
-                var uid = _lockItemUID.GetValue(_req, null) as string;
-                var isLock = _lockIsLock.GetValue(_req, null);
+                var uid = _lockItemUID.GetValue(__0, null) as string;
+                var isLock = _lockIsLock.GetValue(__0, null);
                 if (uid == null || !(isLock is bool)) return;
                 Sink.CaptureRequest("/item/lock", new { ItemUID = uid, IsLock = (bool)isLock });
             }
@@ -358,12 +362,12 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterItemGemMergeApply(object _req)
+        private static void AfterItemGemMergeApply(object __0)
         {
             try
             {
-                var list = _gemMergeItemUIDList.GetValue(_req, null) as IEnumerable<string>;
-                var isSingle = _gemMergeIsSingle.GetValue(_req, null);
+                var list = _gemMergeItemUIDList.GetValue(__0, null) as IEnumerable<string>;
+                var isSingle = _gemMergeIsSingle.GetValue(__0, null);
                 if (list == null || !(isSingle is bool)) return;
                 Sink.CaptureRequest("/item/gemMerge", new { ItemUIDList = new List<string>(list), IsSingle = (bool)isSingle });
             }
@@ -373,15 +377,15 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterGiftEnchantApply(object _req)
+        private static void AfterGiftEnchantApply(object __0)
         {
             try
             {
                 Sink.CaptureRequest("/gift/enchant", new
                 {
-                    GiftID = Convert.ToInt32(_giftID(_req)),
-                    Level = Convert.ToInt32(_giftLevel(_req)),
-                    CharID = Convert.ToInt32(_giftCharID(_req)),
+                    GiftID = Convert.ToInt32(_giftID(__0)),
+                    Level = Convert.ToInt32(_giftLevel(__0)),
+                    CharID = Convert.ToInt32(_giftCharID(__0)),
                 });
             }
             catch (Exception e)
@@ -390,11 +394,11 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterPrismChangeOptionApply(object _req)
+        private static void AfterPrismChangeOptionApply(object __0)
         {
             try
             {
-                var uid = _prismChangeItemUID(_req) as string;
+                var uid = _prismChangeItemUID(__0) as string;
                 if (uid == null) return;
                 Sink.CaptureRequest("/item/prismChangeOption", new { ItemUID = uid });
             }
@@ -404,20 +408,20 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterPresetUpdateApply(object _req)
+        private static void AfterPresetUpdateApply(object __0)
         {
             try
             {
-                var list = _presetItemList(_req) as IEnumerable<long>;
+                var list = _presetItemList(__0) as IEnumerable<long>;
                 if (list == null) return;
                 Sink.CaptureRequest("/item/presetUpdate", new
                 {
-                    PresetType = Convert.ToInt32(_presetType(_req)),
-                    Num = Convert.ToInt32(_presetNum(_req)),
-                    Name = _presetName(_req) as string ?? "",
+                    PresetType = Convert.ToInt32(_presetType(__0)),
+                    Num = Convert.ToInt32(_presetNum(__0)),
+                    Name = _presetName(__0) as string ?? "",
                     ItemList = new List<long>(list),
-                    IsFavorites = Convert.ToInt32(_presetFavorites(_req)),
-                    IsLock = Convert.ToInt32(_presetIsLock(_req)),
+                    IsFavorites = Convert.ToInt32(_presetFavorites(__0)),
+                    IsLock = Convert.ToInt32(_presetIsLock(__0)),
                 });
             }
             catch (Exception e)
@@ -426,14 +430,14 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterPresetDeleteApply(object _req)
+        private static void AfterPresetDeleteApply(object __0)
         {
             try
             {
                 Sink.CaptureRequest("/item/presetDelete", new
                 {
-                    PresetType = Convert.ToInt32(_presetDeleteType(_req)),
-                    Num = Convert.ToInt32(_presetDeleteNum(_req)),
+                    PresetType = Convert.ToInt32(_presetDeleteType(__0)),
+                    Num = Convert.ToInt32(_presetDeleteNum(__0)),
                 });
             }
             catch (Exception e)
@@ -444,19 +448,19 @@ namespace GearSolverCapture
 
         /// <summary>Every response without an OnApply of its own ends here: one
         /// type comparison, nothing else, unless it is the presets' order.</summary>
-        private static void AfterBaseApply(object _req)
+        private static void AfterBaseApply(object __0)
         {
-            if (_req == null || _req.GetType() != _presetOrderRequest) return;
+            if (__0 == null || __0.GetType() != _presetOrderRequest) return;
             try
             {
-                var list = _presetOrderList(_req) as System.Collections.IEnumerable;
+                var list = _presetOrderList(__0) as System.Collections.IEnumerable;
                 if (list == null) return;
                 // WSItemPresetOrderData { PresetType, SortOrder: [{ Num, SortOrder }] }:
                 // the whole order, copied now. The inner type is always 0 in the
                 // client, the request's own says which list it is.
                 Sink.CaptureRequest("/item/presetOrderUpdate", new
                 {
-                    PresetType = Convert.ToInt32(_presetOrderType(_req)),
+                    PresetType = Convert.ToInt32(_presetOrderType(__0)),
                     PresetOrderList = JArray.FromObject(list),
                 });
             }
@@ -466,11 +470,11 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterUserDeckUpdateApply(object _req)
+        private static void AfterUserDeckUpdateApply(object __0)
         {
             try
             {
-                var list = _deckList(_req) as System.Collections.IEnumerable;
+                var list = _deckList(__0) as System.Collections.IEnumerable;
                 if (list == null) return;
                 // WSDeckData, field by field (Num, BattlePower, DeckName,
                 // CharList), copied now: the client may reuse the objects.
@@ -482,16 +486,16 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterRiftWaveStartApply(object _req)
+        private static void AfterRiftWaveStartApply(object __0)
         {
             try
             {
-                var deck = _riftDeck(_req);
+                var deck = _riftDeck(__0);
                 if (deck == null) return;
                 // WSDeckData, copied now like the teams above.
                 var team = JObject.FromObject(deck);
                 if (!(team["CharList"] is JArray)) return;
-                Sink.CaptureRiftRequest(Sink.RiftWaveStart, new { DungeonID = Convert.ToInt32(_riftDungeon(_req)), Deck = team });
+                Sink.CaptureRiftRequest(Sink.RiftWaveStart, new { DungeonID = Convert.ToInt32(_riftDungeon(__0)), Deck = team });
             }
             catch (Exception e)
             {
@@ -499,22 +503,22 @@ namespace GearSolverCapture
             }
         }
 
-        private static void AfterWorldBossRankingApply(object _req)
+        private static void AfterWorldBossRankingApply(object __0)
         {
-            try { Sink.CaptureRanking(Convert.ToString(_rankingLeague(_req))); }
+            try { Sink.CaptureRanking(Convert.ToString(_rankingLeague(__0))); }
             catch (Exception e) { Plugin.Log.LogError($"WorldBossRankingList.OnApply hook: {e}"); }
         }
 
         /// <summary>On the base class, like <see cref="AfterBaseApply"/>: one
         /// type comparison for every other response.</summary>
-        private static void AfterRankedDeckApply(object _req)
+        private static void AfterRankedDeckApply(object __0)
         {
-            if (_req == null || _req.GetType() != _rankedRequest) return;
+            if (__0 == null || __0.GetType() != _rankedRequest) return;
             try
             {
                 // An enum in the client, a number in the ranking.
-                var server = Convert.ToInt32(_rankedServer(_req)).ToString();
-                Sink.CaptureRankedDeck(Convert.ToString(_rankedLeague(_req)), server, Convert.ToString(_rankedPlayer(_req)));
+                var server = Convert.ToInt32(_rankedServer(__0)).ToString();
+                Sink.CaptureRankedDeck(Convert.ToString(_rankedLeague(__0)), server, Convert.ToString(_rankedPlayer(__0)));
             }
             catch (Exception e) { Plugin.Log.LogError($"WorldBossGetUserDeck.OnApply hook: {e}"); }
         }

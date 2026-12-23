@@ -121,6 +121,10 @@ consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/pr
 (equip-events.ts) and the heroes, hero pieces, currencies and gift levels into `user_character.json`,
 `user_asset.json` and `user_gift.json` (account-events.ts). Interaction gifts carry no affinity and aren't journaled.
 
+Since 0.10.1 every hook takes the client's parameters by position (`__0`), never by name: `OnApply` spells its own
+`_req`, `_Req`, `_reqBase` or `request` depending on the class, and Harmony refuses a hook whose name differs, in game
+only. `apps/desktop/test/plugin-hooks.test.ts` checks it. Before that, `/chaosRift/wave/start` was never journaled.
+
 Since 0.10.0 the World Boss ranking follows, and the teams the user opens in it (`src/RankedFiles.cs`). The postfix on
 `CWebRES_WorldBossRankingList` reads the request's `LeagueID`: rank, score and profile hero of each player go to
 `lineups_world_boss_ranking.json`, one entry per league. `/worldBoss/getUserDeck` has no `OnApply` of its own, so the

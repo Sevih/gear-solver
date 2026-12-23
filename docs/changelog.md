@@ -20,6 +20,7 @@
 ### 🌀 Teams › Chaos Rift : équipes jouées et utilisations des héros (demandes du 23/12, 2026-12-23)
 
 - ✅ Plugin 0.9.0 : `/chaosRift/wave/start` est journalé dans `chaos_rift.ndjson` (le boss et l'équipe envoyés, sans la réponse). Lecture seule ; requête ou champ absent, rien n'est écrit.
+- ✅ Plugin 0.10.1 : `/chaosRift/wave/start` n'était jamais accroché, sa classe nomme le paramètre `_Req` et non `_req`. Tous les crochets prennent maintenant les paramètres par position ; `plugin-hooks.test.ts` refuse un nom.
 - ✅ Chaque équipe envoyée se range sous son boss (`lib/teams/riftPlayed.ts`), « Played » puis « Won » si la vague est gagnée, avec l'équipement porté à la lecture. Une fois par boss et
   composition, jamais par-dessus une équipe existante ; supprimée, elle ne revient pas à la relecture du journal. Réglage « Keep the teams I play in the Chaos Rift » (`gs.teams.keepRift`), actif par défaut.
 - ✅ Vagues gagnées par héros (`lib/teams/riftUses.ts`) sous chaque portrait pendant une Rift : « 1/2 » ; à 2/2 une croix rouge barre le portrait (`design/CrossedOut.tsx`) et l'équipe n'est ni choisie ni suggérée pour une vague restante.
