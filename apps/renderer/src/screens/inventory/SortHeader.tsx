@@ -33,9 +33,11 @@ function Th({ k, label, sort, dir, onSort }: {
 }
 
 export function SortHeader({
-  sort, dir, total, onSort, onSubSort, availableSubs,
+  sort, dir, total, of = total, onSort, onSubSort, availableSubs,
 }: {
   sort: SortKey; dir: "asc" | "desc"; total: number;
+  /** Pieces before the slot chips narrowed the view (Scrap). */
+  of?: number;
   onSort: (k: FixedSortKey) => void;
   /** Pass a stat key to switch to `sub:${stat}` sort, or null to clear it
    *  (reverts to the default `enhance` cascade). */
@@ -67,7 +69,7 @@ export function SortHeader({
           {isSubSort && <span className="text-[9px]">{dir === "desc" ? "▼" : "▲"}</span>}
         </span>
       </div>
-      <span className="font-mono text-[11.5px] text-white">{total} pieces</span>
+      <span className="font-mono text-[11.5px] text-white">{of === total ? "" : `${total} of `}{of} pieces</span>
     </div>
   );
 }

@@ -105,7 +105,7 @@ export function ScrapCard({
         >
           {selectMode ? "Selecting…" : "Select pieces"}
         </CardButton>
-        <CardButton onClick={onSelectShown} title="Add every piece of the current view to the selection, except those carrying an Astral Prism">Select all shown</CardButton>
+        <CardButton onClick={onSelectShown} title="Add the pieces shown to the selection, not those the slot buttons hide, except those carrying an Astral Prism">Select all shown</CardButton>
         {onSelectExcluded && (
           <CardButton onClick={onSelectExcluded} title="Add every never-used piece to the selection, except those carrying an Astral Prism">Select never used</CardButton>
         )}

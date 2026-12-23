@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { cx } from "../../design/cx.js";
 import { StatIcon } from "../../design/EquipmentIcon.js";
 import { RARITY, SLOTS, STAT, type DesignRarity } from "../../design/tokens.js";
+import { SlotBar } from "./InventoryTabs.js";
 import { QUALITY_REACHABLE_HELP, QUALITY_TIERS, type QualityTier } from "../../lib/quality.js";
 import { QUALITY_TONE } from "../../design/gearCardText.js";
 import { passiveLabel } from "../../lib/singularityPassives.js";
@@ -649,6 +650,16 @@ export function FilterModal({
               old top-bar field was dropped: `query` still lived in the state +
               codec + matchers, so without an input a stale persisted value
               filtered the grid with no way to clear it. */}
+          {/* A Scrap rule's slots: the chips above the grid only filter the view. */}
+          {scrapMode && (
+            <ModalSection label="Slots of this rule" right={<ModeBadge mode="or" />}>
+              <SlotBar tab={tab} scrap selected={draft.slots} onToggle={(s) => {
+                const next = new Set(draft.slots);
+                if (!next.delete(s)) next.add(s);
+                setDraft({ ...draft, slots: next });
+              }} />
+            </ModalSection>
+          )}
           <ModalSection label="Search">
             <div className="relative">
               <input

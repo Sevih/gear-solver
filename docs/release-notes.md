@@ -102,6 +102,8 @@
   Module, nor an EE.
 - **See what a Scrap rule picks**: each rule shows how many pieces it offers; click it to outline them in the grid and dim
   the others, click again to stop. Your selection doesn't change.
+- **Scrap's slot buttons only filter what you see** ("12 of 59 pieces"); they no longer change the active rule. **Select all shown**
+  takes the visible pieces. A rule's own slots are now in its Filter window.
 - **Scrap never offers a piece you use**: every built-in rule, for Gear and Special Gear, leaves out the pieces that are
   equipped, locked, or in an in-game preset, a local preset, a saved build, a team or the Worklist. They still count among the
   copies kept. If those can't be read, the rules offer nothing. Hover a tile to see where a piece is used.

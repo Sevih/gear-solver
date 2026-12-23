@@ -852,11 +852,13 @@ The same grid, set up to pick what to sell or dissolve:
 - Gear opens on three rules, the built-in **Scrap 5★**, **Scrap 6★** and **Scrap non-legendary** filter
   sets above (every 5★, the 6★ not at least 3/3/3/X, everything below Legendary), and keeps its own filters, apart from Pieces'. They are
   **rules**: a row of chips under the slot bar shows one per rule (`1 · 5★ · not in use · …`,
-  `2 · 6★ · not ≥ 3/3/3/X · …`). Click a chip to make it the active rule — **Filter** and
-  the slot bar edit that one; **+ Rule** adds an empty rule and opens Filter on it; **×** removes a
+  `2 · 6★ · not ≥ 3/3/3/X · …`). Click a chip to make it the active rule, the one
+  **Filter** edits (its slots included, under **Slots of this rule**); **+ Rule** adds an empty rule and opens Filter on it; **×** removes a
   rule. With two rules or more the grid shows the pieces matching **any** rule (the line "Pieces
   matching any rule" says so), and the Scrap value card prices them together: for example
   "6★, not ≥ 3/3/2/X" plus "5★".
+- The slot buttons only choose **what you see** (the count reads "12 of 59 pieces"): no rule changes. **Select all
+  shown** then takes the visible pieces only. Changing tab shows everything again.
 - Each chip ends with the number of pieces its rule offers. Clicking a chip also outlines them in **green** and
   dims the others, which stay clickable; a second click stops. It never changes the selection (amber check).
 - A Reactor or Module carrying an **Astral Prism** has a **pink frame** and the prism's badge. **Select all shown**

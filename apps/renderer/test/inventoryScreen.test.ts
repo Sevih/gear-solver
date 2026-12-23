@@ -86,6 +86,7 @@ vi.mock("react-dom", async (importOriginal) => ({
 const { InventoryScreen } = await import("../src/screens/inventory/InventoryScreen.js");
 const { SlotBar, SubTabBar } = await import("../src/screens/inventory/InventoryTabs.js");
 const { FilterModal } = await import("../src/screens/inventory/FilterModal.js");
+const { SortHeader } = await import("../src/screens/inventory/SortHeader.js");
 const { ScrapCard } = await import("../src/screens/inventory/ScrapCard.js");
 const { VirtualGearGrid } = await import("../src/screens/inventory/VirtualGearGrid.js");
 const { ItemDetail } = await import("../src/screens/inventory/ItemDetail.js");
@@ -167,7 +168,7 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
       find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab(tab);
       const tree = render();
       // All keeps the list last picked there: Gear's.
-      expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe(tab === "special" ? "special" : "gear");
+      expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe(tab);
       expect(rulesOf()[0]).toEqual(SCRAP_5.filters());
       expect(find<ModalProps>(tree, FilterModal).props.current).toEqual((tab === "special" ? SCRAP_TALISMAN_5 : SCRAP_5).filters());
       expect(find<{ items: unknown[] }>(tree, VirtualGearGrid).props.items).toEqual([]);
@@ -228,6 +229,29 @@ describe("InventoryScreen — Scrap lists", () => {
     chip(draw(), "1 ·").props.onClick();
     find<{ setTab: (t: string) => void }>(draw(), SubTabBar).props.setTab("special");
     expect(lit(draw())).toBeUndefined();
+  });
+
+  it("Scrap's slot chips only filter the view: neither the rules nor what is stored change, and Select all shown takes what shows", () => {
+    const inv = { gear: [helmet, piece("3", "boots", [1]), talisman], characters: [], presets: [] } as unknown as Inventory;
+    session.set("gs.inv.tab", JSON.stringify("all"));
+    session.set("gs.gear.scrap.filters", rulesCodec("gear").serialize([{ ...emptyFilters(), slots: new Set(["helmet", "boots"]) }]));
+    session.set("gs.gear.scrap.specialFilters", rulesCodec("special").serialize([{ ...emptyFilters(), slots: new Set(["talisman"]) }]));
+    session.set("gs.gear.scrap.selectMode", "true");
+    const draw = () => runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, mode: "scrap" }));
+    const total = () => { const { total: n, of } = find<{ total: number; of: number }>(draw(), SortHeader).props; return [n, of]; };
+    expect(total()).toEqual([3, 3]);
+    const before = JSON.stringify([...session]);
+    const rule = find<ModalProps>(draw(), FilterModal).props.current;
+    find<SlotBarProps>(draw(), SlotBar).props.onToggle("helmet");
+    expect(total()).toEqual([1, 3]);
+    expect(find<SlotBarProps>(draw(), SlotBar).props.selected).toEqual(new Set(["helmet"]));
+    expect(find<ModalProps>(draw(), FilterModal).props.current).toEqual(rule);
+    expect(JSON.stringify([...session])).toBe(before);
+    find<{ onSelectShown: () => void }>(draw(), ScrapCard).props.onSelectShown();
+    expect(find<{ selectedCount: number }>(draw(), ScrapCard).props.selectedCount).toBe(1);
+    // A tab switch shows everything again.
+    find<{ setTab: (t: string) => void }>(draw(), SubTabBar).props.setTab("gear");
+    expect(total()).toEqual([2, 2]);
   });
 
   it("a piece with an Astral Prism: marked on Scrap, left out of Select all shown and counted, taken by a click", () => {

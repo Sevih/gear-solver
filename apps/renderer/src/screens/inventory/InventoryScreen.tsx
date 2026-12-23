@@ -31,6 +31,13 @@ const GEAR_RULES = { codec: rulesCodec("gear"), initial: () => defaultRules("gea
 const SPECIAL_RULES = { codec: rulesCodec("special"), initial: () => defaultRules("special") };
 const CATEGORY_LABEL: Record<ScrapCategory, string> = { gear: "Gear", special: "Special" };
 const NO_FILTERS = emptyFilters();
+const NO_SLOTS: ReadonlySet<SlotId> = new Set();
+/** `set` with `s` in or out, the other way round. */
+const toggled = (set: ReadonlySet<SlotId>, s: SlotId): Set<SlotId> => {
+  const next = new Set(set);
+  if (!next.delete(s)) next.add(s);
+  return next;
+};
 
 // ── screen ──────────────────────────────────────────────────────────────
 
@@ -128,6 +135,11 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // Off each time Scrap opens (Pieces is the same component) or the tab changes.
   const [ruleLit, setRuleLit] = useState(false);
   if (!scrapMode && ruleLit) setRuleLit(false);
+  // Scrap's slot chips narrow what is shown, and only that: the rules, their
+  // counts and what is stored never change with them (a rule's own slots are
+  // set in its Filter window). They go with the view, like the highlight.
+  const [scrapSlots, setScrapSlots] = useState<ReadonlySet<SlotId>>(NO_SLOTS);
+  if (!scrapMode && scrapSlots.size > 0) setScrapSlots(NO_SLOTS);
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
   const [dir, setDir] = useSessionState<"asc" | "desc">("gs.inv.dir", "desc");
   const [selectedId, setSelectedId] = useSessionState<string | null>("gs.inv.selected", null);
@@ -178,6 +190,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     appliedRef.current = null;
     setTabState(next);
     setRuleLit(false);
+    setScrapSlots(NO_SLOTS);
     if (scrapMode) return;
     setF((prev) => {
       const allowed = new Set(TAB_SLOTS[next]);
@@ -229,12 +242,15 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   }, [scrapMode, tab, setF, setTabState]);
 
   const toggleSlot = useCallback((s: SlotId) => {
+    if (scrapMode) {
+      setScrapSlots((prev) => toggled(prev, s));
+      return;
+    }
     appliedRef.current = null;
     setF((prev) => {
-      const next = new Set(prev.slots);
-      if (next.has(s)) next.delete(s); else next.add(s);
+      const next = toggled(prev.slots, s);
       const f1 = { ...prev, slots: next };
-      return scrapMode ? f1 : clearCriteria(f1, strayCriteria(f1, scopeSlots(tab, next)));
+      return clearCriteria(f1, strayCriteria(f1, scopeSlots(tab, next)));
     });
   }, [scrapMode, tab, setF]);
 
@@ -247,10 +263,15 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     return m;
   }, [inventory]);
 
-  // Scrap shows the union of its rules, each on its own category.
-  const filtered = useMemo(
+  // Scrap offers the union of its rules, each on its own category, and shows
+  // those of the slots picked.
+  const offered = useMemo(
     () => ui.filter((p) => matchesTab(p, tab) && (scrapMode ? matchesScrap(p, allRules) : matchesFilters(p, f))),
     [ui, tab, f, scrapMode, allRules],
+  );
+  const filtered = useMemo(
+    () => (scrapMode && scrapSlots.size > 0 ? offered.filter((p) => p.slot && scrapSlots.has(p.slot)) : offered),
+    [scrapMode, scrapSlots, offered],
   );
 
   // How many pieces each Scrap rule offers, for its chip.
@@ -624,13 +645,13 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
           <FilterButton onClick={() => (noRule ? addScrapRule(category) : setFilterModalOpen(true))} count={filterCount} />
         </div>
         <div className="flex items-center justify-between gap-3">
-          {noRule ? <span /> : <SlotBar tab={view} scrap={scrapMode} selected={f.slots} onToggle={toggleSlot} />}
+          {scrapMode && shownRuleCount === 0 ? <span /> : <SlotBar tab={tab} scrap={scrapMode} selected={scrapMode ? scrapSlots : f.slots} onToggle={toggleSlot} />}
           {shownDefaults.length > 0 && (
             <button
               type="button"
               onClick={resetScrapRules}
               title={`Back to the filters Gear › Scrap opens on${shownDefaults.map((d) => (d.title ? ` — ${d.title}` : "")).join("")}`}
-              className="shrink-0 text-[11px] text-cyan-300 underline-offset-2 hover:underline"
+              className="min-w-0 flex-1 text-right text-[11px] text-cyan-300 underline-offset-2 hover:underline"
             >
               {shownDefaults.map((d) => d.name).join(" + ")}
             </button>
@@ -729,7 +750,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
           </p>
         )}
         <SortHeader
-          sort={sort} dir={dir} total={sorted.length}
+          sort={sort} dir={dir} total={sorted.length} of={offered.length}
           onSort={toggleSort} onSubSort={onSubSort}
           availableSubs={availableSubs}
         />

@@ -55,7 +55,7 @@ export function SubTabBar({
  *  parent when the tab changes so a stale chip can never persist. */
 export function SlotBar({
   tab, scrap = false, selected, onToggle,
-}: { tab: InvTab; scrap?: boolean; selected: Set<SlotId>; onToggle: (s: SlotId) => void }) {
+}: { tab: InvTab; scrap?: boolean; selected: ReadonlySet<SlotId>; onToggle: (s: SlotId) => void }) {
   const slots = SLOTS.filter((s) => tabSlots(tab, scrap).includes(s.id));
   return (
     <div className="flex flex-wrap items-center gap-1 py-2">
