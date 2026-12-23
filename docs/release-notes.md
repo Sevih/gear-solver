@@ -33,6 +33,7 @@
 - **Rift plan, in Teams › Chaos Rift**: the bosses of your current Rift, wave by wave, with their effects, what each fight
   gives at your tier and your teams under each boss. Pick one team per wave: each hero is counted against the limit of two
   waves, and **Suggest** goes through the plans that work. The Depths show when they are open, their progress until then.
+  A team is saved only once it has the heroes its boss asks for: until then it stays a draft that says who is missing.
   Needs the capture plugin updated (Settings › Setup).
 - **Higher CP found**: a CP solve on a hero wearing little or nothing could leave out the pieces that give the most CP
   once their set is formed. It no longer does.

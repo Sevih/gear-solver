@@ -8,6 +8,16 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Teams › Chaos Rift : vagues suivies, portraits, équipes refusées (demandes du 23/12, 2026-12-23)
+
+- ✅ Rift plan : chaque vague est marquée « Cleared », « You are here » ou « To come » ; récompenses et héros demandés en icônes, repère vert quand l'équipement tombe mieux ;
+  les équipes en portraits, une place vide se voit (nom dans l'infobulle).
+- ✅ Une équipe sans les héros que son boss demande ne s'enregistre pas (`lib/teams/riftDraft.ts`) : elle attend en brouillon « Not saved », « Save team » grisé avec ce qui
+  manque. Retirer un héros demandé d'une équipe enregistrée ouvre un brouillon sans toucher à l'équipe. « Move to… » grise les boss qui refusent l'équipe. Optimize, Build team
+  et « + Worklist » attendent l'enregistrement.
+- ✅ Le brouillon (`gs.teams.drafts`, session) survit à un changement de boss ou d'onglet, avec un rappel sur les autres écrans de Teams ; pas à la fermeture de l'app.
+- ✅ Une équipe déjà enregistrée que le boss refuse est gardée et marquée, jamais choisie ni suggérée. Les autres modes enregistrent toujours à chaque geste.
+
 ### 👹 Teams › World Boss : le plan des douze héros (demande du 23/12, 2026-12-23)
 
 - ✅ Team 1, Team 2 et quatre supporters pour le boss de la saison, importés du jeu ou ajoutés à la main ; un héros et une pièce une seule fois sur les douze.

@@ -586,6 +586,9 @@ first, « Live now » on the current one (Chaos Rift and the Pursuit Operation h
   part of the pieces: the line says how many slots, and so do the imported build and its Worklist entry
   (*3 slots missing*: what the hero wears there stays). Both blocks are read only: nothing is written to
   the game.
+- **Chaos Rift teams** are saved only with the heroes the boss asks for (two of an element). Until then the team is a draft,
+  marked « Not saved »: add the missing heroes, then **Save team**. Removing a hero the boss needs from a saved team opens a
+  draft too, and the saved team stays as it was until you save. Drafts are lost when the app closes.
 - **Rift plan** (in **Chaos Rift**, above the bosses) shows the fights of your current Rift: two bosses to choose from in
   waves 1 and 2, one in wave 3. Each has the elements it asks for, its effects (or how many, until the game draws them),
   what it always gives at the tier you pick, and your teams placed at it. Click a team to plan it for the wave. The heroes
