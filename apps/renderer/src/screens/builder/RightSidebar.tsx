@@ -80,7 +80,7 @@ export function RightSidebar({
               <LibraryRow
                 key={b.id}
                 title={b.name}
-                subtitle={`${b.mode === "cp" ? "CP" : "Score"} ${b.mode === "cp" ? (b.build.cp ?? "—") : Math.round(b.build.score)} · ${formatTimeAgo(b.createdAt)}`}
+                subtitle={`${b.mode === "cp" ? "CP" : "Score"} ${b.mode === "cp" ? (b.build.cp ?? "—") : Math.round(b.build.score)}${b.build.noGems ? " · no gems" : ""} · ${formatTimeAgo(b.createdAt)}`}
                 onClick={() => onRestoreBuild(b)}
                 onDelete={() => onRemoveBuild(b.id)}
               />

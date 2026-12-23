@@ -40,6 +40,7 @@ export function compareSidesOf({
   if (!pinnedBuild || !heroUid) return null;
   const swapsOf = (b: SolveBuild) => diffBuildVsLoadout(b.pieceUids, heroUid, pieceByUid).filter((d) => d.changed).length;
   const rankOf = (b: SolveBuild) => results.indexOf(b) + 1;
+  const gems = (b: SolveBuild) => (b.noGems ? " (no gems)" : "");
   const canPickSelected = selectedBuild != null && selectedBuild !== pinnedBuild;
   const vsLoadout = compareVsLoadout || selectedBuild == null;
   let other: ComparePanelSide;
@@ -61,7 +62,7 @@ export function compareSidesOf({
     };
     other = { title: "Current loadout", side, swaps: 0 };
   } else {
-    other = { title: `Selected #${rankOf(selectedBuild!)}`, side: selectedBuild!, swaps: swapsOf(selectedBuild!) };
+    other = { title: `Selected #${rankOf(selectedBuild!)}${gems(selectedBuild!)}`, side: selectedBuild!, swaps: swapsOf(selectedBuild!) };
   }
-  return { pinned: { title: `Pinned #${rankOf(pinnedBuild)}`, side: pinnedBuild, swaps: swapsOf(pinnedBuild) }, other, vsLoadout, canPickSelected };
+  return { pinned: { title: `Pinned #${rankOf(pinnedBuild)}${gems(pinnedBuild)}`, side: pinnedBuild, swaps: swapsOf(pinnedBuild) }, other, vsLoadout, canPickSelected };
 }

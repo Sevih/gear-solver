@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 💎 Optimizer › Empty slots : résoudre sans les gemmes (demande du 23/12, 2026-12-23)
+
+- ✅ Case « Gems » dans « Empty slots » (`options.noGems`, absente par défaut) : `precomputeContext` vide les châsses de tous les Talismans et EE (`withoutGems`) ; ni gemme posée, ni gemme
+  de l'inventaire. Talisman et EE restent. Le compteur du bouton la compte.
+- ✅ Le build porte `noGems` : « No gems counted », ΔCP « without gems », Compare, builds enregistrés et carte de team le disent ; châsses vides sur les cartes, aucune gemme en Worklist.
+- ✅ Dans une team, un tel build ne réserve pas les gemmes de ses pièces (`reservedGemPieces`).
+
 ### 🌀 Teams › Chaos Rift : vagues suivies, portraits, équipes refusées (demandes du 23/12, 2026-12-23)
 
 - ✅ Rift plan : chaque vague est marquée « Cleared », « You are here » ou « To come » ; récompenses et héros demandés en icônes, repère vert quand l'équipement tombe mieux ;

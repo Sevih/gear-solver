@@ -34,7 +34,7 @@ export function OptionsPanel({
   /** Set in team context: the scope shows All, greyed out, with this reason. */
   scopeLock?: string | null;
 }) {
-  const set = (key: Exclude<keyof SolverOptions, "reforgeMode" | "equippedScope" | "emptySlots">) => (v: boolean) => dispatch({ type: "setOption", key, value: v });
+  const set = (key: Exclude<keyof SolverOptions, "reforgeMode" | "equippedScope" | "emptySlots" | "noGems">) => (v: boolean) => dispatch({ type: "setOption", key, value: v });
   return (
     <Panel title="Options" hint="Pool toggles. Equipped items + Don't take from… together drive what gear the solver may touch. (The reforge mode, Maxed only and Transistone potential sit in the toolbar.)" width="w-52">
       <div className="space-y-0.5">

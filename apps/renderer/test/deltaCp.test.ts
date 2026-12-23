@@ -15,4 +15,11 @@ describe("deltaCpLabel — the ΔCP headline says its base", () => {
     });
     expect(deltaCpLabel(-12, "ascended", "+15R9").text).toBe("ΔCP -12 vs equipped (build at +15R9)");
   });
+
+  it("a build solved without gems says so, with or without a reforge mode", () => {
+    expect(deltaCpLabel(-12, "disable", "Off", true)).toEqual({
+      text: "ΔCP -12 vs equipped (build without gems)", title: "The build counts no gem; your equipped gear counts its own.",
+    });
+    expect(deltaCpLabel(-12, "classic", "+10R6", true).text).toBe("ΔCP -12 vs equipped (build at +10R6, without gems)");
+  });
 });

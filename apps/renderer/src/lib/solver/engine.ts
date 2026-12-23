@@ -45,7 +45,7 @@ import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
 import { passiveGroupOf, requiredFamiliesOf, withRequestedPassiveCounted } from "../singularityPassives.js";
-import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem } from "./gems.js";
+import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem, withoutGems } from "./gems.js";
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { buildSig } from "./buildSlots.js";
 import { withColumnGems } from "./columnGems.js";
@@ -226,9 +226,12 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // in force against it counted from here on. The Chaos pieces are left as they
   // are until one is picked: the pick reads their lines as the reco names them.
   const target = resolveTarget(game, filters.target, { ...meta, ...heroFightOf(game, hero, meta, req.userGeasLevels) }, req.teamMembers ?? null);
-  const inv = target
+  const counted = target
     ? { ...req.inventory, gear: req.inventory.gear.map((g) => (isChaosSlot(g.slot) ? g : withTargetCounted(g, target))) }
     : req.inventory;
+  // `options.noGems`: every Talisman and EE comes in with its sockets empty, so
+  // the gem pool is empty and no fallback finds a gem on a piece.
+  const inv = filters.options.noGems ? { ...counted, gear: counted.gear.map(withoutGems) } : counted;
 
   const level = expToLevel(game.expCharacter, hero.exp);
   const lbKey = meta.star != null && hero.levelMaxStep > 0 ? `${meta.star}|${hero.levelMaxStep}` : null;
@@ -1569,7 +1572,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
     const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, removeCost);
-    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}) });
+    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
   }
   return out;
 }

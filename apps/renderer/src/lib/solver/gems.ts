@@ -584,6 +584,14 @@ export function placeGems(
   };
 }
 
+/** `piece` with its sockets empty (a gem-bearing piece's `subs` are its gems);
+ *  any other piece as is. */
+export function withoutGems(piece: GearPiece): GearPiece {
+  return piece.slot === "ooparts" || piece.slot === "exclusive"
+    ? { ...piece, subs: [], ...(piece.gemSlots ? { gemSlots: piece.gemSlots.map(() => 0) } : {}) }
+    : piece;
+}
+
 /** The bucketed delta of the gems `ids` (OptionIDs, 0 = empty). */
 export function gemDeltaOf(ids: readonly number[], game: Pick<GameData, "options">): NonNullable<GemAllocation["delta"]> {
   const delta: NonNullable<GemAllocation["delta"]> = { flat: {}, pct: {} };

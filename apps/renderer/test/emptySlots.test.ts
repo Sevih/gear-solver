@@ -18,6 +18,9 @@ import { worklistChangesFor } from "../src/lib/worklist/changes.js";
 import { changeState, planWorklist } from "../src/lib/worklist/plan.js";
 import { isChangeApplied, remainingChangeCount, worklistClaims, type WorklistEntry } from "../src/lib/storage/worklist.js";
 import { INITIAL_FILTERS, solverFiltersReducer } from "../src/lib/solver/builderFilters.js";
+import { resolveStat } from "@gear-solver/core";
+import { withoutGems } from "../src/lib/solver/gems.js";
+import { pieceDelta } from "../src/lib/solver/pieceDelta.js";
 
 const derived = (f: string): unknown =>
   JSON.parse(readFileSync(new URL(`../../../data/derived/${f}`, import.meta.url), "utf8"));
@@ -48,19 +51,19 @@ const BASE_FILTERS: SolveFilters = {
   setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
 };
 
-function precompute(gear: GearPiece[], emptySlots: string[]) {
+function precompute(gear: GearPiece[], emptySlots: string[], over: Partial<SolveFilters> = {}, options: Partial<SolveFilters["options"]> = {}, mode: "score" | "cp" = "score") {
   const hero = {
     uid: "H", charId: 2000001, name: "H", stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
     skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
   };
   const req: SolveRequest = {
-    type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME,
+    type: "solve", solveId: 1, mode, heroUid: "H", game: GAME,
     inventory: { characters: [hero], gear, presets: [] } as unknown as Inventory,
     userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: hero.skills,
     topK: 10, chunkIndex: 0, chunkCount: 1,
-    filters: { ...BASE_FILTERS, options: { ...BASE_FILTERS.options, emptySlots } },
+    filters: { ...BASE_FILTERS, ...over, options: { ...BASE_FILTERS.options, emptySlots, ...options } },
   };
-  return precomputeContext(req);
+  return { ...precomputeContext(req), req };
 }
 
 describe("precomputeContext — empty slots", () => {
@@ -82,6 +85,54 @@ describe("precomputeContext — empty slots", () => {
   it("an empty EE slot drops the hero's EE", () => {
     expect(precompute(gear, []).ee?.uid).toBe("ee");
     expect(precompute(gear, ["exclusive"]).ee).toBeNull();
+  });
+});
+
+describe("no gems (`options.noGems`)", () => {
+  // An ATK gem of the game's table, on the Talisman, the EE and a free Talisman.
+  const id = 15001;
+  const gem = resolveStat(id, 1, GAME.options)!;
+  const holding = (slot: string, uid: string, over: Partial<GearPiece> = {}) =>
+    piece(slot, uid, { gemSlots: [id, id, 0, 0, 0], subs: [gem, gem], ...over } as unknown as Partial<GearPiece>);
+  const gear = [
+    ...["weapon", "helmet", "armor", "gloves", "boots", "accessory"].map((s) => piece(s, s)),
+    holding("ooparts", "t1", { equippedBy: "H" }), holding("exclusive", "ee", { equippedBy: "H" }), holding("exclusive", "free"),
+  ];
+  const solve = async (g: GearPiece[], noGems: boolean, priority: Record<string, number>, mode: "score" | "cp" = "score") => {
+    const ctx = precompute(g, [], { priority }, noGems ? { noGems } : {}, mode);
+    const { builds } = await solveChunk(ctx, 0, 1, 10);
+    return finalizeBuilds(ctx, builds, mode)[0]!;
+  };
+
+  it.each([["score", { atk: 3 }], ["score", {}], ["cp", {}]] as const)("%s %o: the build is the one of the same gear with every socket empty", async (mode, priority) => {
+    const bare = await solve(gear.map(withoutGems), false, priority, mode);
+    const off = await solve(gear, true, priority, mode);
+    expect([off.finalStats, off.score, off.cp]).toEqual([bare.finalStats, bare.score, bare.cp]);
+    expect(off.pieceUids).toEqual(["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ee", "t1"]);
+    expect([...off.gemAllocation.talisman, ...off.gemAllocation.ee].some((x) => x)).toBe(false);
+    expect(off.noGems).toBe(true);
+    const on = await solve(gear, false, priority, mode);
+    expect(on.finalStats.atk).toBeGreaterThan(off.finalStats.atk);
+    expect("noGems" in on).toBe(false);
+  });
+
+  it("asks for no gem in the Worklist, and « Why this piece? » counts none on either side", async () => {
+    const off = await solve(gear, true, { atk: 3 });
+    const talisman = gear.find((g) => g.uid === "t1")!;
+    const diff = [{ slot: "ooparts", proposed: talisman, worn: null, changed: false }] as unknown as Parameters<typeof worklistChangesFor>[0];
+    expect(worklistChangesFor(diff, off.gemAllocation, GAME, [])).toEqual([]);
+    const ctx = precompute(gear, []);
+    const delta = (noGems: boolean) => pieceDelta(talisman, null, { atk: 1 }, { baseline: ctx.baseline, scaling: ctx.scaling, game: GAME, noGems }).rows.find((r) => r.key === "atk")!.candidate;
+    expect(delta(false)).toBeGreaterThan(0);
+    expect(delta(true)).toBe(0);
+  });
+
+  it("the box puts the option on, then leaves the stored filters as they were; « clear » takes it off too", () => {
+    const on = solverFiltersReducer(INITIAL_FILTERS, { type: "toggleGems" });
+    expect(on.options.noGems).toBe(true);
+    expect(solverFiltersReducer(on, { type: "toggleGems" })).toEqual(INITIAL_FILTERS);
+    expect("noGems" in solverFiltersReducer(on, { type: "toggleGems" }).options).toBe(false);
+    expect(solverFiltersReducer(on, { type: "clearEmptySlots" })).toEqual(INITIAL_FILTERS);
   });
 });
 

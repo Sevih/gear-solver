@@ -57,6 +57,8 @@ export interface TeamBuild {
   /** Slots the result leaves empty (`SolveBuild.emptySlots`): "+ Worklist"
    *  takes off what the member wears there. */
   emptySlots?: string[];
+  /** Solved without gems (`SolveBuild.noGems`): it holds none back. */
+  noGems?: true;
   /** Gems the result was scored with — the gem lines of "+ Worklist", as the
    *  Optimizer's own "+ Worklist" queues them. */
   gemAllocation?: SolveBuild["gemAllocation"];
@@ -252,7 +254,7 @@ export function clearBuild(team: Team, heroUid: string): Team {
 /** An Optimizer result as a member's retained build — "Use for team" and
  *  "Build team" both retain through it. */
 export function teamBuildOf(b: SolveBuild, mode: SolveMode, at: number): TeamBuild {
-  return { pieceUids: [...b.pieceUids], ...(b.chaosUids?.length ? { chaosUids: [...b.chaosUids] } : {}), ...(b.emptySlots?.length ? { emptySlots: [...b.emptySlots] } : {}), gemAllocation: b.gemAllocation, mode, cp: b.cp ?? null, at };
+  return { pieceUids: [...b.pieceUids], ...(b.chaosUids?.length ? { chaosUids: [...b.chaosUids] } : {}), ...(b.emptySlots?.length ? { emptySlots: [...b.emptySlots] } : {}), ...(b.noGems ? { noGems: true as const } : {}), gemAllocation: b.gemAllocation, mode, cp: b.cp ?? null, at };
 }
 
 /** A build's real pieces, its Chaos reactor / module included — an empty
@@ -286,12 +288,12 @@ export function memberExclusion(team: Team, heroUid: string, excludedPieces: Rea
 /** The Talisman / EE uids whose gems a member's solve leaves out of its gem
  *  pool: the pieces of the builds retained by the team's OTHER members, placed
  *  before or after (a member's retained build is theirs), never the member's
- *  own; an empty slot holds none. Only the Talisman and the EE carry gems —
+ *  own; an empty slot, or a build solved without gems, holds none. Only the Talisman and the EE carry gems —
  *  the other uids are inert in the gem pool. */
 export function reservedGemPieces(team: Team, heroUid: string, outside?: TeamOutside): Set<string> {
   const out = new Set<string>(outside?.gems);
   for (const m of team.members) {
-    if (m.heroUid === heroUid || !m.build) continue;
+    if (m.heroUid === heroUid || !m.build || m.build.noGems) continue;
     for (const uid of buildPieces(m.build)) out.add(uid);
   }
   return out;

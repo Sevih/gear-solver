@@ -154,6 +154,12 @@ describe("teams — the piece rule", () => {
     expect(reservedGemPieces(t, "c")).toEqual(new Set(["w1", "h1", "w2"]));
   });
 
+  it("gems: a build solved without gems reserves none, and keeps its pieces", () => {
+    const u = team(["a", "b"], { b: { ...build("w2"), noGems: true } });
+    expect(reservedGemPieces(u, "a")).toEqual(new Set());
+    expect(memberExclusion({ ...u, members: [...u.members].reverse() }, "a", new Set())).toEqual(new Set(["w2"]));
+  });
+
   it("gems: an empty slot reserves nothing, a member without a build reserves nothing", () => {
     expect(reservedGemPieces(t, "a").has("")).toBe(false);
     expect(reservedGemPieces(t, "a").has("0")).toBe(false);
@@ -464,11 +470,12 @@ describe("teams — storage", () => {
   });
 
   it("round-trips a team's place and a build's empty slots; a malformed place reads as none (Unsorted)", () => {
-    const placed = { ...team(["a"], { a: { ...build("w1"), emptySlots: ["helmet"] } }), place: { mode: "world-boss", boss: "4086031" } };
+    const placed = { ...team(["a"], { a: { ...build("w1"), emptySlots: ["helmet"], noGems: true } }), place: { mode: "world-boss", boss: "4086031" } };
     persistTeams([placed, { ...team(["b"], {}), id: "t2", place: { mode: 3 } } as unknown as typeof placed]);
     const [back, bad] = loadTeams();
     expect(back!.place).toEqual({ mode: "world-boss", boss: "4086031" });
     expect(back!.members[0]!.build!.emptySlots).toEqual(["helmet"]);
+    expect(back!.members[0]!.build!.noGems).toBe(true);
     expect(bad!.id).toBe("t2");
     expect("place" in bad!).toBe(false);
   });

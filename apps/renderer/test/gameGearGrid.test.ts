@@ -34,10 +34,10 @@ describe("HERO_GRID", () => {
     expect([...html.matchAll(/class="([^"]*col-start-2[^"]*)"><i>([a-z]+)/g)].map((m) => m[2])).toEqual(["exclusive", "talisman"]);
   });
 
-  it("Empty slots: the ten checkboxes in the game's layout", () => {
+  it("Empty slots: the ten checkboxes in the game's layout, then « Gems »", () => {
     const html = renderToStaticMarkup(createElement(EmptySlotsPanel, { emptySlots: ["chaosReactor"], dispatch: () => {} }));
     expect([...html.matchAll(/aria-label="([A-Za-z]+)"/g)].map((m) => m[1])).toEqual(
-      ["Weapon", "Exclusive", "Reactor", "Helmet", "Armor", "Accessory", "Talisman", "Module", "Gloves", "Boots"],
+      ["Weapon", "Exclusive", "Reactor", "Helmet", "Armor", "Accessory", "Talisman", "Module", "Gloves", "Boots", "Gems"],
     );
     expect(html).toMatch(/aria-label="Reactor"[^>]*checked=""/);
   });

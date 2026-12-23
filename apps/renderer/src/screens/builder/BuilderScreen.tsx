@@ -720,6 +720,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         deltaCp,
         resultsReforge.reforgeMode,
         REFORGE_MODES.find((m) => m.value === resultsReforge.reforgeMode)?.label ?? resultsReforge.reforgeMode,
+        selectedBuild?.noGems,
       )
     : null;
 
@@ -978,6 +979,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                 <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/55">
                   {selectedBuild ? "Selected build" : "No build selected"}
                 </span>
+                {selectedBuild?.noGems && (
+                  <span
+                    className="shrink-0 rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-100"
+                    title="Solved with « Gems » ticked in Empty slots: stats, Score and CP are the gear's alone, and no gem is asked for."
+                  >No gems counted</span>
+                )}
                 {selectedBuild && (
                   <span className="flex items-center gap-2 text-[10px] tabular-nums text-white/45">
                     {/* Read off the live inventory (`buildDiff`), not the solve-time

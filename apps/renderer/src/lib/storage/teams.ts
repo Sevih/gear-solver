@@ -33,7 +33,7 @@ function readBuild(b: unknown): TeamBuild | null {
   const chaosUids = Array.isArray(b.chaosUids) && b.chaosUids.every((u) => typeof u === "string") ? [...b.chaosUids] : undefined;
   // The empty slots came later too: absent or malformed, none.
   const emptySlots = Array.isArray(b.emptySlots) && b.emptySlots.length > 0 && b.emptySlots.every((u) => typeof u === "string") ? [...b.emptySlots] : undefined;
-  return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}) };
+  return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(b.noGems === true ? { noGems: true as const } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}) };
 }
 
 function readMember(m: unknown): TeamMember | null {

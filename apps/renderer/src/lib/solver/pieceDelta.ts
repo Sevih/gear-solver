@@ -26,6 +26,7 @@
 import type { GameData, GearPiece } from "@gear-solver/core";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type ScalingMap } from "../composeBuild.js";
 import { gemAllocationOverride } from "../presets/evaluate.js";
+import { withoutGems } from "./gems.js";
 import { computeScore } from "./ratings.js";
 import { FINAL_STAT_KEYS } from "../statRegistry.js";
 
@@ -39,6 +40,8 @@ export interface PieceDeltaContext {
   scaling: ScalingMap;
   game: GameData | null;
   candidateGems?: readonly number[];
+  /** The build was solved without gems (`SolveBuild.noGems`): neither side's count. */
+  noGems?: boolean;
 }
 
 /** One axis of the solver's vocabulary — the registry's `FINAL_STAT_KEYS`,
@@ -95,8 +98,9 @@ export function pieceDelta(
   ctx: PieceDeltaContext,
 ): PieceDelta {
   const identical = current != null && current.uid === candidate.uid;
-  const cand = identical ? null : contributionOf(candidate, ctx, isGemSlot(candidate) ? ctx.candidateGems : undefined);
-  const worn = identical || !current ? null : contributionOf(current, ctx);
+  const bare = (p: GearPiece) => (ctx.noGems ? withoutGems(p) : p);
+  const cand = identical ? null : contributionOf(bare(candidate), ctx, isGemSlot(candidate) ? ctx.candidateGems : undefined);
+  const worn = identical || !current ? null : contributionOf(bare(current), ctx);
   let total = 0;
   const rows = FINAL_STAT_KEYS.map((key): PieceDeltaRow => {
     const c = cand?.[key] ?? 0;

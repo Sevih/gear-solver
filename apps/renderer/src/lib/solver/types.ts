@@ -83,6 +83,10 @@ export interface SolveFilters {
      *  the other pieces. For heroes meant to die early in a fight, their gear
      *  better spent on the survivors. Absent → none. */
     emptySlots?: string[];
+    /** Count no gem at all (sevih, 23/12): neither those socketed on the
+     *  Talisman and the EE nor those of the inventory; both pieces stay.
+     *  Absent → false. */
+    noGems?: boolean;
   };
   /** Hero UIDs whose currently-equipped gear is locked out of the pool. */
   excludedHeroes: string[];
@@ -347,6 +351,9 @@ export interface SolveBuild {
    *  Worklist take off what the hero wears there (`takeOffsOf`). Filled in by
    *  `finalizeBuilds`, absent when none. */
   emptySlots?: string[];
+  /** Solved without any gem (`options.noGems`): stats, Score and CP are the
+   *  gear's alone. Filled in by `finalizeBuilds`, absent otherwise. */
+  noGems?: true;
   /** The stats Revenge (ATK), Patience (DEF) and Swiftness (SPD) change with
    *  the hero at 50 % HP, only those: the build's sheet with their combat buff
    *  at that HP (`lostHpSetBuffs`). Never in `finalStats`, the Score, the

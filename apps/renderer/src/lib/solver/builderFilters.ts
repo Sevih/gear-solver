@@ -49,6 +49,8 @@ export interface SolverOptions {
   /** Slots the hero leaves empty in every build (engine slot names,
    *  `SolveFilters.options.emptySlots`). Absent = none. */
   emptySlots?: string[];
+  /** No gem counted (`SolveFilters.options.noGems`). Absent = gems counted. */
+  noGems?: true;
 }
 
 export type MinMax = { min?: number; max?: number };
@@ -228,7 +230,9 @@ export function filterDefaults(reforgeMode: ReforgeMode, rerollPotential: boolea
 }
 
 export type SolverAction =
-  | { type: "setOption"; key: Exclude<keyof SolverOptions, "reforgeMode" | "equippedScope" | "emptySlots">; value: boolean }
+  | { type: "setOption"; key: Exclude<keyof SolverOptions, "reforgeMode" | "equippedScope" | "emptySlots" | "noGems">; value: boolean }
+  /** Gems counted or not (the "Empty slots" popover). */
+  | { type: "toggleGems" }
   /** Leave a slot empty in every build (or fill it again). */
   | { type: "toggleEmptySlot"; slot: string }
   | { type: "clearEmptySlots" }
@@ -319,8 +323,12 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       const { emptySlots: _drop, ...rest } = state.options;
       return { ...state, options: next.length > 0 ? { ...rest, emptySlots: next } : rest };
     }
+    case "toggleGems": {
+      const { noGems, ...rest } = state.options;
+      return { ...state, options: noGems ? rest : { ...rest, noGems: true } };
+    }
     case "clearEmptySlots": {
-      const { emptySlots: _drop, ...rest } = state.options;
+      const { emptySlots: _drop, noGems: _gems, ...rest } = state.options;
       return { ...state, options: rest };
     }
     case "setMinQuality":

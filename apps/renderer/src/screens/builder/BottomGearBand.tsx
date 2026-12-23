@@ -8,6 +8,7 @@ import { toUiPiece } from "../../design/adapter.js";
 import { GearCardPanel } from "../../design/GearCard.js";
 import { HoverCard } from "../../design/HoverCard.js";
 import { projectPieceForReforge } from "../../lib/solver/engine.js";
+import { withoutGems } from "../../lib/solver/gems.js";
 import { rerollPotential } from "../../lib/solver/reroll.js";
 import type { SolveBuild } from "../../lib/solver/types.js";
 import type { SlotDiff } from "../../lib/buildDiff.js";
@@ -93,7 +94,7 @@ export function BottomGearBand({
       // solve would score them, in the solve's priority.
       const candidateGems = slot === "ooparts" ? build?.gemAllocation?.talisman : slot === "exclusive" ? build?.gemAllocation?.ee : undefined;
       const why = sheet
-        ? pieceDelta(piece, worn ? project(worn) : null, reforge.priority, { ...sheet, game, candidateGems })
+        ? pieceDelta(piece, worn ? project(worn) : null, reforge.priority, { ...sheet, game, candidateGems, noGems: build?.noGems })
         : null;
       map.set(slot, { piece, equippedBy: original.equippedBy, addedTicks, transistoneTicks, why });
     }
@@ -125,7 +126,8 @@ export function BottomGearBand({
     // stats assume in SOLVE CP), not the captured piece's sockets — override
     // the gem-bearing piece's slots so the inventory-style GemPanel renders
     // the recommendation. (The alloc is slot-aligned, 0 = empty.)
-    const pieceForCard = piece && recommendedGems && recommendedGems.some((id) => id > 0)
+    // Solved without gems: the sockets show empty, whatever the piece holds.
+    const pieceForCard = piece && build?.noGems ? withoutGems(piece) : piece && recommendedGems && recommendedGems.some((id) => id > 0)
       ? { ...piece, gemSlots: recommendedGems }
       : piece;
     const fromPresets = piece ? presetsOf?.(piece.uid) : undefined;

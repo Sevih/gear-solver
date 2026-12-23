@@ -163,6 +163,9 @@ until you change them (**Clear** puts every weight back to 0).
   cards. Works with or without a reforge mode; ignored under **Maxed only**. The default for a
   hero's first solve is set in **Settings › Solver**, off out of the box; the choice you make for
   a hero stays with their filters.
+- **Gems**, at the bottom of **Empty slots** — tick it to solve without any gem: neither those socketed on the Talisman
+  and the EE nor those you own count, both pieces stay. Stats, Score and CP are then the gear's alone, the result says
+  « No gems counted » and **+ Worklist** asks for no gem. ΔCP still compares with your equipped gear and its gems.
 - **Empty slots** — click the slots this hero leaves empty in every build, laid out like the game's
   equipment screen (Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman, Module, Gloves,
   Boots; a slot left empty shows red): for a hero meant to fall early in a fight,

@@ -257,8 +257,8 @@ export function BuilderToolbar({
           onClick={() => dispatch({ type: "setOption", key: "rerollPotential", value: !(filters.options.rerollPotential ?? false) })}
           title={`Project the best eligible substat line up to tier 4 — a 6★ Legendary without a tier-4 line can reroll one line to tier 4 by Transistone (a 5 % draw per pass; reforge ticks are kept); one that already has a tier-4 line can still raise one line to tier 3. The line: the hero's highest-priority substat, else the largest roll. Works with or without a reforge mode; ignored under Maxed only (no extrapolation). Default for a hero's first solve: ${defaultRerollPotential ? "on" : "off"} — Settings › Solver.`}
         />
-        <PopoverButton label="Empty slots" count={filters.options.emptySlots?.length ?? 0} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
-          <EmptySlotsPanel emptySlots={filters.options.emptySlots} dispatch={dispatch} />
+        <PopoverButton label="Empty slots" count={(filters.options.emptySlots?.length ?? 0) + (filters.options.noGems ? 1 : 0)} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
+          <EmptySlotsPanel emptySlots={filters.options.emptySlots} noGems={filters.options.noGems ?? false} dispatch={dispatch} />
         </PopoverButton>
         {TARGET_MODES.some((m) => targetMode(game, m)) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
           <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} gear={targetGear} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />

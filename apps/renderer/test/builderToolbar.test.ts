@@ -90,4 +90,10 @@ describe("Optimizer toolbar — Unique gear and +15 passives counts", () => {
     const [empty] = rows();
     for (const label of ["Unique gear", "+15 passives"]) expect(badge(empty, label)).toBeNull();
   });
+
+  it("Empty slots counts the slots and « Gems »", () => {
+    const count = (options: Partial<SolverFilters["options"]>) =>
+      badge(rows(false, { ...INITIAL_FILTERS, options: { ...INITIAL_FILTERS.options, ...options } })[1], "Empty slots");
+    expect([count({}), count({ noGems: true }), count({ noGems: true, emptySlots: ["helmet"] })]).toEqual([null, "1", "2"]);
+  });
 });
