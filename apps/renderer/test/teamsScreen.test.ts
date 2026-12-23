@@ -76,6 +76,39 @@ function renderBuilt(b: TeamBuild, compact: boolean) {
   return render([t], GAME);
 }
 
+describe("TeamsScreen — a Chaos Rift team its boss refuses", () => {
+  const game = {
+    ...GAME, characters: { 1: { element: "CET_FIRE" } },
+    teamBosses: { modes: [...BOSSES.modes, { id: "chaos-rift", name: "Chaos Rift", icon: null, bosses: [{ id: "K", name: "Ksai", image: null, windows: [] }] }] },
+    chaosRift: { bosses: { K: { needs: [{ element: "CET_DARK", count: 2 }] } }, draws: {}, tiers: {}, entries: { daily: 1, buy: 0 }, heroUses: 2, depthsGauge: 10, effects: {} },
+  } as unknown as GameData;
+  const old = addMember(createTeam("Old one", "a", 0, { mode: "chaos-rift", boss: "K" })!, "ak", filterDefaults("classic", false))!;
+
+  it("is kept and marked, « Save team » and the actions greyed out with the reason", () => {
+    stubStorage({ mode: "chaos-rift", boss: "K" });
+    const h = render([old], game);
+    expect(h).toContain("Can&#x27;t enter this fight");
+    expect(h).toContain("2 missing");
+    expect(h).toMatch(/disabled="" title="2 more Dark heroes needed"[^>]*>Save team/);
+    expect(h).toMatch(/disabled="" title="2 more Dark heroes needed: complete the team and save it first"[^>]*>Optimize/);
+  });
+
+  it("« Move to… » greys that boss out for a team without its heroes, and no other", () => {
+    stubStorage({ mode: "world-boss", boss: "4086031" });
+    const h = render([{ ...old, place: { mode: "world-boss", boss: "4086031" } }], game);
+    expect(h).toMatch(/<option[^>]*disabled=""[^>]*>Chaos Rift › Ksai \(2 more Dark heroes needed\)/);
+    expect(h).not.toContain("Not saved");
+    expect(h).toMatch(/<option value="\d+">World Boss › Dragon of Death/);
+  });
+
+  it("a draft left on another screen is recalled there", () => {
+    stubStorage({ mode: "world-boss", boss: "4086031" });
+    const get = sessionStorage.getItem.bind(sessionStorage);
+    vi.stubGlobal("sessionStorage", { setItem: () => {}, getItem: (k: string) => (k === "gs.teams.drafts" ? JSON.stringify([{ ...old, members: [], name: "New Ksai team" }]) : get(k)) });
+    expect(render([], game)).toMatch(/Team not saved:.*New Ksai team · Ksai/);
+  });
+});
+
 describe("TeamsScreen — an imported lineup the game saved in part (R-242)", () => {
   it("the member's card and the compact line say how many slots are missing; a solve's build doesn't", () => {
     const b = build("w1", "h1");

@@ -228,6 +228,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   session("gs.heroes.progress.shown", "Heroes › Progress filter", "screens/heroes/ProgressView.tsx"),
   session("gs.heroes.progress.picked", "Heroes › Progress hero", "screens/heroes/ProgressView.tsx"),
   session("gs.builds.filters", "Heroes filters", "screens/BuildsScreen.tsx"),
+  session("gs.teams.drafts", "Teams not saved yet", "screens/teams/useTeamDrafts.ts"),
   session("gs.teams.view", "Teams view", "screens/teams/TeamsScreen.tsx"),
   session("gs.gear.view", "Gear view", "screens/gear/GearScreen.tsx"),
   session("gs.gear.breakdownView", "Gear breakdown view", "screens/gear/OverviewView.tsx"),

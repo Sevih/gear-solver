@@ -50,7 +50,7 @@ import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { TEAM_MODES_KEY, parseTeamModes } from "../../lib/storage/teamModes.js";
 import {
-  addMember, addTeam, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberRule, setMemberTeamCritRate, updateTeam,
+  addMember, addTeam, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberRule, setMemberTeamCritRate,
   TEAM_NAME_MAX, validTeamName, type Team,
 } from "../../lib/teams/teams.js";
 import {
@@ -62,7 +62,10 @@ import type { TeamBuildState } from "./useTeamBuild.js";
 import { GameTeams } from "./GameTeams.js";
 import { lineupBossOf, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
 import { RiftPlan } from "./RiftPlan.js";
-import { CHAOS_RIFT_MODE } from "../../lib/teams/riftPlan.js";
+import { CHAOS_RIFT_MODE, needsText } from "../../lib/teams/riftPlan.js";
+import { draftBlock, riftNeeds } from "../../lib/teams/riftDraft.js";
+import { DraftBar, DraftsElsewhere } from "./RiftDraft.js";
+import { useTeamDrafts } from "./useTeamDrafts.js";
 import { WorldBossPlan, type WorldBossPlanProps } from "./WorldBossPlan.js";
 import { seasonAt, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
 import type { SolveCountsStore } from "../builder/solveCounts.js";
@@ -154,6 +157,9 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   // Each team's resolved place; null → Unsorted.
   const placed = useMemo(() => new Map(teams.map((t) => [t.id, resolvePlace(t.place, modes)])), [teams, modes]);
   const unsorted = teams.filter((t) => !placed.get(t.id));
+  // A Chaos Rift team its boss refuses isn't saved: it waits as a draft.
+  const missing = useMemo(() => riftNeeds(game?.chaosRift, (uid) => heroes.get(uid)?.element ?? null), [game, heroes]);
+  const drafts = useTeamDrafts(teams, onTeamsChange, missing);
 
   if (!inventory) {
     return <Empty title="No capture yet" subtitle="Install the capture plugin (Settings, top right) and play OUTERPLANE to the lobby: your roster imports by itself, then build your teams here." />;
@@ -176,22 +182,23 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   // The place new teams go to, and the teams listed here.
   const here: TeamPlace | null = level === "teams" ? { mode: mode!.id, boss: boss!.id } : level === "mode" && mode!.custom ? { mode: mode!.id } : null;
   const listed = level === "unsorted" ? unsorted
-    : here ? teams.filter((t) => !t.plan && placed.get(t.id) && samePlace(t.place, here))
+    : here ? drafts.shown(teams.filter((t) => !t.plan && placed.get(t.id) && samePlace(t.place, here)), (t) => samePlace(t.place, here))
     : [];
+  const draftsElsewhere = drafts.drafts.filter((d) => !listed.some((t) => t.id === d.id));
   const headName = level === "unsorted" ? "Unsorted" : boss ? bossLabel(boss, mode!) : mode?.name ?? "";
   // The name a new team gets when none is typed (the mock-up): « New Drakhan
   // team », numbered when taken (« New Drakhan team 2 »), « Team N » when
   // that runs past 40 characters.
-  const newTeamName = freeTeamName(`New ${headName} team`, teams) ?? defaultTeamName(teams);
+  const newTeamName = freeTeamName(`New ${headName} team`, [...teams, ...drafts.drafts]) ?? defaultTeamName([...teams, ...drafts.drafts]);
 
   const create = () => {
     if (!here) return;
     const team = createTeam(validTeamName(draftName) ?? newTeamName, newId(), stampNow(), here);
     if (!team) return;
-    onTeamsChange((ts) => addTeam(ts, team));
+    drafts.create(team);
     setDraftName("");
   };
-  const edit = (id: string, update: (t: Team) => Team | null) => onTeamsChange((ts) => updateTeam(ts, id, update));
+  const edit = drafts.edit;
 
   // The game's teams and lineups as new teams here, then the list they land in.
   const importTeams = (made: Team[]) => {
@@ -246,6 +253,13 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   return (
     <div className="flex flex-col gap-3 px-6 py-4">
       <Breadcrumb trail={trail} />
+      <DraftsElsewhere
+        drafts={draftsElsewhere.map((d) => {
+          const p = resolvePlace(d.place, modes);
+          return { id: d.id, label: p?.boss ? `${d.name} · ${bossLabel(p.boss, p.mode)}` : d.name };
+        })}
+        onOpen={(id) => { const p = drafts.drafts.find((d) => d.id === id)?.place; if (p) go({ mode: p.mode, boss: p.boss ?? null }); }}
+      />
 
       {level === "hub" && (
         <ModeHub
@@ -355,22 +369,34 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
           {listed.length === 0 ? (
             <p className="text-[11.5px] italic text-zinc-400">{level === "mode" ? "No team kept in the mode itself — name one above, or open a boss." : "No team for this boss yet — name one above."}</p>
           ) : listed.map((team) => {
+            const lacks = missing(team), isDraft = drafts.isDraft(team.id);
+            const blocked = draftBlock(isDraft, lacks);
             const common = {
+              blocked,
               team, game, inventory, heroes, pieceByUid,
               building: teamBuild?.teamId === team.id ? teamBuild : null,
-              buildBlocked: blockedOf(team),
+              buildBlocked: blocked ?? blockedOf(team),
               onAddToWorklist,
               onBuild: onBuildTeam ? () => onBuildTeam(team.id) : undefined,
               onCancelBuild: onCancelTeamBuild,
             };
-            return view.compact && !unfolded.has(team.id) ? (
+            return view.compact && !isDraft && !unfolded.has(team.id) ? (
               <TeamLine key={team.id} {...common} onUnfold={() => toggleUnfolded(team.id)} />
             ) : (
               <TeamCard
                 key={team.id}
                 {...common}
                 roster={pickerHeroes}
-                foldable={view.compact}
+                foldable={view.compact && !isDraft}
+                banner={blocked != null && (
+                  <DraftBar
+                    state={!isDraft ? "refused" : teams.some((t) => t.id === team.id) ? "changed" : "new"}
+                    missing={lacks}
+                    onSave={() => drafts.save(team.id)}
+                    onDiscard={() => drafts.discard(team.id)}
+                  />
+                )}
+                moveRefusal={(place) => needsText(missing({ ...team, place })) || null}
                 onFold={() => toggleUnfolded(team.id)}
                 moveTargets={targets}
                 onMoveTo={(place) => edit(team.id, (t) => moveTeam(t, place))}
@@ -379,7 +405,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
                   edit(team.id, (t) => renameTeam(t, name));
                   return true;
                 }}
-                onDelete={() => onTeamsChange((ts) => removeTeam(ts, team.id))}
+                onDelete={() => { onTeamsChange((ts) => removeTeam(ts, team.id)); drafts.discard(team.id); }}
                 onAddMember={(uid) => edit(team.id, (t) => addMember(t, uid, filterDefaults(defaultReforgeMode, defaultRerollPotential)))}
                 onRemoveMember={(uid) => edit(team.id, (t) => removeMember(t, uid))}
                 onMoveMember={(uid, to) => edit(team.id, (t) => moveMember(t, uid, to))}

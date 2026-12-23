@@ -59,7 +59,9 @@ export function worklistPlanOf(team: Team, inventory: Inventory, game: GameData 
 
 /** "Build team" / Cancel and "+ Worklist" — the card's header and the
  *  compact line share them. */
-function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, onAddToWorklist, onBuild, onCancelBuild, showSkipped, outsideOf }: {
+function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, showSkipped, outsideOf }: {
+  /** Why "+ Worklist" waits (a team not saved), null when it doesn't. */
+  blocked?: string | null;
   team: Team;
   inventory: Inventory;
   game: GameData | null;
@@ -103,8 +105,8 @@ function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, on
       <button
         type="button"
         onClick={queue}
-        disabled={plan.entries.length === 0 || !onAddToWorklist}
-        title={`Queue one Worklist entry per member with a build that isn't stale — each replaces the entry its hero already has.${skipped.length > 0 ? ` Left out: ${skipped.join(" · ")}.` : ""}`}
+        disabled={plan.entries.length === 0 || !onAddToWorklist || blocked != null}
+        title={blocked ?? `Queue one Worklist entry per member with a build that isn't stale — each replaces the entry its hero already has.${skipped.length > 0 ? ` Left out: ${skipped.join(" · ")}.` : ""}`}
         className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2.5 text-[11.5px] font-medium text-white transition-colors hover:bg-white/6 disabled:cursor-not-allowed disabled:text-white/45 disabled:hover:bg-white/3"
       >{`+ Worklist${plan.entries.length > 0 ? ` (${plan.entries.length})` : ""}`}</button>
     </>
@@ -113,7 +115,8 @@ function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, on
 
 /** A team on one line (Compact): name, members, how many are built / stale,
  *  Build team and + Worklist; a click on the name unfolds it. */
-export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, buildBlocked, onAddToWorklist, onBuild, onCancelBuild, onUnfold }: {
+export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, onUnfold }: {
+  blocked?: string | null;
   team: Team;
   game: GameData | null;
   inventory: Inventory;
@@ -154,14 +157,14 @@ export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, 
       </div>
       <span className={cx("text-[11px]", stale > 0 ? "text-amber-200" : solving >= 0 ? "text-cyan-200" : "text-zinc-400")}>{summary}</span>
       <div className="ml-auto flex items-center gap-1.5">
-        <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped={false} />
+        <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped={false} />
       </div>
     </div>
   );
 }
 
 /** "Move to…": the modes and bosses as one picker, by mode. */
-function MoveToPicker({ team, targets, onMoveTo }: { team: Team; targets: readonly MoveTarget[]; onMoveTo: (place: TeamPlace) => void }) {
+function MoveToPicker({ team, targets, refusal, onMoveTo }: { team: Team; targets: readonly MoveTarget[]; refusal?: (place: TeamPlace) => string | null; onMoveTo: (place: TeamPlace) => void }) {
   const groups = [...new Set(targets.map((t) => t.group))];
   const current = targets.findIndex((t) => samePlace(t.place, team.place));
   return (
@@ -177,7 +180,11 @@ function MoveToPicker({ team, targets, onMoveTo }: { team: Team; targets: readon
         <option value="" disabled>Move to…</option>
         {groups.map((g) => (
           <optgroup key={g} label={g}>
-            {targets.map((t, i) => (t.group === g ? <option key={i} value={i} disabled={i === current}>{t.label}</option> : null))}
+            {targets.map((t, i) => {
+              if (t.group !== g) return null;
+              const why = i === current ? null : refusal?.(t.place);
+              return <option key={i} value={i} disabled={i === current || !!why}>{why ? `${t.label} (${why})` : t.label}</option>;
+            })}
           </optgroup>
         ))}
       </select>
@@ -187,8 +194,14 @@ function MoveToPicker({ team, targets, onMoveTo }: { team: Team; targets: readon
 
 export function TeamCard({
   team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onSetRule, onOptimize, onAddToWorklist,
-  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], onMoveTo, plan,
+  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null, plan,
 }: {
+  /** Under the header: what the team waits for (a draft's bar). */
+  banner?: ReactNode;
+  /** Why Optimize and "+ Worklist" wait, null when they don't. */
+  blocked?: string | null;
+  /** Why a "Move to…" destination refuses the team, null when it doesn't. */
+  moveRefusal?: (place: TeamPlace) => string | null;
   /** Compact: a ⌄ folds the card back to its line. */
   foldable?: boolean;
   onFold?: () => void;
@@ -263,9 +276,9 @@ export function TeamCard({
           </>
         )}
         <span className="font-mono text-[11px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
-        {onMoveTo && <MoveToPicker team={team} targets={targets} onMoveTo={onMoveTo} />}
+        {onMoveTo && <MoveToPicker team={team} targets={targets} refusal={moveRefusal} onMoveTo={onMoveTo} />}
         <div className="ml-auto flex items-center gap-1.5">
-          <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped outsideOf={plan?.outsideOf} />
+          <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped outsideOf={plan?.outsideOf} />
           {onDelete && <button
             type="button"
             onClick={() => { if (confirmDelete) onDelete(); else setConfirmDelete(true); }}
@@ -278,6 +291,7 @@ export function TeamCard({
           >{confirmDelete ? "Delete team?" : "Delete team"}</button>}
         </div>
       </header>
+      {banner}
 
       <div className="flex flex-col gap-1.5">
         {team.members.length === 0 && <span className="text-[11.5px] italic text-zinc-400">No hero yet — add the heroes of this fight, in the order you want them built.</span>}
@@ -305,6 +319,7 @@ export function TeamCard({
             }}
             onMove={(to) => onMoveMember(m.heroUid, to)}
             onOptimize={() => onOptimize(m.heroUid)}
+            blocked={blocked}
             onRemove={() => onRemoveMember(m.heroUid)}
             onSetTeamCrit={(v) => onSetTeamCrit(m.heroUid, v)}
             onSetRule={(rule) => onSetRule(m.heroUid, rule)}
@@ -330,8 +345,10 @@ export function TeamCard({
 
 export function MemberRow({
   member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetTeamCrit, onSetRule,
-  solving = false, noBuildReason = null, lead, idle,
+  solving = false, noBuildReason = null, lead, idle, blocked = null,
 }: {
+  /** Why "Optimize →" waits, null when it doesn't. */
+  blocked?: string | null;
   /** A World Boss supporter: their position in place of the order's buttons,
    *  and nothing about the fight. */
   lead?: ReactNode;
@@ -483,8 +500,8 @@ export function MemberRow({
         <button
           type="button"
           onClick={onOptimize}
-          disabled={!hero}
-          title="Open the Optimizer on this member, with their filters for this team"
+          disabled={!hero || blocked != null}
+          title={blocked ?? "Open the Optimizer on this member, with their filters for this team"}
           className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[11.5px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
         >Optimize →</button>
         <button
