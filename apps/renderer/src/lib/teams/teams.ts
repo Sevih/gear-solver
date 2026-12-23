@@ -301,8 +301,10 @@ export function reservedGemPieces(team: Team, heroUid: string, outside?: TeamOut
 
 const socketed = (uids: Iterable<string>, pieces: TeamPieces): number[] => [...uids].flatMap((u) => pieces.get(u)?.gemSlots?.filter(Boolean) ?? []);
 
-/** The gems a build uses: its allocation, else those on its pieces. */
+/** The gems a build uses: its allocation, else those on its pieces; none when
+ *  it was solved without gems. */
 export function gemsUsed(b: TeamBuild, pieces: TeamPieces): number[] {
+  if (b.noGems) return [];
   return b.gemAllocation ? [...b.gemAllocation.talisman, ...b.gemAllocation.ee].filter(Boolean) : socketed(buildPieces(b), pieces);
 }
 

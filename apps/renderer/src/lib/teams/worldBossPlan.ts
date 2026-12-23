@@ -81,7 +81,8 @@ export function planOutside(teams: readonly Team[], team: Team, heroUid: string,
       if (before && !(own && m.build)) for (const uid of held(m)) if (!claims.has(uid)) claims.set(uid, m.heroUid);
       if (before && !(own && m.build)) gemsBefore.push({ heroUid: m.heroUid, ids: m.build ? gemsUsed(m.build, pieces) : held(m).flatMap((uid) => pieces.get(uid)?.gemSlots?.filter(Boolean) ?? []) });
       if (!before && rebuilding.has(part)) continue;
-      for (const uid of held(m)) gems.add(uid);
+      // A build solved without gems holds none back.
+      if (!m.build?.noGems) for (const uid of held(m)) gems.add(uid);
       if (!own && m.build) gemIds.push(...gemsFromElsewhere(m.build, pieces));
     }
   }

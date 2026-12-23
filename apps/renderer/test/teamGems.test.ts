@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Inventory } from "@gear-solver/core";
 import { buildGemPool } from "../src/lib/solver/gems.js";
-import { buildStaleness, gemsFromElsewhere, reservedGemIds, reservedGemPieces, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
+import { buildStaleness, gemsFromElsewhere, gemsUsed, reservedGemIds, reservedGemPieces, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
 import { planOutside } from "../src/lib/teams/worldBossPlan.js";
 
 // Gem 7 has two copies: on tA and on tX, worn by a hero outside the team.
@@ -47,5 +47,13 @@ describe("over a World Boss plan", () => {
   it("a supporter's build is stale once a fighter uses its gems", () => {
     const fighter = team({ id: "1", plan: "team1", place }, ["a", build("tB", 7)]);
     expect(buildStaleness(sup, "s1", pieces, planOutside([fighter, sup], sup, "s1", pieces))?.gemsTaken).toEqual([{ gem: 7, byHeroUid: "a" }]);
+  });
+  it("a build solved without gems keeps its pieces and holds none of their gems, its own team included", () => {
+    const bare = { ...build("tA", 0, 0), noGems: true } as TeamBuild;
+    const fighter = team({ id: "1", plan: "team1", place }, ["a", bare], ["b", null]);
+    const outside = planOutside([fighter, sup], sup, "s1", pieces)!;
+    expect([[...outside.claims.keys()], outside.gems.size, outside.gemIds, outside.gemsBefore]).toEqual([["tA"], 0, [], [{ heroUid: "a", ids: [] }, { heroUid: "b", ids: [] }]]);
+    expect(poolOf(fighter, "b").get(7)).toBe(2);
+    expect(gemsUsed({ ...bare, gemAllocation: undefined }, pieces)).toEqual([]);
   });
 });
