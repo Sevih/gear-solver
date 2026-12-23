@@ -101,10 +101,20 @@ describe("reactorRanks", () => {
     for (const v of ["0", "-1", "2.5", "21", '"5"']) expect(FILTER_CODEC.deserialize(`{"copiesKept":${v}}`).copiesKept, v).toBe(0);
   });
 
+  it("the ignored stats are set aside first; alone, they fit \"all\" and \"none\" only", () => {
+    const res = lines(["effRes", 1], ["dmgUp@CET_FIRE", 8]);
+    expect(pass(res, { kind: "element", only: true })).toBe(false);
+    expect(pass(res, { kind: "element", only: true, ignored: ["effRes"] })).toBe(true);
+    const alone = lines(["effRes", 1]);
+    const of = (which: ReactorRanks["which"]) => pass(alone, { kind: "element", only: true, which, minRank: 6, ignored: ["effRes"] });
+    expect([of("all"), of("one"), of("notAll"), of("none")]).toEqual([true, false, false, true]);
+    expect(pass(alone, { kind: "element", which: "none", minRank: 6, ignored: ["effRes"] })).toBe(false);
+  });
+
   it("round-trips; an unreadable part reads at rest", () => {
-    const f = { ...emptyFilters(), hideLocked: true, reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 } as ReactorRanks };
+    const f = { ...emptyFilters(), hideLocked: true, reactorRanks: { kind: "element", only: true, which: "none", minRank: 6, ignored: ["critDmgReduce", "effRes"] } as ReactorRanks };
     expect(FILTER_CODEC.deserialize(FILTER_CODEC.serialize!(f))).toEqual(f);
-    expect(FILTER_CODEC.deserialize('{"reactorRanks":{"kind":"x","which":3,"minRank":5}}').reactorRanks).toEqual(NO_REACTOR_RANKS);
+    expect(FILTER_CODEC.deserialize('{"reactorRanks":{"kind":"x","which":3,"minRank":5,"ignored":["spd",4]}}').reactorRanks).toEqual(NO_REACTOR_RANKS);
   });
 });
 
@@ -133,7 +143,7 @@ describe("criteria and slots", () => {
     ...emptyFilters(), singularityOnly: true, enhanceZero: true, breakthroughZero: true, notReforged: true, stars: new Set([6]), rarities: new Set(["epic"]),
     classes: new Set(["Mage"]), quality: new Set(["good"]), reachable: new Set(["good"]), mains: new Set(["atkPct"]), subs: new Set(["spd"]),
     talismans: new Set(["T"]), passives: new Set(["P"]), passiveMinGrade: "A", chaosLines: new Set(["atkPct"]), chaosEffects: new Set(["UO_X"]), chaosMinRank: 3, noGems: true,
-    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 }, copiesKept: 5, betterOwned: 2,
+    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6, ignored: ["effRes"] }, copiesKept: 5, betterOwned: 2,
     baseRolls: { op: "gte", lines: [3, null, null, null], not: false }, armorSets: new Set(["1"]),
   };
   const speaks = (...slots: SlotId[]) => (Object.keys(CRITERIA) as CriterionId[]).filter((id) => criterionSpeaksOf(id, slots)).sort();

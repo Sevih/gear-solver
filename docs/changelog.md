@@ -14,9 +14,9 @@
   tous deux dans la sauvegarde). Une règle ne juge que sa catégorie (`matchesScrap`) ; All montre l'union, chaque puce dit sa catégorie. « Use for Scrap » range le jeu
   dans la liste dont il parle (`categoryOf`), sinon celle de la règle active.
 - ✅ Une liste vide, ou une règle où rien n'est choisi, ne propose aucune pièce (elle les proposait toutes). La dernière règle peut être retirée.
-- ✅ Règles d'office de Special Gear : « Scrap 5★ talismans » (non équipé, non verrouillé, +0, sans gemme) et « Scrap element reactors » (Epic, non équipé, non verrouillé, toutes
-  les lignes contre un élément et toutes sous A), « Scrap extra talismans » (au-delà de 4) et « Scrap extra modules » (Epic au-delà des 5 meilleurs ; jamais un légendaire, Module ou Reactor : ses effets se retirent en jeu). Un EE n'est jamais proposé, quelle que soit la règle.
-- ✅ Nouveaux critères : `hideLocked`, `noGems`, `reactorRanks` (type de lignes, seules ou non, combien au rang donné), `copiesKept`. Un rang inconnu ne passe jamais.
+- ✅ Règles d'office de Special Gear : « Scrap 5★ talismans » (non équipé, non verrouillé, +0, sans gemme) et « Scrap useless reactors » (Epic, non équipé, non verrouillé, toutes
+  les lignes inutiles : Crit DMG Reduction ou Resilience à tout rang, élément sous A), « Scrap extra talismans » (au-delà de 4) et « Scrap extra modules » (Epic au-delà des 5 meilleurs ; jamais un légendaire, Module ou Reactor : ses effets se retirent en jeu). Un EE n'est jamais proposé, quelle que soit la règle.
+- ✅ Nouveaux critères : `hideLocked`, `noGems`, `reactorRanks` (type de lignes, seules ou non, combien au rang donné, stats mises de côté), `copiesKept`. Un rang inconnu ne passe jamais.
 - ✅ Un clic sur une règle met ses pièces en évidence (contour vert, les autres atténuées, toutes cliquables), un second clic l'enlève ; rien à l'ouverture. Chaque puce porte le
   nombre de pièces de sa règle (`offeredBy`). Ni la sélection ni la carte Scrap value ne le lisent.
 - ✅ « Scrap outclassed reactors » : Reactor Epic dont au moins 2 autres possédés ont toutes les lignes (même stat ou même élément, rang égal ou meilleur, une ligne ne sert

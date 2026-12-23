@@ -771,7 +771,8 @@ A dense, searchable grid of every gear piece you own.
 - **Reactor line ranks** (same section): which lines (any, **DMG+ / DMG- vs an element**, other stats;
   **no other line** leaves out the Reactors that also have another kind), and how many of them reach a rank:
   **all**, **at least one**, **not all** or **none**. E.g. element lines, no other line, **none** at **A+** keeps the
-  Reactors holding nothing but element lines below A.
+  Reactors holding nothing but element lines below A. **Useless at any rank** sets some stats aside: a line of
+  theirs neither keeps a Reactor out nor counts as another line.
 - **Outclassed Reactors** (same section): the Reactors when you own at least N others **as good or better**: each
   line has its own match in the other, same stat or same element, at the same rank or better. Counted on
   your whole inventory, equipped and Legendary ones too; between two with the very same lines, one stands
@@ -804,7 +805,8 @@ A dense, searchable grid of every gear piece you own.
   **Scrap non-legendary** every Normal, Superior and Epic one, whatever its stars and rolls. Five more
   are for Special Gear, unequipped and unlocked: **Scrap 5★ talismans** (at +0, without a gem), **Scrap extra
   talismans** (at +0, without a gem, beyond 4 copies), **Scrap
-  element reactors** (Epic, every line a DMG Increase or DMG Reduction against an element, all below rank A),
+  useless reactors** (Epic, every line a Crit DMG Reduction or Resilience at any rank, or a DMG Increase or
+  DMG Reduction against an element below rank A),
   **Scrap outclassed reactors** (Epic, 2 others as good or better) and **Scrap extra modules** (Epic, beyond the 5 best copies; neither lists a Legendary, whose effects can be rerolled).
 - **Sort**: by enhance level, stars, breakthrough, or by a specific substat's value.
 - **Scrap value** (a card under the piece card, once a filter is set or pieces are selected): what
@@ -843,7 +845,7 @@ The same grid, set up to pick what to sell or dissolve:
 - **Gear** and **Special Gear** each have their own list of rules, and a rule only judges its own kind.
   **All** shows both, each chip saying which (`Gear 1 · …`, `Special 1 · …`). A list without a rule, or a
   rule with nothing picked yet, offers no piece. An EE is never offered.
-- Special Gear opens on **Scrap 5★ talismans**, **Scrap extra talismans**, **Scrap element reactors**, **Scrap outclassed reactors** and **Scrap extra modules**.
+- Special Gear opens on **Scrap 5★ talismans**, **Scrap extra talismans**, **Scrap useless reactors**, **Scrap outclassed reactors** and **Scrap extra modules**.
 - Gear opens on three rules, the built-in **Scrap 5★**, **Scrap 6★** and **Scrap non-legendary** filter
   sets above (every 5★, the 6★ not at least 3/3/3/X, everything below Legendary), and keeps its own filters, apart from Pieces'. They are
   **rules**: a row of chips under the slot bar shows one per rule (`1 · 5★ · unequipped · …`,

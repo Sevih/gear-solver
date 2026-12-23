@@ -7,7 +7,7 @@ import { parseGearPiece, type RawItem } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { FILTER_CODEC, emptyFilters, matchesFilters, type FilterState } from "../src/screens/inventory/filters.js";
 import { withCopies } from "../src/lib/inventory/copies.js";
-import { SCRAP_5, SCRAP_6, SCRAP_MODULE_COPIES, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_BETTER, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES } from "../src/lib/storage/inventoryFilterPresets.js";
+import { SCRAP_5, SCRAP_6, SCRAP_MODULE_COPIES, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_BETTER, SCRAP_REACTOR_USELESS, SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES } from "../src/lib/storage/inventoryFilterPresets.js";
 import { rulesCodec, matchesScrap, withBetterKept, addRule, clampRuleIndex, matchesAnyRule, removeRule, ruleLabel, setRule } from "../src/lib/inventory/scrapRules.js";
 
 // RULES_CODEC's default reads the Scrap default: an empty localStorage → the built-in.
@@ -67,7 +67,7 @@ describe("matchesScrap: each list judges its own category", () => {
     chaos: { kind: "reactor", effect: null, lines: lines.map((l) => { const [token, g] = l.split(":"); return { token: token!, ...(g ? { grade: Number(g) } : {}) }; }) }, ...over,
   });
   const unequipped: FilterState = { ...emptyFilters(), showEquipped: false };
-  const special = [SCRAP_TALISMAN_5.filters(), SCRAP_REACTOR_ELEMENT.filters()];
+  const special = [SCRAP_TALISMAN_5.filters(), SCRAP_REACTOR_USELESS.filters()];
 
   it("a rule never reaches the other category, nor an EE", () => {
     const ee = talisman({ slot: "exclusive" });
@@ -87,7 +87,18 @@ describe("matchesScrap: each list judges its own category", () => {
     }
   });
 
-  it("Scrap element reactors: element lines only, every one below A (6)", () => {
+  it("Scrap useless reactors: Crit DMG Reduction and Resilience are useless at any rank", () => {
+    const offered = (lines: string[]) => matchesScrap(reactor(lines), { gear: [], special });
+    expect(offered(["critDmgReduce:1", "effRes:1"])).toBe(true);
+    expect(offered(["critDmgReduce:1", "critDmgReduce:10"])).toBe(true);
+    expect(offered(["effRes:1", "dmgUp@CET_FIRE:7"])).toBe(true);
+    expect(offered(["effRes:1", "dmgUp@CET_FIRE:6"])).toBe(false);
+    expect(offered(["effRes:10", "critDmgReduce:10", "atkPct:10"])).toBe(false);
+    expect(offered(["effRes:10", "dmgReduce:10"])).toBe(false);
+    expect(offered(["effRes", "critDmgReduce:10"])).toBe(false);
+  });
+
+  it("Scrap useless reactors: element lines only, every one below A (6)", () => {
     const offered = (lines: string[], over = {}) => matchesScrap(reactor(lines, over), { gear: [], special });
     expect(offered(["dmgUp@CET_FIRE:7", "dmgReduce@CET_DARK:10"])).toBe(true);
     expect(offered(["dmgUp@CET_FIRE:7"])).toBe(true);
@@ -111,7 +122,7 @@ describe("Scrap outclassed reactors", () => {
     ...piece(0, []), id, rarity: "epic", slot: "reactor", locked: false, gemSlots: null,
     chaos: { kind: "reactor", effect: null, lines: lines.map((l) => { const [token, g] = l.split(":"); return { token: token!, ...(g ? { grade: Number(g) } : {}) }; }) }, ...over,
   });
-  const both = [SCRAP_REACTOR_ELEMENT.filters(), SCRAP_REACTOR_BETTER.filters()];
+  const both = [SCRAP_REACTOR_USELESS.filters(), SCRAP_REACTOR_BETTER.filters()];
   const offered = (ps: UiPiece[], special = [SCRAP_REACTOR_BETTER.filters()]) =>
     withBetterKept(ps, special).filter((p) => matchesScrap(p, { gear: [], special })).map((p) => p.id);
   const x = rct("x", ["atkPct:8", "atkPct:8"]);
@@ -174,7 +185,7 @@ describe("Scrap outclassed reactors", () => {
     for (let round = 0; round < 40; round++) {
       const ps = Array.from({ length: 60 }, () => rct(String(++uid), Array.from({ length: 2 + rnd(2) }, () => `${tokens[rnd(4)]}:${5 + rnd(6)}`),
         { rarity: rnd(5) ? "epic" : "legendary", locked: !rnd(9), status: rnd(9) ? "free" : "equipped" } as Partial<UiPiece>));
-      const element = new Set(offered(ps, [SCRAP_REACTOR_ELEMENT.filters()]));
+      const element = new Set(offered(ps, [SCRAP_REACTOR_USELESS.filters()]));
       const gone = new Set(offered(ps, both));
       const kept = ps.filter((p) => !gone.has(p.id));
       for (const p of ps) {
@@ -278,10 +289,10 @@ describe("RULES_CODEC", () => {
     expect(RULES_CODEC.deserialize("[]")).toEqual([]);
   });
 
-  it("Special Gear's default: 5★ talismans, then element reactors", () => {
-    expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_TALISMAN_COPIES.filters(), SCRAP_REACTOR_ELEMENT.filters(), SCRAP_REACTOR_BETTER.filters(), SCRAP_MODULE_COPIES.filters()]);
+  it("Special Gear's default: the five built-ins, in order", () => {
+    expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_TALISMAN_COPIES.filters(), SCRAP_REACTOR_USELESS.filters(), SCRAP_REACTOR_BETTER.filters(), SCRAP_MODULE_COPIES.filters()]);
     expect(rulesCodec("special").deserialize("{").map(ruleLabel)).toEqual([
-      "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Talisman · copies beyond 4 · unequipped · unlocked · +0 · no gems", "Reactor · Epic · only element lines, none A+ · unequipped · unlocked",
+      "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Talisman · copies beyond 4 · unequipped · unlocked · +0 · no gems", "Reactor · Epic · only element lines, none A+, besides CDMG RED% RES · unequipped · unlocked",
       "Reactor · Epic · 2 as good or better · unequipped · unlocked",
       "Module · Epic · copies beyond 5 · unequipped · unlocked",
     ]);

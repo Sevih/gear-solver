@@ -19,7 +19,7 @@ import {
 import { MAX_BETTER_REACTORS } from "../../lib/inventory/betterReactors.js";
 import { MAX_COPIES_KEPT } from "../../lib/inventory/copies.js";
 import {
-  CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, REACTOR_RANKS_WHICH, type ReactorLineKind, type ReactorRanks, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
+  CHAOS_LINE_STATS, CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, REACTOR_RANKS_WHICH, type ReactorLineKind, type ReactorRanks, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
 } from "../../lib/chaos/chaosFilter.js";
 import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
 import { Modal } from "../../design/Modal.js";
@@ -224,7 +224,7 @@ function BaseRollsInputs({
 
 const LINE_KINDS: [ReactorLineKind, string][] = [["any", "Any lines"], ["element", "DMG+ / DMG- vs an element"], ["stat", "Other stats"]];
 
-/** Reads as a sentence: "<lines> [no other line] <how many> <at rank>". */
+/** Reads as a sentence: "<lines> [no other line] <how many> <at rank>", then the stats set aside. */
 function ReactorRanksInputs({ value, onChange }: { value: ReactorRanks; onChange: (next: ReactorRanks) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-white">
@@ -243,6 +243,19 @@ function ReactorRanksInputs({ value, onChange }: { value: ReactorRanks; onChange
       <select value={value.minRank} aria-label="Rank of the lines" className={SELECT_CLASS} onChange={(e) => onChange({ ...value, minRank: Number(e.target.value) })}>
         {CHAOS_MIN_RANKS.map(({ grade, label }) => <option key={grade} value={grade}>{grade === 0 ? "at any rank" : `at ${label}`}</option>)}
       </select>
+      <div className="flex w-full flex-wrap items-center gap-1.5">
+        <span className="text-white/70" title="A line of these stats is set aside, whatever its rank: it neither keeps a Reactor out nor counts as another line.">Useless at any rank:</span>
+        {CHAOS_LINE_STATS.map((stat) => (
+          <FPill
+            key={stat}
+            active={value.ignored.includes(stat)}
+            title={chaosTokenTitle(stat)}
+            onClick={() => onChange({ ...value, ignored: CHAOS_LINE_STATS.filter((s) => (s === stat) !== value.ignored.includes(s)) })}
+          >
+            {chaosTokenLabel(stat)}
+          </FPill>
+        ))}
+      </div>
     </div>
   );
 }

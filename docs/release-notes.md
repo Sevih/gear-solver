@@ -95,15 +95,15 @@
 - **Scrap rules for Special Gear**: Gear and Special Gear now have their own list of Scrap rules, and a rule only judges its
   own kind. **All** shows both. Special Gear opens on five: **Scrap 5★ talismans** (unequipped, unlocked, +0, no gem),
   **Scrap extra talismans** (same, beyond 4 copies of the same talisman with the same main stat),
-  **Scrap element reactors** (Epic, unequipped, unlocked, only DMG Increase or DMG Reduction against an element, all below rank
-  A), **Scrap outclassed reactors** (Epic, when you own 2 others with the same lines at the same rank or better) and
+  **Scrap useless reactors** (Epic, unequipped, unlocked, every line being Crit DMG Reduction or Resilience at any rank, or
+  DMG Increase or DMG Reduction against an element below rank A), **Scrap outclassed reactors** (Epic, when you own 2 others with the same lines at the same rank or better) and
   **Scrap extra modules** (Epic ones beyond the 5 best copies of the same effect for the same class). Equipped
   and locked copies count among those kept. They never offer a Legendary Reactor or
   Module, nor an EE.
 - **See what a Scrap rule picks**: each rule shows how many pieces it offers; click it to outline them in the grid and dim
   the others, click again to stop. Your selection doesn't change.
 - **An empty Scrap list, or a rule with nothing picked, offers no piece**, where it used to offer all of them.
-- **New filters**: **Hide locked**, **No gems**, **Reactor line ranks** (which lines, and how many at which rank),
+- **New filters**: **Hide locked**, **No gems**, **Reactor line ranks** (which lines, how many at which rank, and the stats you find useless),
   **Outclassed Reactors** and **Extra copies** (Talismans and Modules).
 - **Filters made for Special Gear**: the Filter window only shows what makes sense for the tab and the slots you picked.
   Talismans can be filtered by effect, EE by element, and **Class** speaks of the Modules there.

@@ -100,13 +100,13 @@ export const SCRAP_TALISMAN_COPIES: BuiltinScrapSet = {
   title: `Keeps the unequipped, unlocked talismans at +0 without any gem, beyond ${TALISMAN_COPIES_KEPT} copies of the same talisman with the same main stat.`,
   filters: () => ({ ...emptyFilters(), slots: new Set(["talisman"]), enhanceZero: true, noGems: true, showEquipped: false, hideLocked: true, copiesKept: TALISMAN_COPIES_KEPT }),
 };
-export const SCRAP_REACTOR_ELEMENT: BuiltinScrapSet = {
-  id: "builtin:scrap-reactor-element",
-  name: "Scrap element reactors",
-  title: "Keeps the unequipped, unlocked Epic Reactors whose lines are all DMG Increase or DMG Reduction against an element, every one below rank A, never a Legendary one.",
+export const SCRAP_REACTOR_USELESS: BuiltinScrapSet = {
+  id: "builtin:scrap-reactor-useless",
+  name: "Scrap useless reactors",
+  title: "Keeps the unequipped, unlocked Epic Reactors whose every line is useless: Crit DMG Reduction or Resilience at any rank, or DMG Increase or DMG Reduction against an element below rank A. Never a Legendary one.",
   filters: () => ({
     ...emptyFilters(), slots: new Set(["reactor"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true,
-    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 },
+    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6, ignored: ["critDmgReduce", "effRes"] },
   }),
 };
 export const SCRAP_REACTOR_BETTER: BuiltinScrapSet = {
@@ -122,7 +122,7 @@ export const SCRAP_MODULE_COPIES: BuiltinScrapSet = {
   filters: () => ({ ...emptyFilters(), slots: new Set(["module"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true, copiesKept: MODULE_COPIES_KEPT }),
 };
 /** Each category's built-ins, in the order Gear › Scrap opens on them. */
-export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_ELEMENT, SCRAP_REACTOR_BETTER, SCRAP_MODULE_COPIES] };
+export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_USELESS, SCRAP_REACTOR_BETTER, SCRAP_MODULE_COPIES] };
 const EVERY_BUILTIN: readonly BuiltinScrapSet[] = [...BUILTINS_OF.gear, ...BUILTINS_OF.special];
 /** The former single built-in ("Scrap candidates", 5★ and 6★ not ≥ 3/3/3/X):
  *  a stored or imported Scrap default naming it reads as Scrap 5★ and Scrap 6★. */
