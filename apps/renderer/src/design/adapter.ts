@@ -157,6 +157,8 @@ export interface UiPiece {
   /** Chaos reactor / module only: what the filters' Chaos section reads
    *  (`lib/chaos/chaosFilter.ts`). Null on other gear. */
   chaos: UiChaos | null;
+  /** Free talisman / module: its place among its copies (`lib/inventory/copies.ts`). */
+  copy?: number;
   reforge: { n: number; max: number };
   /** Quality score (`lib/quality.ts`), computed once here so the Inventory
    *  filters / availability pass and the detail panels read it instead of

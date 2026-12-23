@@ -15,6 +15,7 @@
  * counterpart is `gs.gear.scrap.specialDefault`, with its own built-ins.
  */
 import { RARITY, type DesignRarity } from "../../design/tokens.js";
+import { MODULE_COPIES_KEPT, TALISMAN_COPIES_KEPT } from "../inventory/copies.js";
 import { FILTER_CODEC, SCRAP_CATEGORIES, TAB_SLOTS, emptyFilters, type FilterState, type ScrapCategory } from "../../screens/inventory/filters.js";
 
 export interface InventoryFilterPreset {
@@ -85,13 +86,18 @@ export const SCRAP_NON_LEGENDARY: BuiltinScrapSet = {
   filters: () => ({ ...untouched(), rarities: new Set((Object.keys(RARITY) as DesignRarity[]).filter((r) => r !== "legendary")) }),
 };
 export const SCRAP_BUILTINS: readonly BuiltinScrapSet[] = [SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY];
-/** Special Gear's. Nothing by default for the Modules; an EE is never offered
- *  (`matchesScrap`). */
+/** Special Gear's. An EE is never offered (`matchesScrap`). */
 export const SCRAP_TALISMAN_5: BuiltinScrapSet = {
   id: "builtin:scrap-talisman-5",
   name: "Scrap 5★ talismans",
   title: "Keeps the unequipped, unlocked 5★ talismans at +0 without any gem.",
   filters: () => ({ ...emptyFilters(), slots: new Set(["talisman"]), stars: new Set([5]), enhanceZero: true, noGems: true, showEquipped: false, hideLocked: true }),
+};
+export const SCRAP_TALISMAN_COPIES: BuiltinScrapSet = {
+  id: "builtin:scrap-talisman-copies",
+  name: "Scrap extra talismans",
+  title: `Keeps the unequipped, unlocked talismans at +0 without any gem, beyond ${TALISMAN_COPIES_KEPT} copies of the same talisman with the same main stat.`,
+  filters: () => ({ ...emptyFilters(), slots: new Set(["talisman"]), enhanceZero: true, noGems: true, showEquipped: false, hideLocked: true, copiesKept: TALISMAN_COPIES_KEPT }),
 };
 export const SCRAP_REACTOR_ELEMENT: BuiltinScrapSet = {
   id: "builtin:scrap-reactor-element",
@@ -102,8 +108,14 @@ export const SCRAP_REACTOR_ELEMENT: BuiltinScrapSet = {
     reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 },
   }),
 };
+export const SCRAP_MODULE_COPIES: BuiltinScrapSet = {
+  id: "builtin:scrap-module-copies",
+  name: "Scrap extra modules",
+  title: `Keeps the unequipped, unlocked Modules beyond the ${MODULE_COPIES_KEPT} best copies of the same effect for the same class.`,
+  filters: () => ({ ...emptyFilters(), slots: new Set(["module"]), showEquipped: false, hideLocked: true, copiesKept: MODULE_COPIES_KEPT }),
+};
 /** Each category's built-ins, in the order Gear › Scrap opens on them. */
-export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_REACTOR_ELEMENT] };
+export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_ELEMENT, SCRAP_MODULE_COPIES] };
 const EVERY_BUILTIN: readonly BuiltinScrapSet[] = [...BUILTINS_OF.gear, ...BUILTINS_OF.special];
 /** The former single built-in ("Scrap candidates", 5★ and 6★ not ≥ 3/3/3/X):
  *  a stored or imported Scrap default naming it reads as Scrap 5★ and Scrap 6★. */

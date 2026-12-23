@@ -8,6 +8,7 @@ import type { UiMainStat, UiPiece } from "../../design/adapter.js";
 import { qualityTierFromScore, type QualityTier } from "../../lib/quality.js";
 import { baseStage } from "../../lib/solver/reroll.js";
 import { gradeAtLeast, isSingularityGrade, passiveOfUiPiece, type SingularityGrade } from "../../lib/singularityPassives.js";
+import { MAX_COPIES_KEPT } from "../../lib/inventory/copies.js";
 import { NO_REACTOR_RANKS, chaosCriteriaActive, isChaosMinRank, matchesChaos, reactorRanksActive, readReactorRanks, type ReactorRanks } from "../../lib/chaos/chaosFilter.js";
 
 // Gear-rollable stat keys — everything in `STAT` minus the three set-only
@@ -87,6 +88,8 @@ export interface FilterState {
   chaosMinRank: number;
   /** The kind and ranks a reactor's lines must hold together. */
   reactorRanks: ReactorRanks;
+  /** The talismans and modules beyond the first N copies (`lib/inventory/copies.ts`); 0 = off. */
+  copiesKept: number;
   singularityOnly: boolean;
   query: string;
 }
@@ -128,6 +131,7 @@ export function emptyFilters(): FilterState {
     chaosEffects: new Set(),
     chaosMinRank: 0,
     reactorRanks: { ...NO_REACTOR_RANKS },
+    copiesKept: 0,
     singularityOnly: false,
     query: "",
   };
@@ -155,6 +159,7 @@ export const FILTER_CODEC = {
     out.chaosLineMode = clean.chaosLineMode === "and" ? "and" : "or";
     out.chaosMinRank = isChaosMinRank(clean.chaosMinRank) ? clean.chaosMinRank : 0;
     out.reactorRanks = readReactorRanks(clean.reactorRanks);
+    out.copiesKept = Number.isInteger(out.copiesKept) && out.copiesKept > 0 && out.copiesKept <= MAX_COPIES_KEPT ? out.copiesKept : 0;
     return out;
   },
 };
@@ -251,6 +256,7 @@ export const CRITERIA = {
   passives: { label: "+15 passive", slots: ROLLED, active: (f) => f.passives.size > 0, off: () => ({ passives: new Set(), passiveMinGrade: "C" }) },
   chaosLines: { label: "Reactor lines", slots: ["reactor"], active: (f) => f.chaosLines.size > 0, off: () => ({ chaosLines: new Set() }) },
   reactorRanks: { label: "Line ranks", slots: ["reactor"], active: (f) => reactorRanksActive(f.reactorRanks), off: () => ({ reactorRanks: { ...NO_REACTOR_RANKS } }) },
+  copiesKept: { label: "Extra copies", slots: ["talisman", "module"], active: (f) => f.copiesKept > 0, off: () => ({ copiesKept: 0 }) },
   chaosEffects: { label: "Module effect", slots: ["module"], active: (f) => f.chaosEffects.size > 0, off: () => ({ chaosEffects: new Set() }) },
   chaosMinRank: { label: "Minimum rank", slots: CHAOS, active: (f) => f.chaosMinRank > 0, off: () => ({ chaosMinRank: 0 }) },
   baseRolls: { label: "Base rolls", slots: ROLLED, active: (f) => baseRollsActive(f.baseRolls), off: () => ({ baseRolls: emptyFilters().baseRolls }) },
@@ -353,6 +359,7 @@ export function matchesFilters(p: UiPiece, f: FilterState): boolean {
   // in the modal — useful when looking for swappable inventory.
   if (!f.showEquipped && p.status === "equipped") return false;
   if (f.hideLocked && p.locked) return false;
+  if (f.copiesKept > 0 && !(p.copy !== undefined && p.copy > f.copiesKept)) return false;
   // Trim before testing so a whitespace-only query is a no-op here too —
   // otherwise it filters the grid while `activeFilterCount` (which trims)
   // shows no active filter, an invisible mismatch.

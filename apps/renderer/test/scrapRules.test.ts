@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { parseGearPiece, type RawItem } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { FILTER_CODEC, emptyFilters, matchesFilters, type FilterState } from "../src/screens/inventory/filters.js";
-import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5 } from "../src/lib/storage/inventoryFilterPresets.js";
+import { withCopies } from "../src/lib/inventory/copies.js";
+import { SCRAP_5, SCRAP_6, SCRAP_MODULE_COPIES, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES } from "../src/lib/storage/inventoryFilterPresets.js";
 import { rulesCodec, matchesScrap, addRule, clampRuleIndex, matchesAnyRule, removeRule, ruleLabel, setRule } from "../src/lib/inventory/scrapRules.js";
 
 // RULES_CODEC's default reads the Scrap default: an empty localStorage → the built-in.
@@ -102,6 +103,75 @@ describe("matchesScrap: each list judges its own category", () => {
   });
 });
 
+describe("Scrap extra modules", () => {
+  /** `id:grade`, "e" equipped, "l" locked. */
+  const mod = (spec: string, effect: string | null = "UO_MODULE_ATTACKER_01", classLimit = "Striker"): UiPiece => {
+    const [id, g, flag] = spec.split(":");
+    return {
+      ...piece(0, []), id: id!, slot: "module", classLimit: classLimit as UiPiece["classLimit"], locked: flag === "l", status: flag === "e" ? "equipped" : "free",
+      chaos: { kind: "module", lines: [], effect, ...(g ? { effectGrade: Number(g) } : {}) },
+    } as UiPiece;
+  };
+  const offered = (ps: UiPiece[], over: Partial<FilterState> = {}) =>
+    withCopies(ps).filter((p) => matchesScrap(p, { gear: [], special: [{ ...SCRAP_MODULE_COPIES.filters(), ...over }] })).map((p) => p.id);
+  const six = ["1:4", "2:9", "3:1", "4:5", "5:5", "6:7"].map((s) => mod(s));
+
+  it("keeps the 5 best ranks, offers the rest; the number can change", () => {
+    expect(offered(six)).toEqual(["2"]);
+    expect(offered(six.slice(1))).toEqual([]);
+    expect(offered(six, { copiesKept: 2 })).toEqual(["2", "4", "5", "6"]);
+  });
+
+  it("an equipped or locked copy counts among those kept and is never offered", () => {
+    expect(offered([mod("7:10:e"), mod("8:10:l"), ...six])).toEqual(["2", "5", "6"]);
+    expect(offered(["1", "2", "3", "4", "5", "6", "7"].map((i) => mod(`${i}:10:${Number(i) % 2 ? "e" : "l"}`)))).toEqual([]);
+  });
+
+  it("same rank: the same ones whatever the order", () => {
+    const same = ["9", "10", "11", "12", "13", "100"].map((i) => mod(`${i}:6`));
+    expect(offered(same)).toEqual(["100"]);
+    expect(offered([...same].reverse())).toEqual(["100"]);
+  });
+
+  it("by effect id and class; an unknown effect or rank is never offered", () => {
+    expect(offered([...six.slice(0, 4), mod("7:9", "UO_MODULE_ATTACKER_02"), mod("8:9", "UO_MODULE_ATTACKER_01", "Mage")])).toEqual([]);
+    expect(offered(Array.from({ length: 8 }, (_, i) => mod(`${i}:9`, null)))).toEqual([]);
+    expect(offered(Array.from({ length: 8 }, (_, i) => mod(`${i}`)))).toEqual([]);
+  });
+
+  it("another criterion narrows the list without changing who is extra", () => {
+    expect(offered([...six, mod("7:10")], { chaosMinRank: 6 })).toEqual([]);
+    expect(offered([...six, mod("7:10")], { query: "nothing" })).toEqual([]);
+  });
+});
+
+describe("Scrap extra talismans", () => {
+  const tal = (id: number, over: Partial<UiPiece> = {}): UiPiece => ({
+    ...piece(6, []), id: String(id), slot: "talisman", locked: false, chaos: null, setId: "3023, 3123", main: [{ stat: "atkPct" }] as UiPiece["main"],
+    gemSlots: [{ unlocked: true, gem: null }], ...over,
+  });
+  const offered = (ps: UiPiece[]) => withCopies(ps).filter((p) => matchesScrap(p, { gear: [], special: [SCRAP_TALISMAN_COPIES.filters()] })).map((p) => p.id);
+  const four = [1, 2, 3, 4].map((i) => tal(i));
+
+  it("beyond 4 of the same talisman with the same main stat", () => {
+    expect(offered(four)).toEqual([]);
+    expect(offered([...four, tal(5), tal(6)])).toEqual(["5", "6"]);
+    expect(offered([...four, tal(5, { main: [{ stat: "hpPct" }] as UiPiece["main"] }), tal(6, { setId: "3024, 3124" })])).toEqual([]);
+  });
+
+  it("the equipped, locked, enhanced and gemmed ones take the first places, never offered", () => {
+    const gem = { type: "ATK", level: 1, stat: "atk", percent: false, value: 1 };
+    const used = [tal(7, { status: "equipped" }), tal(8, { locked: true }), tal(9, { enhance: 3 }), tal(10, { gemSlots: [{ unlocked: true, gem }] as UiPiece["gemSlots"] })];
+    expect(offered([...used, tal(1)])).toEqual(["1"]);
+    expect(offered([...used, tal(11, { locked: true })])).toEqual([]);
+  });
+
+  it("a 5★ has its own effect id: it takes no 6★'s place; an unknown id is never offered", () => {
+    expect(offered([...four, ...[5, 6].map((i) => tal(i, { stars: 5, setId: "3012" }))])).toEqual([]);
+    expect(offered([1, 2, 3, 4, 5, 6].map((i) => tal(i, { setId: null })))).toEqual([]);
+  });
+});
+
 describe("RULES_CODEC", () => {
   it("round-trips an array, Sets included", () => {
     const rules = [sixNot333, { ...five, query: "ring", subMode: "and" as const }];
@@ -119,9 +189,10 @@ describe("RULES_CODEC", () => {
   });
 
   it("Special Gear's default: 5★ talismans, then element reactors", () => {
-    expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_REACTOR_ELEMENT.filters()]);
+    expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_TALISMAN_COPIES.filters(), SCRAP_REACTOR_ELEMENT.filters(), SCRAP_MODULE_COPIES.filters()]);
     expect(rulesCodec("special").deserialize("{").map(ruleLabel)).toEqual([
-      "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Reactor · only element lines, none A+ · unequipped · unlocked",
+      "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Talisman · copies beyond 4 · unequipped · unlocked · +0 · no gems", "Reactor · only element lines, none A+ · unequipped · unlocked",
+      "Module · copies beyond 5 · unequipped · unlocked",
     ]);
   });
 

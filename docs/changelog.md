@@ -15,8 +15,10 @@
   dans la liste dont il parle (`categoryOf`), sinon celle de la règle active.
 - ✅ Une liste vide, ou une règle où rien n'est choisi, ne propose aucune pièce (elle les proposait toutes). La dernière règle peut être retirée.
 - ✅ Règles d'office de Special Gear : « Scrap 5★ talismans » (non équipé, non verrouillé, +0, sans gemme) et « Scrap element reactors » (non équipé, non verrouillé, toutes
-  les lignes contre un élément et toutes sous A). Rien pour les Modules. Un EE n'est jamais proposé, quelle que soit la règle.
-- ✅ Nouveaux critères : `hideLocked`, `noGems`, `reactorRanks` (type de lignes, seules ou non, combien au rang donné). Un rang inconnu ne passe jamais.
+  les lignes contre un élément et toutes sous A), « Scrap extra talismans » (au-delà de 4) et « Scrap extra modules » (au-delà des 5 meilleurs). Un EE n'est jamais proposé, quelle que soit la règle.
+- ✅ Nouveaux critères : `hideLocked`, `noGems`, `reactorRanks` (type de lignes, seules ou non, combien au rang donné), `copiesKept`. Un rang inconnu ne passe jamais.
+- ✅ Doublon = même identifiant d'effet, jamais le texte, avec la même classe (Module) ou la même stat principale (Talisman, dont l'identifiant diffère d'une étoile à
+  l'autre). `withCopies` classe les exemplaires une fois sur tout l'inventaire (équipés, verrouillés, améliorés ou avec gemme, puis rang, puis uid) : aucun filtre ne change qui est en trop. Effet ou rang inconnu : jamais proposé.
 - ✅ Scrap n'affiche plus « N filters without an available piece » (gardé dans Pieces) ; la règle choisie est plus marquée et son infobulle dit ce qu'elle fait.
 
 ### 🧩 Gear › Filter : la fenêtre suit la catégorie (demande du 23/12, 2026-12-23)

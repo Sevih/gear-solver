@@ -103,6 +103,7 @@ export function ruleLabel(f: FilterState): string {
       : `${f.chaosLines.size} lines (${f.chaosLineMode === "and" ? "all" : "any"})`);
   }
   if (reactorRanksActive(f.reactorRanks)) parts.push(reactorRanksLabel(f.reactorRanks));
+  if (f.copiesKept > 0) parts.push(`copies beyond ${f.copiesKept}`);
   if (f.chaosEffects.size > 0) parts.push(`${f.chaosEffects.size} ${f.chaosEffects.size === 1 ? "module effect" : "module effects"}`);
   if (f.chaosMinRank > 0) parts.push(`rank ${CHAOS_MIN_RANKS.find((r) => r.grade === f.chaosMinRank)?.label ?? f.chaosMinRank}`);
   if (!f.showEquipped) parts.push("unequipped");

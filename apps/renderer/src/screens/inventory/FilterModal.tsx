@@ -16,6 +16,7 @@ import {
   CRITERIA, GEAR_STATS, SCRAP_CATEGORIES, TAB_SLOTS, clearCriteria, criterionSpeaksOf, emptyFilters, scopeSlots, strayCriteria, categoryOf,
   type BaseRollsFilter, type CriterionId, type FilterState, type InvTab, type ScrapCategory,
 } from "./filters.js";
+import { MAX_COPIES_KEPT } from "../../lib/inventory/copies.js";
 import {
   CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, REACTOR_RANKS_WHICH, type ReactorLineKind, type ReactorRanks, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
 } from "../../lib/chaos/chaosFilter.js";
@@ -883,6 +884,25 @@ export function FilterModal({
                   </FPill>
                 ))}
               </div>
+            </ModalSection>
+          )}
+
+          {shows("copiesKept") && (
+            <ModalSection label="Extra copies">
+              <label className="flex flex-wrap items-center gap-2 text-[12px] text-white">
+                <select value={draft.copiesKept} aria-label="Extra copies" className={SELECT_CLASS} onChange={(e) => setDraft({ ...draft, copiesKept: Number(e.target.value) })}>
+                  <option value={0}>All pieces</option>
+                  {Array.from({ length: MAX_COPIES_KEPT }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>{`beyond ${n} ${n === 1 ? "copy" : "copies"}`}</option>
+                  ))}
+                </select>
+                <span className="text-[10px] text-white/60">
+                  Copies: {[
+                    slots.includes("talisman") && "the same talisman with the same main stat",
+                    slots.includes("module") && "the same Module effect for the same class, best rank kept first",
+                  ].filter(Boolean).join("; ")}. Equipped, locked, enhanced or gemmed ones are kept first and never listed. Counted on your whole inventory.
+                </span>
+              </label>
             </ModalSection>
           )}
 

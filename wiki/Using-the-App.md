@@ -772,6 +772,10 @@ A dense, searchable grid of every gear piece you own.
   **no other line** leaves out the Reactors that also have another kind), and how many of them reach a rank:
   **all**, **at least one**, **not all** or **none**. E.g. element lines, no other line, **none** at **A+** keeps the
   Reactors holding nothing but element lines below A.
+- **Extra copies** (Talismans and Modules): the pieces **beyond N copies** — the same talisman with the same
+  main stat, or the same Module effect for the same class, best rank kept first. An equipped, locked,
+  enhanced or gemmed copy counts among the N and never shows; a 5★ talisman never counts among the 6★. Copies are
+  counted on your whole inventory: the other filters and the search don't change which ones are extra.
 - **Hide locked** (top of the modal) leaves out locked pieces; **No gems** keeps the Talismans and EE without a gem.
 - **Base rolls** (in the Filter modal): the initial tiers of a piece's substats, best line first,
   before reforge and enhancement — the same "3/3/3/1" as the Transistone reroll. Pick an operator
@@ -793,9 +797,11 @@ A dense, searchable grid of every gear piece you own.
   available piece", in Pieces only). Three built-in sets (always first, can't be deleted) keep the unequipped gear
   (weapon, accessory, armor) at +0, T0, never reforged: **Scrap 5★** every such 5★ piece, **Scrap
   6★** the 6★ ones with Base rolls **not at least 3/3/3/X** — the pieces without three lines at 3 —,
-  **Scrap non-legendary** every Normal, Superior and Epic one, whatever its stars and rolls. Two more
-  are for Special Gear, unequipped and unlocked: **Scrap 5★ talismans** (at +0, without a gem) and **Scrap
-  element reactors** (every line a DMG Increase or DMG Reduction against an element, all below rank A).
+  **Scrap non-legendary** every Normal, Superior and Epic one, whatever its stars and rolls. Four more
+  are for Special Gear, unequipped and unlocked: **Scrap 5★ talismans** (at +0, without a gem), **Scrap extra
+  talismans** (at +0, without a gem, beyond 4 copies), **Scrap
+  element reactors** (every line a DMG Increase or DMG Reduction against an element, all below rank A) and
+  **Scrap extra modules** (beyond the 5 best copies).
 - **Sort**: by enhance level, stars, breakthrough, or by a specific substat's value.
 - **Scrap value** (a card under the piece card, once a filter is set or pieces are selected): what
   the pieces would return in-game — the gold from selling them, and the gold and materials from
@@ -833,8 +839,7 @@ The same grid, set up to pick what to sell or dissolve:
 - **Gear** and **Special Gear** each have their own list of rules, and a rule only judges its own kind.
   **All** shows both, each chip saying which (`Gear 1 · …`, `Special 1 · …`). A list without a rule, or a
   rule with nothing picked yet, offers no piece. An EE is never offered.
-- Special Gear opens on **Scrap 5★ talismans** and **Scrap element reactors**; Modules have no rule of their
-  own yet.
+- Special Gear opens on **Scrap 5★ talismans**, **Scrap extra talismans**, **Scrap element reactors** and **Scrap extra modules**.
 - Gear opens on three rules, the built-in **Scrap 5★**, **Scrap 6★** and **Scrap non-legendary** filter
   sets above (every 5★, the 6★ not at least 3/3/3/X, everything below Legendary), and keeps its own filters, apart from Pieces'. They are
   **rules**: a row of chips under the slot bar shows one per rule (`1 · 5★ · unequipped · …`,

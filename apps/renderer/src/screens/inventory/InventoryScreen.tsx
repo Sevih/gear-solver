@@ -5,6 +5,7 @@ import type { DesignRarity, SlotId } from "../../design/tokens.js";
 import { toUiPiece, type UiPiece } from "../../design/adapter.js";
 import type { QualityTier } from "../../lib/quality.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, SCRAP_CATEGORIES, scopeSlots, strayCriteria, tabSlots, talismanEffectOf, type FilterState, type InvTab, type ScrapCategory } from "./filters.js";
+import { withCopies } from "../../lib/inventory/copies.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
 import { SubTabBar, SlotBar } from "./InventoryTabs.js";
@@ -102,7 +103,6 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const kept: ScrapCategory = storedCategory === "special" ? "special" : "gear";
   const category: ScrapCategory = tab !== "all" ? tab : allRules[kept].length > 0 ? kept : kept === "gear" && specialRules.length > 0 ? "special" : "gear";
   const scrapRules = allRules[category];
-  const setScrapRules = setRulesOf[category];
   const storedRuleIdx = category === "gear" ? gearRuleIdx : specialRuleIdx;
   const ruleIdx = clampRuleIndex(storedRuleIdx, scrapRules.length);
   const scrapF = scrapRules[ruleIdx] ?? NO_FILTERS;
@@ -111,14 +111,14 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const view: InvTab = scrapMode ? category : tab;
   const viewSlots = tabSlots(view, scrapMode);
   const setScrapF = useCallback((next: SetStateAction<FilterState>) => {
-    setScrapRules((prev) => {
+    (category === "gear" ? setGearRules : setSpecialRules)((prev) => {
       const i = clampRuleIndex(storedRuleIdx, prev.length);
       const cur = prev[i];
       if (!cur) return prev;
       const value = typeof next === "function" ? next(cur) : next;
       return value === cur ? prev : setRule(prev, i, value);
     });
-  }, [storedRuleIdx, setScrapRules]);
+  }, [category, storedRuleIdx, setGearRules, setSpecialRules]);
   const f = scrapMode ? scrapF : piecesF;
   const setF = scrapMode ? setScrapF : setPiecesF;
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
@@ -138,7 +138,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const scrapDefaults = useMemo(() => (scrapMode ? { gear: scrapDefaultPresets("gear"), special: scrapDefaultPresets("special") } : null), [scrapMode, filterModalOpen]);
 
   // The grid's pieces, the Chaos reactors / modules among them (Special Gear).
-  const ui = useMemo<UiPiece[]>(() => (inventory ? inventory.gear.map((g) => toUiPiece(g, game)) : []), [inventory, game]);
+  const ui = useMemo<UiPiece[]>(() => (inventory ? withCopies(inventory.gear.map((g) => toUiPiece(g, game))) : []), [inventory, game]);
   // No inventory yet is not an empty one: until it loads, `ui` is empty and
   // every availability with it, so the auto-prune below waits for this flag.
   const inventoryReady = inventory !== null;

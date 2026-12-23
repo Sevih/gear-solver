@@ -94,6 +94,11 @@ describe("reactorRanks", () => {
     for (const which of ["all", "one", "notAll", "none"] as const) expect(pass(lines(["atkPct", 9], ["hpPct"]), { which, minRank: 6 }), which).toBe(false);
   });
 
+  it("copiesKept round-trips, out of bounds reads as off", () => {
+    expect(FILTER_CODEC.deserialize('{"copiesKept":7}').copiesKept).toBe(7);
+    for (const v of ["0", "-1", "2.5", "21", '"5"']) expect(FILTER_CODEC.deserialize(`{"copiesKept":${v}}`).copiesKept, v).toBe(0);
+  });
+
   it("round-trips; an unreadable part reads at rest", () => {
     const f = { ...emptyFilters(), hideLocked: true, reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 } as ReactorRanks };
     expect(FILTER_CODEC.deserialize(FILTER_CODEC.serialize!(f))).toEqual(f);
@@ -126,16 +131,16 @@ describe("criteria and slots", () => {
     ...emptyFilters(), singularityOnly: true, enhanceZero: true, breakthroughZero: true, notReforged: true, stars: new Set([6]), rarities: new Set(["epic"]),
     classes: new Set(["Mage"]), quality: new Set(["good"]), reachable: new Set(["good"]), mains: new Set(["atkPct"]), subs: new Set(["spd"]),
     talismans: new Set(["T"]), passives: new Set(["P"]), passiveMinGrade: "A", chaosLines: new Set(["atkPct"]), chaosEffects: new Set(["UO_X"]), chaosMinRank: 3, noGems: true,
-    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 },
+    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 }, copiesKept: 5,
     baseRolls: { op: "gte", lines: [3, null, null, null], not: false }, armorSets: new Set(["1"]),
   };
   const speaks = (...slots: SlotId[]) => (Object.keys(CRITERIA) as CriterionId[]).filter((id) => criterionSpeaksOf(id, slots)).sort();
 
   it("each kind's list", () => {
-    expect(speaks("talisman")).toEqual(["enhanceZero", "mains", "noGems", "stars", "subs", "talismans"]);
+    expect(speaks("talisman")).toEqual(["copiesKept", "enhanceZero", "mains", "noGems", "stars", "subs", "talismans"]);
     expect(speaks("exclusive")).toEqual(["enhanceZero", "mains", "noGems", "subs"]);
     expect(speaks("reactor")).toEqual(["chaosLines", "chaosMinRank", "rarities", "reactorRanks"]);
-    expect(speaks("module")).toEqual(["chaosEffects", "chaosMinRank", "classes", "rarities"]);
+    expect(speaks("module")).toEqual(["chaosEffects", "chaosMinRank", "classes", "copiesKept", "rarities"]);
     expect(speaks("helmet")).not.toContain("classes");
     expect(speaks("weapon")).not.toContain("armorSets");
     expect(speaks(...TAB_SLOTS.all)).toHaveLength(Object.keys(CRITERIA).length);

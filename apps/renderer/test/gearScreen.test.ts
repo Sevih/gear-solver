@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GearPiece, GearSlot, Inventory } from "@gear-solver/core";
 import { GearScreen } from "../src/screens/gear/GearScreen.js";
-import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5 } from "../src/lib/storage/inventoryFilterPresets.js";
+import { SCRAP_5, SCRAP_6, SCRAP_MODULE_COPIES, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES } from "../src/lib/storage/inventoryFilterPresets.js";
 import { defaultRules, ruleLabel } from "../src/lib/inventory/scrapRules.js";
 import { emptyFilters } from "../src/screens/inventory/filters.js";
 import { BuildsScreen } from "../src/screens/BuildsScreen.js";
@@ -78,7 +78,7 @@ describe("GearScreen", () => {
 
   it("Scrap: the link naming the built-ins, and why no card when the tables lack scrap prices", () => {
     const html = render(inventory, "scrap");
-    expect(html).toContain(`>${SCRAP_5.name} + ${SCRAP_6.name} + ${SCRAP_NON_LEGENDARY.name} + ${SCRAP_TALISMAN_5.name} + ${SCRAP_REACTOR_ELEMENT.name}</button>`);
+    expect(html).toContain(`>${SCRAP_5.name} + ${SCRAP_6.name} + ${SCRAP_NON_LEGENDARY.name} + ${SCRAP_TALISMAN_5.name} + ${SCRAP_TALISMAN_COPIES.name} + ${SCRAP_REACTOR_ELEMENT.name} + ${SCRAP_MODULE_COPIES.name}</button>`);
     expect(html).toContain("The loaded game tables carry no scrap prices");
     for (const label of [">All<", ">Gear<", ">Special Gear<"]) expect(html).toContain(label);
   });
@@ -123,7 +123,7 @@ describe("Scrap filters", () => {
     const html = render(inventory, "scrap");
     expect(html).toContain(`>Gear 1 · ${ruleLabel(SCRAP_5.filters())}</button>`);
     expect(html).toContain(`>Special 1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}</button>`);
-    expect(html).toContain(`>Special 2 · ${ruleLabel(SCRAP_REACTOR_ELEMENT.filters())}</button>`);
+    expect(html).toContain(`>Special 3 · ${ruleLabel(SCRAP_REACTOR_ELEMENT.filters())}</button>`);
     expect(html).toContain(">+ Gear rule</button>");
     expect(html).toContain(">+ Special rule</button>");
   });
