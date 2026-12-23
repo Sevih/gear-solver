@@ -138,7 +138,7 @@ describe("the panel", () => {
     expect(h).toContain("2 missing");
     expect(h).not.toContain("Heroes of the plan");
   });
-  const usesOf = (o: Record<string, number>, complete = true): HeroUses => ({ max: 2, complete, of: (u) => o[u] ?? 0 });
+  const usesOf = (o: Record<string, number>, complete = true): HeroUses => ({ max: 2, complete, unseen: !complete, of: (u) => o[u] ?? 0 });
   it("in a run, the waves each hero won; at 2/2 their team can't be picked", () => {
     const at2 = state({ run: { kind: "rift", tier: 1, wave: 2 } });
     const picks = { 1: { boss: "A", team: "a" }, 2: { boss: "C", team: "c" }, 3: { boss: "E", team: "e" } };

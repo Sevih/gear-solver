@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔎 Petits constats de revue (R-377, R-384, R-385, R-398, 2026-12-23)
+
+- ✅ Brouillons d'équipe : un changement est calculé une fois, sur ce que le précédent a laissé (`storeWriter`). Deux changements avant le même affichage ne se contredisent plus.
+- ✅ Chaos Rift : un héros dont le compte dépasse ce qui est possible n'est plus compté deux fois ni barré à tort. Reste un cas que la capture ne distingue pas : une équipe incomplète avant la connexion, puis un seul héros relu.
+- ✅ Chaos Rift : le bandeau des comptes incomplets dit la vraie raison, un compte relu en cours de Rift ou une équipe jamais vue.
+- ✅ Plugin 0.10.2 : deux équipes du classement reçues avant que la première soit appliquée ne sont plus rangées, au lieu de l'être sous le mauvais joueur.
+
 ### 🪟 Windows : extraction des zips depuis un terminal PowerShell 7 (CI du 23/12, 2026-12-23)
 
 - ✅ Lancée depuis PowerShell 7, l'app lui empruntait `PSModulePath` : `powershell.exe` 5.1 chargeait l'`Expand-Archive` de PowerShell 7 et l'installation de BepInEx échouait. `expandZip` ne lui donne plus que ses propres modules.

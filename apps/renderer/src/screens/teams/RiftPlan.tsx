@@ -20,7 +20,7 @@ import {
   atTier, currentTier, depthsOpen, elementName, entriesLeft, heroWaves, missingNeeds, needsText, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf, waveStatus,
   type MissingNeed, type RiftPlan as Plan, type RiftPlans, type WaveStatus,
 } from "../../lib/teams/riftPlan.js";
-import { spentIn, usesText, type HeroUses } from "../../lib/teams/riftUses.js";
+import { spentIn, usesDoubt, usesText, type HeroUses } from "../../lib/teams/riftUses.js";
 import { RiftHero } from "./RiftHero.js";
 import { PlaceArt } from "./TeamsModes.js";
 import { num } from "../../lib/format.js";
@@ -137,7 +137,7 @@ export function RiftPlan({ table, state, uses: runUses = null, mode, game, heroe
         {nothing && <p className="text-[11.5px] text-amber-200/90">No team can enter one of these fights yet: place teams at these bosses, with the elements they ask for{uses && " and heroes who can still enter"}.</p>}
         {uses && !uses.complete && (
           <p role="status" className="text-[11.5px] text-amber-200/90">
-            {`The hero counts are incomplete: a wave of this Rift was won with a team Gear Solver didn't see. A hero marked « ?/${uses.max} » or « 1+/${uses.max} » may have played more. Every team is seen with the capture plugin up to date (Settings › Setup).`}
+            {`The hero counts are incomplete: ${usesDoubt(uses)}. A hero marked « ?/${uses.max} » or « 1+/${uses.max} » may have played more.${uses.unseen ? " Every team is seen with the capture plugin up to date (Settings › Setup)." : ""}`}
           </p>
         )}
 

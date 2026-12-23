@@ -601,8 +601,8 @@ first, « Live now » on the current one (Chaos Rift and the Pursuit Operation h
   0.7.0 or later; a second entry bought in the game shows without going back to the lobby.
   During a Rift, each portrait shows the waves its hero already won (« 1/2 »), here, in the team's card and in its hero list. At
   « 2/2 » a red cross covers the hero and a team that has them can't be planned or suggested for the waves left; you can still edit
-  it. A wave lost doesn't count, and a new Rift starts from 0. When a wave was won with a team Gear Solver didn't see, the
-  plan says so and the counts read « 1+/2 » or « ?/2 ».
+  it. A wave lost doesn't count, and a new Rift starts from 0. When a wave was won with a team Gear Solver didn't see, or
+  a hero's count was read again during the Rift, the plan says so and the counts read « 1+/2 » or « ?/2 ».
 - **Teams you play in the Chaos Rift** are filed under their boss, marked « Played », then « Won » once the wave is cleared, with
   the pieces your heroes wear at that moment. Each boss gets a team once: one you already have there stays as it is, and one
   you delete doesn't come back until you play it again. Turn it off in **Settings › Display**. It needs the plugin 0.9.0 or later.
