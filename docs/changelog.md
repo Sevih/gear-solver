@@ -22,6 +22,8 @@
 - ✅ « Scrap outclassed reactors » : Reactor Epic dont au moins 2 autres possédés ont toutes les lignes (même stat ou même élément, rang égal ou meilleur, une ligne ne sert
   qu'une fois). Deux jumeaux sont départagés (en usage, légendaire, uid) et ce qu'une autre règle propose ne compte pas : tout vendre en laisse toujours 2
   (`withBetterReactors`, `withBetterKept`, critère `betterOwned`).
+- ✅ Un Reactor ou un Module qui porte un Astral Prism reste proposé, avec un cadre et un badge fuchsia dans Scrap. Les boutons « Select … » le laissent de côté (le nombre est dit) et la
+  carte Scrap value prévient quand il y en a dans la sélection.
 - ✅ Doublon = même identifiant d'effet, jamais le texte, avec la même classe (Module) ou la même stat principale (Talisman, dont l'identifiant diffère d'une étoile à
   l'autre). `withCopies` classe les exemplaires une fois sur tout l'inventaire (équipés, verrouillés, améliorés ou avec gemme, puis légendaires, puis rang, puis uid) : aucun filtre ne change qui est en trop. Effet ou rang inconnu : jamais proposé.
 - ✅ Scrap n'affiche plus « N filters without an available piece » (gardé dans Pieces) ; la règle choisie est plus marquée et son infobulle dit ce qu'elle fait.

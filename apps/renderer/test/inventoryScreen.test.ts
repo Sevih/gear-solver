@@ -86,6 +86,7 @@ vi.mock("react-dom", async (importOriginal) => ({
 const { InventoryScreen } = await import("../src/screens/inventory/InventoryScreen.js");
 const { SlotBar, SubTabBar } = await import("../src/screens/inventory/InventoryTabs.js");
 const { FilterModal } = await import("../src/screens/inventory/FilterModal.js");
+const { ScrapCard } = await import("../src/screens/inventory/ScrapCard.js");
 const { VirtualGearGrid } = await import("../src/screens/inventory/VirtualGearGrid.js");
 const { ItemDetail } = await import("../src/screens/inventory/ItemDetail.js");
 
@@ -227,6 +228,26 @@ describe("InventoryScreen — Scrap lists", () => {
     chip(draw(), "1 ·").props.onClick();
     find<{ setTab: (t: string) => void }>(draw(), SubTabBar).props.setTab("special");
     expect(lit(draw())).toBeUndefined();
+  });
+
+  it("a piece with an Astral Prism: marked on Scrap, left out of Select all shown and counted, taken by a click", () => {
+    const prism = { itemId: 1, element: "CET_FIRE", level: 1, content: "BT_STAT_WORLD_BOSS", stat: "atk", value: 5, percent: true };
+    const reactor = (uid: string, prisms?: unknown[]) => ({ ...piece(uid, "chaosReactor", []), rarity: "epic", prisms });
+    const two = { gear: [reactor("7"), reactor("8", [prism, prism])], characters: [] } as unknown as Inventory;
+    session.set("gs.inv.tab", JSON.stringify("special"));
+    session.set("gs.gear.scrap.specialFilters", rulesCodec("special").serialize([{ ...emptyFilters(), slots: new Set(["reactor"]) }]));
+    session.set("gs.gear.scrap.selectMode", "true");
+    const draw = () => runtime.render(() => InventoryScreen({ inventory: two, game: scrapGame, mode: "scrap" }));
+    const card = () => find<{ prismSelected: number; prismLeft: number; selectedCount: number; onSelectShown: () => void; onClear: () => void }>(draw(), ScrapCard).props;
+    const state = () => { const c = card(); return [c.selectedCount, c.prismSelected, c.prismLeft]; };
+    expect(find<{ warnPrisms: boolean }>(draw(), VirtualGearGrid).props.warnPrisms).toBe(true);
+    expect(state()).toEqual([0, 0, 0]);
+    card().onSelectShown();
+    expect(state()).toEqual([1, 0, 1]);
+    find<{ onSelect: (id: string) => void }>(draw(), VirtualGearGrid).props.onSelect("8");
+    expect(state()).toEqual([2, 1, 0]);
+    card().onClear();
+    expect(state()).toEqual([0, 0, 0]);
   });
 
   it("an EE selected on Pieces isn't counted on Scrap, and stays selected on Pieces", () => {

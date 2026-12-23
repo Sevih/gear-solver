@@ -102,6 +102,8 @@
   Module, nor an EE.
 - **See what a Scrap rule picks**: each rule shows how many pieces it offers; click it to outline them in the grid and dim
   the others, click again to stop. Your selection doesn't change.
+- **Astral Prisms can't be missed**: in Scrap, a Reactor or Module carrying one has a bright pink frame and badge. **Select all
+  shown** leaves it out and says so, and the Scrap value card warns when one is selected.
 - **An empty Scrap list, or a rule with nothing picked, offers no piece**, where it used to offer all of them.
 - **New filters**: **Hide locked**, **No gems**, **Reactor line ranks** (which lines, how many at which rank, and the stats you find useless),
   **Outclassed Reactors** and **Extra copies** (Talismans and Modules).

@@ -28,6 +28,8 @@ interface GearItemProps {
   /** While a Scrap rule is highlighted: whether it offers this piece (green
    *  outline) or not (dimmed). Only shown: the clicks don't change. */
   highlight?: boolean;
+  /** Warn that the piece carries Astral Prisms (Scrap). */
+  warnPrisms?: boolean;
 }
 
 /** Icon-only grid tile — clicking it surfaces the full detail in the left
@@ -46,7 +48,7 @@ interface GearItemProps {
  *                 rose "never used" mark steps left of it).
  *  The displayed piece is conveyed by a soft cyan halo (ring + outer glow)
  *  rather than a hard border so the focus reads as ambient light, not a frame. */
-export const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect, excluded, onToggleExclude, selected, onToggleSelect, highlight }: GearItemProps) {
+export const GearTile = memo(function GearTile({ piece, equippedChar, active, onSelect, excluded, onToggleExclude, selected, onToggleSelect, highlight, warnPrisms }: GearItemProps) {
   // Ctrl+click toggles the selection without touching the panel; a plain
   // click goes to the screen, which decides (selection mode or not).
   const onClick = useCallback((e: MouseEvent) => {
@@ -68,12 +70,15 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
     e.preventDefault();
     onToggleExclude(piece.id);
   }, [onToggleExclude, piece.id]);
+  const prisms = warnPrisms ? piece.prisms : undefined;
+  const prismIcon = prisms?.find((p) => p.icon)?.icon;
   return (
     <button
       onClick={onClick}
       onContextMenu={onCtx}
       title={[
         piece.name,
+        prisms && `CARRIES ${prisms.length === 1 ? "AN ASTRAL PRISM" : `${prisms.length} ASTRAL PRISMS`} (${prisms.map((p) => p.title).join(", ")})`,
         selected && "selected (Ctrl+click to unselect)",
         excluded && "never used (right-click to allow)",
       ].filter(Boolean).join(" — ")}
@@ -97,6 +102,18 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
           the cyan stroke sits right on the icon's visual edge with no
           leftover lateral whitespace. Excluded pieces are dimmed. */}
       <EquipmentIcon piece={piece.iconPiece} size={92} className={highlight === false ? "opacity-25" : excluded ? "opacity-40" : undefined} />
+      {/* Astral Prisms at stake: a fuchsia frame inside the tile's own border
+          and a badge, above the art, so neither the dimming, the green
+          highlight, the cyan halo nor the amber tick hides them. */}
+      {prisms && (
+        <>
+          <span className="pointer-events-none absolute inset-0 rounded-md border-[3px] border-fuchsia-500 shadow-[inset_0_0_14px_2px_rgba(217,70,239,0.75)]" />
+          <span className="pointer-events-none absolute bottom-0 right-0 z-10 flex h-7 items-center gap-0.5 rounded-br-md rounded-tl-md bg-fuchsia-600 px-1 text-[10px] font-bold leading-none text-white">
+            {prismIcon ? <img src={`/img/items/${prismIcon}.webp`} alt="" className="h-5.5 w-5.5 object-contain" /> : "PRISM"}
+            {prisms.length > 1 && `×${prisms.length}`}
+          </span>
+        </>
+      )}
       {/* Top-right corner: the selection tick takes the very corner; the
           "never used" mark steps left of it when both show, so neither
           hides the other. The wearer's face lives on the left. */}
@@ -174,7 +191,7 @@ export function gridColumns(width: number): number {
   return Math.max(1, Math.floor((width + TILE_GAP) / (TILE_SIZE + TILE_GAP)));
 }
 export function VirtualGearGrid({
-  items, selectedId, onSelect, charsByUid, excludedPieces, onToggleExclude, selection, onToggleSelect, highlighted,
+  items, selectedId, onSelect, charsByUid, excludedPieces, onToggleExclude, selection, onToggleSelect, highlighted, warnPrisms,
 }: {
   items: UiPiece[];
   selectedId: string | null;
@@ -186,6 +203,8 @@ export function VirtualGearGrid({
   onToggleSelect?: (id: string) => void;
   /** The pieces of the highlighted Scrap rule, the others dimmed; absent = none highlighted. */
   highlighted?: Set<string>;
+  /** Mark the pieces carrying Astral Prisms (Scrap). */
+  warnPrisms?: boolean;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -251,6 +270,7 @@ export function VirtualGearGrid({
                       selected={selection?.has(p.id) ?? false}
                       onToggleSelect={onToggleSelect}
                       highlight={highlighted?.has(p.id)}
+                      warnPrisms={warnPrisms}
                     />
                   );
                 })}

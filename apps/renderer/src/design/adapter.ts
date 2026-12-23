@@ -157,6 +157,8 @@ export interface UiPiece {
   /** Chaos reactor / module only: what the filters' Chaos section reads
    *  (`lib/chaos/chaosFilter.ts`). Null on other gear. */
   chaos: UiChaos | null;
+  /** Its Astral Prisms, absent without any: they go with the piece. */
+  prisms?: { icon: string | null; title: string }[];
   /** Free talisman / module: its place among its copies (`lib/inventory/copies.ts`). */
   copy?: number;
   /** Reactor: how many owned ones are as good or better (`lib/inventory/betterReactors.ts`). */
@@ -340,6 +342,10 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
     gemSlots,
     chaosLines: chaos ? chaos.lines : null,
     chaos: uiChaosOf(g),
+    // `chaosViewOf` lists the prisms last, one line each.
+    ...(chaos && g.prisms?.length
+      ? { prisms: chaos.lines.slice(-g.prisms.length).map((l) => ({ icon: l.icon ?? null, title: l.detail ? `${l.detail}: ${l.text}` : l.text })) }
+      : {}),
     // Reforge max = contract `enhance.json › reforge` (fallback: DEFAULT_RULES):
     // star tier, 9 for a 6★ ascended.
     reforge: { n: g.reforgeCount, max: maxReforgesOf(g, g.ascended, game ? gameRulesOf(game) : DEFAULT_RULES) },

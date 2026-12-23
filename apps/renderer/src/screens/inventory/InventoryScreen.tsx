@@ -509,17 +509,19 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const onToggleSelect = useCallback((id: string) => {
     setSelection((prev) => toggleSelection(prev, id));
   }, [setSelection]);
-  const onSelectShown = useCallback(() => {
-    setSelection((prev) => addAll(prev, filtered.map((p) => p.id)));
-  }, [filtered, setSelection]);
+  // Astral Prisms go with their piece: the "Select …" buttons leave those pieces
+  // out, to be ticked one by one, and the card says how many.
+  const [prismLeft, setPrismLeft] = useState<string[]>([]);
+  const selectMany = useCallback((pieces: UiPiece[]) => {
+    setSelection((prev) => addAll(prev, pieces.filter((p) => !p.prisms).map((p) => p.id)));
+    setPrismLeft(pieces.filter((p) => p.prisms).map((p) => p.id));
+  }, [setSelection]);
+  const onSelectShown = useCallback(() => selectMany(filtered), [filtered, selectMany]);
   const onSelectExcluded = useCallback(() => {
     if (!excludedPieces) return;
-    setSelection((prev) => addAll(prev, [...excludedPieces].filter((id) => {
-      const p = uiById.get(id);
-      // Scrap never takes an EE.
-      return !!p && !(scrapMode && p.slot === "exclusive");
-    })));
-  }, [scrapMode, excludedPieces, uiById, setSelection]);
+    // Scrap never takes an EE.
+    selectMany([...excludedPieces].flatMap((id) => uiById.get(id) ?? []).filter((p) => !(scrapMode && p.slot === "exclusive")));
+  }, [scrapMode, excludedPieces, uiById, selectMany]);
 
   // Scrap's rule chips: pick the active rule, remove one, add an empty one
   // (made active, the modal opened on it). Back to the Scrap default: the rules
@@ -604,10 +606,12 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
             materials={scrapCard.materials}
             selectMode={selectMode}
             selectedCount={selection.size}
+            prismSelected={[...selection].filter((id) => uiById.get(id)?.prisms).length}
+            prismLeft={prismLeft.filter((id) => uiById.has(id) && !selection.has(id)).length}
             onToggleMode={() => setSelectMode((m) => !m)}
             onSelectShown={onSelectShown}
             onSelectExcluded={excludedPieces ? onSelectExcluded : undefined}
-            onClear={() => setSelection(new Set())}
+            onClear={() => { setSelection(new Set()); setPrismLeft([]); }}
           />
         )}
       </div>
@@ -731,6 +735,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
           selection={scrapReady ? selection : undefined}
           onToggleSelect={scrapReady ? onToggleSelect : undefined}
           highlighted={highlighted}
+          warnPrisms={scrapMode}
         />
       </div>
       <FilterModal

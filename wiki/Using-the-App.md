@@ -856,6 +856,9 @@ The same grid, set up to pick what to sell or dissolve:
   "6★, not ≥ 3/3/2/X" plus "5★".
 - Each chip ends with the number of pieces its rule offers. Clicking a chip also outlines them in **green** and
   dims the others, which stay clickable; a second click stops. It never changes the selection (amber check).
+- A Reactor or Module carrying an **Astral Prism** has a **pink frame** and the prism's badge. **Select all shown**
+  and **Select never used** leave it out and say how many they left: tick it yourself if you mean to. The Scrap
+  value card warns as soon as one is selected.
 - The link at the right of the slot bar puts the rules Scrap opens on back. To choose them, pick a
   filter set in **Filter › Filter sets** and click **Use for Scrap**: it is added as one more rule, in the list of the kind it is about
   (marked "(Scrap default)" in the list); on a set already in, the button reads **Drop from Scrap**

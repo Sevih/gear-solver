@@ -20,6 +20,10 @@ export interface ScrapCardProps {
   materials: MaterialRow[];
   selectMode: boolean;
   selectedCount: number;
+  /** Selected pieces carrying Astral Prisms. */
+  prismSelected?: number;
+  /** Those the last "Select …" button left out, to tick one by one. */
+  prismLeft?: number;
   onToggleMode: () => void;
   onSelectShown: () => void;
   /** Absent when the screen has no solver exclusions to offer. */
@@ -28,7 +32,7 @@ export interface ScrapCardProps {
 }
 
 export function ScrapCard({
-  scrap, label, materials, selectMode, selectedCount, onToggleMode, onSelectShown, onSelectExcluded, onClear,
+  scrap, label, materials, selectMode, selectedCount, prismSelected = 0, prismLeft = 0, onToggleMode, onSelectShown, onSelectExcluded, onClear,
 }: ScrapCardProps) {
   const { sell, dissolve, unknown } = scrap;
   const shown = materials.slice(0, MATERIALS_SHOWN);
@@ -80,6 +84,17 @@ export function ScrapCard({
 
       <p className="mt-2 text-[10.5px] leading-snug text-white/60">{notes.join(" · ")}</p>
 
+      {prismSelected > 0 && (
+        <p role="alert" className="mt-2 rounded-md border border-fuchsia-500 bg-fuchsia-600/30 px-2 py-1 text-[11px] font-semibold leading-snug text-white">
+          {prismSelected === 1 ? "1 selected piece carries an Astral Prism" : `${prismSelected} selected pieces carry Astral Prisms`}
+        </p>
+      )}
+      {prismLeft > 0 && (
+        <p className="mt-2 text-[10.5px] leading-snug text-fuchsia-300">
+          {prismLeft === 1 ? "1 piece with an Astral Prism not selected: tick it yourself if you mean to." : `${prismLeft} pieces with Astral Prisms not selected: tick them one by one if you mean to.`}
+        </p>
+      )}
+
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/6 pt-2.5">
         <CardButton
           onClick={onToggleMode}
@@ -90,9 +105,9 @@ export function ScrapCard({
         >
           {selectMode ? "Selecting…" : "Select pieces"}
         </CardButton>
-        <CardButton onClick={onSelectShown} title="Add every piece of the current view to the selection">Select all shown</CardButton>
+        <CardButton onClick={onSelectShown} title="Add every piece of the current view to the selection, except those carrying an Astral Prism">Select all shown</CardButton>
         {onSelectExcluded && (
-          <CardButton onClick={onSelectExcluded} title="Add every never-used piece to the selection">Select never used</CardButton>
+          <CardButton onClick={onSelectExcluded} title="Add every never-used piece to the selection, except those carrying an Astral Prism">Select never used</CardButton>
         )}
         <CardButton onClick={onClear} disabled={selectedCount === 0} title="Empty the selection">Clear</CardButton>
         <span className="ml-auto text-[10.5px] text-white/70">{selectedCount} selected</span>
