@@ -871,8 +871,10 @@ The same grid, set up to pick what to sell or dissolve:
   Deleting a set drops it; when none is left that list goes back to its built-in ones. A Scrap
   left on the former two (5★ and 6★) gets the third by itself; drop it and it stays dropped.
 - **Selection mode is on**: a click on a tile selects or unselects it (and shows its card).
-  The selection, the sub-tab, the sort and the piece shown are the same as in Pieces; an EE selected
-  there isn't counted here.
+  The selection, the sub-tab, the sort and the piece shown are the same as in Pieces. Only the selected
+  pieces the rules still offer on the open tab count here: one you equipped, locked or put in a preset since,
+  or of another tab, is left out, and the card says how many. Those the slot buttons hide do count, and the
+  card says so too.
 - The **Scrap value** card is always there: it prices your selection, or the pieces on screen when
   nothing is selected. When the synced game tables carry no sell / dissolve values, a line above the
   grid says so instead (sync game data in **Settings › Data & updates**).

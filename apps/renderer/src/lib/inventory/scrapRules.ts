@@ -10,7 +10,7 @@
 import type { UiPiece } from "../../design/adapter.js";
 import { RARITY, SLOT_BY, type DesignRarity } from "../../design/tokens.js";
 import { QUALITY_LABEL, QUALITY_TIERS } from "../quality.js";
-import { FILTER_CODEC, TAB_SLOTS, activeFilterCount, matchesFilters, matchesTab, type BaseRollsOp, type FilterState, type ScrapCategory } from "../../screens/inventory/filters.js";
+import { FILTER_CODEC, TAB_SLOTS, activeFilterCount, matchesFilters, matchesTab, type BaseRollsOp, type FilterState, type InvTab, type ScrapCategory } from "../../screens/inventory/filters.js";
 import { scrapDefaultPresets } from "../storage/inventoryFilterPresets.js";
 import { withBetterReactors } from "./betterReactors.js";
 import { passiveLabel } from "../singularityPassives.js";
@@ -36,6 +36,11 @@ export function offeredBy(p: UiPiece, category: ScrapCategory, rules: readonly F
 /** Whether Gear › Scrap offers `p`. */
 export function matchesScrap(p: UiPiece, rules: Record<ScrapCategory, readonly FilterState[]>): boolean {
   return offeredBy(p, "gear", rules.gear) || offeredBy(p, "special", rules.special);
+}
+
+/** What Gear › Scrap offers on `tab`, whatever its slot buttons hide. */
+export function offeredOn(pieces: readonly UiPiece[], tab: InvTab, rules: Record<ScrapCategory, readonly FilterState[]>): UiPiece[] {
+  return pieces.filter((p) => matchesTab(p, tab) && matchesScrap(p, rules));
 }
 
 /** `ui` with, on each Reactor, how many of those Scrap leaves alone are as good

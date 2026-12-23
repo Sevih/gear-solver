@@ -1,6 +1,7 @@
 /**
  * Model of the Inventory's Scrap value card: which pieces it prices (the
- * player's selection, else the filtered view), the material rows it shows,
+ * player's selection, else the filtered view; `scrapScope`, the only source of
+ * the card's pieces), the material rows it shows,
  * and the pure updates of the selection. The selection is a `Set` of piece
  * ids owned by the screen and kept for the session (`gs.inv.selection`);
  * every update returns a new `Set` (or the same one when nothing changed) so
@@ -13,23 +14,37 @@ export interface ScrapScope<T> {
   pieces: T[];
   /** "2 selected" or "37 shown". */
   label: string;
+  /** Selected pieces among `pieces`: 0 when the view is priced. */
+  selected: number;
+  /** Those of them the slot buttons hide (Scrap). */
+  hidden: number;
+  /** Selected pieces left out of `pieces`: not offered any more, or on another
+   *  tab (Scrap). */
+  notOffered: number;
 }
 
-/** The selection when it isn't empty — every selected piece, shown or not —
- *  else the filtered view. `byId` resolves the selected ids (the full
- *  inventory, not the view). */
+/** The selection when it isn't empty, else the filtered view. On Pieces, every
+ *  selected piece, shown or not (`byId`: the full inventory). On Scrap, `byId`
+ *  holds what the rules offer on the open tab (`offeredOn`): a piece ticked
+ *  then equipped, locked or put in a preset isn't priced any more, nor is one
+ *  of another tab. A selection with none left prices nothing: it never falls
+ *  back to the view. */
 export function scrapScope<T extends { id: string }>(
   selection: ReadonlySet<string>,
   filtered: readonly T[],
   byId: ReadonlyMap<string, T>,
 ): ScrapScope<T> {
-  if (selection.size === 0) return { pieces: [...filtered], label: `${filtered.length} shown` };
+  if (selection.size === 0) return { pieces: [...filtered], label: `${filtered.length} shown`, selected: 0, hidden: 0, notOffered: 0 };
   const pieces: T[] = [];
   for (const id of selection) {
     const p = byId.get(id);
     if (p) pieces.push(p);
   }
-  return { pieces, label: `${pieces.length} selected` };
+  const shown = new Set(filtered.map((p) => p.id));
+  return {
+    pieces, label: `${pieces.length} selected`, selected: pieces.length,
+    hidden: pieces.reduce((n, p) => n + Number(!shown.has(p.id)), 0), notOffered: selection.size - pieces.length,
+  };
 }
 
 export interface MaterialRow {

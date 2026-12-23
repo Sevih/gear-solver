@@ -107,6 +107,8 @@
 - **Scrap never offers a piece you use**: every built-in rule, for Gear and Special Gear, leaves out the pieces that are
   equipped, locked, or in an in-game preset, a local preset, a saved build, a team or the Worklist. They still count among the
   copies kept. If those can't be read, the rules offer nothing. Hover a tile to see where a piece is used.
+- **The Scrap value card only counts what Scrap still offers**: a selected piece you equipped, locked or put in a preset since is
+  left out, and the card says how many. It also says how many the slot buttons hide.
 - **Astral Prisms can't be missed**: in Scrap, a Reactor or Module carrying one has a bright pink frame and badge. **Select all
   shown** leaves it out and says so, and the Scrap value card warns when one is selected.
 - **An empty Scrap list, or a rule with nothing picked, offers no piece**, where it used to offer all of them.

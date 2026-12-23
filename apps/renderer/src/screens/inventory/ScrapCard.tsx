@@ -20,6 +20,10 @@ export interface ScrapCardProps {
   materials: MaterialRow[];
   selectMode: boolean;
   selectedCount: number;
+  /** Selected pieces priced though the slot buttons hide them (Scrap). */
+  hiddenCount?: number;
+  /** Selected pieces left out: not offered on this tab (Scrap). */
+  notOfferedCount?: number;
   /** Selected pieces carrying Astral Prisms. */
   prismSelected?: number;
   /** Those the last "Select …" button left out, to tick one by one. */
@@ -32,7 +36,7 @@ export interface ScrapCardProps {
 }
 
 export function ScrapCard({
-  scrap, label, materials, selectMode, selectedCount, prismSelected = 0, prismLeft = 0, onToggleMode, onSelectShown, onSelectExcluded, onClear,
+  scrap, label, materials, selectMode, selectedCount, hiddenCount = 0, notOfferedCount = 0, prismSelected = 0, prismLeft = 0, onToggleMode, onSelectShown, onSelectExcluded, onClear,
 }: ScrapCardProps) {
   const { sell, dissolve, unknown } = scrap;
   const shown = materials.slice(0, MATERIALS_SHOWN);
@@ -84,6 +88,14 @@ export function ScrapCard({
 
       <p className="mt-2 text-[10.5px] leading-snug text-white/60">{notes.join(" · ")}</p>
 
+      {hiddenCount > 0 && (
+        <p className="mt-2 text-[10.5px] leading-snug text-amber-200">{hiddenCount} hidden by the slot buttons, counted.</p>
+      )}
+      {notOfferedCount > 0 && (
+        <p className="mt-2 text-[10.5px] leading-snug text-white/70">
+          {notOfferedCount} selected but not offered on this tab, not counted.
+        </p>
+      )}
       {prismSelected > 0 && (
         <p role="alert" className="mt-2 rounded-md border border-fuchsia-500 bg-fuchsia-600/30 px-2 py-1 text-[11px] font-semibold leading-snug text-white">
           {prismSelected === 1 ? "1 selected piece carries an Astral Prism" : `${prismSelected} selected pieces carry Astral Prisms`}
@@ -107,9 +119,9 @@ export function ScrapCard({
         </CardButton>
         <CardButton onClick={onSelectShown} title="Add the pieces shown to the selection, not those the slot buttons hide, except those carrying an Astral Prism">Select all shown</CardButton>
         {onSelectExcluded && (
-          <CardButton onClick={onSelectExcluded} title="Add every never-used piece to the selection, except those carrying an Astral Prism">Select never used</CardButton>
+          <CardButton onClick={onSelectExcluded} title="Add every never-used piece listed here to the selection, except those carrying an Astral Prism">Select never used</CardButton>
         )}
-        <CardButton onClick={onClear} disabled={selectedCount === 0} title="Empty the selection">Clear</CardButton>
+        <CardButton onClick={onClear} disabled={selectedCount + notOfferedCount === 0} title="Empty the selection">Clear</CardButton>
         <span className="ml-auto text-[10.5px] text-white/70">{selectedCount} selected</span>
       </div>
     </section>

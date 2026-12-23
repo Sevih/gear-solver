@@ -276,12 +276,16 @@ describe("InventoryScreen — Scrap lists", () => {
 
   it("an EE selected on Pieces isn't counted on Scrap, and stays selected on Pieces", () => {
     session.set("gs.inv.selection", JSON.stringify(["2", "3"]));
-    const grid = (mode: "scrap" | "pieces") => find<{ selection?: Set<string> }>(
-      runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, mode })), VirtualGearGrid).props.selection;
-    expect(grid("scrap")).toEqual(new Set(["2"]));
+    session.set("gs.gear.scrap.specialFilters", rulesCodec("special").serialize([{ ...emptyFilters(), slots: new Set(["talisman"]) }]));
+    const card = (mode: "scrap" | "pieces") => {
+      const { selectedCount, notOfferedCount } = find<{ selectedCount: number; notOfferedCount: number }>(
+        runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, mode })), ScrapCard).props;
+      return [selectedCount, notOfferedCount];
+    };
+    expect(card("scrap")).toEqual([1, 1]);
     expect(JSON.parse(session.get("gs.inv.selection")!)).toEqual(["2", "3"]);
     runtime.reset();
-    expect(grid("pieces")).toEqual(new Set(["2", "3"]));
+    expect(card("pieces")).toEqual([2, 0]);
   });
 
   it("a rule added on Special Gear offers nothing until filled, then its own pieces only, never the EE", () => {

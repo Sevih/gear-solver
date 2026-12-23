@@ -24,6 +24,9 @@
   (`withBetterReactors`, `withBetterKept`, critère `betterOwned`).
 - ✅ Dans Scrap, les boutons d'emplacement ne filtrent que l'affichage (`scrapSlots`, jamais enregistré, vidé au changement d'onglet) : ni la règle, ni son compte ne changent. Le total dit
   « 12 of 59 pieces » et « Select all shown » ne prend que les pièces visibles. Les emplacements d'une règle se choisissent dans sa fenêtre (« Slots of this rule »).
+- ✅ Carte Scrap value sur Scrap : pièces cochées **et** encore proposées par les règles de l'onglet ouvert (`offeredOn` puis `scrapScope`, seule source des pièces de la carte ; R-362). Une pièce équipée,
+  verrouillée ou mise en preset depuis, ou d'un autre onglet, sort du compte et la carte le dit ; celles que masque un bouton d'emplacement restent comptées, et c'est dit. Une sélection dont rien
+  ne reste ne vaut rien (jamais la vue à sa place). « Select never used » n'y prend que des pièces proposées.
 - ✅ Garde commune à toutes les règles d'office (`NOT_IN_USE`) : ni équipé, ni verrouillé, ni dans un preset (`notInPreset`). `pieceUses` lit les presets du jeu (Reactor et Module
   compris), les presets locaux, les builds enregistrés, les équipes et la Worklist (la pièce à mettre, pas celle qu'elle remplace). Une telle pièce compte parmi les gardées
   (`inUse`). Une source illisible, ou une capture sans liste de presets (`presetsUnread`) : rien n'est proposé, et l'écran le dit.

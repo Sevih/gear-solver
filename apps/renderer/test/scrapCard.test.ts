@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { UiPiece } from "../src/design/adapter.js";
+import { offeredOn } from "../src/lib/inventory/scrapRules.js";
+import { SCRAP_5, SCRAP_TALISMAN_5 } from "../src/lib/storage/inventoryFilterPresets.js";
+import type { InvTab } from "../src/screens/inventory/filters.js";
 import type { EquipmentDef, EquipmentTable, ItemsTable } from "@gear-solver/core";
 import { scrapValue, type ScrapPiece } from "../src/lib/inventory/scrapValue.js";
 import { addAll, materialRows, pruneSelection, pruneShown, scrapScope, toggleSelection } from "../src/lib/inventory/scrapCard.js";
@@ -26,6 +30,45 @@ describe("scrapScope", () => {
     const s = scrapScope(new Set(["a", "gone"]), [b], byId);
     expect(s.pieces).toEqual([a]);
     expect(s.label).toBe("1 selected");
+  });
+});
+
+describe("scrapScope on Scrap: ticked and still offered on the open tab", () => {
+  const base = { slot: "helmet", stars: 5, enhance: 0, bt: 0, reforge: { n: 0, max: 5 }, status: "free", locked: false, uses: [], rarity: "epic", subs: [], main: [] } as unknown as UiPiece;
+  const gear = { ...base, id: "1" };
+  const other = { ...base, id: "2", slot: "boots" } as UiPiece;
+  const tal = { ...base, id: "3", slot: "talisman", gemSlots: [] } as unknown as UiPiece;
+  const rules = { gear: [SCRAP_5.filters()], special: [SCRAP_TALISMAN_5.filters()] };
+  const ticked = new Set(["1", "2", "3"]);
+  const scope = (pieces: UiPiece[], tab: InvTab = "all", slots?: string[]) => {
+    const offered = offeredOn(pieces, tab, rules);
+    const shown = slots ? offered.filter((p) => slots.includes(p.slot!)) : offered;
+    const s = scrapScope(ticked, shown, new Map(offered.map((p) => [p.id, p])));
+    return [s.pieces.map((p) => p.id), s.selected, s.hidden, s.notOffered];
+  };
+
+  it("all offered: all priced", () => {
+    expect(scope([gear, other, tal])).toEqual([["1", "2", "3"], 3, 0, 0]);
+  });
+
+  it("equipped, locked, put in a preset or of unknown use since: out, and said", () => {
+    for (const over of [{ status: "equipped" }, { locked: true }, { uses: ["Preset #1"] }, { uses: undefined }] as Partial<UiPiece>[]) {
+      expect(scope([{ ...gear, ...over }, other, tal])).toEqual([["2", "3"], 2, 0, 1]);
+    }
+  });
+
+  it("ticked on another tab: out", () => {
+    expect(scope([gear, other, tal], "gear")).toEqual([["1", "2"], 2, 0, 1]);
+    expect(scope([gear, other, tal], "special")).toEqual([["3"], 1, 0, 2]);
+  });
+
+  it("hidden by a slot button only: priced, and said", () => {
+    expect(scope([gear, other, tal], "all", ["boots"])).toEqual([["1", "2", "3"], 3, 2, 0]);
+  });
+
+  it("nothing left of the selection: nothing priced, never the view", () => {
+    const offered = offeredOn([{ ...gear, id: "9" }], "all", rules);
+    expect(scrapScope(new Set(["1"]), offered, new Map(offered.map((p) => [p.id, p])))).toMatchObject({ pieces: [], label: "0 selected", notOffered: 1 });
   });
 });
 

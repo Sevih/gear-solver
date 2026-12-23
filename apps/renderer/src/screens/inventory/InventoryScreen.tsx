@@ -17,7 +17,7 @@ import { ScrapCard } from "./ScrapCard.js";
 import { hasScrapFields, scrapValue } from "../../lib/inventory/scrapValue.js";
 import { addAll, materialRows, pruneSelection, pruneShown, scrapScope, toggleSelection } from "../../lib/inventory/scrapCard.js";
 import { scrapDefaultPresets } from "../../lib/storage/inventoryFilterPresets.js";
-import { addRule, clampRuleIndex, defaultRules, matchesScrap, offeredBy, removeRule, ruleLabel, rulesCodec, setRule, withBetterKept, type ScrapRules } from "../../lib/inventory/scrapRules.js";
+import { addRule, clampRuleIndex, defaultRules, offeredBy, offeredOn, removeRule, ruleLabel, rulesCodec, setRule, withBetterKept, type ScrapRules } from "../../lib/inventory/scrapRules.js";
 import { passiveOfUiPiece } from "../../lib/singularityPassives.js";
 import { cx } from "../../design/cx.js";
 
@@ -143,7 +143,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
   const [dir, setDir] = useSessionState<"asc" | "desc">("gs.inv.dir", "desc");
   const [selectedId, setSelectedId] = useSessionState<string | null>("gs.inv.selected", null);
-  const [storedSelection, setSelection] = useSessionState<Set<string>>("gs.inv.selection", () => new Set(), SELECTION_CODEC);
+  const [selection, setSelection] = useSessionState<Set<string>>("gs.inv.selection", () => new Set(), SELECTION_CODEC);
   const [piecesSelectMode, setPiecesSelectMode] = useSessionState("gs.inv.selectMode", false);
   const [scrapSelectMode, setScrapSelectMode] = useSessionState("gs.gear.scrap.selectMode", true);
   // Scrap without the tables' scrap fields has no card to select for: a click
@@ -266,7 +266,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // Scrap offers the union of its rules, each on its own category, and shows
   // those of the slots picked.
   const offered = useMemo(
-    () => ui.filter((p) => matchesTab(p, tab) && (scrapMode ? matchesScrap(p, allRules) : matchesFilters(p, f))),
+    () => (scrapMode ? offeredOn(ui, tab, allRules) : ui.filter((p) => matchesTab(p, tab) && matchesFilters(p, f))),
     [ui, tab, f, scrapMode, allRules],
   );
   const filtered = useMemo(
@@ -478,12 +478,11 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     for (const p of ui) m.set(p.id, p);
     return m;
   }, [ui]);
-  // One selection for both views, but Scrap leaves the EE out of it: they are
-  // never priced nor counted there, and still selected back on Pieces.
-  const selection = useMemo(
-    () => (scrapMode ? new Set([...storedSelection].filter((id) => uiById.get(id)?.slot !== "exclusive")) : storedSelection),
-    [scrapMode, storedSelection, uiById],
-  );
+  // One selection for both views. On Scrap, only what the rules offer on the open
+  // tab can be priced (`scrapScope`): the rest stays selected, and the card says
+  // how many it leaves out.
+  const selectable = useMemo(() => (scrapMode ? new Map(offered.map((p) => [p.id, p] as const)) : uiById), [scrapMode, offered, uiById]);
+  const scope = useMemo(() => scrapScope(selection, filtered, selectable), [selection, filtered, selectable]);
   const selected = selectedId ? uiById.get(selectedId) ?? null : null;
 
   // The card's selection and the piece shown lose the pieces that left the
@@ -506,16 +505,14 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const scrapReady = !!game && hasScrapFields(game.equipment);
   const showScrap = scrapReady && (scrapMode || filterCount > 0 || selection.size > 0 || selectMode);
 
-  // Scrap value card — the selection when it isn't empty (even the pieces
-  // outside the view), the filtered view otherwise. Always shown on Scrap,
+  // Scrap value card — the pieces of `scope`. Always shown on Scrap,
   // on Pieces once a filter or a selection exists. Older tables without the
   // scrap fields: no card (Scrap says why above the grid).
   const scrapCard = useMemo(() => {
     if (!showScrap || !game) return null;
-    const scope = scrapScope(selection, filtered, uiById);
     const scrap = scrapValue(scope.pieces, game.equipment, game.items, game.chaosEquipment);
     return { scrap, label: scope.label, materials: materialRows(scrap, game.items) };
-  }, [showScrap, game, selection, filtered, uiById]);
+  }, [showScrap, game, scope]);
 
   // Stable handlers — referentially stable across selection changes (the
   // click handler changes with the mode only) so memoized `GearTile`s skip
@@ -543,9 +540,8 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const onSelectShown = useCallback(() => selectMany(filtered), [filtered, selectMany]);
   const onSelectExcluded = useCallback(() => {
     if (!excludedPieces) return;
-    // Scrap never takes an EE.
-    selectMany([...excludedPieces].flatMap((id) => uiById.get(id) ?? []).filter((p) => !(scrapMode && p.slot === "exclusive")));
-  }, [scrapMode, excludedPieces, uiById, selectMany]);
+    selectMany([...excludedPieces].flatMap((id) => selectable.get(id) ?? []));
+  }, [excludedPieces, selectable, selectMany]);
 
   // Scrap's rule chips: pick the active rule, remove one, add an empty one
   // (made active, the modal opened on it). Back to the Scrap default: the rules
@@ -629,9 +625,11 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
             label={scrapCard.label}
             materials={scrapCard.materials}
             selectMode={selectMode}
-            selectedCount={selection.size}
-            prismSelected={[...selection].filter((id) => uiById.get(id)?.prisms).length}
-            prismLeft={prismLeft.filter((id) => uiById.has(id) && !selection.has(id)).length}
+            selectedCount={scope.selected}
+            hiddenCount={scrapMode ? scope.hidden : 0}
+            notOfferedCount={scope.notOffered}
+            prismSelected={scope.selected > 0 ? scope.pieces.filter((p) => p.prisms).length : 0}
+            prismLeft={prismLeft.filter((id) => selectable.has(id) && !selection.has(id)).length}
             onToggleMode={() => setSelectMode((m) => !m)}
             onSelectShown={onSelectShown}
             onSelectExcluded={excludedPieces ? onSelectExcluded : undefined}
