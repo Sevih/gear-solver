@@ -1,7 +1,7 @@
 /** Team drafts of the Chaos Rift (`lib/teams/riftDraft.ts`): a team its boss refuses is never saved. */
 import { describe, expect, it } from "vitest";
 import type { ChaosRiftTable } from "@gear-solver/core";
-import { createIn, draftBlock, draftOver, editIn, riftNeeds, saveDraft, type TeamStore } from "../src/lib/teams/riftDraft.js";
+import { createIn, draftBlock, draftOver, editIn, riftNeeds, saveDraft, storeWriter, type TeamStore } from "../src/lib/teams/riftDraft.js";
 import { addMember, createTeam, moveTeam, removeMember, renameTeam, retainBuild, type Team } from "../src/lib/teams/teams.js";
 import { parseTeams, serializeTeams } from "../src/lib/storage/teams.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
@@ -14,6 +14,31 @@ const add = (uid: string) => (t: Team) => addMember(t, uid, filterDefaults("clas
 const team = (id: string, uids: string[], place: Team["place"] = RIFT) => uids.reduce<Team>((t, u) => add(u)(t)!, createTeam(id, id, 0, place)!);
 const uids = (t: Team | undefined) => t?.members.map((m) => m.heroUid);
 const store = (...teams: Team[]): TeamStore => ({ teams, drafts: [] });
+
+describe("storeWriter", () => {
+  it("two changes before a render: the second is worked out on the first, once", () => {
+    let s = store(team("a", ["d1", "d2"]));
+    let steps = 0;
+    const w = storeWriter((up) => { s = { ...s, teams: up(s.teams) }; }, (drafts) => { s = { ...s, drafts }; });
+    w.sync(s);
+    const edit = (up: (t: Team) => Team | null) => w.apply((x) => { steps++; return editIn(x, "a", up, missing); });
+    edit((t) => removeMember(t, "d2"));
+    expect([uids(s.drafts[0]), uids(s.teams[0]), steps]).toEqual([["d1"], ["d1", "d2"], 1]);
+    edit(add("d3"));
+    w.apply((x) => saveDraft(x, "a", missing));
+    expect([s.drafts, uids(s.teams[0])]).toEqual([[], ["d1", "d3"]]);
+    w.apply((x) => editIn(x, "a", (t) => renameTeam(t, "new"), missing));
+    expect(s.teams[0]!.name).toBe("new");
+  });
+  it("a saved team changed directly keeps what was written on the others", () => {
+    let teams = [team("a", ["d1", "d2"]), team("b", ["d1", "d2"])];
+    const w = storeWriter((up) => { teams = up(teams); }, () => { throw new Error("no draft moved"); });
+    w.sync({ teams, drafts: [] });
+    teams = teams.map((t) => (t.id === "b" ? renameTeam(t, "built")! : t));
+    w.apply((x) => editIn(x, "a", (t) => renameTeam(t, "new"), missing));
+    expect(teams.map((t) => t.name)).toEqual(["new", "built"]);
+  });
+});
 
 describe("Chaos Rift drafts", () => {
   it("a new team is a draft until its heroes are there and it is saved", () => {

@@ -60,6 +60,24 @@ export function saveDraft(store: TeamStore, id: string, missing: NeedsCheck): Te
   return missing(team).length > 0 ? store : { teams: put(store.teams, team), drafts: removeTeam(store.drafts, id) };
 }
 
+/** Writes the two lists of a store that live apart. A change is worked out once,
+ *  on what the change before it left, even when nothing was rendered between
+ *  the two. The teams still go through their own updater: a pass may be
+ *  writing builds. */
+export function storeWriter(setTeams: (update: (teams: Team[]) => Team[]) => void, setDrafts: (drafts: Team[]) => void) {
+  let latest: TeamStore = { teams: [], drafts: [] };
+  return {
+    /** What is on screen: called after each render. */
+    sync: (store: TeamStore) => { latest = store; },
+    apply: (step: (s: TeamStore) => TeamStore) => {
+      const before = latest;
+      latest = step(before);
+      if (latest.drafts !== before.drafts) setDrafts(latest.drafts);
+      if (latest.teams !== before.teams) setTeams((teams) => step({ teams, drafts: before.drafts }).teams);
+    },
+  };
+}
+
 /** Why the Optimizer, Build team and the Worklist wait; null when they don't. */
 export function draftBlock(isDraft: boolean, missing: readonly MissingNeed[]): string | null {
   return missing.length > 0 ? `${needsText(missing)}: complete the team and save it first` : isDraft ? "Save the team first" : null;
