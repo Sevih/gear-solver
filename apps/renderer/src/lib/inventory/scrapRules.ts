@@ -6,7 +6,7 @@
  * `RULES_CODEC`; every update returns a new array so React sees the change.
  */
 import type { UiPiece } from "../../design/adapter.js";
-import { RARITY, STAT, type DesignRarity } from "../../design/tokens.js";
+import { RARITY, type DesignRarity } from "../../design/tokens.js";
 import { QUALITY_LABEL, QUALITY_TIERS } from "../quality.js";
 import { FILTER_CODEC, emptyFilters, matchesFilters, type BaseRollsOp, type FilterState } from "../../screens/inventory/filters.js";
 import { scrapDefaultPresets } from "../storage/inventoryFilterPresets.js";
@@ -49,7 +49,7 @@ const OP_SYMBOL: Record<BaseRollsOp, string> = { gte: "≥", gt: ">", eq: "=", l
 function statsLabel(stats: Set<string>, noun: string): string {
   if (stats.size === 1) {
     const [k] = stats;
-    return STAT[k!]?.label ?? k!;
+    return chaosTokenLabel(k!);
   }
   return `${stats.size} ${noun}`;
 }
@@ -68,6 +68,7 @@ export function ruleLabel(f: FilterState): string {
   if (f.mains.size > 0) parts.push(statsLabel(f.mains, "mains"));
   if (f.subs.size > 0) parts.push(statsLabel(f.subs, "subs"));
   if (f.armorSets.size > 0) parts.push(`${f.armorSets.size} ${f.armorSets.size === 1 ? "set" : "sets"}`);
+  if (f.talismans.size > 0) parts.push(f.talismans.size === 1 ? [...f.talismans][0]! : `${f.talismans.size} talisman effects`);
   if (f.classes.size > 0) parts.push([...f.classes].sort().join(" "));
   const b = f.baseRolls;
   if (b.lines.some((v) => v !== null)) {

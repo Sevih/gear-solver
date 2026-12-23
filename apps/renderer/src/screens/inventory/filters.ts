@@ -4,7 +4,7 @@
  */
 import { jsonWithSets } from "../../hooks/usePersistedState.js";
 import { STAT, type DesignRarity, type SlotId } from "../../design/tokens.js";
-import type { UiPiece } from "../../design/adapter.js";
+import type { UiMainStat, UiPiece } from "../../design/adapter.js";
 import { qualityTierFromScore, type QualityTier } from "../../lib/quality.js";
 import { baseStage } from "../../lib/solver/reroll.js";
 import { gradeAtLeast, isSingularityGrade, passiveOfUiPiece, type SingularityGrade } from "../../lib/singularityPassives.js";
@@ -32,15 +32,18 @@ export interface FilterState {
    *  mains is in the set). Mains only ever have AND-impossible single-stat
    *  semantics for gear (helmet has 1 main); talismans/EE expose multiple
    *  mains but those still read better as OR (player asks "which pieces
-   *  give me HP% OR ATK%"). */
+   *  give me HP% OR ATK%"). `dmgUp@CET_FIRE` = an EE main against that element
+   *  only (`mainTokenOf`); `dmgUp` alone takes them all. */
   mains: Set<string>;
-  /** Selected sub-stat keys + the operator that joins them. OR matches if
+  /** Selected sub-stat keys (a Talisman's or EE's gems) + the operator that joins them. OR matches if
    *  ANY listed sub is on the piece; AND requires ALL listed subs. */
   subs: Set<string>;
   subMode: "or" | "and";
   /** Selected armor 4-pc set IDs — OR semantics. Only matches armor pieces
    *  that belong to one of the listed sets. */
   armorSets: Set<string>;
+  /** Talisman effects (`talismanEffectOf`) — OR semantics. */
+  talismans: Set<string>;
   /** Class-restricted pieces only — pills hold display class names
    *  ("Striker", "Mage", "Ranger", "Defender", "Healer"). OR semantics.
    *  Pieces without a classLimit (the vast majority of generic gear) fail
@@ -60,7 +63,7 @@ export interface FilterState {
    *  best first, padded with 0 to 4 lines, compared line by line to `lines`
    *  with `op`: every line must satisfy `stage <op> value`, a `null` line
    *  (X) is free, `not` inverts the result. Four `null` lines = inactive.
-   *  Talisman / EE (no rolled subs) fail an active pattern, inverted or not. */
+   *  Special Gear (no rolled subs) fails an active pattern, inverted or not. */
   baseRolls: BaseRollsFilter;
   /** +15 passive families (the Singularity option's name) — OR semantics: a
    *  piece passes when it carries one of them at `passiveMinGrade` or better.
@@ -72,7 +75,8 @@ export interface FilterState {
   /** Chaos section (`lib/chaos/chaosFilter.ts`): reactor line tokens
    *  (`atkPct`, `dmgUp@CET_FIRE`), joined by `chaosLineMode`; module effects
    *  (`UO_MODULE_*`, OR); the minimum rank (`OptionGrade` at most, 0 = any).
-   *  Any of them active keeps Chaos pieces only (`matchesChaos`). */
+   *  Any of them active leaves out the other pieces, unless a criterion of
+   *  theirs is active too (`matchesFilters`). */
   chaosLines: Set<string>;
   chaosLineMode: "or" | "and";
   chaosEffects: Set<string>;
@@ -102,6 +106,7 @@ export function emptyFilters(): FilterState {
     subs: new Set(),
     subMode: "or",
     armorSets: new Set(),
+    talismans: new Set(),
     classes: new Set(),
     showEquipped: true,
     enhanceZero: false,
@@ -124,7 +129,7 @@ export function emptyFilters(): FilterState {
 // (`useSessionState`). The deserializer overlays stored values on top of
 // `emptyFilters()` so older sessions missing newer non-Set fields (e.g.
 // `subMode`) get the current defaults instead of undefined.
-const _setCodec = jsonWithSets<FilterState>(["slots", "rarities", "stars", "quality", "reachable", "mains", "subs", "armorSets", "classes", "passives", "chaosLines", "chaosEffects"]);
+const _setCodec = jsonWithSets<FilterState>(["slots", "rarities", "stars", "quality", "reachable", "mains", "subs", "armorSets", "talismans", "classes", "passives", "chaosLines", "chaosEffects"]);
 export const FILTER_CODEC = {
   serialize: _setCodec.serialize,
   deserialize: (raw: string): FilterState => {
@@ -189,6 +194,86 @@ export function matchesTab(p: UiPiece, tab: InvTab): boolean {
   return TAB_SLOTS[tab].includes(p.slot);
 }
 
+// ── criteria and the slots they speak of ─────────────────────────────────
+/** An EE conditional main as a `mains` value: `dmgUp@CET_FIRE`; null on any
+ *  other main. */
+export function mainTokenOf(m: UiMainStat): string | null {
+  return m.element ? `${m.stat}@${m.element}` : null;
+}
+
+/** A Talisman's effect, as its card names it ("Chain Point Generation:
+ *  Critical Hit"); its own name when the tables carry none. Null elsewhere. */
+export function talismanEffectOf(p: UiPiece): string | null {
+  return p.slot === "talisman" ? p.multiTierPassive?.name?.trim() || p.name : null;
+}
+
+const ARMOR: SlotId[] = ["helmet", "armor", "gloves", "boots"];
+const ROLLED = TAB_SLOTS.gear;
+const GEMMED: SlotId[] = ["exclusive", "talisman"];
+const CHAOS: SlotId[] = ["reactor", "module"];
+
+interface Criterion {
+  label: string;
+  /** The slots whose pieces have it; the others never tell it apart (an EE is
+   *  always 6★) or don't have it at all. */
+  slots: readonly SlotId[];
+  active: (f: FilterState) => boolean;
+  /** The fields it holds, at rest. */
+  off: () => Partial<FilterState>;
+}
+
+/** The criteria that don't speak of every slot. The rest (slots, Hide
+ *  equipped, search) goes with any piece. */
+export const CRITERIA = {
+  singularityOnly: { label: "Singularity only", slots: ROLLED, active: (f) => f.singularityOnly, off: () => ({ singularityOnly: false }) },
+  enhanceZero: { label: "+0 only", slots: [...ROLLED, ...GEMMED], active: (f) => f.enhanceZero, off: () => ({ enhanceZero: false }) },
+  breakthroughZero: { label: "T0 only", slots: ROLLED, active: (f) => f.breakthroughZero, off: () => ({ breakthroughZero: false }) },
+  notReforged: { label: "Not reforged", slots: ROLLED, active: (f) => f.notReforged, off: () => ({ notReforged: false }) },
+  stars: { label: "Star Level", slots: [...ROLLED, "talisman"], active: (f) => f.stars.size > 0, off: () => ({ stars: new Set() }) },
+  rarities: { label: "Grade", slots: [...ROLLED, ...CHAOS], active: (f) => f.rarities.size > 0, off: () => ({ rarities: new Set() }) },
+  classes: { label: "Class restriction", slots: ["weapon", "accessory", "module"], active: (f) => f.classes.size > 0, off: () => ({ classes: new Set() }) },
+  quality: { label: "Quality", slots: ROLLED, active: (f) => f.quality.size > 0, off: () => ({ quality: new Set() }) },
+  reachable: { label: "Reachable quality", slots: ROLLED, active: (f) => f.reachable.size > 0, off: () => ({ reachable: new Set() }) },
+  mains: { label: "Primary Stat", slots: [...ROLLED, ...GEMMED], active: (f) => f.mains.size > 0, off: () => ({ mains: new Set() }) },
+  subs: { label: "Secondary Stat", slots: [...ROLLED, ...GEMMED], active: (f) => f.subs.size > 0, off: () => ({ subs: new Set() }) },
+  talismans: { label: "Talisman effect", slots: ["talisman"], active: (f) => f.talismans.size > 0, off: () => ({ talismans: new Set() }) },
+  passives: { label: "+15 passive", slots: ROLLED, active: (f) => f.passives.size > 0, off: () => ({ passives: new Set(), passiveMinGrade: "C" }) },
+  chaosLines: { label: "Reactor lines", slots: ["reactor"], active: (f) => f.chaosLines.size > 0, off: () => ({ chaosLines: new Set() }) },
+  chaosEffects: { label: "Module effect", slots: ["module"], active: (f) => f.chaosEffects.size > 0, off: () => ({ chaosEffects: new Set() }) },
+  chaosMinRank: { label: "Minimum rank", slots: CHAOS, active: (f) => f.chaosMinRank > 0, off: () => ({ chaosMinRank: 0 }) },
+  baseRolls: { label: "Base rolls", slots: ROLLED, active: (f) => baseRollsActive(f.baseRolls), off: () => ({ baseRolls: emptyFilters().baseRolls }) },
+  armorSets: { label: "Set Effect", slots: ARMOR, active: (f) => f.armorSets.size > 0, off: () => ({ armorSets: new Set() }) },
+} satisfies Record<string, Criterion>;
+export type CriterionId = keyof typeof CRITERIA;
+const CRITERION_IDS = Object.keys(CRITERIA) as CriterionId[];
+
+/** The slots a view shows: the chips ticked, else the tab's. */
+export function scopeSlots(tab: InvTab, slots: ReadonlySet<SlotId>): SlotId[] {
+  return slots.size > 0 ? [...slots] : TAB_SLOTS[tab];
+}
+
+/** Whether a piece of one of `slots` can be told apart by the criterion. */
+export function criterionSpeaksOf(id: CriterionId, slots: readonly SlotId[]): boolean {
+  return (CRITERIA[id].slots as readonly SlotId[]).some((s) => slots.includes(s));
+}
+
+/** The active criteria that speak of none of `slots`: the modal shows no
+ *  section for them, so the view names them. */
+export function strayCriteria(f: FilterState, slots: readonly SlotId[]): CriterionId[] {
+  return CRITERION_IDS.filter((id) => CRITERIA[id].active(f) && !criterionSpeaksOf(id, slots));
+}
+
+/** `f` without `ids` (the same object when there is none). */
+export function clearCriteria(f: FilterState, ids: readonly CriterionId[]): FilterState {
+  return ids.length === 0 ? f : Object.assign({ ...f }, ...ids.map((id) => CRITERIA[id].off())) as FilterState;
+}
+
+/** The criteria a Chaos piece never has: with one active, it needs a Chaos
+ *  criterion of its own to stay (`matchesFilters`). */
+const EQUIPMENT_ONLY: readonly CriterionId[] = [
+  "singularityOnly", "stars", "quality", "reachable", "mains", "subs", "talismans", "passives", "baseRolls", "armorSets",
+];
+
 /** Base stages of the piece's sub lines, best first, padded with 0 to 4
  *  lines — before reforge (`baseStage`, the Transistone's notion) and
  *  enhancement. Talisman / EE carry gems, no rolled subs: 0/0/0/0. */
@@ -226,10 +311,37 @@ function compareStage(op: BaseRollsOp, stage: number, v: number): boolean {
   }
 }
 
+/** Whether a piece passes every active criterion. Chaos pieces (Reactor,
+ *  Module) and the others share no main, sub, star…: each of the two is judged
+ *  on its own criteria, and left out while only the other's are active. So
+ *  "main ATK%" plus "line ATK%" keeps the talismans and the reactors with it. */
 export function matchesFilters(p: UiPiece, f: FilterState): boolean {
-  if (f.singularityOnly && !p.singularity) return false;
   if (f.slots.size > 0 && (!p.slot || !f.slots.has(p.slot))) return false;
   if (f.rarities.size > 0 && !f.rarities.has(p.rarity)) return false;
+  // Equipped pieces hidden when the player ticked "Hide equipped"
+  // in the modal — useful when looking for swappable inventory.
+  if (!f.showEquipped && p.status === "equipped") return false;
+  // Trim before testing so a whitespace-only query is a no-op here too —
+  // otherwise it filters the grid while `activeFilterCount` (which trims)
+  // shows no active filter, an invisible mismatch.
+  const q = f.query.trim().toLowerCase();
+  if (q && !p.searchText.includes(q)) return false;
+  // Strict semantic: the piece must be EXCLUSIVE to one of the selected
+  // classes. Unrestricted gear (classLimit === null) fails — keeps the filter
+  // focused on "show me my class-locked pieces". A Reactor has no class: it
+  // stays when picked by its lines.
+  const byLines = p.chaos?.kind === "reactor" && f.chaosLines.size > 0;
+  if (f.classes.size > 0 && !byLines && (!p.classLimit || !f.classes.has(p.classLimit))) return false;
+  const chaosActive = chaosCriteriaActive(f);
+  const equipmentActive = EQUIPMENT_ONLY.some((id) => CRITERIA[id].active(f));
+  if (p.chaos) return chaosActive ? matchesChaos(p.chaos, f) : !equipmentActive;
+  if (chaosActive && !equipmentActive) return false;
+  return matchesEquipment(p, f);
+}
+
+/** The criteria of a piece other than Chaos. */
+function matchesEquipment(p: UiPiece, f: FilterState): boolean {
+  if (f.singularityOnly && !p.singularity) return false;
   if (f.stars.size > 0 && !f.stars.has(p.stars)) return false;
   if (f.quality.size > 0) {
     // Talisman / EE return null (no rolled subs to score) — they're
@@ -246,13 +358,16 @@ export function matchesFilters(p: UiPiece, f: FilterState): boolean {
     // OR semantics — a piece passes if ANY of its main-stat keys is in the
     // selection. Pieces with no mains (shouldn't happen for armor/weapon
     // but defensively) never match.
-    if (!p.main.some((m) => f.mains.has(m.stat))) return false;
+    const picked = (m: UiMainStat) => {
+      const token = mainTokenOf(m);
+      return f.mains.has(m.stat) || (token !== null && f.mains.has(token));
+    };
+    if (!p.main.some(picked)) return false;
   }
   if (f.subs.size > 0) {
     const pieceSubs = new Set(p.subs.map((s) => s.stat));
     if (f.subMode === "and") {
-      // AND — every selected sub must appear on the piece (talisman/EE
-      // with no rolled subs always fails here, which is the right call).
+      // AND — every selected sub must appear on the piece.
       for (const s of f.subs) if (!pieceSubs.has(s)) return false;
     } else {
       // OR — at least one selected sub must appear.
@@ -266,15 +381,10 @@ export function matchesFilters(p: UiPiece, f: FilterState): boolean {
     // only apply to the four armor slots that carry an `armorSetId`.
     if (!p.armorSetId || !f.armorSets.has(p.armorSetId)) return false;
   }
-  if (f.classes.size > 0) {
-    // Strict semantic: piece must be EXCLUSIVE to one of the selected
-    // classes. Unrestricted gear (classLimit === null) fails — keeps the
-    // filter focused on "show me my class-locked pieces".
-    if (!p.classLimit || !f.classes.has(p.classLimit)) return false;
+  if (f.talismans.size > 0) {
+    const effect = talismanEffectOf(p);
+    if (effect === null || !f.talismans.has(effect)) return false;
   }
-  // Equipped pieces hidden when the player ticked "Hide equipped"
-  // in the modal — useful when looking for swappable inventory.
-  if (!f.showEquipped && p.status === "equipped") return false;
   if (f.enhanceZero && p.enhance !== 0) return false;
   if (f.breakthroughZero && p.bt !== 0) return false;
   if (f.notReforged && p.reforge.n !== 0) return false;
@@ -292,12 +402,6 @@ export function matchesFilters(p: UiPiece, f: FilterState): boolean {
     if (!passive || !f.passives.has(passive.family)) return false;
     if (!passive.grade || !gradeAtLeast(passive.grade, f.passiveMinGrade)) return false;
   }
-  if (!matchesChaos(p.chaos, f)) return false;
-  // Trim before testing so a whitespace-only query is a no-op here too —
-  // otherwise it filters the grid while `activeFilterCount` (which trims)
-  // shows no active filter, an invisible mismatch.
-  const q = f.query.trim().toLowerCase();
-  if (q && !p.searchText.includes(q)) return false;
   return true;
 }
 
@@ -315,6 +419,7 @@ export function activeFilterCount(f: FilterState): number {
   if (f.mains.size > 0) n++;
   if (f.subs.size > 0) n++;
   if (f.armorSets.size > 0) n++;
+  if (f.talismans.size > 0) n++;
   if (f.classes.size > 0) n++;
   if (!f.showEquipped) n++;
   if (f.enhanceZero) n++;

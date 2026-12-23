@@ -4,7 +4,7 @@ import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js
 import type { DesignRarity, SlotId } from "../../design/tokens.js";
 import { toUiPiece, type UiPiece } from "../../design/adapter.js";
 import type { QualityTier } from "../../lib/quality.js";
-import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, reachableTier, type FilterState, type InvTab } from "./filters.js";
+import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, scopeSlots, strayCriteria, talismanEffectOf, type FilterState, type InvTab } from "./filters.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
 import { SubTabBar, SlotBar } from "./InventoryTabs.js";
@@ -137,9 +137,10 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     special: ui.filter((p) => matchesTab(p, "special")).length,
   }), [ui]);
 
-  // Switching tab prunes any slot chip that doesn't belong to the new tab —
-  // otherwise a "weapon" chip selected on Gear would silently zero out the
-  // grid when the user switches to Special Gear. A Scrap rule keeps its slots
+  // Switching tab prunes any slot chip that doesn't belong to the new tab, and
+  // any criterion that speaks of none of its slots — otherwise a "weapon" chip
+  // or a Base rolls pattern set on Gear would silently zero out the grid when
+  // the user switches to Special Gear. A Scrap rule keeps its slots
   // (without them it would offer talismans, EE and Chaos pieces for scrap): the
   // line above the grid says the tab doesn't show them.
   const setTab = useCallback((next: InvTab) => {
@@ -149,8 +150,8 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     setF((prev) => {
       const allowed = new Set(TAB_SLOTS[next]);
       const pruned = new Set([...prev.slots].filter((s) => allowed.has(s)));
-      if (pruned.size === prev.slots.size) return prev;
-      return { ...prev, slots: pruned };
+      const next1 = pruned.size === prev.slots.size ? prev : { ...prev, slots: pruned };
+      return clearCriteria(next1, strayCriteria(next1, scopeSlots(next, pruned)));
     });
   }, [scrapMode, setTabState, setF]);
 
@@ -200,9 +201,10 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     setF((prev) => {
       const next = new Set(prev.slots);
       if (next.has(s)) next.delete(s); else next.add(s);
-      return { ...prev, slots: next };
+      const f1 = { ...prev, slots: next };
+      return scrapMode ? f1 : clearCriteria(f1, strayCriteria(f1, scopeSlots(tab, next)));
     });
-  }, [setF]);
+  }, [scrapMode, tab, setF]);
 
   // Index characters by uid once — every gear row resolves its `equippedBy`
   // against this map (was a linear `.find` per row × 100+ rows × every
@@ -237,11 +239,14 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // on its own). Destructured below so every downstream consumer keeps its
   // individual `availableX` binding unchanged.
   const {
-    availableMains, availableSubs, availableArmorSets, availableClasses,
+    availableMains, mainNames, availableSubs, availableArmorSets, availableClasses, availableTalismans,
     availableStars, availableRarities, availableQualities, availableReachable, availablePassives,
     availableChaosLines, availableChaosEffects,
   } = useMemo(() => {
     const mains = new Set<string>();
+    // The game's words for an EE main against an element ("DMG Increase vs Fire").
+    const names = new Map<string, string>();
+    const talismans = new Set<string>();
     const subs = new Set<string>();
     // Armor 4-pc set IDs present in the scope, paired with their localized
     // name (from game.sets) for the pill labels.
@@ -260,7 +265,15 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     const chaosLines = new Set<string>();
     const chaosEffects = new Set<string>();
     for (const p of scopedForStats) {
-      for (const m of p.main) mains.add(m.stat);
+      for (const m of p.main) {
+        mains.add(m.stat);
+        const token = mainTokenOf(m);
+        if (token === null) continue;
+        mains.add(token);
+        if (m.name) names.set(token, m.name);
+      }
+      const effect = talismanEffectOf(p);
+      if (effect !== null) talismans.add(effect);
       for (const sub of p.subs) subs.add(sub.stat);
       if (p.armorSetId && !armorSets.has(p.armorSetId)) {
         const def = game?.sets?.[p.armorSetId];
@@ -280,7 +293,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
       }
     }
     return {
-      availableMains: mains, availableSubs: subs, availableArmorSets: armorSets,
+      availableMains: mains, mainNames: names, availableTalismans: talismans, availableSubs: subs, availableArmorSets: armorSets,
       availableClasses: classes, availableStars: stars,
       availableRarities: rarities, availableQualities: qualities,
       availableReachable: reachable, availablePassives: passives,
@@ -308,6 +321,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
       const nextSubs = new Set([...prev.subs].filter((s) => availableSubs.has(s)));
       const nextArmorSets = new Set([...prev.armorSets].filter((id) => availableArmorSets.has(id)));
       const nextClasses = new Set([...prev.classes].filter((c) => availableClasses.has(c)));
+      const nextTalismans = new Set([...prev.talismans].filter((e) => availableTalismans.has(e)));
       const nextStars = new Set([...prev.stars].filter((n) => availableStars.has(n)));
       const nextRarities = new Set([...prev.rarities].filter((r) => availableRarities.has(r)));
       const nextQuality = new Set([...prev.quality].filter((q) => availableQualities.has(q)));
@@ -319,6 +333,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         && nextSubs.size === prev.subs.size
         && nextArmorSets.size === prev.armorSets.size
         && nextClasses.size === prev.classes.size
+        && nextTalismans.size === prev.talismans.size
         && nextStars.size === prev.stars.size
         && nextRarities.size === prev.rarities.size
         && nextQuality.size === prev.quality.size
@@ -328,25 +343,32 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         && nextChaosEffects.size === prev.chaosEffects.size) return prev;
       return {
         ...prev,
-        mains: nextMains, subs: nextSubs, armorSets: nextArmorSets, classes: nextClasses,
+        mains: nextMains, subs: nextSubs, armorSets: nextArmorSets, classes: nextClasses, talismans: nextTalismans,
         stars: nextStars, rarities: nextRarities, quality: nextQuality,
         reachable: nextReachable, passives: nextPassives,
         chaosLines: nextChaosLines, chaosEffects: nextChaosEffects,
       };
     });
-  }, [scrapMode, drill, inventoryReady, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects, setF]);
+  }, [scrapMode, drill, inventoryReady, availableMains, availableSubs, availableArmorSets, availableClasses, availableTalismans, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects, setF]);
+
+  // Active criteria that speak of none of the slots shown (a filter set or a
+  // Scrap rule brought them): no section of the modal shows them, the line above
+  // the grid and the modal's own name them.
+  const stray = useMemo(() => strayCriteria(f, scopeSlots(tab, f.slots)), [f, tab]);
 
   // Selected values without a piece in the scope — the pills the modal greys
   // ("No piece in the current view"), counted for the line above the grid.
   const unavailableCount = useMemo(() => {
     const missing = <T,>(selected: Set<T>, available: { has(v: T): boolean }) => [...selected].filter((v) => !available.has(v)).length;
-    return missing(f.mains, availableMains) + missing(f.subs, availableSubs)
-      + missing(f.armorSets, availableArmorSets) + missing(f.classes, availableClasses)
-      + missing(f.stars, availableStars) + missing(f.rarities, availableRarities)
-      + missing(f.quality, availableQualities) + missing(f.reachable, availableReachable)
-      + missing(f.passives, availablePassives)
-      + missing(f.chaosLines, availableChaosLines) + missing(f.chaosEffects, availableChaosEffects);
-  }, [f, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects]);
+    const g = clearCriteria(f, stray);
+    return missing(g.mains, availableMains) + missing(g.subs, availableSubs)
+      + missing(g.armorSets, availableArmorSets) + missing(g.classes, availableClasses)
+      + missing(g.talismans, availableTalismans)
+      + missing(g.stars, availableStars) + missing(g.rarities, availableRarities)
+      + missing(g.quality, availableQualities) + missing(g.reachable, availableReachable)
+      + missing(g.passives, availablePassives)
+      + missing(g.chaosLines, availableChaosLines) + missing(g.chaosEffects, availableChaosEffects);
+  }, [f, stray, availableMains, availableSubs, availableArmorSets, availableClasses, availableTalismans, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects]);
 
   const sorted = useMemo(() => {
     const out = [...filtered];
@@ -593,6 +615,18 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
             <button type="button" onClick={() => setTab("all")} className="text-cyan-300 underline-offset-2 hover:underline">Show All</button>
           </p>
         )}
+        {!offTab && stray.length > 0 && (
+          <p className="pb-2 text-[11.5px] text-amber-200">
+            {stray.map((id) => CRITERIA[id].label).join(", ")}: active, but not for the slots shown.
+            {/* A Scrap rule only loses a criterion from its own window. */}
+            {!scrapMode && (
+              <>
+                {" "}
+                <button type="button" onClick={() => setF((prev) => clearCriteria(prev, stray))} className="text-cyan-300 underline-offset-2 hover:underline">Remove</button>
+              </>
+            )}
+          </p>
+        )}
         {inventoryReady && !offTab && unavailableCount > 0 && (
           <p className="pb-2 text-[11.5px] text-amber-200">
             {unavailableCount} {unavailableCount === 1 ? "filter" : "filters"} without an available piece
@@ -620,7 +654,10 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         current={f}
         onApply={applyFilters}
         scrapMode={scrapMode}
+        tab={tab}
         availableMains={availableMains}
+        mainNames={mainNames}
+        availableTalismans={availableTalismans}
         availableSubs={availableSubs}
         availableArmorSets={availableArmorSets}
         availableClasses={availableClasses}

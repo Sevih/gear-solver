@@ -42,6 +42,8 @@ export interface UiMainStat {
    *  hit", …). UI renders this instead of the synthesized `statLong`
    *  label when present. */
   name: string | null;
+  /** EE conditional main: the element it counts against (`CET_*`). */
+  element?: string;
 }
 
 /** A resolved buff-shaped effect that lives on a gear piece - Singularity
@@ -161,8 +163,8 @@ export interface UiPiece {
    *  re-scoring the piece on every keystroke or render. Null for talisman /
    *  EE and un-rolled pieces. */
   quality: QualityScore | null;
-  /** Lower-cased haystack for the Inventory search box (name, slot, rarity,
-   *  main labels, sub stat keys), built once instead of per keystroke. */
+  /** Lower-cased haystack for the Inventory search box (`searchTextOf`), built
+   *  once instead of per keystroke. */
   searchText: string;
   status: "equipped" | "free";
   locked: boolean;
@@ -191,7 +193,23 @@ function fmtStat(s: RolledStat): UiMainStat {
     value,
     percent: s.percent,
     name: s.name ?? null,
+    ...(s.targetElement ? { element: s.targetElement } : {}),
   };
+}
+
+/** What the Inventory search box looks in: the words the card shows (each stat
+ *  by its key and its label), color tags dropped. */
+function searchTextOf(p: {
+  name: string; slot: SlotId | null; rarity: string; main: UiMainStat[]; subs: UiSubstat[];
+  passive: UiPassive | null; multiTierPassive: UiMultiTierPassive | null; chaosLines: ChaosLine[] | null;
+}): string {
+  return [
+    p.name, p.slot === "exclusive" ? "exclusive ee" : p.slot, p.rarity,
+    ...p.main.flatMap((m) => [m.label, m.name]),
+    ...p.subs.flatMap((s) => [s.stat, STAT[s.stat]?.label]),
+    p.passive?.name, p.multiTierPassive?.name,
+    ...(p.chaosLines ?? []).map((l) => l.text.replace(/<[^>]+>/g, "")),
+  ].filter((w): w is string => !!w).join(" ").replace(/\s+/g, " ").toLowerCase();
 }
 
 function fmtEffect(s: RolledStat): UiEffect {
@@ -322,7 +340,7 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
     // star tier, 9 for a 6★ ascended.
     reforge: { n: g.reforgeCount, max: maxReforgesOf(g, g.ascended, game ? gameRulesOf(game) : DEFAULT_RULES) },
     quality: gearPieceQuality(g),
-    searchText: `${name} ${slot ?? ""} ${rarity} ${realMain.map((m) => m.label).join(" ")} ${subs.map((s) => s.stat).join(" ")}${chaos ? ` ${chaos.lines.map((l) => l.text).join(" ")}` : ""}`.toLowerCase(),
+    searchText: searchTextOf({ name, slot, rarity, main: realMain, subs, passive, multiTierPassive, chaosLines: chaos ? chaos.lines : null }),
     status: g.equippedBy ? "equipped" : "free",
     locked: g.locked,
     equippedBy: g.equippedBy,

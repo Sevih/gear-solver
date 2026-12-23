@@ -8,6 +8,15 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Gear › Filter : la fenêtre suit la catégorie (demande du 23/12, 2026-12-23)
+
+- ✅ `CRITERIA` (`filters.ts`) dit de quels emplacements parle chaque critère. La fenêtre ne montre que ceux des emplacements de la vue ; un critère actif sans section est
+  nommé en haut de la fenêtre et au-dessus de la grille. Un changement d'onglet ou d'emplacement à la main retire ces critères dans Pieces, jamais dans Scrap.
+- ✅ `matchesFilters` : pièces Chaos et autres pièces jugées chacune sur leurs critères quand les deux en ont d'actifs (le résultat était toujours vide). Un Reactor pris par
+  ses lignes ignore la classe, il n'en a pas.
+- ✅ Nouveaux critères : effet du talisman (`talismans`), stat principale d'un EE par élément (`dmgUp@CET_FIRE` dans `mains`).
+- ✅ Recherche (`searchTextOf`) : effet du talisman ou de l'EE, élément, libellé des substats ; les balises de couleur des Modules sont retirées.
+
 ### 🐛 Gear › Scrap : la règle active s'élargissait toute seule (2026-12-23)
 
 - ✅ L'élagage des filtres (une valeur sans pièce dans la vue est retirée) s'appliquait aussi à la règle active de Scrap. Sans 5★ dans l'inventaire, « Scrap 5★ » perdait son

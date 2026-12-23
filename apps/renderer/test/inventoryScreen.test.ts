@@ -170,6 +170,38 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
   });
 });
 
+describe("InventoryScreen — criteria that don't speak of the slots shown", () => {
+  const render = () => runtime.render(() => InventoryScreen({ inventory, game: null }));
+  const shown = (tree: unknown) => find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id);
+  const pattern = { op: "gte" as const, lines: [3, null, null, null] as [number, null, null, null], not: false };
+
+  it("a tab switch by hand drops them: Special Gear isn't emptied by Gear's Base rolls or Singularity only", () => {
+    seedSession("gear", { ...emptyFilters(), baseRolls: pattern, singularityOnly: true, showEquipped: false });
+    find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab("special");
+    const tree = render();
+    expect(shown(tree)).toEqual(["2"]);
+    expect(find<ModalProps>(tree, FilterModal).props.current).toEqual({ ...emptyFilters(), showEquipped: false });
+  });
+
+  it("a slot chip too", () => {
+    seedSession("all", { ...emptyFilters(), baseRolls: pattern });
+    find<SlotBarProps>(render(), SlotBar).props.onToggle("talisman");
+    expect(shown(render())).toEqual(["2"]);
+  });
+
+  it("applied from the modal, they stay and the line above the grid names them, Remove clearing them", () => {
+    seedSession("special", emptyFilters());
+    find<ModalProps>(render(), FilterModal).props.onApply({ ...emptyFilters(), baseRolls: pattern });
+    const tree = render();
+    expect(shown(tree)).toEqual([]);
+    const line = [...walk(tree)].find((el) => el.type === "p" && JSON.stringify((el.props as { children: unknown }).children).includes("Base rolls"));
+    expect(line).toBeTruthy();
+    const remove = [...walk(line)].find((el) => el.type === "button") as ReactElement<{ onClick: () => void }>;
+    remove.props.onClick();
+    expect(shown(render())).toEqual(["2"]);
+  });
+});
+
 describe("InventoryScreen — drill from Gear › Overview", () => {
   it("a quality drill left on Special keeps its tier on the All tab", () => {
     expect(helmetTier).toBeTruthy();

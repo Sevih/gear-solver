@@ -113,10 +113,10 @@ describe("toUiPiece — precomputed quality and search text", () => {
     };
     const ui = toUiPiece(g);
     expect(ui.quality).toBeNull();
-    expect(ui.searchText).toBe("gaze of the abyss talisman legendary atk% 60% ");
+    expect(ui.searchText).toBe("gaze of the abyss talisman legendary atk% 60%");
     const armor = toUiPiece({ ...piece("armor", 6, 2, [4, 4, 3, 3]), name: "Tough Armor" });
     expect(armor.quality).toEqual({ current: 14, max: 16, pct: 88, tier: "excellent" });
-    expect(armor.searchText).toBe("tough armor armor legendary  atkpct atkpct atkpct atkpct");
+    expect(armor.searchText).toBe("tough armor armor legendary atkpct atk% atkpct atk% atkpct atk% atkpct atk%");
   });
 });
 

@@ -7,12 +7,15 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../../design/cx.js";
 import { StatIcon } from "../../design/EquipmentIcon.js";
-import { RARITY, STAT, type DesignRarity } from "../../design/tokens.js";
+import { RARITY, SLOTS, STAT, type DesignRarity } from "../../design/tokens.js";
 import { QUALITY_REACHABLE_HELP, QUALITY_TIERS, type QualityTier } from "../../lib/quality.js";
 import { QUALITY_TONE } from "../../design/gearCardText.js";
 import { passiveLabel } from "../../lib/singularityPassives.js";
 import { GradePicker } from "../../design/GradePicker.js";
-import { GEAR_STATS, emptyFilters, type BaseRollsFilter, type FilterState } from "./filters.js";
+import {
+  CRITERIA, GEAR_STATS, TAB_SLOTS, clearCriteria, criterionSpeaksOf, emptyFilters, scopeSlots, strayCriteria,
+  type BaseRollsFilter, type CriterionId, type FilterState, type InvTab,
+} from "./filters.js";
 import {
   CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
 } from "../../lib/chaos/chaosFilter.js";
@@ -410,15 +413,31 @@ export function chaosEffectGroups(
   return [...groups.entries()].sort((a, b) => rankOf(a[0]) - rankOf(b[0])).map(([cls, effects]) => ({ cls, effects }));
 }
 
-/** Game-style filter modal — opens via the filter button, exposes every
- *  filter dimension (Rarity, Stars, Quality, Reachable quality, Main, Sub, +15 passive, Base rolls, Set,
- *  Chaos, Status, Singularity, Search) as multi-select pill groups. Draft state lives
+/** The talisman effects by what they give ("Chain Point Generation", "Action
+ *  Point Recovery"), each by its trigger; the game writes "A: b" or "A - b". */
+export function talismanEffectGroups(effects: Iterable<string>): Array<{ gives: string; effects: Array<{ effect: string; text: string }> }> {
+  const groups = new Map<string, Array<{ effect: string; text: string }>>();
+  for (const effect of [...effects].sort()) {
+    const m = /^(.+?)(?::| -)\s+(.+)$/.exec(effect);
+    const list = groups.get(m?.[1] ?? "Other") ?? [];
+    list.push({ effect, text: m?.[2] ?? effect });
+    groups.set(m?.[1] ?? "Other", list);
+  }
+  return [...groups.entries()].map(([gives, list]) => ({ gives, effects: list }));
+}
+
+const TAB_LABEL: Record<InvTab, string> = { all: "All pieces", gear: "Gear", special: "Special Gear" };
+
+/** Game-style filter modal — opens via the filter button, exposes the
+ *  dimensions that speak of the slots shown (the draft's chips, else `tab`'s;
+ *  `CRITERIA`), any other active one named on top with a click to remove it (Rarity, Stars, Quality, Reachable quality, Main, Sub, +15 passive, Base rolls, Set,
+ *  Talisman effect, Chaos, Status, Singularity, Search) as multi-select pill groups. Draft state lives
  *  locally so Cancel discards uncommitted changes; Apply pushes the draft
  *  to the parent's FilterState and closes; Reset clears all dimensions
  *  but leaves the modal open so the player can rebuild from scratch. */
 export function FilterModal({
-  open, onClose, current, onApply, scrapMode = false,
-  availableMains, availableSubs, availableArmorSets, availableClasses,
+  open, onClose, current, onApply, scrapMode = false, tab = "all",
+  mainNames = new Map(), availableTalismans = new Set(), availableMains, availableSubs, availableArmorSets, availableClasses,
   availableStars, availableRarities, availableQualities, availableReachable, availablePassives = new Set(),
   availableChaosLines = new Set(), availableChaosEffects = new Set(), armorSetName, game = null,
 }: {
@@ -428,7 +447,13 @@ export function FilterModal({
   onApply: (next: FilterState) => void;
   /** Opened from Gear › Scrap: the presets row offers Use for Scrap. */
   scrapMode?: boolean;
+  /** The sub-tab the modal opens over. */
+  tab?: InvTab;
+  /** Main stats of the scope, an EE main against an element also by its token
+   *  (`dmgUp@CET_FIRE`), named in the game's words by `mainNames`. */
   availableMains: Set<string>;
+  mainNames?: Map<string, string>;
+  availableTalismans?: Set<string>;
   availableSubs: Set<string>;
   availableArmorSets: Map<string, string>;
   availableClasses: Set<string>;
@@ -468,13 +493,23 @@ export function FilterModal({
     if (n.has(v)) n.delete(v); else n.add(v);
     return n;
   };
+  // What the window shows follows the slots: `shows` a section, `stray` the
+  // active criteria left without one.
+  const slots = scopeSlots(tab, draft.slots);
+  const shows = (id: CriterionId) => criterionSpeaksOf(id, slots);
+  const stray = strayCriteria(draft, slots);
+  const rolled = slots.some((s) => TAB_SLOTS.gear.includes(s));
+  const gemmed = slots.includes("talisman") || slots.includes("exclusive");
+  // Beside Chaos pieces, the shared stat sections say whose they are.
+  const ofGemmed = !rolled && gemmed && (slots.includes("reactor") || slots.includes("module")) ? " (Talisman / EE)" : "";
+  const scopeLabel = draft.slots.size > 0 ? SLOTS.filter((s) => draft.slots.has(s.id)).map((s) => s.short).join(", ") : TAB_LABEL[tab];
   // Class restriction and Set Effect are mutually exclusive — a class-locked
   // piece is a weapon / accessory (no armor set bonus), and an armor 4-pc
   // piece is generic (no class lock). Whichever side has an active chip
   // disables the other so the user can't build a selection that matches
   // zero items by construction.
-  const classActive = draft.classes.size > 0;
-  const setsActive = draft.armorSets.size > 0;
+  const classActive = shows("classes") && draft.classes.size > 0;
+  const setsActive = shows("armorSets") && draft.armorSets.size > 0;
   // Selected values the view doesn't carry are listed after the available ones.
   const missingMains = missingFrom(draft.mains, availableMains);
   const missingSubs = missingFrom(draft.subs, availableSubs);
@@ -482,6 +517,10 @@ export function FilterModal({
   const missingSets = missingFrom(draft.armorSets, availableArmorSets);
   const missingPassives = missingFrom(draft.passives, availablePassives);
   const mainStats = GEAR_STATS.filter((s) => availableMains.has(s) || missingMains.has(s));
+  // An EE main against one element: listed where no rolled slot crowds the row.
+  const elementMains = [...new Set([...(rolled ? [] : availableMains), ...missingMains, ...draft.mains])].filter((s) => s.includes("@")).sort();
+  const talismanGroups = talismanEffectGroups(new Set([...availableTalismans, ...draft.talismans]));
+  const missingTalismans = missingFrom(draft.talismans, availableTalismans);
   const subStats = GEAR_STATS.filter((s) => availableSubs.has(s) || missingSubs.has(s));
   const classPills = [...availableClasses, ...missingClasses];
   const byLabel = (a: string, b: string) => passiveLabel(a).localeCompare(passiveLabel(b));
@@ -493,7 +532,9 @@ export function FilterModal({
   // The game's order first, then any other token (an ELEM line of unknown element).
   const chaosLinePills = [...CHAOS_LINE_TOKENS.filter((t) => chaosLineSet.has(t)), ...[...chaosLineSet].filter((t) => !CHAOS_LINE_TOKENS.includes(t)).sort()];
   const chaosEffectGroupsList = chaosEffectGroups(new Set([...availableChaosEffects, ...missingChaosEffects]), game);
-  const showChaos = chaosLinePills.length > 0 || chaosEffectGroupsList.length > 0 || chaosCriteriaActive(draft);
+  const showChaosLines = shows("chaosLines") && chaosLinePills.length > 0;
+  const showChaosEffects = shows("chaosEffects") && chaosEffectGroupsList.length > 0;
+  const showChaos = shows("chaosMinRank") && (showChaosLines || showChaosEffects || chaosCriteriaActive(draft));
   if (!open) return null;
   return createPortal(
     <Modal label="Gear filters" onBackdrop={onClose} tint="bg-black/70 backdrop-blur-sm">
@@ -511,13 +552,14 @@ export function FilterModal({
           <div className="flex items-center gap-2">
             <img src="/img/ui/inven/CM_Btn_Filter.webp" alt="" className="h-5 w-5" />
             <span className="text-[13px] font-semibold text-white">Filters</span>
+            <span className="max-w-40 truncate text-[11px] text-white/60" title={scopeLabel}>{scopeLabel}</span>
           </div>
           <div className="ml-8 grid flex-1 grid-cols-3 items-center gap-x-4">
-            <Checkbox label="Singularity only" checked={draft.singularityOnly} tone="violet" onChange={() => setDraft({ ...draft, singularityOnly: !draft.singularityOnly })} />
+            {shows("singularityOnly") && <Checkbox label="Singularity only" checked={draft.singularityOnly} tone="violet" onChange={() => setDraft({ ...draft, singularityOnly: !draft.singularityOnly })} />}
             <Checkbox label="Hide equipped" checked={!draft.showEquipped} onChange={() => setDraft({ ...draft, showEquipped: !draft.showEquipped })} />
-            <Checkbox label="+0 only" checked={draft.enhanceZero} onChange={() => setDraft({ ...draft, enhanceZero: !draft.enhanceZero })} />
-            <Checkbox label="T0 only" checked={draft.breakthroughZero} onChange={() => setDraft({ ...draft, breakthroughZero: !draft.breakthroughZero })} />
-            <Checkbox label="Not reforged" checked={draft.notReforged} onChange={() => setDraft({ ...draft, notReforged: !draft.notReforged })} />
+            {shows("enhanceZero") && <Checkbox label="+0 only" checked={draft.enhanceZero} onChange={() => setDraft({ ...draft, enhanceZero: !draft.enhanceZero })} />}
+            {shows("breakthroughZero") && <Checkbox label="T0 only" checked={draft.breakthroughZero} onChange={() => setDraft({ ...draft, breakthroughZero: !draft.breakthroughZero })} />}
+            {shows("notReforged") && <Checkbox label="Not reforged" checked={draft.notReforged} onChange={() => setDraft({ ...draft, notReforged: !draft.notReforged })} />}
           </div>
           <button
             onClick={onClose}
@@ -535,6 +577,16 @@ export function FilterModal({
 
         {/* ── body: scrollable sections ── */}
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+          {stray.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+              Active, but not for these slots:
+              {stray.map((id) => (
+                <FPill key={id} active color="#fbbf24" title="Remove this filter" onClick={() => setDraft(clearCriteria(draft, [id]))}>
+                  {CRITERIA[id].label} ×
+                </FPill>
+              ))}
+            </div>
+          )}
           {/* Search — matches name / slot / rarity / main / sub labels (the
               same `hay` matchesFilters builds). Reintroduced here after the
               old top-bar field was dropped: `query` still lived in the state +
@@ -567,8 +619,8 @@ export function FilterModal({
           {/* Star Level + Grade share a row — both are short pill lists,
               stacking them wastes vertical space the heavier sections
               (stats / sets) below could use. */}
-          <div className="flex gap-3">
-            <div className="flex-1">
+          <div className="flex gap-3 empty:hidden">
+            {shows("stars") && <div className="flex-1">
               <ModalSection label="Star Level">
                 <div className="flex flex-wrap gap-1.5">
                   <AllPill active={draft.stars.size === 0} onClick={() => setDraft({ ...draft, stars: new Set() })} />
@@ -590,8 +642,8 @@ export function FilterModal({
                   })}
                 </div>
               </ModalSection>
-            </div>
-            <div className="flex-1">
+            </div>}
+            {shows("rarities") && <div className="flex-1">
               <ModalSection label="Grade">
                 <div className="flex flex-wrap gap-1.5">
                   <AllPill active={draft.rarities.size === 0} onClick={() => setDraft({ ...draft, rarities: new Set() })} />
@@ -613,20 +665,20 @@ export function FilterModal({
                   })}
                 </div>
               </ModalSection>
-            </div>
+            </div>}
           </div>
 
           {/* Class restriction + Quality share a row — both are short and
               the column layout reads cleaner stacked horizontally. When no
               piece in the scope is class-locked the class column drops out
               and Quality takes the full row. */}
-          <div className="flex gap-3">
-            {classPills.length > 0 && (
+          <div className="flex gap-3 empty:hidden">
+            {shows("classes") && classPills.length > 0 && (
               <div
                 className={cx("flex-1", setsActive && "pointer-events-none opacity-40")}
                 title={setsActive ? "Disabled while Set Effect is active — armor 4-pc pieces aren't class-locked." : undefined}
               >
-                <ModalSection label="Class restriction" right={<ModeBadge mode="or" />}>
+                <ModalSection label={slots.includes("weapon") || slots.includes("accessory") ? "Class restriction" : "Class (Module)"} right={<ModeBadge mode="or" />}>
                   <div className="flex flex-wrap gap-1.5">
                     <AllPill active={draft.classes.size === 0} onClick={() => setDraft({ ...draft, classes: new Set() })} />
                     {classPills.map((c) => (
@@ -645,7 +697,7 @@ export function FilterModal({
                 </ModalSection>
               </div>
             )}
-            <div className="flex-1">
+            {shows("quality") && <div className="flex-1">
               <ModalSection label="Quality">
                 <div className="flex flex-wrap gap-1.5">
                   <AllPill active={draft.quality.size === 0} onClick={() => setDraft({ ...draft, quality: new Set() })} />
@@ -667,10 +719,10 @@ export function FilterModal({
                   })}
                 </div>
               </ModalSection>
-            </div>
+            </div>}
           </div>
 
-          <div title={QUALITY_REACHABLE_HELP}>
+          {shows("reachable") && <div title={QUALITY_REACHABLE_HELP}>
             <ModalSection label="Reachable quality">
               <div className="flex flex-wrap gap-1.5">
                 <AllPill active={draft.reachable.size === 0} onClick={() => setDraft({ ...draft, reachable: new Set() })} />
@@ -692,22 +744,63 @@ export function FilterModal({
                 })}
               </div>
             </ModalSection>
-          </div>
+          </div>}
 
-          {mainStats.length > 0 && (
-            <ModalSection label="Primary Stat" right={<ModeBadge mode="or" />}>
+          {shows("talismans") && talismanGroups.length > 0 && (
+            <ModalSection label="Talisman effect" right={<ModeBadge mode="or" />}>
+              <div className="space-y-1">
+                <AllPill active={draft.talismans.size === 0} onClick={() => setDraft({ ...draft, talismans: new Set() })} />
+                {talismanGroups.map(({ gives, effects }) => (
+                  <div key={gives} className="flex flex-wrap items-center gap-1.5">
+                    <span className="w-36 shrink-0 text-[10.5px] text-white/70">{gives}</span>
+                    {effects.map(({ effect, text }) => (
+                      <FPill
+                        key={effect}
+                        active={draft.talismans.has(effect)}
+                        className={cx(missingTalismans.has(effect) && UNAVAILABLE_CLASS)}
+                        title={missingTalismans.has(effect) ? UNAVAILABLE_TITLE : effect}
+                        onClick={() => setDraft({ ...draft, talismans: toggle(draft.talismans, effect) })}
+                      >
+                        {text}
+                      </FPill>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </ModalSection>
+          )}
+
+          {shows("mains") && (mainStats.length > 0 || elementMains.length > 0) && (
+            <ModalSection label={`Primary Stat${ofGemmed}`} right={<ModeBadge mode="or" />}>
               <StatPillGrid
                 stats={mainStats}
                 selected={draft.mains}
                 unavailable={missingMains}
                 onToggle={(s) => setDraft({ ...draft, mains: toggle(draft.mains, s) })}
               />
+              {elementMains.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  <span className="mr-1 text-[10.5px] text-white/70">EE, by element</span>
+                  {elementMains.map((t) => (
+                    <FPill
+                      key={t}
+                      active={draft.mains.has(t)}
+                      className={cx(missingMains.has(t) && UNAVAILABLE_CLASS)}
+                      title={missingMains.has(t) ? UNAVAILABLE_TITLE : chaosTokenTitle(t)}
+                      onClick={() => setDraft({ ...draft, mains: toggle(draft.mains, t) })}
+                    >
+                      <StatIcon stat={splitChaosToken(t).stat} size={12} />
+                      {mainNames.get(t) ?? chaosTokenLabel(t)}
+                    </FPill>
+                  ))}
+                </div>
+              )}
             </ModalSection>
           )}
 
-          {subStats.length > 0 && (
+          {shows("subs") && subStats.length > 0 && (
             <ModalSection
-              label="Secondary Stat"
+              label={rolled ? (gemmed ? "Secondary Stat / Gems" : "Secondary Stat") : `Gems${ofGemmed}`}
               right={<ModeToggle mode={draft.subMode} onChange={(m) => setDraft({ ...draft, subMode: m })} />}
             >
               <StatPillGrid
@@ -719,7 +812,7 @@ export function FilterModal({
             </ModalSection>
           )}
 
-          {passivePills.length > 0 && (
+          {shows("passives") && passivePills.length > 0 && (
             <ModalSection
               label="+15 passive"
               right={
@@ -754,9 +847,9 @@ export function FilterModal({
           )}
 
           {showChaos && (
-            <ModalSection label="Chaos (Reactor / Module)">
+            <ModalSection label={!slots.includes("module") ? "Chaos Reactor" : !slots.includes("reactor") ? "Chaos Module" : "Chaos (Reactor / Module)"}>
               <div className="space-y-2.5">
-                {chaosLinePills.length > 0 && (
+                {showChaosLines && (
                   <div>
                     <div className="mb-1 flex items-center justify-between">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Reactor lines</span>
@@ -779,7 +872,7 @@ export function FilterModal({
                     </div>
                   </div>
                 )}
-                {chaosEffectGroupsList.length > 0 && (
+                {showChaosEffects && (
                   <div>
                     <div className="mb-1 flex items-center justify-between">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Module effect</span>
@@ -831,20 +924,20 @@ export function FilterModal({
                   </div>
                 </div>
                 <div className="text-[10px] text-white/60">
-                  Keeps Reactors and Modules only. Lines pick Reactors, effects pick Modules; the rank applies to the lines or effect picked (any of them when none is). The game's ranks run SSS, SS, S, AAA, AA, A, B, C, D, E.
+                  Leaves out the other pieces, unless a filter of theirs is on too. Lines pick Reactors, effects pick Modules; the rank applies to the lines or effect picked (any of them when none is). The game's ranks run SSS, SS, S, AAA, AA, A, B, C, D, E.
                 </div>
               </div>
             </ModalSection>
           )}
 
-          <ModalSection label="Base rolls">
+          {shows("baseRolls") && <ModalSection label="Base rolls">
             <BaseRollsInputs value={draft.baseRolls} onChange={(baseRolls) => setDraft({ ...draft, baseRolls })} />
             <div className="mt-1.5 text-[10px] text-white/60">
-              Initial tiers of the sub-stats, best line first, before reforge and enhancement. Every line must match; X = any. Not inverts the pattern. Talismans and EE never pass.
+              Initial tiers of the sub-stats, best line first, before reforge and enhancement. Every line must match; X = any. Not inverts the pattern. Special Gear never passes.
             </div>
-          </ModalSection>
+          </ModalSection>}
 
-          {setPills.length > 0 && (
+          {shows("armorSets") && setPills.length > 0 && (
             <div
               className={cx(classActive && "pointer-events-none opacity-40")}
               title={classActive ? "Disabled while Class restriction is active — class-locked pieces don't carry an armor 4-pc set." : undefined}

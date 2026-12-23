@@ -733,12 +733,19 @@ The capture state and its button are in the header, **Sync game data** and the a
 
 A dense, searchable grid of every gear piece you own.
 
-- **Sub-tabs**: **All**, **Gear** (the six rolled-substat slots), **Special Gear** (Talisman + EE,
-  which carry gems instead of substats).
+- **Sub-tabs**: **All**, **Gear** (the six rolled-substat slots), **Special Gear** (Talisman, EE,
+  Chaos Reactor and Module).
 - **Filters** (the Filter button, top-right): slot, rarity, star, **quality**, main stat, sub
   stats (AND/OR), armor set, class-restricted, **Hide equipped**, and three boxes next to
   it: **+0 only**, **T0 only** (no breakthrough) and **Not reforged**. Chips that can't
   match anything in the current view are greyed out so you never zero out the grid by accident.
+- **The Filter modal follows the slots**: it shows the filters that make sense for the tab, or for the
+  slot chips you ticked. Special Gear has **Talisman effect**, **Primary Stat** (an EE's also by
+  element: DMG Increase vs Fire…), **Gems**, the class of the Modules and the Chaos section; Base rolls,
+  Quality, +15 passive… stay with Gear. Talismans and EE on one side, Reactors and Modules on the other
+  are each judged on their own filters: ATK% as a main and ATK% as a Reactor line keep both kinds.
+  Switching tab or slot drops the filters that no longer apply; one brought by a filter set stays, named
+  above the grid and at the top of the modal, where a click removes it.
 - **Reachable quality** (in the Filter modal, right after Quality): the tier a piece would reach
   if a Transistone raised its best substat line to tier 4 — the "→ N reachable" of the piece
   card. Only a 6★ Legendary with four lines has that potential: one line can go up to tier 4,
@@ -760,7 +767,7 @@ A dense, searchable grid of every gear piece you own.
   rank** — **A+**, **S+** or **SSS**, the rank each line or effect shows on the card (SSS, SS, S,
   AAA, AA, A, B, C, D, E). Lines pick Reactors, effects pick Modules (both: each by its own); the
   rank applies to the lines or effect picked, or to any line or the effect when none is. Any of
-  them active keeps Reactors and Modules only.
+  them active leaves out the other pieces, unless a filter of theirs is on too.
 - **Base rolls** (in the Filter modal): the initial tiers of a piece's substats, best line first,
   before reforge and enhancement — the same "3/3/3/1" as the Transistone reroll. Pick an operator
   (at least, more than, exactly, at most, less than) and four values (X = any): every line must

@@ -92,6 +92,13 @@
   opened on these two, it now opens on the three; a choice of your own stays as it is.
 - **Scrap no longer offers good gear once a rule finds nothing**: with no 5★ left, the active "Scrap 5★" rule lost its 5★
   and listed every untouched 6★. A rule now keeps what it was written with, also when you visit Special Gear.
+- **Filters made for Special Gear**: the Filter window only shows what makes sense for the tab and the slots you picked.
+  Talismans can be filtered by effect, EE by element, and **Class** speaks of the Modules there.
+- **Special Gear no longer comes up empty** because of a filter left from Gear (Base rolls, Singularity only). A filter that
+  doesn't apply to the slots shown is named above the grid.
+- **A main stat and a Reactor line picked together** show the talismans or EE with one and the Reactors with the other, where
+  they used to show nothing.
+- **Search** finds a talisman or an EE by its effect, and a Module by its full text.
 
 ### Startup
 - **Never opens empty any more**: when another program held the app's port, Gear Solver opened without your builds, teams and
