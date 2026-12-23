@@ -188,6 +188,7 @@ function recordingDisplay(): { display: DisplaySettings; calls: Record<string, u
     heatmap: false, setHeatmap: rec("heatmap"),
     compactCards: true, setCompactCards: rec("compactCards"),
     resultRows: 8, setResultRows: rec("resultRows"),
+    keepRiftTeams: false, setKeepRiftTeams: rec("keepRiftTeams"),
   } as DisplaySettings;
   return { display, calls };
 }
@@ -234,7 +235,7 @@ describe("DisplayPane — the settings applied at once", () => {
 
   it("holds the heatmap, compact cards and result rows, none of the solver settings", () => {
     expect(h).toContain(">Display<");
-    for (const n of ["heatmap", "compactCards", "resultRows"] as const) expect(h).toContain(SETTINGS[n].label);
+    for (const n of ["heatmap", "compactCards", "resultRows", "keepRiftTeams"] as const) expect(h).toContain(SETTINGS[n].label);
     for (const n of ["workerCount", "topN", "topK", "presetLossWarn"] as const) expect(h).not.toContain(SETTINGS[n].label);
     expect(h).not.toContain("applies next solve");
     expect(h).toContain("Range 5–15.");

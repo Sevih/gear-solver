@@ -8,6 +8,16 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌀 Teams › Chaos Rift : équipes jouées et utilisations des héros (demandes du 23/12, 2026-12-23)
+
+- ✅ Plugin 0.9.0 : `/chaosRift/wave/start` est journalé dans `chaos_rift.ndjson` (le boss et l'équipe envoyés, sans la réponse). Lecture seule ; requête ou champ absent, rien n'est écrit.
+- ✅ Chaque équipe envoyée se range sous son boss (`lib/teams/riftPlayed.ts`), « Played » puis « Won » si la vague est gagnée, avec l'équipement porté à la lecture. Une fois par boss et
+  composition, jamais par-dessus une équipe existante ; supprimée, elle ne revient pas à la relecture du journal. Réglage « Keep the teams I play in the Chaos Rift » (`gs.teams.keepRift`), actif par défaut.
+- ✅ Vagues gagnées par héros (`lib/teams/riftUses.ts`) sous chaque portrait pendant une Rift : « 1/2 » ; à 2/2 une croix rouge barre le portrait (`design/CrossedOut.tsx`) et l'équipe n'est ni choisie ni suggérée pour une vague restante.
+  Compte de la capture (`ChaosRiftPlayCount`) pour les vagues d'avant le journal, puis les vagues gagnées ; une vague à l'équipe inconnue rend le compte incomplet (« 1+/2 », « ?/2 »).
+- ✅ « Rewards at » suit le palier de la Rift en cours, marqué « (current) » ; hors Rift, le premier, là où le jeu remet son choix à chaque tirage. Un autre palier regardé n'est plus gardé.
+- ✅ Le compteur est aussi dans la carte d'une équipe Chaos Rift et dans son choix de héros ; il n'empêche jamais d'enregistrer.
+
 ### 💎 Optimizer › Empty slots : résoudre sans les gemmes (demande du 23/12, 2026-12-23)
 
 - ✅ Case « Gems » dans « Empty slots » (`options.noGems`, absente par défaut) : `precomputeContext` vide les châsses de tous les Talismans et EE (`withoutGems`) ; ni gemme posée, ni gemme

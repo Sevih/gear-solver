@@ -35,6 +35,10 @@
   waves, and **Suggest** goes through the plans that work. The Depths show when they are open, their progress until then.
   A team is saved only once it has the heroes its boss asks for: until then it stays a draft that says who is missing.
   Needs the capture plugin updated (Settings › Setup).
+- **Your Chaos Rift teams, kept as you play**: a team you send into a wave is filed under its boss, marked **Played**, then
+  **Won** when you clear it. Turn it off in Settings › Display. Needs the capture plugin updated (Settings › Setup).
+- **Who can still enter**: during a Rift, each hero shows the waves they already won (**1/2**). At **2/2** a red cross covers them and
+  their teams can't be planned for the waves left.
 - **Higher CP found**: a CP solve on a hero wearing little or nothing could leave out the pieces that give the most CP
   once their set is formed. It no longer does.
 - **Faster solves**: about a third less time for the same builds.

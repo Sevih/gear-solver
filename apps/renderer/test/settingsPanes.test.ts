@@ -48,6 +48,7 @@ function displaySettings(rec: (name: string) => (v: unknown) => void): DisplaySe
     heatmap: false, setHeatmap: rec("heatmap"),
     compactCards: true, setCompactCards: rec("compactCards"),
     resultRows: 8, setResultRows: rec("resultRows"),
+    keepRiftTeams: false, setKeepRiftTeams: rec("keepRiftTeams"),
   } as DisplaySettings;
 }
 
@@ -102,7 +103,7 @@ describe("SettingsModal — seven panes", () => {
 
   it("Display: the heatmap, compact cards and result rows", () => {
     const h = content(modal("display"));
-    for (const n of ["heatmap", "compactCards", "resultRows"] as const) expect(h).toContain(SETTINGS[n].label);
+    for (const n of ["heatmap", "compactCards", "resultRows", "keepRiftTeams"] as const) expect(h).toContain(SETTINGS[n].label);
   });
 
   it("Advanced: both debug toggles, the onboarding reset and the journal", () => {
@@ -131,7 +132,7 @@ describe("pane resets", () => {
   it("resetDisplaySettings puts back the three display settings only", () => {
     const { calls, rec } = recorder();
     resetDisplaySettings(displaySettings(rec));
-    expect(calls).toEqual({ heatmap: true, compactCards: false, resultRows: 5 });
+    expect(calls).toEqual({ heatmap: true, compactCards: false, resultRows: 5, keepRiftTeams: true });
   });
 });
 

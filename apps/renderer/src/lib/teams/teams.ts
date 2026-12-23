@@ -134,6 +134,9 @@ export interface Team {
   /** Its part in the World Boss plan of its boss (`worldBossPlan.ts`); absent
    *  for a team of its own. */
   plan?: PlanPart;
+  /** Kept from a Chaos Rift wave (`riftPlayed.ts`): when it was last played,
+   *  its boss and heroes then, and whether it won. Read through `playedOf`. */
+  played?: { at: number; boss: string; heroes: string[]; won?: true };
 }
 
 /** The parts of a World Boss plan, in the order they are built. */

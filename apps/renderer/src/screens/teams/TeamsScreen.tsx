@@ -37,7 +37,7 @@
  * (`gs.teams.modes`, `lib/storage/teamModes.ts`).
  */
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import type { GameData, GearPiece, Inventory, Lineup, RiftState, UserGeasLevels, WorldBossDeck } from "@gear-solver/core";
+import type { GameData, GearPiece, Inventory, Lineup, RiftState, RiftWins, UserGeasLevels, WorldBossDeck } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
 import { cx } from "../../design/cx.js";
@@ -63,6 +63,7 @@ import { GameTeams } from "./GameTeams.js";
 import { lineupBossOf, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
 import { RiftPlan } from "./RiftPlan.js";
 import { CHAOS_RIFT_MODE, needsText } from "../../lib/teams/riftPlan.js";
+import { heroUsesOf } from "../../lib/teams/riftUses.js";
 import { draftBlock, riftNeeds } from "../../lib/teams/riftDraft.js";
 import { DraftBar, DraftsElsewhere } from "./RiftDraft.js";
 import { useTeamDrafts } from "./useTeamDrafts.js";
@@ -112,6 +113,8 @@ interface TeamsScreenProps {
   userCodexLevel?: number | null;
   /** The Chaos Rift draw, entries and gauge (`hooks/useChaosRift.ts`). */
   rift?: RiftState | null;
+  /** The waves won in the Rift in progress (`hooks/useChaosRift.ts`). */
+  riftWins?: RiftWins | null;
   /** Wall-clock ms for "Live now" (tests pin it); `Date.now()` by default. */
   now?: number;
 }
@@ -128,7 +131,7 @@ const HUB: TeamsView = { mode: null, boss: null, unsorted: false, compact: false
 const stampNow = () => Date.now();
 const TEAM_MODES_CODEC = { deserialize: parseTeamModes };
 
-export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, teamBuildProgress, onSuggestSupporters, supporterProposal = null, onDismissProposal, lineups = [], worldBossDeck = null, userGeasLevels = null, userCodexLevel = null, rift = null, now: nowProp }: TeamsScreenProps) {
+export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, teamBuildProgress, onSuggestSupporters, supporterProposal = null, onDismissProposal, lineups = [], worldBossDeck = null, userGeasLevels = null, userCodexLevel = null, rift = null, riftWins = null, now: nowProp }: TeamsScreenProps) {
   const [draftName, setDraftName] = useState("");
   // "Live now" is read at mount (a tab reopened reads it again).
   const [mountedAt] = useState(stampNow);
@@ -159,6 +162,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   const unsorted = teams.filter((t) => !placed.get(t.id));
   // A Chaos Rift team its boss refuses isn't saved: it waits as a draft.
   const missing = useMemo(() => riftNeeds(game?.chaosRift, (uid) => heroes.get(uid)?.element ?? null), [game, heroes]);
+  const uses = useMemo(() => (game?.chaosRift ? heroUsesOf(riftWins, inventory?.characters ?? [], game.chaosRift.heroUses) : null), [game, riftWins, inventory]);
   const drafts = useTeamDrafts(teams, onTeamsChange, missing);
 
   if (!inventory) {
@@ -312,6 +316,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
             <RiftPlan
               table={game.chaosRift}
               state={rift}
+              uses={uses}
               mode={mode}
               game={game}
               heroes={heroes}
@@ -373,6 +378,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
             const blocked = draftBlock(isDraft, lacks);
             const common = {
               blocked,
+              uses: team.place?.mode === CHAOS_RIFT_MODE ? uses : null,
               team, game, inventory, heroes, pieceByUid,
               building: teamBuild?.teamId === team.id ? teamBuild : null,
               buildBlocked: blocked ?? blockedOf(team),

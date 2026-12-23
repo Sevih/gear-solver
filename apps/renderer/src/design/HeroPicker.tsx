@@ -10,6 +10,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Character, GameData } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
 import { CharacterPortrait } from "./EquipmentIcon.js";
+import { CrossedOut } from "./CrossedOut.js";
 import { cx } from "./cx.js";
 import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
 import { useClickOutside } from "../screens/builder/useClickOutside.js";
@@ -22,6 +23,9 @@ interface CommonProps {
   defaultOpen?: boolean;
 }
 
+/** `crossed`: a red cross over the portrait (still pickable). */
+export interface HeroNote { text: string; crossed: boolean }
+
 export type HeroPickerProps = CommonProps & (
   | {
       mode: "single";
@@ -31,6 +35,8 @@ export type HeroPickerProps = CommonProps & (
        *  `disabledTitle` as their hover text. */
       disabledUids?: ReadonlySet<string>;
       disabledTitle?: string;
+      /** A short note at the end of a hero's row, and a cross on their portrait. */
+      noteOf?: (uid: string) => HeroNote;
     }
   | {
       mode: "multi";
@@ -77,7 +83,7 @@ function usePickerList(heroes: readonly Character[], game: GameData | null, defa
   return { open, setOpen, query, setQuery, activeIdx, filtered, wrapRef, listId, optId, onKeyDown, activeId };
 }
 
-function SinglePicker({ heroes, game, value, onChange, disabledUids, disabledTitle, defaultOpen = false }: CommonProps & { value: string | null; onChange: (uid: string | null) => void; disabledUids?: ReadonlySet<string>; disabledTitle?: string }) {
+function SinglePicker({ heroes, game, value, onChange, disabledUids, disabledTitle, noteOf, defaultOpen = false }: CommonProps & { noteOf?: (uid: string) => HeroNote; value: string | null; onChange: (uid: string | null) => void; disabledUids?: ReadonlySet<string>; disabledTitle?: string }) {
   const { open, setOpen, query, setQuery, activeIdx, filtered, wrapRef, listId, optId, onKeyDown, activeId } = usePickerList(heroes, game, defaultOpen);
   const selected = value ? heroes.find((c) => c.uid === value) ?? null : null;
   const selectedName = selected ? displayNameOf(selected, effectiveCharacter(selected, game?.characters).def) : "";
@@ -115,6 +121,7 @@ function SinglePicker({ heroes, game, value, onChange, disabledUids, disabledTit
                   onPick={() => pick(c)}
                   disabled={disabledUids?.has(c.uid) ?? false}
                   disabledTitle={disabledTitle}
+                  note={noteOf?.(c.uid)}
                 />
               ))}
             </ul>
@@ -202,8 +209,8 @@ function MultiPicker({
  *  displayed name; a checkbox ahead of them in multi mode. A disabled row is
  *  greyed out and can't be picked. */
 function HeroRow({
-  id, hero, game, selected, highlighted, onPick, checkbox = false, disabled = false, disabledTitle,
-}: { id: string; hero: Character; game: GameData | null; selected: boolean; highlighted: boolean; onPick: () => void; checkbox?: boolean; disabled?: boolean; disabledTitle?: string }) {
+  id, hero, game, selected, highlighted, onPick, checkbox = false, disabled = false, disabledTitle, note,
+}: { note?: HeroNote; id: string; hero: Character; game: GameData | null; selected: boolean; highlighted: boolean; onPick: () => void; checkbox?: boolean; disabled?: boolean; disabledTitle?: string }) {
   const { charId: displayCharId, def: meta } = effectiveCharacter(hero, game?.characters);
   const name = displayNameOf(hero, meta);
   const ref = useRef<HTMLLIElement>(null);
@@ -217,8 +224,9 @@ function HeroRow({
   );
   const body = (
     <>
-      <CharacterPortrait charId={displayCharId} name={name} cls={meta?.cls} element={meta?.element} size={26} />
+      <CrossedOut on={note?.crossed ?? false}><CharacterPortrait charId={displayCharId} name={name} cls={meta?.cls} element={meta?.element} size={26} /></CrossedOut>
       <span className="truncate text-[11.5px] text-white">{name}</span>
+      {note && <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-zinc-300">{note.text}</span>}
     </>
   );
   return (

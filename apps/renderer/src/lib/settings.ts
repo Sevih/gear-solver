@@ -48,6 +48,8 @@ export interface SettingValues {
   compactCards: boolean;
   /** Optimizer: height of the results table, in rows. */
   resultRows: number;
+  /** Teams: keep the teams sent into the Chaos Rift under their boss. */
+  keepRiftTeams: boolean;
   /** Presets screen: loss (percent) past which an associated hero is flagged. */
   presetLossWarn: number;
   /** Solver fan-out logging to the devtools console. */
@@ -164,6 +166,14 @@ export const SETTINGS: { readonly [N in SettingName]: SettingSpec<SettingValues[
     help: "Height of the Optimizer's results table, in rows visible before it scrolls. Also set by the height slider above the table.",
     appliesNextSolve: false,
   },
+  keepRiftTeams: {
+    key: "gs.teams.keepRift",
+    default: true,
+    kind: "bool",
+    label: "Keep the teams you play in the Chaos Rift",
+    help: "Each team you send into a wave is added under its boss in Teams › Chaos Rift, with the gear its heroes wear, once per set of heroes. Your own teams are never changed. Off: the teams already kept stay, the fights played meanwhile are not added later.",
+    appliesNextSolve: false,
+  },
   presetLossWarn: {
     key: "gs.solver.presetLossWarn",
     default: 15,
@@ -209,7 +219,7 @@ export type SolverPaneSetting = (typeof SOLVER_PANE_SETTINGS)[number];
 
 /** The settings Settings › Display shows — and resets with « Reset display
  *  settings to defaults ». */
-export const DISPLAY_PANE_SETTINGS = ["heatmap", "compactCards", "resultRows"] as const;
+export const DISPLAY_PANE_SETTINGS = ["heatmap", "compactCards", "resultRows", "keepRiftTeams"] as const;
 export type DisplayPaneSetting = (typeof DISPLAY_PANE_SETTINGS)[number];
 
 export function settingDefault<N extends SettingName>(name: N): SettingValues[N] {

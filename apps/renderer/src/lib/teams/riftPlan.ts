@@ -16,8 +16,6 @@ export interface RiftPick { boss: string; team: string }
 export interface RiftPlan {
   /** The draw it was made for (`RiftDraw.group`). */
   group: number;
-  /** The tier the rewards are shown for; absent, the run's or the highest cleared. */
-  tier?: number;
   picks: Record<string, RiftPick>;
 }
 export type RiftPlans = Partial<Record<RiftKind, RiftPlan>>;
@@ -31,7 +29,7 @@ export function parseRiftPlans(raw: string): RiftPlans {
     const p = isRecord(v) ? v[kind] : null;
     if (!isRecord(p) || typeof p.group !== "number" || !isRecord(p.picks)) continue;
     const picks = Object.entries(p.picks).flatMap(([w, x]) => (isRecord(x) && typeof x.boss === "string" && typeof x.team === "string" ? [[w, { boss: x.boss, team: x.team }] as const] : []));
-    out[kind] = { group: p.group, picks: Object.fromEntries(picks), ...(typeof p.tier === "number" ? { tier: p.tier } : {}) };
+    out[kind] = { group: p.group, picks: Object.fromEntries(picks) };
   }
   return out;
 }
@@ -102,11 +100,17 @@ export function missingNeeds(table: ChaosRiftTable, boss: string, team: Team, el
   });
 }
 
-/** The heroes of `team` who would play too many waves if it took `wave`. */
-export function overusedIn(team: Team, wave: number, picked: ReadonlyMap<number, { team: Team }>, uses: number): string[] {
+/** The heroes of `team` who would play too many waves if it took `wave`;
+ *  `won`: the waves each already won in the Rift in progress. */
+export function overusedIn(team: Team, wave: number, picked: ReadonlyMap<number, { team: Team }>, uses: number, won: (uid: string) => number = () => 0): string[] {
   const others = heroWaves(new Map([...picked].filter(([w]) => w !== wave)));
-  return team.members.map((m) => m.heroUid).filter((uid) => (others.get(uid)?.length ?? 0) >= uses);
+  return team.members.map((m) => m.heroUid).filter((uid) => won(uid) + (others.get(uid)?.length ?? 0) >= uses);
 }
+
+/** The tier the game is on: the run's, else the first, where the game's own
+ *  choice goes back at each new draw. The one picked there before starting
+ *  isn't known: the game only sends it with the start. */
+export const currentTier = (state: RiftState, kind: RiftKind): number => (state.run?.kind === kind ? state.run.tier : 1);
 
 /** An amount at a tier, as the game rounds it. */
 export const atTier = (table: ChaosRiftTable, tier: number, amount: number): number => Math.floor((amount * (table.tiers[String(tier)] ?? 1000)) / 1000);
@@ -114,8 +118,9 @@ export const atTier = (table: ChaosRiftTable, tier: number, amount: number): num
 /** The plans that keep the limit, best first: the last wave served, then as
  *  many waves as possible, then the most gold and items. Only the plans
  *  serving the same waves as the best. No team is made, and a team that can't
- *  enter (elements, no hero, a hero gone from the roster) is left out. */
-export function suggestPlans(table: ChaosRiftTable, waves: readonly RiftWave[], teamsOf: (boss: string) => readonly Team[], elementOf: (uid: string) => string | null, inRoster: (uid: string) => boolean): Array<RiftPlan["picks"]> {
+ *  enter (elements, no hero, a hero gone from the roster or who `won` too many
+ *  waves already) is left out. */
+export function suggestPlans(table: ChaosRiftTable, waves: readonly RiftWave[], teamsOf: (boss: string) => readonly Team[], elementOf: (uid: string) => string | null, inRoster: (uid: string) => boolean, won: (uid: string) => number = () => 0): Array<RiftPlan["picks"]> {
   interface Plan { picks: RiftPlan["picks"]; served: number; gold: number; items: number }
   const found: Plan[] = [];
   const used = new Map<string, number>();
@@ -127,7 +132,7 @@ export function suggestPlans(table: ChaosRiftTable, waves: readonly RiftWave[], 
     for (const f of fights) {
       for (const team of teamsOf(f.boss)) {
         const uids = team.members.map((m) => m.heroUid);
-        if (uids.length === 0 || !uids.every((u) => inRoster(u) && (used.get(u) ?? 0) < table.heroUses) || missingNeeds(table, f.boss, team, elementOf).length > 0) continue;
+        if (uids.length === 0 || !uids.every((u) => inRoster(u) && won(u) + (used.get(u) ?? 0) < table.heroUses) || missingNeeds(table, f.boss, team, elementOf).length > 0) continue;
         for (const u of uids) used.set(u, (used.get(u) ?? 0) + 1);
         walk(i + 1, {
           picks: { ...plan.picks, [wave]: { boss: f.boss, team: team.id } },

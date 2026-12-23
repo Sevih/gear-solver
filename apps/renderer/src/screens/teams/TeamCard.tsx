@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { isChaosSlot } from "@gear-solver/core";
-import { CharacterPortrait, SlotMini } from "../../design/EquipmentIcon.js";
+import { SlotMini } from "../../design/EquipmentIcon.js";
 import { GearCardBody } from "../../design/GearCard.js";
 import { RichTooltip } from "../../design/RichTooltip.js";
 import { HeroPicker } from "../../design/HeroPicker.js";
@@ -21,6 +21,9 @@ import { samePlace, type MoveTarget, type TeamPlace } from "../../lib/teams/team
 import { teamWorklistFor, type TeamWorklist } from "../../lib/teams/teamWorklist.js";
 import type { TeamBuildState } from "./useTeamBuild.js";
 import { lineupBuildMissing } from "../../lib/teams/gameTeams.js";
+import { playedOf } from "../../lib/teams/riftPlayed.js";
+import { usesText, type HeroUses } from "../../lib/teams/riftUses.js";
+import { RiftHero } from "./RiftHero.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
 import { num } from "../../lib/format.js";
@@ -47,6 +50,18 @@ export function worklistPlanOf(team: Team, inventory: Inventory, game: GameData 
     plan.notInRoster.length > 0 && `${plan.notInRoster.length} no longer in the roster`,
   ].filter((s): s is string => !!s);
   return { plan, skipped };
+}
+
+/** « Played » / « Won » on a team kept from the Chaos Rift. */
+function PlayedBadge({ team }: { team: Team }) {
+  const played = playedOf(team);
+  if (!played) return null;
+  return (
+    <span
+      title={`${played.won ? "Won" : "Played"} in the Chaos Rift, last on ${new Date(played.at).toLocaleString()}. Kept with the gear its heroes wore when Gear Solver read the fight.`}
+      className={cx("rounded-full border px-1.5 text-[10.5px]", played.won ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200" : "border-white/12 bg-white/5 text-zinc-300")}
+    >{played.won ? "Won" : "Played"}</span>
+  );
 }
 
 /** "Build team" / Cancel and "+ Worklist" — the card's header and the
@@ -106,7 +121,7 @@ function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, bl
 
 /** A team on one line (Compact): name, members, how many are built / stale,
  *  Build team and + Worklist; a click on the name unfolds it. */
-export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, onUnfold }: {
+export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, onUnfold, uses = null }: {
   blocked?: string | null;
   team: Team;
   game: GameData | null;
@@ -119,6 +134,7 @@ export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, 
   onBuild?: () => void;
   onCancelBuild?: () => void;
   onUnfold: () => void;
+  uses?: HeroUses | null;
 }) {
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
   const built = team.members.filter((m) => m.build).length;
@@ -136,13 +152,14 @@ export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, 
       <button type="button" onClick={onUnfold} aria-expanded={false} title="Unfold this team" className="flex min-w-0 items-center gap-2 text-left">
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0 text-zinc-400"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
         <span className="truncate font-display text-[13px] font-semibold text-white">{team.name}</span>
+        <PlayedBadge team={team} />
         <span className="font-mono text-[11px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
       </button>
       <div className="flex items-center gap-1">
         {team.members.map((m) => {
           const h = heroes.get(m.heroUid);
           return h
-            ? <CharacterPortrait key={m.heroUid} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={26} />
+            ? <RiftHero key={m.heroUid} uid={m.heroUid} uses={uses} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={26} />
             : <div key={m.heroUid} className="h-[26px] w-[26px] rounded-md border border-dashed border-white/12" />;
         })}
       </div>
@@ -185,8 +202,10 @@ function MoveToPicker({ team, targets, refusal, onMoveTo }: { team: Team; target
 
 export function TeamCard({
   team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onSetRule, onOptimize, onAddToWorklist,
-  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null,
+  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null, uses = null,
 }: {
+  /** A Chaos Rift team: the waves each hero won in the Rift in progress. */
+  uses?: HeroUses | null;
   /** Under the header: what the team waits for (a draft's bar). */
   banner?: ReactNode;
   /** Why Optimize and "+ Worklist" wait, null when they don't. */
@@ -262,6 +281,7 @@ export function TeamCard({
         ) : (
           <>
             <span className="font-display text-[13px] font-semibold text-white">{team.name}</span>
+            <PlayedBadge team={team} />
             <button type="button" onClick={() => setDraft(team.name)} title={`Rename (${TEAM_NAME_MAX} characters max)`} className="text-[11px] text-zinc-400 hover:text-zinc-200">Rename</button>
           </>
         )}
@@ -310,6 +330,7 @@ export function TeamCard({
             onMove={(to) => onMoveMember(m.heroUid, to)}
             onOptimize={() => onOptimize(m.heroUid)}
             blocked={blocked}
+            uses={uses}
             onRemove={() => onRemoveMember(m.heroUid)}
             onSetTeamCrit={(v) => onSetTeamCrit(m.heroUid, v)}
             onSetRule={(rule) => onSetRule(m.heroUid, rule)}
@@ -325,7 +346,7 @@ export function TeamCard({
           {full ? (
             <div className="rounded-md border border-white/6 bg-black/20 px-2 py-1 text-[11.5px] italic text-white/45">{`Team full (${TEAM_MAX_MEMBERS} heroes)`}</div>
           ) : (
-            <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onAddMember(uid); }} disabledUids={memberUids} disabledTitle="Already in this team" />
+            <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onAddMember(uid); }} disabledUids={memberUids} disabledTitle="Already in this team" noteOf={uses ? (uid) => ({ text: usesText(uses, uid), crossed: uses.of(uid) >= uses.max }) : undefined} />
           )}
         </div>
       </div>
@@ -335,8 +356,9 @@ export function TeamCard({
 
 export function MemberRow({
   member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetTeamCrit, onSetRule,
-  solving = false, noBuildReason = null, lead, idle, blocked = null,
+  solving = false, noBuildReason = null, lead, idle, blocked = null, uses = null,
 }: {
+  uses?: HeroUses | null;
   /** Why "Optimize →" waits, null when it doesn't. */
   blocked?: string | null;
   /** A World Boss supporter: their position in place of the order's buttons,
@@ -412,7 +434,7 @@ export function MemberRow({
         </div>
       </div>}
       <div className="flex w-44 shrink-0 items-center gap-2">
-        {hero ? <CharacterPortrait charId={hero.displayCharId} name={hero.name} cls={hero.cls} element={hero.element} size={32} /> : <div className="h-8 w-8 rounded-md border border-dashed border-white/12" />}
+        {hero ? <RiftHero uid={member.heroUid} uses={uses} charId={hero.displayCharId} name={hero.name} cls={hero.cls} element={hero.element} size={32} /> : <div className="h-8 w-8 rounded-md border border-dashed border-white/12" />}
         <span className="truncate text-[12px] font-medium text-white">{hero?.name ?? "Not in the roster"}</span>
       </div>
       {solving && <span className="shrink-0 animate-pulse text-[10.5px] uppercase tracking-wider text-cyan-300/80">Solving…</span>}

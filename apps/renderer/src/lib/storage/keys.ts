@@ -100,7 +100,8 @@ const session = (key: string, label: string, owner: string): StorageKeySpec =>
   ({ key, store: "session", backup: false, prune: false, label, owner });
 
 /** The settings' labels in the backup list: one per Settings pane (Result
- *  rows and the Presets screen's threshold named on their own). */
+ *  rows, the Chaos Rift teams and the Presets screen's threshold named on
+ *  their own). */
 const SETTING_LABEL: Record<SettingName, string> = {
   workerCount: "Solver settings",
   topN: "Solver settings",
@@ -110,6 +111,7 @@ const SETTING_LABEL: Record<SettingName, string> = {
   heatmap: "Display settings",
   compactCards: "Display settings",
   resultRows: "Result rows",
+  keepRiftTeams: "Chaos Rift teams kept",
   presetLossWarn: "Preset loss warning",
   debugSolver: "Developer toggles",
   debugStatLocks: "Developer toggles",
@@ -215,6 +217,8 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   // The Rift plan holds for one draw of this account's day: out of date in a
   // backup.
   appState("gs.teams.rift", "Rift plan", "screens/teams/RiftPlan.tsx"),
+  // The last Rift fight of this install's capture filed under its boss.
+  appState("gs.teams.riftSeen", "Rift teams kept", "hooks/useRiftPlayed.ts"),
   // ── Session view state ─────────────────────────────────────────────────
   session(FILTERS_STORAGE_KEY, "Gear filters", "screens/inventory/filters.ts"),
   session("gs.inv.tab", "Gear tab", "screens/inventory/InventoryScreen.tsx"),

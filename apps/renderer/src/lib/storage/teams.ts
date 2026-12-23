@@ -64,7 +64,12 @@ function readTeam(e: unknown): Team | null {
   const place = isRecord(p) && typeof p.mode === "string" && (p.boss === undefined || typeof p.boss === "string")
     ? { mode: p.mode, ...(typeof p.boss === "string" ? { boss: p.boss } : {}) }
     : undefined;
-  return { id: e.id, name: e.name, members, createdAt: e.createdAt, ...(place ? { place } : {}), ...(PLAN_PARTS.some((x) => x === e.plan) ? { plan: e.plan as PlanPart } : {}) };
+  // So did the mark of a Rift team played: absent or malformed, none.
+  const q = e.played;
+  const played = isRecord(q) && typeof q.at === "number" && typeof q.boss === "string" && Array.isArray(q.heroes) && q.heroes.every((u) => typeof u === "string")
+    ? { at: q.at, boss: q.boss, heroes: [...q.heroes] as string[], ...(q.won === true ? { won: true as const } : {}) }
+    : undefined;
+  return { id: e.id, name: e.name, members, createdAt: e.createdAt, ...(place ? { place } : {}), ...(PLAN_PARTS.some((x) => x === e.plan) ? { plan: e.plan as PlanPart } : {}), ...(played ? { played } : {}) };
 }
 
 /** Whether `loadTeams` would load this stored team — `applyBackup` merges and

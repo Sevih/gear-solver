@@ -1,6 +1,6 @@
 /**
- * Settings › Display — the results heatmap, compact result cards and the
- * results table's height in rows, all applied at once. Keys, defaults, bounds
+ * Settings › Display — the results heatmap, compact result cards, the results
+ * table's height in rows and the Chaos Rift teams kept, all applied at once. Keys, defaults, bounds
  * and texts come from `lib/settings.ts`.
  */
 import {
@@ -18,6 +18,8 @@ export interface DisplaySettings {
   setCompactCards: Setter<"compactCards">;
   resultRows: number;
   setResultRows: Setter<"resultRows">;
+  keepRiftTeams: boolean;
+  setKeepRiftTeams: Setter<"keepRiftTeams">;
 }
 
 /** Each setting of the pane → its setter, for the registry-driven Reset. */
@@ -26,6 +28,7 @@ function settersOf(display: DisplaySettings): { [N in DisplayPaneSetting]: Sette
     heatmap: display.setHeatmap,
     compactCards: display.setCompactCards,
     resultRows: display.setResultRows,
+    keepRiftTeams: display.setKeepRiftTeams,
   };
 }
 
@@ -76,6 +79,17 @@ export function DisplayPane({ display }: { display: DisplaySettings }) {
           onDec={() => display.setResultRows(stepBy("resultRows", -1))}
           onInc={() => display.setResultRows(stepBy("resultRows", 1))}
         />
+      </div>
+
+      <Divider />
+
+      {/* Chaos Rift teams */}
+      <div className="flex items-center justify-between gap-4.5">
+        <div className="flex max-w-90 flex-col gap-0.5">
+          <span className="text-[13px] font-medium text-white">{SETTINGS.keepRiftTeams.label}</span>
+          <span className="text-[11.5px] leading-snug text-zinc-400"><HelpText name="keepRiftTeams" /></span>
+        </div>
+        <Switch checked={display.keepRiftTeams} onToggle={() => display.setKeepRiftTeams((v) => !v)} />
       </div>
 
       <div className="flex justify-end">

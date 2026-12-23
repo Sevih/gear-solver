@@ -12,14 +12,16 @@ import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { cx } from "../../design/cx.js";
 import type { DesignRarity } from "../../design/tokens.js";
 import { CyanButton, GhostButton } from "../../design/Shell.js";
-import { CharacterPortrait, raritySlotBg, SlotIcon } from "../../design/EquipmentIcon.js";
+import { raritySlotBg, SlotIcon } from "../../design/EquipmentIcon.js";
 import { itemLabel } from "../../data.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import { TEAM_MAX_MEMBERS, type Team } from "../../lib/teams/teams.js";
 import {
-  atTier, depthsOpen, elementName, entriesLeft, heroWaves, missingNeeds, needsText, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf, waveStatus,
+  atTier, currentTier, depthsOpen, elementName, entriesLeft, heroWaves, missingNeeds, needsText, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf, waveStatus,
   type MissingNeed, type RiftPlan as Plan, type RiftPlans, type WaveStatus,
 } from "../../lib/teams/riftPlan.js";
+import { spentIn, usesText, type HeroUses } from "../../lib/teams/riftUses.js";
+import { RiftHero } from "./RiftHero.js";
 import { PlaceArt } from "./TeamsModes.js";
 import { num } from "../../lib/format.js";
 
@@ -35,6 +37,8 @@ interface Hero { name: string; displayCharId: number; cls: string | null; elemen
 interface RiftPlanProps {
   table: ChaosRiftTable;
   state: RiftState | null;
+  /** The waves each hero won in the Rift in progress; null outside one. */
+  uses?: HeroUses | null;
   mode: ModeView;
   game: GameData;
   heroes: ReadonlyMap<string, Hero>;
@@ -46,9 +50,10 @@ interface RiftPlanProps {
   children: (drawn: ReadonlySet<string> | null) => ReactNode;
 }
 
-export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpenBoss, children }: RiftPlanProps) {
+export function RiftPlan({ table, state, uses: runUses = null, mode, game, heroes, now, teamsOf, onOpenBoss, children }: RiftPlanProps) {
   const [plans, setPlans] = usePersistedState<RiftPlans>("gs.teams.rift", {}, CODEC);
   const [tab, setTab] = useState<RiftKind | null>(null);
+  const [other, setOther] = useState<{ at: string; tier: number } | null>(null);
   const [nothing, setNothing] = useState(false);
   const depths = !!state && depthsOpen(table, state);
   const kind: RiftKind = (depths ? tab ?? state.run?.kind : null) ?? "rift";
@@ -80,20 +85,30 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
   const run = state.run?.kind === kind ? state.run : null;
   const stored = plans[kind];
   const plan: Plan = stored?.group === draw.group ? stored : { group: draw.group, picks: {} };
-  const tier = plan.tier ?? run?.tier ?? Math.max(1, draw.highest);
+  const current = currentTier(state, kind);
+  // Another tier looked at: until the draw, the run or its tier changes.
+  const at = `${kind}:${draw.group}:${run ? run.tier : ""}`;
+  const tier = other?.at === at ? other.tier : current;
   const save = (next: Partial<Plan>) => { setNothing(false); setPlans((cur) => ({ ...cur, [kind]: { ...plan, ...next } })); };
   const elementOf = (uid: string) => heroes.get(uid)?.element ?? null;
   // A team without the heroes its boss asks for can't enter: never picked.
   const picked = pickedTeams(waves, plan.picks, (b) => teamsOf(b).filter((t) => missingNeeds(table, b, t, elementOf).length === 0));
-  const played = heroWaves(picked);
+  // In a run, the waves won count for what was played there, not for the plan.
+  const uses = run ? runUses : null;
+  const won = (uid: string) => uses?.of(uid) ?? 0;
+  const ahead = uses && run ? waves.filter((w) => w.wave >= run.wave) : waves;
+  const toPlay = new Map([...picked].filter(([wave, { team }]) => ahead.some((w) => w.wave === wave) && spentIn(team, uses).length === 0));
+  const played = heroWaves(toPlay);
+  const heroesUsed = uses ? [...new Set([...played.keys(), ...[...heroes.keys()].filter((u) => won(u) > 0)])] : [...played.keys()];
   const lastWave = waves[waves.length - 1]!.wave;
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
   const suggest = () => {
-    const found = suggestPlans(table, waves, teamsOf, elementOf, (uid) => heroes.has(uid));
+    const found = suggestPlans(table, ahead, teamsOf, elementOf, (uid) => heroes.has(uid), won);
     if (found.length === 0) { setNothing(true); return; }
-    const key = (p: Plan["picks"]) => waves.map((w) => `${p[w.wave]?.boss ?? ""}:${p[w.wave]?.team ?? ""}`).join("|");
+    const key = (p: Plan["picks"]) => ahead.map((w) => `${p[w.wave]?.boss ?? ""}:${p[w.wave]?.team ?? ""}`).join("|");
     // Clicked again, the next one.
-    save({ picks: found[(found.findIndex((p) => key(p) === key(plan.picks)) + 1) % found.length]! });
+    const behind = Object.fromEntries(Object.entries(plan.picks).filter(([w]) => !ahead.some((x) => String(x.wave) === w)));
+    save({ picks: { ...behind, ...found[(found.findIndex((p) => key(p) === key(plan.picks)) + 1) % found.length]! } });
   };
   const entries = entriesLeft(table, state, now);
 
@@ -112,14 +127,19 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
           </span>
           <label className="ml-auto flex items-center gap-1.5 text-[11.5px] text-zinc-400">
             Rewards at
-            <select value={tier} onChange={(e) => save({ tier: Number(e.target.value) })} aria-label="Tier" className="h-7 rounded-md border border-white/8 bg-bg-elev-2 px-1.5 text-[11.5px] text-white">
-              {Object.entries(table.tiers).map(([t, rate]) => <option key={t} value={t}>{`Tier ${t} · ${rate / 10}%`}</option>)}
+            <select value={tier} onChange={(e) => setOther({ at, tier: Number(e.target.value) })} aria-label="Tier" className="h-7 rounded-md border border-white/8 bg-bg-elev-2 px-1.5 text-[11.5px] text-white">
+              {Object.entries(table.tiers).map(([t, rate]) => <option key={t} value={t}>{`Tier ${t} · ${rate / 10}%${run && Number(t) === current ? " (current)" : ""}`}</option>)}
             </select>
           </label>
-          <CyanButton size="sm" onClick={suggest}>Suggest</CyanButton>
+          <CyanButton size="sm" onClick={suggest} disabled={ahead.length === 0}>Suggest</CyanButton>
           <GhostButton onClick={() => save({ picks: {} })} disabled={Object.keys(plan.picks).length === 0}>Clear</GhostButton>
         </div>
-        {nothing && <p className="text-[11.5px] text-amber-200/90">No team can enter one of these fights yet: place teams at these bosses, with the elements they ask for.</p>}
+        {nothing && <p className="text-[11.5px] text-amber-200/90">No team can enter one of these fights yet: place teams at these bosses, with the elements they ask for{uses && " and heroes who can still enter"}.</p>}
+        {uses && !uses.complete && (
+          <p role="status" className="text-[11.5px] text-amber-200/90">
+            {`The hero counts are incomplete: a wave of this Rift was won with a team Gear Solver didn't see. A hero marked « ?/${uses.max} » or « 1+/${uses.max} » may have played more. Every team is seen with the capture plugin up to date (Settings › Setup).`}
+          </p>
+        )}
 
         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${waves.length}, minmax(230px, 1fr))` }}>
           {waves.map(({ wave, fights }) => {
@@ -137,10 +157,12 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
                 <Fight
                   key={f.boss} fight={f} table={table} tier={tier} drawn={draw.effects[f.boss]} mode={mode} game={game}
                   teams={teamsOf(f.boss)}
-                  pick={picked.get(wave)?.boss === f.boss ? picked.get(wave)!.team.id : null}
+                  pick={(at === "cleared" ? picked : toPlay).get(wave)?.boss === f.boss ? picked.get(wave)!.team.id : null}
+                  uses={uses}
+                  spentOf={(t) => (at === "cleared" ? [] : spentIn(t, uses))}
                   heroes={heroes}
                   missingOf={(t) => missingNeeds(table, f.boss, t, elementOf)}
-                  issuesOf={(t) => overusedIn(t, wave, picked, table.heroUses).map((uid) => `${nameOf(uid)} already plays ${table.heroUses} waves`)}
+                  issuesOf={(t) => (at === "cleared" ? [] : overusedIn(t, wave, toPlay, table.heroUses, won).filter((uid) => won(uid) < table.heroUses).map((uid) => `${nameOf(uid)} already plays ${table.heroUses} waves`))}
                   onPick={(team) => {
                     const { [String(wave)]: _, ...rest } = plan.picks;
                     save({ picks: team ? { ...rest, [wave]: { boss: f.boss, team } } : rest });
@@ -153,17 +175,18 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
           })}
         </div>
 
-        {played.size > 0 && (
+        {heroesUsed.length > 0 && (
           <ul aria-label="Heroes of the plan" className="flex flex-wrap gap-2 border-t border-white/7 pt-2.5">
-            {[...played].sort((a, b) => b[1].length - a[1].length).map(([uid, at]) => {
+            {heroesUsed.map((uid) => ({ uid, at: played.get(uid) ?? [], total: won(uid) + (played.get(uid)?.length ?? 0) })).sort((a, b) => b.total - a.total).map(({ uid, at, total }) => {
               const h = heroes.get(uid);
-              const over = at.length > table.heroUses;
+              const over = total > table.heroUses;
+              const plan = [won(uid) > 0 && `${won(uid)} won`, at.length > 0 && `wave${at.length === 1 ? "" : "s"} ${at.join(", ")}${uses ? " planned" : ""}`].filter(Boolean).join(", ");
               return (
-                <li key={uid} title={`${nameOf(uid)}: wave${at.length === 1 ? "" : "s"} ${at.join(", ")}`} className={cx("flex items-center gap-2 rounded-lg border px-2 py-1", over ? "border-rose-400/50 bg-rose-500/12" : "border-white/8 bg-black/20")}>
-                  {h && <CharacterPortrait charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={28} />}
+                <li key={uid} title={`${nameOf(uid)}: ${plan}`} className={cx("flex items-center gap-2 rounded-lg border px-2 py-1", over ? "border-rose-400/50 bg-rose-500/12" : "border-white/8 bg-black/20")}>
+                  {h && <RiftHero uid={uid} uses={uses} tag={false} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={28} />}
                   <span className="flex flex-col">
-                    <span className="text-[11.5px] text-white">{nameOf(uid)} <span className={cx("font-mono tabular-nums", over ? "text-rose-200" : "text-zinc-400")}>{`${at.length}/${table.heroUses}`}</span></span>
-                    {over ? <span className="text-[10.5px] text-rose-200">too many waves</span> : at.includes(lastWave) && at.length < table.heroUses && <span className="text-[10.5px] text-zinc-400">{`kept for wave ${lastWave}`}</span>}
+                    <span className="text-[11.5px] text-white">{nameOf(uid)} <span className={cx("font-mono tabular-nums", over ? "text-rose-200" : "text-zinc-400")}>{`${total}${uses && !uses.complete && total < table.heroUses ? "+" : ""}/${table.heroUses}`}</span></span>
+                    {over ? <span className="text-[10.5px] text-rose-200">too many waves</span> : uses && won(uid) > 0 ? <span className="text-[10.5px] text-zinc-400">{plan}</span> : at.includes(lastWave) && total < table.heroUses && <span className="text-[10.5px] text-zinc-400">{`kept for wave ${lastWave}`}</span>}
                   </span>
                 </li>
               );
@@ -181,7 +204,7 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 /** One fight: the boss, what is drawn on it, what it gives, and its teams. */
-function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, missingOf, issuesOf, onPick, onOpen }: {
+function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, uses, spentOf, missingOf, issuesOf, onPick, onOpen }: {
   fight: ChaosRiftFight;
   table: ChaosRiftTable;
   tier: number;
@@ -193,6 +216,9 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, mis
   /** The team picked here, null when none is. */
   pick: string | null;
   heroes: ReadonlyMap<string, Hero>;
+  uses: HeroUses | null;
+  /** The heroes who can't enter again: the team can't be picked either. */
+  spentOf: (team: Team) => string[];
   /** The heroes the boss asks for that the team lacks: it can't be picked. */
   missingOf: (team: Team) => MissingNeed[];
   issuesOf: (team: Team) => string[];
@@ -244,26 +270,29 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, mis
         ) : teams.map((t) => {
           const on = t.id === pick;
           const missing = missingOf(t);
+          const spent = spentOf(t);
+          const refused = missing.length > 0 || spent.length > 0;
+          const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
           const issues = issuesOf(t);
           const free = TEAM_MAX_MEMBERS - t.members.length;
           const label = [
-            t.name, t.members.map((m) => heroes.get(m.heroUid)?.name ?? "Unknown hero").join(", "),
-            free > 0 && `${free} empty place${free === 1 ? "" : "s"}`, needsText(missing), ...issues,
+            t.name, t.members.map((m) => (uses ? `${nameOf(m.heroUid)} ${usesText(uses, m.heroUid)}` : nameOf(m.heroUid))).join(", "),
+            free > 0 && `${free} empty place${free === 1 ? "" : "s"}`, needsText(missing), spent.length > 0 && `Can't enter again: ${spent.map(nameOf).join(", ")} won ${table.heroUses} waves`, ...issues,
           ].filter(Boolean).join(" · ");
           return (
             <button
-              key={t.id} type="button" aria-pressed={on} aria-disabled={missing.length > 0} aria-label={label} title={label}
-              onClick={() => { if (missing.length === 0) onPick(on ? null : t.id); }}
+              key={t.id} type="button" aria-pressed={on} aria-disabled={refused} aria-label={label} title={label}
+              onClick={() => { if (!refused) onPick(on ? null : t.id); }}
               className={cx(
                 "flex flex-col gap-1 rounded-md border px-2 py-1.5 text-left",
-                on ? "border-cyan-400/45 bg-cyan-400/15" : missing.length > 0 ? "cursor-not-allowed border-rose-400/40 bg-rose-500/8" : "border-white/8 bg-white/3 hover:bg-white/6",
+                on ? "border-cyan-400/45 bg-cyan-400/15" : refused ? "cursor-not-allowed border-rose-400/40 bg-rose-500/8" : "border-white/8 bg-white/3 hover:bg-white/6",
               )}
             >
               <span className="flex items-center gap-2">
                 <span className={cx("flex gap-1.5", missing.length > 0 && "opacity-60")}>
                   {t.members.map((m) => {
                     const h = heroes.get(m.heroUid);
-                    return h ? <CharacterPortrait key={m.heroUid} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={44} />
+                    return h ? <RiftHero key={m.heroUid} uid={m.heroUid} uses={uses} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={44} />
                       : <EmptyPlace key={m.heroUid}>?</EmptyPlace>;
                   })}
                   {Array.from({ length: Math.max(0, free) }, (_, i) => <EmptyPlace key={i}>+</EmptyPlace>)}
@@ -274,6 +303,7 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, mis
                   </span>
                 ))}
               </span>
+              {spent.length > 0 && <span className="pt-0.5 text-[10.5px] font-semibold text-rose-200">Can't enter again in this Rift</span>}
               {issues.map((i) => <span key={i} className="text-[10.5px] text-amber-200/90">{i}</span>)}
             </button>
           );

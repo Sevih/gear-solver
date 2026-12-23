@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { accountStock, type AccountStock, type GameData, type GearPiece, type Inventory, type UserGeasLevels } from "@gear-solver/core";
 import { useLineups } from "./hooks/useLineups.js";
 import { useChaosRift } from "./hooks/useChaosRift.js";
+import { useRiftPlayed } from "./hooks/useRiftPlayed.js";
 import { autoImport, keepManualImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, type KeptGameData } from "./data.js";
 import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.js";
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
@@ -45,7 +46,7 @@ import { teamWorklistNotice, upsertWorklistEntries } from "./lib/teams/teamWorkl
 import { useTeamBuild } from "./screens/teams/useTeamBuild.js";
 import { useReoptimizePresets } from "./screens/presets/useReoptimizePresets.js";
 import type { PresetRules } from "./lib/presets/reoptimize.js";
-import type { SolverFilters } from "./lib/solver/builderFilters.js";
+import { filterDefaults, type SolverFilters } from "./lib/solver/builderFilters.js";
 import { createOnboardingGate } from "./lib/onboarding.js";
 import type { BuilderPatch } from "./lib/presets/optimize.js";
 
@@ -156,7 +157,7 @@ export function App() {
   const { toasts, notify, dismiss: dismissToast } = useToasts();
   const [capStatus, setCapStatus] = useState<CaptureStatus | null>(null);
   const { lineups, deck: worldBossDeck } = useLineups(capStatus?.lineups, game);
-  const rift = useChaosRift(capStatus?.rift);
+  const { state: rift, fights: riftFights, wins: riftWins } = useChaosRift(capStatus?.rift);
   // Steam capture plugin — last `/api/steam/status` poll. Null until the first
   // probe answers (the header shows "checking…" meanwhile). The plugin is the
   // only capture source; without the Steam game, the manual import remains.
@@ -242,6 +243,8 @@ export function App() {
   const [heatmap, setHeatmap] = useSetting("heatmap");
   const [compactCards, setCompactCards] = useSetting("compactCards");
   const [resultRows, setResultRows] = useSetting("resultRows");
+  // Teams: the teams sent into the Chaos Rift kept under their boss.
+  const [keepRiftTeams, setKeepRiftTeams] = useSetting("keepRiftTeams");
   // Heroes followed in Heroes › Progress — edited in Settings › Heroes.
   const [trackedHeroes, setTrackedHeroes] = usePersistedState<TrackedHeroes>(TRACKED_HEROES_KEY, ALL_TRACKED, TRACKED_HEROES_CODEC);
   const [heroGoals, setHeroGoals] = usePersistedState<HeroGoals>(HERO_GOALS_KEY, NO_GOALS, HERO_GOALS_CODEC);
@@ -314,6 +317,7 @@ export function App() {
   // Teams (the Teams tab): each one a fight's heroes in order, with their own
   // filters and retained builds. Durable (localStorage, `gs.teams`).
   const [teams, setTeams] = useStored<Team[]>(loadTeams, persistTeams);
+  useRiftPlayed({ fights: riftFights, inventory: inv, enabled: keepRiftTeams, setTeams, filters: () => filterDefaults(defaultReforgeMode, defaultRerollPotential), notify });
   // The inventory's pieces by uid — the team rule reads the retained Talismans' main stats there.
   const pieceByUid = useMemo(() => new Map<string, GearPiece>(inv?.gear.map((g) => [g.uid, g]) ?? []), [inv]);
   const teamPassivesOf = useMemo(() => (inv ? teamPassivesReader(inv, game?.characters) : undefined), [inv, game]);
@@ -606,6 +610,7 @@ export function App() {
           heatmap, setHeatmap,
           compactCards, setCompactCards,
           resultRows, setResultRows,
+          keepRiftTeams, setKeepRiftTeams,
         }}
         heroes={{ inventory: inv, game, tracked: trackedHeroes, setTracked: setTrackedHeroes }}
         update={appUpdate.update}
@@ -699,6 +704,7 @@ export function App() {
                   userGeasLevels={userGeas}
                   userCodexLevel={userCodex}
                   rift={rift}
+                  riftWins={riftWins}
                 />
               </ScreenErrorBoundary>
             </div>

@@ -594,11 +594,18 @@ first, « Live now » on the current one (Chaos Rift and the Pursuit Operation h
   draft too, and the saved team stays as it was until you save. Drafts are lost when the app closes.
 - **Rift plan** (in **Chaos Rift**, above the bosses) shows the fights of your current Rift: two bosses to choose from in
   waves 1 and 2, one in wave 3. Each has the elements it asks for, its effects (or how many, until the game draws them),
-  what it always gives at the tier you pick, and your teams placed at it. Click a team to plan it for the wave. The heroes
+  what it always gives at the tier of your current Rift (pick another to compare), and your teams placed at it. Click a team to plan it for the wave. The heroes
   of the plan are listed with their count: a hero plays two waves at most in one Rift. **Suggest** picks teams that keep
   the limit and can enter, wave 3 first, then the best rewards; click again for the next plan. It makes no team. The
   **Depths** get their own tab once open; until then you see their progress. A new Rift starts a new plan. It needs the plugin
   0.7.0 or later; a second entry bought in the game shows without going back to the lobby.
+  During a Rift, each portrait shows the waves its hero already won (« 1/2 »), here, in the team's card and in its hero list. At
+  « 2/2 » a red cross covers the hero and a team that has them can't be planned or suggested for the waves left; you can still edit
+  it. A wave lost doesn't count, and a new Rift starts from 0. When a wave was won with a team Gear Solver didn't see, the
+  plan says so and the counts read « 1+/2 » or « ?/2 ».
+- **Teams you play in the Chaos Rift** are filed under their boss, marked « Played », then « Won » once the wave is cleared, with
+  the pieces your heroes wear at that moment. Each boss gets a team once: one you already have there stays as it is, and one
+  you delete doesn't come back until you play it again. Turn it off in **Settings › Display**. It needs the plugin 0.9.0 or later.
 - **Unsorted** (on the hub, when it holds any) gathers the teams without a boss: imported from the
   game, made before modes, or whose mode or boss is gone. **Move to…**, in each team's header, puts a team under any boss or
   custom mode.

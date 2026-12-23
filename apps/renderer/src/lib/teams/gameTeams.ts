@@ -87,7 +87,7 @@ export function lineupBuildMissing(build: Pick<TeamBuild, "pieceUids" | "fromLin
 }
 
 /** A saved hero's pieces as a retained build; null when the save has none. */
-export function lineupBuildOf(hero: LineupHero, at: number): TeamBuild | null {
+export function lineupBuildOf(hero: Pick<LineupHero, "gear">, at: number): TeamBuild | null {
   if (hero.gear.length === 0) return null;
   const chaosUids = hero.gear.filter((g) => isChaosSlot(g.slot)).map((g) => g.uid);
   return {
@@ -110,7 +110,7 @@ export interface TeamImport {
 
 /** `heroes` as a new team named `name` (numbered when taken), in position
  *  order; null when none of them is in the roster. */
-function importTeam(name: string, heroes: ReadonlyArray<{ uid: string; build: TeamBuild | null }>, place: TeamPlace | null, io: TeamImport): Team | null {
+export function importTeam(name: string, heroes: ReadonlyArray<{ uid: string; build: TeamBuild | null }>, place: TeamPlace | null, io: TeamImport): Team | null {
   let team = createTeam(freeTeamName(name, io.teams) ?? defaultTeamName(io.teams), io.newId(), io.now, place ?? undefined);
   for (const h of heroes) {
     if (!team || !io.roster.has(h.uid)) continue;

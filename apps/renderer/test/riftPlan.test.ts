@@ -7,6 +7,7 @@ import type { ChaosRiftTable, GameData, RiftState } from "@gear-solver/core";
 import { RiftPlan } from "../src/screens/teams/RiftPlan.js";
 import type { ModeView } from "../src/lib/teams/teamModes.js";
 import type { Team } from "../src/lib/teams/teams.js";
+import type { HeroUses } from "../src/lib/teams/riftUses.js";
 import {
   atTier, depthsOpen, entriesLeft, heroWaves, missingNeeds, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf,
 } from "../src/lib/teams/riftPlan.js";
@@ -47,6 +48,12 @@ describe("the rules", () => {
   it("rewards cut down like the game's", () => {
     expect([atTier(TABLE, 5, 3), atTier(TABLE, 5, 60000), atTier(TABLE, 77, 3)]).toEqual([3, 72000, 3]);
   });
+  it("the waves already won count against the limit", () => {
+    const teams = by({ C: [team("c", "w1")], D: [team("d", "w2")], E: [team("e", "w1")] });
+    const won = (u: string) => (u === "w1" ? 1 : 0);
+    expect(overusedIn(team("c", "w1", "w2"), 2, pickedTeams(waves, { 3: { boss: "E", team: "e" } }, teams), 2, won)).toEqual(["w1"]);
+    expect(suggestPlans(TABLE, waves.slice(1), teams, elementOf, inRoster, won)).toEqual([{ 2: { boss: "D", team: "d" }, 3: { boss: "E", team: "e" } }]);
+  });
   it("elements a team lacks, heroes over the limit, a pick whose team left", () => {
     expect(missingNeeds(TABLE, "B", team("x", "f1", "w1"), elementOf)).toEqual([{ element: "CET_FIRE", count: 1 }]);
     expect(missingNeeds(TABLE, "A", team("x", "w1"), elementOf)).toEqual([]);
@@ -59,7 +66,7 @@ describe("the rules", () => {
   });
   it("stored plans, read tolerantly", () => {
     expect(parseRiftPlans(JSON.stringify({ rift: { group: 40, tier: 5, picks: { 1: { boss: "A", team: "a" }, 2: { boss: 3 } } }, depths: { group: "x" } })))
-      .toEqual({ rift: { group: 40, tier: 5, picks: { 1: { boss: "A", team: "a" } } } });
+      .toEqual({ rift: { group: 40, picks: { 1: { boss: "A", team: "a" } } } });
   });
 });
 
@@ -84,19 +91,27 @@ describe("the panel", () => {
   const MODE = { id: "chaos-rift", name: "Chaos Rift", icon: null, custom: false, bosses: ["A", "B", "C", "D", "E", "F"].map((id) => ({ id, name: `Boss ${id}`, element: null, image: null, windows: [] })) } as ModeView;
   const heroes = new Map(Object.entries(ELEMENTS).map(([uid, element]) => [uid, { name: uid.toUpperCase(), displayCharId: 1, cls: null, element }]));
   const TEAMS = by({ A: [team("a", "w1", "w2")], B: [team("b", "w1")], C: [team("c", "w1")], E: [team("e", "w1", "w3")] });
-  const html = (s: RiftState | null, plans: unknown = {}) => {
+  const html = (s: RiftState | null, plans: unknown = {}, uses: HeroUses | null = null) => {
     vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "gs.teams.rift" ? JSON.stringify(plans) : null), setItem: () => {} });
     return renderToStaticMarkup(createElement(RiftPlan, {
-      table: TABLE, state: s, mode: MODE, game: { items: { 51002: { name: "Fragment of Potential" } } } as unknown as GameData, heroes, now: NOW, teamsOf: TEAMS, onOpenBoss: () => {},
+      table: TABLE, state: s, uses, mode: MODE, game: { items: { 51002: { name: "Fragment of Potential" } } } as unknown as GameData, heroes, now: NOW, teamsOf: TEAMS, onOpenBoss: () => {},
       children: (drawn) => `[${drawn ? [...drawn].join("") : "none"}]`,
     }));
   };
 
   it("the five fights, drawn effects or how many, rewards at the tier, the gauge", () => {
     const h = html(state());
-    for (const t of ["Wave 1", "Boss A", "Boss E", "Boss Damage Reduction +50%", "Effect 99", "1 effect, not drawn yet", "2 effects, not drawn yet", "72,000 gold (always given", "3 × Fragment of Potential", "better drop rates in this fight", "Needs 2 Fire heroes in the team", "2 more Fire heroes needed", "Depths 3/10", "1 entry left today · 1 more for 250 Ether", "[ABCDE]"]) expect(h).toContain(t);
+    for (const t of ["Wave 1", "Boss A", "Boss E", "Boss Damage Reduction +50%", "Effect 99", "1 effect, not drawn yet", "2 effects, not drawn yet", "60,000 gold (always given", "3 × Fragment of Potential", "better drop rates in this fight", "Needs 2 Fire heroes in the team", "2 more Fire heroes needed", "Depths 3/10", "1 entry left today · 1 more for 250 Ether", "[ABCDE]"]) expect(h).toContain(t);
     expect(h).not.toContain("Boss F");
     expect(h).not.toContain("Rift or Depths");
+  });
+  it("the rewards at the run's tier, marked; the first outside a run", () => {
+    const run = html(state({ run: { kind: "rift", tier: 5, wave: 1 } }), { rift: { group: 40, tier: 10, picks: {} } });
+    expect(run).toMatch(/<option value="5" selected="">Tier 5 · 120% \(current\)/);
+    expect(run).toContain("72,000 gold");
+    const none = html(state());
+    expect(none).toMatch(/<option value="1" selected="">Tier 1 · 100%</);
+    expect(none).toContain("60,000 gold");
   });
   it("the Depths' tab when open, on them during their run", () => {
     expect(html(state({ gauge: 10 }))).toContain("Rift or Depths");
@@ -122,6 +137,26 @@ describe("the panel", () => {
     expect(h).toMatch(/aria-pressed="false" aria-disabled="true" aria-label="[^"]*2 more Fire heroes needed/);
     expect(h).toContain("2 missing");
     expect(h).not.toContain("Heroes of the plan");
+  });
+  const usesOf = (o: Record<string, number>, complete = true): HeroUses => ({ max: 2, complete, of: (u) => o[u] ?? 0 });
+  it("in a run, the waves each hero won; at 2/2 their team can't be picked", () => {
+    const at2 = state({ run: { kind: "rift", tier: 1, wave: 2 } });
+    const picks = { 1: { boss: "A", team: "a" }, 2: { boss: "C", team: "c" }, 3: { boss: "E", team: "e" } };
+    const h = html(at2, { rift: { group: 40, picks } }, usesOf({ w1: 2, w2: 1 }));
+    expect(h).toContain("W1 2/2, W2 1/2");
+    expect(h).toMatch(/aria-pressed="false" aria-disabled="true" aria-label="Team c · W1 2\/2 · 3 empty places · Can&#x27;t enter again: W1 won 2 waves"/);
+    expect(h).toContain("Can&#x27;t enter again in this Rift");
+    expect(h).toMatch(/title="W1: 2 won"/);
+    // Crossed: W1's four portraits (three teams, the list); never W2 at 1/2, nor a count unsure.
+    expect(h.match(/data-crossed/g)).toHaveLength(4 + 1);
+    expect(html(at2, {}, usesOf({ w1: 1 }, false))).not.toContain("data-crossed");
+    // The team of a wave cleared isn't refused after the fact.
+    expect(h).toMatch(/aria-pressed="true" aria-disabled="false" aria-label="Team a /);
+    // One wave won and two planned are three.
+    expect(html(at2, { rift: { group: 40, picks } }, usesOf({ w1: 1 }))).toContain("too many waves");
+    expect(html(at2, {}, usesOf({}, false))).toContain("The hero counts are incomplete");
+    // Outside a run, no count.
+    expect(html(state(), {}, usesOf({ w1: 2 }))).not.toMatch(/2\/2|incomplete/);
   });
   it("nothing captured, or a draw newer than the data", () => {
     // The Depths open without a draw: the tabs stay, to go back to the Rift.
