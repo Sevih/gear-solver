@@ -1235,11 +1235,13 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
 - **Build all** : un seul passage sur les parties de la ligue, dans l'ordre (`useTeamBuild.start` avec plusieurs teams),
   chacune sur l'état que la précédente laisse. La ligne de progression dit le héros, son rang et les combinaisons
   essayées (store externe, pour ne pas redessiner App). Un héros sans résultat dit pourquoi et le passage continue.
-- **Suggest supporters** (`lib/teams/suggestSupporters.ts`, `useTeamBuild.suggest`) : les 12 héros libres au plus fort CP sans
-  équipement par genre de position, résolus seuls au CP sur ce que les deux équipes laissent ; les quatre qui donnent le plus
-  gros total, bonus compris ; puis ces quatre à la suite, sans pièce partagée, ceux qui ont leur bonus d'abord. Rien n'est placé avant
-  « Use these ». Pas un optimum prouvé : le choix se fait avant le partage. Sur le compte de sevih (23/12), 8 s, et même K que tout le
-  roster résolu (2 288 436 contre 2 286 107, 43 s).
+- **Suggest supporters** (`lib/teams/suggestSupporters.ts`, `useTeamBuild.suggest`) : tous les héros de base 3★ hors Team 1 et Team 2
+  (sevih, 23/12), plus les 12 plus prometteurs par genre de position parmi tout le roster, donc les 1★ et 2★ qui en valent la peine.
+  Chacun est résolu seul au CP sur ce que les deux équipes laissent. Puis les quatuors sont essayés par somme décroissante
+  (`bestFour`), les pièces partagées, ceux qui ont leur bonus d'abord ; arrêt quand la somme suivante ne peut plus battre le meilleur, ou à
+  `MAX_TRIES`. Le gagnant est enfin essayé dans tous les ordres de build. Rien n'est placé avant « Use these » ; un passage annulé
+  ne propose rien. Pas un optimum prouvé : les quatuors viennent des 8 meilleurs par genre de position. Compte de sevih (23/12, 1 534 objets,
+  7 cœurs) : 86 héros, 109 à 142 s ; les autres quatuors n'ont rien gagné, les autres ordres 0,1 et 0,4 %.
 - Non traité : les couples de héros que le jeu refuse dans une même équipe.
 
 ---

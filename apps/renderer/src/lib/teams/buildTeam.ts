@@ -132,6 +132,8 @@ export interface TeamBuildPass {
   cannotCrit?: (heroUid: string) => boolean;
   /** True once Cancel was clicked — read before each member. */
   shouldStop: () => boolean;
+  /** Members left as they are, builds included. */
+  keep?: ReadonlySet<string>;
   /** What the rest of a World Boss plan keeps from a member (`planOutside`),
    *  on the pass's own team. Absent: nothing. */
   outsideOf?: (team: Team, heroUid: string) => TeamOutside | undefined;
@@ -161,6 +163,7 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
       summary.notReached = team.members.slice(i).map((m) => m.heroUid);
       break;
     }
+    if (pass.keep?.has(member.heroUid)) continue;
     pass.onMemberStart?.(member.heroUid);
     // World Boss supporters only bring their Combat Power.
     const mode: SolveMode = team.plan === "supporters" ? "cp" : member.build?.mode ?? "score";

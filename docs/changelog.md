@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏆 Teams › World Boss : « Suggest supporters » calcule tous les héros 3★ (demande du 23/12, 2026-12-23)
+
+- ✅ Un build pour chaque héros de base 3★ hors des deux équipes, même de bas niveau ; la présélection ne sert plus qu'à ajouter des 1★ et 2★.
+- ✅ Les quatre ne sont plus choisis avant de partager les pièces : plusieurs quatuors sont essayés, puis le meilleur dans tous les ordres. K gagne 0,1 à 0,4 % sur le compte de sevih.
+- ✅ La progression dit l'étape et le héros ; « Cancel » ne propose rien. Le message de fin compte les héros essayés et ceux sans build.
+
 ### 🔎 Petits constats de revue (R-377, R-384, R-385, R-398, 2026-12-23)
 
 - ✅ Brouillons d'équipe : un changement est calculé une fois, sur ce que le précédent a laissé (`storeWriter`). Deux changements avant le même affichage ne se contredisent plus.

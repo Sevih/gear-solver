@@ -2,31 +2,34 @@
  * « Suggest supporters » (World Boss plan, sevih 23/12): the four heroes whose
  * Combat Power makes K hit hardest, on what the two teams leave.
  *
- * 1. Shortlist: for each kind of position, the heroes with the most Combat
- *    Power without gear, its bonus counted. Every other one is left unsolved.
- * 2. Each one solved alone, then the best four over the positions.
- * 3. Those four built one after the other, no piece shared, the raised ones
- *    first: a point of theirs counts for more.
+ * 1. Who is solved: every hero of base 3★ and, of the others, the best of each
+ *    kind of position by Combat Power without gear, its bonus counted.
+ * 2. Each one solved alone: what they reach with the whole gear for them.
+ * 3. Fours tried from the best sum down, each built one after the other, no
+ *    piece shared, the raised ones first: a point of theirs counts for more.
+ *    It ends when the next sum can't beat the best four found, or after
+ *    `MAX_TRIES`. The winners are then built in every other order.
  *
- * A good answer, not a proven best: the four are picked before they share.
  * Pure: the solves are injected.
  */
 import { bonusMet, countedCp } from "./worldBossPlan.js";
 import type { WorldBossLeague } from "@gear-solver/core";
 
 type Bonuses = NonNullable<WorldBossLeague["supporters"]>;
-export interface Candidate { uid: string; cls: string | null; element: string | null; cp: number }
+export interface Candidate { uid: string; cls: string | null; element: string | null; cp: number; /** The hero's own rarity, not their transcendence. */ star: number }
 
-/** Heroes solved per kind of position. */
+/** Heroes under 3★ solved per kind of position. */
 export const PER_KIND = 12;
 
 const counted = (c: Candidate, bonus: Bonuses[number]) => countedCp(c.cp, bonus, bonusMet(bonus, c));
 
-/** The heroes worth solving: the `per` best of each kind of position. */
+/** The heroes to solve, the most promising first: the `per` best of each kind
+ *  of position, whatever their rarity, then every other 3★. */
 export function shortlist(candidates: readonly Candidate[], bonuses: Bonuses, per = PER_KIND): Candidate[] {
   const out = new Set<Candidate>();
   const kinds = new Map(bonuses.map((b) => [JSON.stringify(b), b]));
   for (const b of kinds.values()) for (const c of [...candidates].sort((x, y) => counted(y, b) - counted(x, b)).slice(0, per)) out.add(c);
+  for (const c of [...candidates].sort((x, y) => y.cp - x.cp)) if (c.star >= 3) out.add(c);
   return [...out];
 }
 
@@ -56,3 +59,77 @@ export function placeBest(candidates: readonly Candidate[], bonuses: Bonuses): P
 /** The order to build them in: the raised ones first, then by Combat Power. */
 export const buildOrder = (picks: readonly Placed[]): Placed[] =>
   [...picks].sort((a, b) => Number(b.met) - Number(a.met) || b.counted - a.counted);
+
+/** Fours built at most. */
+export const MAX_TRIES = 60;
+/** Heroes the fours are drawn from: the best of each kind of position. */
+const PER_KIND_TRIED = 8;
+
+/** The fours to try, by the sum they would make if they shared nothing. */
+export function foursToTry(solved: readonly Candidate[], bonuses: Bonuses): Array<{ picks: Placed[]; sum: number }> {
+  const pool = [...new Set(bonuses.flatMap((b) => [...solved].sort((x, y) => counted(y, b) - counted(x, b)).slice(0, PER_KIND_TRIED)))];
+  const out: Array<{ picks: Placed[]; sum: number }> = [];
+  const walk = (from: number, four: Candidate[]) => {
+    if (four.length === Math.min(bonuses.length, pool.length)) {
+      const picks = placeBest(four, bonuses);
+      if (picks.length > 0) out.push({ picks: buildOrder(picks), sum: picks.reduce((n, p) => n + p.counted, 0) });
+      return;
+    }
+    for (let i = from; i < pool.length; i++) walk(i + 1, [...four, pool[i]!]);
+  };
+  walk(0, []);
+  return out.sort((a, b) => b.sum - a.sum);
+}
+
+export interface FourIo<M> {
+  /** `pick` built on what the ones `before` leave; null without a build. */
+  build: (before: readonly M[], pick: Placed) => Promise<{ member: M; cp: number } | null>;
+  shouldStop: () => boolean;
+  onTry?: (step: "fours" | "orders", n: number, max: number) => void;
+}
+
+export interface Four<M> { members: M[]; sum: number; picks: Placed[] }
+
+/** The best four once they share the pieces; null when stopped, or when nobody
+ *  has a build. */
+export async function bestFour<M>(solved: readonly Candidate[], bonuses: Bonuses, io: FourIo<M>, max = MAX_TRIES): Promise<Four<M> | null> {
+  const by = new Map(solved.map((c) => [c.uid, c]));
+  // The same heroes in the same order leave the same pieces.
+  const known = new Map<string, { member: M; cp: number } | null>();
+  let best: Four<M> | null = null;
+  /** One four in one order, given up as soon as it can't win. False: stopped. */
+  const attempt = async (picks: Placed[]): Promise<boolean> => {
+    const members: M[] = [];
+    let sum = 0, left = picks.reduce((n, p) => n + p.counted, 0), key = "";
+    for (const p of picks) {
+      if (best && sum + left <= best.sum) return true;
+      key += `${p.uid}@${p.slot} `;
+      if (!known.has(key)) known.set(key, await io.build(members, p));
+      if (io.shouldStop()) return false;
+      const made = known.get(key);
+      left -= p.counted;
+      if (!made) continue;
+      members.push(made.member);
+      sum += counted({ ...by.get(p.uid)!, cp: made.cp }, bonuses[p.slot]!);
+    }
+    if (members.length > 0 && (!best || sum > best.sum)) best = { members, sum, picks };
+    return true;
+  };
+  const fours = foursToTry(solved, bonuses).slice(0, max);
+  for (const [i, four] of fours.entries()) {
+    if (best && four.sum <= (best as Four<M>).sum) break;
+    io.onTry?.("fours", i + 1, fours.length);
+    if (!(await attempt(four.picks))) return null;
+  }
+  // The one built first has the first choice: the winners in every other order.
+  const orders = best ? ordersOf((best as Four<M>).picks).slice(1) : [];
+  for (const [i, picks] of orders.entries()) {
+    io.onTry?.("orders", i + 1, orders.length);
+    if (!(await attempt(picks))) return null;
+  }
+  return best;
+}
+
+/** Every order of `picks`, theirs first. */
+const ordersOf = (picks: Placed[]): Placed[][] =>
+  picks.length < 2 ? [picks] : picks.flatMap((p, i) => ordersOf([...picks.slice(0, i), ...picks.slice(i + 1)]).map((rest) => [p, ...rest]));

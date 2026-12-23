@@ -26,7 +26,7 @@
 - **World Boss plan, in Teams › World Boss**: your two teams and your four supporters for the current boss, imported from
   the game or picked here. **Build all** goes through the twelve in order, the supporters by Combat Power, and never uses
   a hero or a piece twice. Each supporter position shows its bonus and whether your hero gets it, with the damage K deals
-  when the boss breaks, now and with the new builds. **Suggest supporters** looks for four heroes that raise it; you decide.
+  when the boss breaks, now and with the new builds. **Suggest supporters** builds every 3★ hero left and finds four that raise it; you decide.
   Nothing changes in the game.
 - **Start from a ranked player's World Boss team**: open the World Boss ranking in the game, then **Ranked team** in the
   plan: the ten first players with their score, Global or Server. Open one in the game and **Use this team** lights up.

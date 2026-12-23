@@ -321,7 +321,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
             {league.supporters && (
               <div className="flex items-center gap-1.5">
                 <h4 className="mr-auto font-display text-[13px] font-semibold text-white" title="They don't fight: their Combat Power sets the damage K deals each time the boss breaks.">{TITLE.supporters}</h4>
-                <span title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these »."}>
+                <span title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). Every 3★ hero outside Team 1 and Team 2 gets a build, and the most promising 1★ and 2★ ones: it can take a few minutes. You decide: nothing is placed before « Use these »."}>
                   <GhostButton className={SMALL} onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null || reading != null}>Suggest supporters</GhostButton>
                 </span>
                 {buildButton("supporters")}
@@ -496,13 +496,15 @@ function KDamage({ league, now, then, stars }: { league: WorldBossLeague; now: {
 /** K, the hero: the game shows the same face on the Break. */
 const K_CHAR_ID = "2000001";
 
+const STEP = { heroes: "Hero", fours: "Sharing the pieces, four", orders: "Best four, build order" };
+
 /** Where the pass is: the hero, the count, and the search moving. */
 function Progress({ pass, name, store }: { pass: TeamBuildState; name: string | null; store: SolveCountsStore | undefined }) {
   const counts = useSyncExternalStore(store?.subscribe ?? NO_STORE.subscribe, store?.get ?? NO_STORE.get, store?.get ?? NO_STORE.get);
   return (
     <div role="status" className="flex flex-col gap-1">
       <span className="text-[11.5px] text-cyan-100">
-        {name ? `Hero ${Math.min(pass.done + 1, pass.total)} of ${pass.total}: ${name}` : "Starting…"}
+        {name ? `${STEP[pass.step ?? "heroes"]} ${Math.min(pass.done + 1, pass.total)} of ${pass.total}${pass.step === "fours" ? " at most" : ""}: ${name}` : "Starting…"}
         {counts.permutations > 0 && <span className="font-mono tabular-nums text-zinc-400">{` · ${num(counts.permutations)} combinations tried`}</span>}
       </span>
       <div className="h-1 overflow-hidden rounded bg-white/8"><div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${(100 * pass.done) / Math.max(1, pass.total)}%` }} /></div>

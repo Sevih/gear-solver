@@ -19,7 +19,7 @@ import { clearBuild, retainBuild, setMemberFilters, updateTeam, type Team, type 
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { planHeroes, planOf, planOutside, PART_NAME, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
-import { buildOrder, placeBest, shortlist, type Candidate } from "../../lib/teams/suggestSupporters.js";
+import { bestFour, shortlist, type Candidate } from "../../lib/teams/suggestSupporters.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import { composeSelected } from "../builder/composition.js";
 import { createSolveCountsStore, ZERO_SOLVE_COUNTS } from "../builder/solveCounts.js";
@@ -38,6 +38,9 @@ export interface TeamBuildState {
   since: number;
   /** « Suggest supporters »: the boss whose plan it is for. */
   suggestFor?: string;
+  /** Its last steps, `done` and `total` counting the tries: fours (`total` at
+   *  most), then the best one's orders. */
+  step?: "fours" | "orders";
 }
 
 /** The supporters « Suggest supporters » found for the plan of a boss, with
@@ -178,10 +181,10 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       const roster: Candidate[] = inventory.characters.filter((c) => !fighters.has(c.uid)).map((c) => {
         const def = effectiveCharacter(c, game.characters).def;
         const cp = composeSelected({ inventory: { ...inventory, gear: [] }, game, selected: c, userGeasLevels, userCodexLevel, teamBuffs: [], targetChoice: null, team: null })?.currentCp ?? 0;
-        return { uid: c.uid, cls: def?.cls ?? null, element: def?.element ?? null, cp };
+        return { uid: c.uid, cls: def?.cls ?? null, element: def?.element ?? null, cp, star: game.characters?.[String(c.charId)]?.star ?? 0 };
       });
       const list = shortlist(roster, bonuses);
-      setPass((p) => (p ? { ...p, total: list.length + bonuses.length } : p));
+      setPass((p) => (p ? { ...p, total: list.length } : p));
       const { createTeamSolver } = await import("../../lib/teams/teamSolver.js");
       const solver = createTeamSolver({ inventory, game, userGeasLevels, userCodexLevel, topN, topK, onProgress: progress.set });
       disposeRef.current = solver.dispose;
@@ -189,32 +192,41 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       if (stopRef.current) solver.abort();
       const pieces = new Map(inventory.gear.map((g) => [g.uid, g]));
       const memberOf = (heroUid: string, slot: number): TeamMember => ({ heroUid, slot, filters: known.get(heroUid)?.filters ?? blank(), build: null });
-      /** `members` built in order on what the two teams leave. */
-      const build = async (members: TeamMember[]) => {
+      let failed = 0;
+      /** `member` built on what the two teams and those `before` leave. */
+      const build = async (before: readonly TeamMember[], member: TeamMember): Promise<{ member: TeamMember; cp: number } | null> => {
+        const members = [...before, member];
         let team: Team = { ...(plan.supporters ?? { id: "", name: PART_NAME.supporters, createdAt: 0, place: { mode: WORLD_BOSS_MODE, boss } }), plan: "supporters", members };
         await runTeamBuild({
-          team, excludedPieces, pieces, solve: solver.solve, now: Date.now, shouldStop: () => stopRef.current,
+          team, excludedPieces, pieces, keep: new Set(before.map((m) => m.heroUid)), solve: solver.solve, now: Date.now, shouldStop: () => stopRef.current,
           outsideOf: (t, uid) => planOutside(teams, t, uid, pieces),
           onMemberStart: (heroUid) => { progress.set(ZERO_SOLVE_COUNTS); setPass((p) => (p ? { ...p, heroUid, since: Date.now() } : p)); },
           onMemberDone: (d) => {
             if (d.build) team = retainBuild(team, d.heroUid, d.build);
-            setPass((p) => (p ? { ...p, done: p.done + 1 } : p));
+            else failed++;
           },
         });
-        return team.members.filter((m) => m.build);
+        const made = team.members.at(-1)!;
+        return made.build?.cp ? { member: made, cp: made.build.cp } : null;
       };
       try {
         const solved: Candidate[] = [];
         for (const c of list) {
-          const [m] = await build([memberOf(c.uid, 0)]);
-          if (stopRef.current) return false;
-          if (m?.build?.cp) solved.push({ ...c, cp: m.build.cp });
+          const made = await build([], memberOf(c.uid, 0));
+          if (stopRef.current) return null;
+          if (made) solved.push({ ...c, cp: made.cp });
+          setPass((p) => (p ? { ...p, done: p.done + 1 } : p));
         }
-        const members = await build(buildOrder(placeBest(solved, bonuses)).map((p) => memberOf(p.uid, p.slot)));
-        if (stopRef.current) return false;
-        if (members.length === 0) throw new Error("no hero has a build on what the two teams leave");
-        setProposal({ boss, members: members.sort((a, b) => a.slot! - b.slot!) });
-        return true;
+        const without = failed;
+        const best = await bestFour<TeamMember>(solved, bonuses, {
+          build: (before, p) => build(before, memberOf(p.uid, p.slot)),
+          shouldStop: () => stopRef.current,
+          onTry: (step, n, max) => setPass((p) => (p ? { ...p, step, done: n - 1, total: max } : p)),
+        });
+        if (stopRef.current) return null;
+        if (!best) throw new Error("no hero has a build on what the two teams leave");
+        setProposal({ boss, members: [...best.members].sort((a, b) => a.slot! - b.slot!) });
+        return `Suggest supporters: ${best.members.length === bonuses.length ? "the best four found" : `only ${best.members.length} found`} among ${list.length} heroes below${without > 0 ? `, ${without} had no build` : ""}. Nothing is placed yet`;
       } finally {
         solver.dispose();
         disposeRef.current = null;
@@ -222,7 +234,7 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       }
     };
     void run().then(
-      (found) => notify(found ? "Suggest supporters: see the four below, nothing is placed yet" : "Suggest supporters: cancelled"),
+      (found) => notify(found ?? "Suggest supporters: cancelled"),
       (err: unknown) => notify(`Suggest supporters failed: ${err instanceof Error ? err.message : String(err)}`),
     ).finally(() => {
       runningRef.current = false;
