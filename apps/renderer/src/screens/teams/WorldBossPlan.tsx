@@ -97,6 +97,8 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const members = built.reduce((n, t) => n + t.members.length, 0);
   const pass = teamBuild && (teamBuild.suggestFor === season.boss || built.some((t) => t.id === teamBuild.teamId)) ? teamBuild : null;
   const blocked = built.find((t) => t.members.length > 0) ? blockedOf(built.find((t) => t.members.length > 0)!) : "Add a hero first";
+  // The suggestion needs no hero in the plan, only a free solver.
+  const suggestBlocked = blockedOf({ id: "", name: PLAN_LABEL, createdAt: 0, members: [{ heroUid: "", filters: blankFilters(), build: null }] });
   // The game holds the team of the season being fought only.
   const deckHere = deck?.season === season.season;
   const inRoster = deckHere ? deck.heroes.filter((u) => u && heroes.has(u)).length : 0;
@@ -195,8 +197,8 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           <div className="flex flex-wrap items-baseline gap-2">
             <h4 className="font-display text-[13px] font-semibold text-white">{TITLE.supporters}</h4>
             <span className="text-[11px] text-zinc-400">They don't fight: their Combat Power sets the damage K deals each time the boss breaks.</span>
-            <span className="ml-auto" title="Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these ».">
-              <GhostButton onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || (blocked != null && members > 0)}>Suggest supporters</GhostButton>
+            <span className="ml-auto" title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these »."}>
+              <GhostButton onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null}>Suggest supporters</GhostButton>
             </span>
           </div>
           {found && (

@@ -142,6 +142,12 @@ describe("the screen", () => {
     expect(other).toMatch(off);
     expect(other).toContain("another season's boss");
   });
+  it("« Suggest supporters » waits for a free solver, even on an empty plan (R-379)", () => {
+    const off = /<button disabled=""[^>]*>Suggest supporters/;
+    const blockedOf: WorldBossPlanProps["blockedOf"] = (t) => (t.members.length === 0 ? "Add a hero first" : "A solve is running in the Optimizer");
+    expect(render({ teams: [], onSuggest: () => {}, blockedOf })).toMatch(off);
+    expect(render({ teams: [], onSuggest: () => {}, blockedOf: (t) => (t.members.length === 0 ? "Add a hero first" : null) })).not.toMatch(off);
+  });
   it("a league with one team: no Team 2, no supporters, K's damage fixed", () => {
     const html = render({ deck: { ...DECK, league: "1" } });
     expect(html).toContain("K deals 25,000");
