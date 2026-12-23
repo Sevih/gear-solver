@@ -70,6 +70,9 @@ describe("the players offered", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     const props: RankedPanelProps = { ranking: { at: 0, server: [], global: entries }, teams: [team("p2")], roster: [], parts: ["team1", "team2"], nameOf: () => "Hero", game: GAME, hardest: true, reading: null, busy: false, warningOf: () => null, onUse: () => {}, onClose: () => {} };
     const html = renderToStaticMarkup(createElement(RankedPanel, props));
+    // Hidden, then gone from the ranking: still counted, so still undone.
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "gs.teams.rankedHidden" ? '["p1","gone"]' : null), setItem: () => {} });
+    expect(renderToStaticMarkup(createElement(RankedPanel, props))).toContain("2 hidden");
     expect(html.match(/<li/g)).toHaveLength(10);
     expect(html.match(/open this player in the game/g)).toHaveLength(9);
     expect(html.match(/Use this team/g)).toHaveLength(1);

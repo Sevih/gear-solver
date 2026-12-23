@@ -144,12 +144,20 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, harde
           <ul className="flex flex-col gap-1">{rows.unusual.map((r) => line(r))}</ul>
         </>
       )}
-      {rows.hidden.length > 0 && (
+      {hidden.length > 0 && (
         <button type="button" aria-expanded={showHidden} onClick={() => setShowHidden(!showHidden)} className="self-start text-[11.5px] text-zinc-400 underline-offset-2 hover:text-white hover:underline">
-          {`${rows.hidden.length} hidden`}
+          {`${hidden.length} hidden`}
         </button>
       )}
-      {showHidden && rows.hidden.length > 0 && <ul className="flex flex-col gap-1">{rows.hidden.map((r) => line(r, true))}</ul>}
+      {showHidden && hidden.length > 0 && (
+        <>
+          {rows.hidden.length > 0 && <ul className="flex flex-col gap-1">{rows.hidden.map((r) => line(r, true))}</ul>}
+          <span className="flex items-center gap-2 text-[11.5px] text-zinc-400">
+            {hidden.length > rows.hidden.length && `${hidden.length - rows.hidden.length} not in this ranking`}
+            <GhostButton className={SMALL} onClick={() => { setHidden([]); setShowHidden(false); }}>Show all again</GhostButton>
+          </span>
+        </>
+      )}
     </div>
   );
 }
