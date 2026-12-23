@@ -2,7 +2,7 @@
 // shapes captured on 20/12 (Singularity, Pursuit Operation) and the client's
 // classes for the two without a capture (World Boss, Guild Raid).
 import { describe, expect, it } from "vitest";
-import { parseGameTeams, parseInventory, parseLineups } from "../src/index.js";
+import { parseGameTeams, parseInventory, parseLineups, parseWorldBossDeck } from "../src/index.js";
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 const item = (ItemUID: string, CharUID: string) => ({ ItemUID, CharUID, ItemID: 775, Exp: 0, BreakLimitLevel: 0, Quantity: 1, SmeltingCount: 0, IsLock: 0, OptionList: [24, 0, 0], SubOptionList: [] });
@@ -22,6 +22,14 @@ describe("parseGameTeams", () => {
     expect(parseGameTeams(undefined)).toEqual([]);
     expect(parseInventory({ ItemList: [] } as never, { CharList: [], DeckList: list }).gameTeams).toHaveLength(2);
     expect(parseInventory({ ItemList: [] } as never, { CharList: [] })).not.toHaveProperty("gameTeams");
+  });
+});
+
+describe("parseWorldBossDeck", () => {
+  it("the twelve places of the team set for the fight, empty ones kept", () => {
+    const raw = { WorldBossInfo: { WorldBossID: 27, LeagueID: 99 }, Deck: { CharList: ["11", "0", "13"] } };
+    expect(parseWorldBossDeck(raw)).toEqual({ season: 27, league: "99", heroes: ["11", null, "13", ...Array(9).fill(null)] });
+    expect([null, {}, { Deck: {} }, { Deck: { CharList: ["0"] } }].map(parseWorldBossDeck)).toEqual([null, null, null, null]);
   });
 });
 

@@ -311,7 +311,7 @@ describe("TeamsScreen during and after a pass", () => {
     expect(html).toContain(">Cancel<");
     expect(html).not.toContain(">Build team<");
     const stopping = render(t, { teamBuild: { teamId: "t1", teamName: "GR PCU Ep1", heroUid: "ma", stopping: true } });
-    expect(stopping).toContain("Stopping after this member…");
+    expect(stopping).toContain("Stopping…");
   });
 
   it("greyed out with the reason while the Optimizer solves or another team is built", () => {

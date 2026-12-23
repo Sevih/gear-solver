@@ -42,6 +42,14 @@ export interface Lineup {
   }>;
 }
 
+/** The World Boss team set in the game, as its answer gives it. */
+export interface WorldBossDeck {
+  season: number;
+  league: string;
+  /** Twelve positions: team 1, team 2, supporters; null where empty. */
+  heroes: Array<string | null>;
+}
+
 type Json = Record<string, unknown>;
 const isRecord = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v: unknown): number => Number(v ?? 0) || 0;
@@ -77,6 +85,15 @@ function heroOf(entry: unknown, game?: GameData): LineupHero | null {
   if (!uid || !num(c.CharID)) return null;
   const items = (Array.isArray(entry.ItemList) ? entry.ItemList : []).filter((i): i is RawItem => isRecord(i) && gameUidOf(i.ItemUID) != null);
   return { uid, charId: num(c.CharID), gear: items.filter((i) => isGear(i, game)).map((i) => parseGearPiece(i, game)) };
+}
+
+/** The World Boss team of the `/worldBoss/info` answer; null when it has none. */
+export function parseWorldBossDeck(raw: unknown): WorldBossDeck | null {
+  if (!isRecord(raw) || !isRecord(raw.Deck) || !Array.isArray(raw.Deck.CharList)) return null;
+  const info = isRecord(raw.WorldBossInfo) ? raw.WorldBossInfo : {};
+  const list = raw.Deck.CharList as unknown[];
+  const heroes = Array.from({ length: 3 * TEAM_POSITIONS }, (_, i) => gameUidOf(list[i]));
+  return heroes.some(Boolean) ? { season: num(info.WorldBossID), league: String(info.LeagueID ?? ""), heroes } : null;
 }
 
 /** The lineups of one content's response, in the game's order; [] when it

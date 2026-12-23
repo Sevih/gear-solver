@@ -15,7 +15,7 @@ import { worklistChangesFor } from "../worklist/changes.js";
 import { displayNameOf } from "../heroes/heroName.js";
 import { upsertWorklistEntry, type WorklistEntry } from "../storage/worklist.js";
 import { lineupBuildMissing } from "./gameTeams.js";
-import { teamWorklistPlan, type Team } from "./teams.js";
+import { teamWorklistPlan, type Team, type TeamOutside } from "./teams.js";
 
 export interface TeamWorklist {
   /** In team order. */
@@ -35,9 +35,11 @@ export function teamWorklistFor(
   game: GameData | null,
   newId: () => string,
   now: number,
+  /** What a World Boss plan keeps from a member (`planOutside`). */
+  outsideOf?: (heroUid: string) => TeamOutside | undefined,
 ): TeamWorklist {
   const pieceByUid = new Map<string, GearPiece>(inventory.gear.map((g) => [g.uid, g]));
-  const plan = teamWorklistPlan(team, pieceByUid);
+  const plan = teamWorklistPlan(team, pieceByUid, outsideOf);
   const out: TeamWorklist = { entries: [], noBuild: plan.noBuild, stale: plan.stale, unchanged: [], notInRoster: [] };
   for (const m of plan.ready) {
     const hero = inventory.characters.find((c) => c.uid === m.heroUid);

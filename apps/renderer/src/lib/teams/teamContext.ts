@@ -22,6 +22,7 @@ import type { PickRule } from "../solver/pickRule.js";
 import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
+import { planOutside } from "./worldBossPlan.js";
 import { memberExclusion, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, type Team, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 
 /** The member the Optimizer is open on, as App hands it to the Builder. */
@@ -66,6 +67,7 @@ export function teamContextOf(
 ): TeamContext | null {
   if (!target) return null;
   const team = teams.find((t) => t.id === target.teamId);
+  const outside = team && target && planOutside(teams, team, target.heroUid, pieces, "all");
   const index = team ? team.members.findIndex((m) => m.heroUid === target.heroUid) : -1;
   if (!team || index < 0) return null;
   return {
@@ -76,8 +78,8 @@ export function teamContextOf(
     size: team.members.length,
     filters: team.members[index]!.filters,
     ...(team.members[index]!.rule ? { rule: team.members[index]!.rule } : {}),
-    exclusion: memberExclusion(team, target.heroUid, excludedPieces),
-    gemReserved: reservedGemPieces(team, target.heroUid),
+    exclusion: memberExclusion(team, target.heroUid, excludedPieces, outside),
+    gemReserved: reservedGemPieces(team, target.heroUid, outside),
     talismanMains: reservedTalismanMains(team, target.heroUid, pieces),
     talismanBuffs: teamTalismanBuffs(team, target.heroUid, pieces),
     ...(passivesOf ? { passives: passivesOf(team, target.heroUid) } : {}),
@@ -85,9 +87,10 @@ export function teamContextOf(
   };
 }
 
-/** The target of the team's place, as a field to spread. */
-export function optionalTarget(team: Pick<Team, "place">): { target?: TargetChoice } {
-  const target = targetOfPlace(team.place);
+/** The target of the team's place, as a field to spread. None for World Boss
+ *  supporters, who don't fight it. */
+export function optionalTarget(team: Pick<Team, "place" | "plan">): { target?: TargetChoice } {
+  const target = team.plan === "supporters" ? null : targetOfPlace(team.place);
   return target ? { target } : {};
 }
 

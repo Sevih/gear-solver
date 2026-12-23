@@ -22,8 +22,8 @@
  *
  * A member without a result keeps "no build" (their previous build, if any,
  * is dropped), with the reason the solver gives; they take nothing, so the
- * members after them see the same exclusion. Stopping (`shouldStop`) takes
- * effect after the solve in progress: what was retained stays, the members not
+ * members after them see the same exclusion. Stopping (`shouldStop`, or a solve
+ * cancelled while it runs): what was retained stays, that member and those not
  * reached keep their previous build (marked stale by the usual rule if it now
  * is).
  *
@@ -38,7 +38,7 @@ import { solveDecision } from "../reco/recoPriority.js";
 import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
-import { clearBuild, memberExclusion, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
+import { clearBuild, memberExclusion, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 import type { PickRule } from "../solver/pickRule.js";
 import { hasScorePriority, scoreRecoPriority } from "../solver/noCrit.js";
 
@@ -47,6 +47,8 @@ export interface MemberSolveOutcome {
   build: SolveBuild | null;
   /** Why there is no build (the solver's reason, or the failure). */
   reason: string | null;
+  /** Cancelled while it ran: the member is as if not reached. */
+  cancelled?: true;
 }
 
 export interface MemberSolveRequest {
@@ -125,6 +127,9 @@ export interface TeamBuildPass {
   cannotCrit?: (heroUid: string) => boolean;
   /** True once Cancel was clicked — read before each member. */
   shouldStop: () => boolean;
+  /** What the rest of a World Boss plan keeps from a member (`planOutside`),
+   *  on the pass's own team. Absent: nothing. */
+  outsideOf?: (team: Team, heroUid: string) => TeamOutside | undefined;
   now: () => number;
   onMemberStart?: (heroUid: string) => void;
   onMemberDone?: (done: MemberBuilt) => void;
@@ -152,7 +157,8 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
       break;
     }
     pass.onMemberStart?.(member.heroUid);
-    const mode: SolveMode = member.build?.mode ?? "score";
+    // World Boss supporters only bring their Combat Power.
+    const mode: SolveMode = team.plan === "supporters" ? "cp" : member.build?.mode ?? "score";
     let filters = member.filters;
     let runMode = mode;
     let cpFallback = false;
@@ -163,13 +169,18 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
       if (decision === "score-with-reco" && weights) filters = withPriority(filters, weights);
       else if (decision === "cp-fallback") { runMode = "cp"; cpFallback = true; }
     }
-    const exclusion = memberExclusion(working, member.heroUid, excludedPieces);
-    const gemReserved = reservedGemPieces(working, member.heroUid);
+    const outside = pass.outsideOf?.(working, member.heroUid);
+    const exclusion = memberExclusion(working, member.heroUid, excludedPieces, outside);
+    const gemReserved = reservedGemPieces(working, member.heroUid, outside);
     const talismanMains = reservedTalismanMains(working, member.heroUid, pass.pieces);
     const talismanBuffs = teamTalismanBuffs(working, member.heroUid, pass.pieces);
     const passives = pass.passivesOf?.(working, member.heroUid);
     const rule = member.rule ?? pass.defaultRule?.(member.heroUid) ?? "score";
     const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
+    if (outcome.cancelled) {
+      summary.notReached = team.members.slice(i).map((m) => m.heroUid);
+      break;
+    }
     const build = outcome.build ? teamBuildOf(outcome.build, runMode, pass.now()) : null;
     const reason = build ? null : (outcome.reason ?? "No build passes the filters");
     working = build ? retainBuild(working, member.heroUid, build) : clearBuild(working, member.heroUid);

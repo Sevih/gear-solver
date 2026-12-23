@@ -33,10 +33,13 @@ export interface TeamSolverContext {
   userCodexLevel: number | null;
   topN: number;
   topK: number;
+  onProgress?: (p: { permutations: number; searched: number }) => void;
 }
 
 export interface TeamSolver {
   solve: MemberSolver;
+  /** Stop the solve in flight, now, and refuse the next ones. */
+  abort(): void;
   /** Tear the pass's worker pool down. */
   dispose(): void;
 }
@@ -51,7 +54,11 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
     p?.resolve(o);
   };
   const orchestrator = new SolverOrchestrator({
-    onProgress: (p) => { if (pending && p.poolSizes) pending.poolSizes = p.poolSizes; },
+    onProgress: (p) => {
+      if (!pending) return;
+      if (p.poolSizes) pending.poolSizes = p.poolSizes;
+      ctx.onProgress?.({ permutations: p.permutations, searched: p.searched });
+    },
     onResult: (builds, _ms, _debug, _tick, cause) => {
       // The member's rule picks among the results kept (Score: the first),
       // or the request's own pick.
@@ -61,7 +68,9 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
     onError: (message) => settle({ build: null, reason: `Solve failed: ${message}` }),
   });
 
+  let aborted = false;
   const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, talismanMains, talismanBuffs, passives, target, rule, pick }) => {
+    if (aborted) return Promise.resolve({ build: null, reason: null, cancelled: true });
     const hero = ctx.inventory.characters.find((c) => c.uid === heroUid);
     if (!hero) return Promise.resolve({ build: null, reason: "No longer in the roster" });
     const scope = teamSolveScope(
@@ -85,5 +94,5 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
 
   // A solve still in flight never settles (the pool is gone without a flush):
   // nothing is retained nor cleared for that member.
-  return { solve, dispose: () => { pending = null; orchestrator.dispose(); } };
+  return { solve, abort: () => { aborted = true; settle({ build: null, reason: null, cancelled: true }); }, dispose: () => { pending = null; orchestrator.dispose(); } };
 }

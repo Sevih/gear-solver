@@ -10,7 +10,7 @@
  * dropped), a malformed build reads as none.
  */
 import { cloneFilters, deserializeFilters, serializeFilters, type SerializedFilters } from "./heroFilters.js";
-import { TEAM_MAX_MEMBERS, teamCritRateOf, validTeamName, type Team, type TeamBuild, type TeamMember } from "../teams/teams.js";
+import { PLAN_PARTS, TEAM_MAX_MEMBERS, teamCritRateOf, validTeamName, type PlanPart, type Team, type TeamBuild, type TeamMember } from "../teams/teams.js";
 import { isPickRule } from "../solver/pickRule.js";
 
 export const TEAMS_KEY = "gs.teams";
@@ -44,6 +44,7 @@ function readMember(m: unknown): TeamMember | null {
   return {
     heroUid: m.heroUid, filters: cloneFilters(deserializeFilters(f as unknown as SerializedFilters)), build: readBuild(m.build),
     ...(teamCritRate ? { teamCritRate } : {}), ...(isPickRule(m.rule) ? { rule: m.rule } : {}),
+    ...(typeof m.slot === "number" && Number.isInteger(m.slot) && m.slot >= 0 && m.slot < TEAM_MAX_MEMBERS ? { slot: m.slot } : {}),
   };
 }
 
@@ -63,7 +64,7 @@ function readTeam(e: unknown): Team | null {
   const place = isRecord(p) && typeof p.mode === "string" && (p.boss === undefined || typeof p.boss === "string")
     ? { mode: p.mode, ...(typeof p.boss === "string" ? { boss: p.boss } : {}) }
     : undefined;
-  return { id: e.id, name: e.name, members, createdAt: e.createdAt, ...(place ? { place } : {}) };
+  return { id: e.id, name: e.name, members, createdAt: e.createdAt, ...(place ? { place } : {}), ...(PLAN_PARTS.some((x) => x === e.plan) ? { plan: e.plan as PlanPart } : {}) };
 }
 
 /** Whether `loadTeams` would load this stored team — `applyBackup` merges and

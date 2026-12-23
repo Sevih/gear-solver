@@ -1090,6 +1090,39 @@ export interface TeamBossesTable {
   /** The boss number a lineup saved in the game carries (`Lineup.bossKey`) →
    *  its boss. Optional: absent, a lineup shows its number. */
   lineups?: Partial<Record<LineupContent, Record<string, LineupBoss>>>;
+  /** World Boss seasons, by start. Optional: absent, no World Boss plan. */
+  worldBossSeasons?: WorldBossSeason[];
+}
+
+/** A World Boss season: who fights is the league's matter. */
+export interface WorldBossSeason {
+  /** The number the game's own answer carries (`WorldBossDeck.season`). */
+  season: number;
+  /** A boss of the `world-boss` mode. */
+  boss: string;
+  /** The fights: `start` ≤ t < `end` (ISO 8601, UTC). */
+  start: string;
+  end: string;
+  /** Easiest first. */
+  leagues: WorldBossLeague[];
+}
+
+export interface WorldBossLeague {
+  id: string;
+  level: number;
+  /** The boss number of its saved lineups (`Lineup.bossKey`). */
+  dungeon: string;
+  name: string;
+  /** Teams that fight: 1 or 2. */
+  teams: number;
+  /** The four supporter positions; absent, the league has no supporters.
+   *  `rate`: added Combat Power in ‰ for a hero of that class or element;
+   *  an empty entry has no bonus. */
+  supporters?: Array<{ class?: string; element?: string; rate?: number }>;
+  /** K's damage per star owned, in 1/10000. */
+  starRate: number;
+  /** K's least damage; his whole damage without supporters. */
+  minDamage: number;
 }
 
 /** One fight of a Chaos Rift draw. */

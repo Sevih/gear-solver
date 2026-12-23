@@ -82,6 +82,8 @@ export interface TeamMember {
   /** How « Build team » picks this member's build among the results
    *  (`pickRule.ts`); absent = the default of the hero's class. */
   rule?: PickRule;
+  /** A World Boss supporter's position, 0 to 3 (`worldBossPlan.ts`). */
+  slot?: number;
 }
 
 /** Member `heroUid` with rule `rule` (null = back to the class default). */
@@ -126,6 +128,21 @@ export interface Team {
   /** The mode and boss the team is for (`teamModes.ts`); absent for a team
    *  made before modes (shown under Unsorted). */
   place?: TeamPlace;
+  /** Its part in the World Boss plan of its boss (`worldBossPlan.ts`); absent
+   *  for a team of its own. */
+  plan?: PlanPart;
+}
+
+/** The parts of a World Boss plan, in the order they are built. */
+export const PLAN_PARTS = ["team1", "team2", "supporters"] as const;
+export type PlanPart = (typeof PLAN_PARTS)[number];
+
+/** What the rest of its plan keeps from a member (`planOutside`). */
+export interface TeamOutside {
+  /** pieceUid → the hero of the plan holding it. */
+  claims: ReadonlyMap<string, string>;
+  /** The Talismans / EE whose gems stay out of the member's gem pool. */
+  gems: ReadonlySet<string>;
 }
 
 /** Trimmed name when it is 1–40 characters, else null. */
@@ -253,9 +270,10 @@ function earlierClaims(team: Team, heroUid: string): Map<string, string> {
 
 /** The pieces a member's solve leaves out: the pieces excluded by hand plus
  *  those of the builds retained by the members placed before them (never
- *  those of the members after). */
-export function memberExclusion(team: Team, heroUid: string, excludedPieces: ReadonlySet<string>): Set<string> {
+ *  those of the members after), and what the rest of the plan holds. */
+export function memberExclusion(team: Team, heroUid: string, excludedPieces: ReadonlySet<string>, outside?: TeamOutside): Set<string> {
   const out = new Set(excludedPieces);
+  for (const uid of outside?.claims.keys() ?? []) out.add(uid);
   for (const uid of earlierClaims(team, heroUid).keys()) out.add(uid);
   return out;
 }
@@ -265,8 +283,8 @@ export function memberExclusion(team: Team, heroUid: string, excludedPieces: Rea
  *  before or after (a member's retained build is theirs), never the member's
  *  own; an empty slot holds none. Only the Talisman and the EE carry gems —
  *  the other uids are inert in the gem pool. */
-export function reservedGemPieces(team: Team, heroUid: string): Set<string> {
-  const out = new Set<string>();
+export function reservedGemPieces(team: Team, heroUid: string, outside?: TeamOutside): Set<string> {
+  const out = new Set<string>(outside?.gems);
   for (const m of team.members) {
     if (m.heroUid === heroUid || !m.build) continue;
     for (const uid of buildPieces(m.build)) out.add(uid);
@@ -275,8 +293,9 @@ export function reservedGemPieces(team: Team, heroUid: string): Set<string> {
 }
 
 /** The inventory's pieces by uid — what the Talisman rule reads a retained
- *  Talisman's main stat from (a uid it doesn't hold left the inventory). */
-export type TeamPieces = ReadonlyMap<string, Pick<GearPiece, "slot" | "main">>;
+ *  Talisman's main stat from (a uid it doesn't hold left the inventory), and a
+ *  World Boss plan what a hero wears. */
+export type TeamPieces = ReadonlyMap<string, Pick<GearPiece, "slot" | "main"> & Partial<Pick<GearPiece, "equippedBy">>>;
 
 /** The Talisman of a retained build, when it is still in the inventory. */
 function talismanOf(build: TeamBuild, pieces: TeamPieces): Pick<GearPiece, "slot" | "main"> | null {
@@ -293,9 +312,10 @@ function talismanOf(build: TeamBuild, pieces: TeamPieces): Pick<GearPiece, "slot
  *  Talisman carries it (the first of them when two do). Never the members
  *  after, never the member's own; a member without a build, a build without a
  *  Talisman (empty slot) and a Talisman gone from the inventory reserve
- *  nothing. */
+ *  nothing; nor do World Boss supporters, who don't fight together. */
 export function reservedTalismanMains(team: Team, heroUid: string, pieces: TeamPieces): Map<string, string> {
   const out = new Map<string, string>();
+  if (team.plan === "supporters") return out;
   for (const m of team.members) {
     if (m.heroUid === heroUid) break;
     const talisman = m.build ? talismanOf(m.build, pieces) : null;
@@ -321,9 +341,11 @@ export interface TeamTalismanBuff extends TeamBuff {
  *  one entry per stat key: the highest value, the first member in team order
  *  on a tie. Never the member's own Talisman (the engine weighs it build by
  *  build); a member without a build, an empty slot and a Talisman gone from
- *  the inventory bring nothing. In team order of first appearance. */
+ *  the inventory bring nothing. In team order of first appearance. None for a
+ *  World Boss supporter: only their own Combat Power counts. */
 export function teamTalismanBuffs(team: Team, heroUid: string, pieces: TeamPieces): TeamTalismanBuff[] {
   const out: TeamTalismanBuff[] = [];
+  if (team.plan === "supporters") return out;
   for (const m of team.members) {
     if (m.heroUid === heroUid) continue;
     const talisman = m.build ? talismanOf(m.build, pieces) : null;
@@ -357,7 +379,7 @@ export interface BuildStaleness {
  *  (`pieces`: a uid it doesn't hold is gone); null when the member has no
  *  build (or isn't in the team). A Talisman itself taken by an earlier member
  *  says so once, as a taken piece, not again by its main stat. */
-export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces): BuildStaleness | null {
+export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside): BuildStaleness | null {
   const member = team.members.find((m) => m.heroUid === heroUid);
   if (!member?.build) return null;
   const claims = earlierClaims(team, heroUid);
@@ -367,7 +389,7 @@ export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces):
   for (const uid of buildPieces(member.build)) {
     if (!pieces.has(uid)) missing.push(uid);
     else {
-      const by = claims.get(uid);
+      const by = outside?.claims.get(uid) ?? claims.get(uid);
       if (by) {
         taken.push({ pieceUid: uid, byHeroUid: by });
         if (pieces.get(uid)?.slot === "ooparts") talismanTaken = true;
@@ -394,10 +416,10 @@ export interface TeamWorklistPlan {
   stale: string[];
 }
 
-export function teamWorklistPlan(team: Team, pieces: TeamPieces): TeamWorklistPlan {
+export function teamWorklistPlan(team: Team, pieces: TeamPieces, outsideOf?: (heroUid: string) => TeamOutside | undefined): TeamWorklistPlan {
   const plan: TeamWorklistPlan = { ready: [], noBuild: [], stale: [] };
   for (const m of team.members) {
-    const s = buildStaleness(team, m.heroUid, pieces);
+    const s = buildStaleness(team, m.heroUid, pieces, outsideOf?.(m.heroUid));
     if (!s) plan.noBuild.push(m.heroUid);
     else if (s.stale) plan.stale.push(m.heroUid);
     else plan.ready.push(m);

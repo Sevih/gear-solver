@@ -23,6 +23,11 @@
   in Dimensional Singularity, Pursuit Operation, World Boss and Guild Raid, with the pieces worn back then. Import one to
   work on it here; nothing changes in the game. Needs the capture plugin updated (Settings › Setup), then the mode's
   screen opened once in the game.
+- **World Boss plan, in Teams › World Boss**: your two teams and your four supporters for the current boss, imported from
+  the game or picked here. **Build all** goes through the twelve in order, the supporters by Combat Power, and never uses
+  a hero or a piece twice. Each supporter position shows its bonus and whether your hero gets it, with the damage K deals
+  when the boss breaks, now and with the new builds. Nothing changes in the game.
+- **Cancel stops a team build at once**, instead of waiting for the hero being solved.
 - **Rift plan, in Teams › Chaos Rift**: the bosses of your current Rift, wave by wave, with their effects, what each fight
   gives at your tier and your teams under each boss. Pick one team per wave: each hero is counted against the limit of two
   waves, and **Suggest** goes through the plans that work. The Depths show when they are open, their progress until then.

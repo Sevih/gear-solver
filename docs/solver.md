@@ -1182,8 +1182,8 @@ membre sans résultat repasse à « no build » (son ancien build est retiré) e
 solveur (`emptySolveReason`, `lib/solver/emptyReason.ts`, la même que la table vide de l'Optimizer :
 emplacement vidé par les filtres, sets cassés, sinon bornes) ; il ne prend rien, l'exclusion des suivants ne
 change pas. Pendant le passage, la ligne du membre en cours dit « Solving… » et « Cancel » remplace le bouton :
-il arrête **après** le solve en cours (ce qui est retenu reste retenu, les membres non atteints gardent leur
-ancien build, marqué périmé s'il l'est). À la fin, un toast (`teamBuildNotice`) : « ‹team› built — n/4
+il arrête **aussitôt** (`abort` du solveur de la team : ce qui est retenu reste retenu, le membre en cours et les
+membres non atteints gardent leur ancien build, marqué périmé s'il l'est). À la fin, un toast (`teamBuildNotice`) : « ‹team› built — n/4
 members », puis les membres sans build, ceux passés au CP et ceux qu'un Cancel a laissés. Un seul passage à la
 fois dans l'app, et aucun pendant un solve de l'Optimizer (`BuilderScreen` le signale à App par
 `onSolvingChange`) : le bouton est alors grisé, la raison au survol (`buildTeamBlockedReason`). Le passage
@@ -1192,6 +1192,26 @@ même `SolverOrchestrator` que l'Optimizer (`lib/teams/teamSolver.ts`, chargé a
 requête (`solveArgsOf`, `lib/solver/solveArgs.ts`, partagé avec `useSolverSession`), le même nombre de
 workers (`resolveWorkerCount`) et les mêmes `topN` / `topK` ; une instance par passage, créée à son début et
 libérée à sa fin (celle de l'Optimizer appartient à son écran).
+
+**World Boss plan** (`lib/teams/worldBossPlan.ts`, pur ; `screens/teams/WorldBossPlan.tsx`, sevih 23/12). Sur la page
+du mode World Boss, la saison qui se combat (sinon la suivante, sinon la dernière : `seasonAt`), et sur la page d'un
+boss la sienne. Douze héros : deux équipes qui se relaient et quatre supporters qui ne combattent pas. Chaque groupe est
+une team ordinaire de `gs.teams`, marquée par `Team.plan` (`team1`, `team2`, `supporters`) et rangée sous le boss ; elle
+n'apparaît ni dans les listes ni dans les comptes de l'onglet. Un supporter porte sa position (`TeamMember.slot`).
+- **Une pièce et un héros une seule fois sur les douze** : `planOutside` ajoute à l'exclusion d'un membre les pièces de
+  tous ceux placés avant lui, leur build ou, sans build, ce qu'ils portent. Porter une pièce hors du plan ne la protège
+  pas. Une pièce reprise par une autre partie rend le build périmé.
+- **Supporters** : toujours résolus au Combat Power, sans buff d'équipe ni règle des Talismans ; ils n'en donnent pas.
+- **Import from the game** : `parseWorldBossDeck` lit l'équipe de `/worldBoss/info` (places 0 à 3, 4 à 7, 8 à 11). Un
+  héros déjà dans le plan garde ses filtres, sa règle et sa crit d'équipe ; les builds partent.
+- **Dégâts de K au Break** : CP de chaque supporter, × (1 + rate / 1000) si sa classe ou son élément est celui de la
+  position (`countedCp`), puis (somme + 500) × (1 + étoiles × starRate / 10000), en simple précision et tronqué, jamais
+  sous `minDamage` (`kDamage`). Étoiles : transcendance de tous les héros 3★ de base possédés, placés ou non. Une ligue
+  sans supporters donne `minDamage`. Vérifié sur l'écran du jeu le 23/12 : 1 033 154.
+- **Build all** : un seul passage sur les parties de la ligue, dans l'ordre (`useTeamBuild.start` avec plusieurs teams),
+  chacune sur l'état que la précédente laisse. La ligne de progression dit le héros, son rang et les combinaisons
+  essayées (store externe, pour ne pas redessiner App). Un héros sans résultat dit pourquoi et le passage continue.
+- Non traité : les couples de héros que le jeu refuse dans une même équipe.
 
 ---
 

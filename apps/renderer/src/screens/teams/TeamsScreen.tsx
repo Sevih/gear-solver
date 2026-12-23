@@ -37,7 +37,7 @@
  * (`gs.teams.modes`, `lib/storage/teamModes.ts`).
  */
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import type { GameData, GearPiece, Inventory, Lineup, RiftState } from "@gear-solver/core";
+import type { GameData, GearPiece, Inventory, Lineup, RiftState, UserGeasLevels, WorldBossDeck } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
 import { cx } from "../../design/cx.js";
@@ -63,6 +63,9 @@ import { GameTeams } from "./GameTeams.js";
 import { lineupBossOf, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
 import { RiftPlan } from "./RiftPlan.js";
 import { CHAOS_RIFT_MODE } from "../../lib/teams/riftPlan.js";
+import { WorldBossPlan } from "./WorldBossPlan.js";
+import { seasonAt, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
+import type { SolveCountsStore } from "../builder/solveCounts.js";
 import { BossGrid, Breadcrumb, ModeHub, PlaceArt } from "./TeamsModes.js";
 import { newId, TeamCard, TeamLine, type HeroView } from "./TeamCard.js";
 
@@ -88,10 +91,18 @@ interface TeamsScreenProps {
   optimizerSolving?: boolean;
   /** « Re-optimize presets » is running: no Build team meanwhile. */
   presetsPassRunning?: boolean;
-  onBuildTeam?: (teamId: string) => void;
+  /** Build a team, or the teams of a plan in order. */
+  onBuildTeam?: (ids: string | readonly string[], label?: string) => void;
+  /** The search of the member being solved. */
+  teamBuildProgress?: SolveCountsStore;
   onCancelTeamBuild?: () => void;
   /** The lineups saved in the game (`hooks/useLineups.ts`). */
   lineups?: readonly Lineup[];
+  /** The World Boss team set in the game. */
+  worldBossDeck?: WorldBossDeck | null;
+  /** The account-wide levels the Combat Power reads. */
+  userGeasLevels?: UserGeasLevels | null;
+  userCodexLevel?: number | null;
   /** The Chaos Rift draw, entries and gauge (`hooks/useChaosRift.ts`). */
   rift?: RiftState | null;
   /** Wall-clock ms for "Live now" (tests pin it); `Date.now()` by default. */
@@ -110,7 +121,7 @@ const HUB: TeamsView = { mode: null, boss: null, unsorted: false, compact: false
 const stampNow = () => Date.now();
 const TEAM_MODES_CODEC = { deserialize: parseTeamModes };
 
-export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, lineups = [], rift = null, now: nowProp }: TeamsScreenProps) {
+export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, teamBuildProgress, lineups = [], worldBossDeck = null, userGeasLevels = null, userCodexLevel = null, rift = null, now: nowProp }: TeamsScreenProps) {
   const [draftName, setDraftName] = useState("");
   // "Live now" is read at mount (a tab reopened reads it again).
   const [mountedAt] = useState(stampNow);
@@ -152,6 +163,8 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   const go = (v: Partial<TeamsView>) => { setUnfolded(new Set()); setView((cur) => ({ ...HUB, compact: cur.compact, ...v })); };
 
   const teamCount = (modeId: string, bossId?: string | null) => teams.filter((t) => {
+    // A plan shows on its own, not among the boss's teams.
+    if (t.plan) return false;
     const p = placed.get(t.id);
     return p && p.mode.id === modeId && (bossId === undefined || (p.boss?.id ?? null) === bossId);
   }).length;
@@ -159,7 +172,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   // The place new teams go to, and the teams listed here.
   const here: TeamPlace | null = level === "teams" ? { mode: mode!.id, boss: boss!.id } : level === "mode" && mode!.custom ? { mode: mode!.id } : null;
   const listed = level === "unsorted" ? unsorted
-    : here ? teams.filter((t) => placed.get(t.id) && samePlace(t.place, here))
+    : here ? teams.filter((t) => !t.plan && placed.get(t.id) && samePlace(t.place, here))
     : [];
   const headName = level === "unsorted" ? "Unsorted" : boss ? bossLabel(boss, mode!) : mode?.name ?? "";
   // The name a new team gets when none is typed (the mock-up): « New Drakhan
@@ -186,6 +199,21 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
   const importIo = (): TeamImport => ({
     roster: new Set(heroes.keys()), teams, filters: () => filterDefaults(defaultReforgeMode, defaultRerollPotential), newId, now: stampNow(),
   });
+
+  const blockedOf = (team: Team) => buildTeamBlockedReason(team, { passTeam: teamBuild ? { id: teamBuild.teamId, name: teamBuild.teamName } : null, optimizerSolving, presetsPass: presetsPassRunning, ready: !!game });
+  // World Boss: the season's plan above the bosses, a boss's own on its page.
+  const season = mode?.id === WORLD_BOSS_MODE && level !== "unsorted" ? seasonAt(game?.teamBosses, boss?.id ?? null, now) : null;
+  const worldBossPlan = season && game && mode && (
+    <WorldBossPlan
+      key={season.season}
+      season={season} mode={mode} deck={worldBossDeck} teams={teams} onTeamsChange={onTeamsChange}
+      inventory={inventory} game={game} userGeasLevels={userGeasLevels} userCodexLevel={userCodexLevel}
+      heroes={heroes} roster={pickerHeroes} pieceByUid={pieceByUid}
+      blankFilters={() => filterDefaults(defaultReforgeMode, defaultRerollPotential)} now={now}
+      teamBuild={teamBuild} progress={teamBuildProgress} reasons={teamBuildReasons} blockedOf={blockedOf}
+      onBuild={onBuildTeam} onCancel={onCancelTeamBuild} onOptimize={onOptimizeMember} onAddToWorklist={onAddToWorklist}
+    />
+  );
 
   /** The mode's boss cards; `drawn`: the bosses of the Rift plan. */
   const bossGrid = (drawn: ReadonlySet<string> | null) => mode && (
@@ -275,7 +303,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
             >
               {bossGrid}
             </RiftPlan>
-          ) : bossGrid(null)}
+          ) : <>{worldBossPlan}{bossGrid(null)}</>}
         </section>
       )}
 
@@ -319,13 +347,14 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
             </div>
           </div>
 
+          {level === "teams" && worldBossPlan}
           {listed.length === 0 ? (
             <p className="text-[11.5px] italic text-zinc-400">{level === "mode" ? "No team kept in the mode itself — name one above, or open a boss." : "No team for this boss yet — name one above."}</p>
           ) : listed.map((team) => {
             const common = {
               team, game, inventory, heroes, pieceByUid,
               building: teamBuild?.teamId === team.id ? teamBuild : null,
-              buildBlocked: buildTeamBlockedReason(team, { passTeam: teamBuild ? { id: teamBuild.teamId, name: teamBuild.teamName } : null, optimizerSolving, presetsPass: presetsPassRunning, ready: !!game }),
+              buildBlocked: blockedOf(team),
               onAddToWorklist,
               onBuild: onBuildTeam ? () => onBuildTeam(team.id) : undefined,
               onCancelBuild: onCancelTeamBuild,

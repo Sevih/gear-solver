@@ -109,7 +109,7 @@ export function teamPassivesReader(
     const me = receiver ? effectiveCharacter(receiver, characters).def : null;
     const buffs: TeamPassiveBuff[] = [];
     const uncounted = new Set<string>();
-    if (!me) return { buffs, uncounted: [] };
+    if (!me || team.plan === "supporters") return { buffs, uncounted: [] };
     for (const m of team.members) {
       const bearer = heroes.get(m.heroUid);
       const passives = bearer && effectiveCharacter(bearer, characters).def?.teamPassives;

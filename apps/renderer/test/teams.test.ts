@@ -473,6 +473,13 @@ describe("teams — storage", () => {
     expect("place" in bad!).toBe(false);
   });
 
+  it("round-trips a World Boss plan's part and a supporter's position; malformed ones read as none", () => {
+    const t = team(["a", "b"], {});
+    persistTeams([{ ...t, plan: "supporters", members: [{ ...t.members[0]!, slot: 3 }, { ...t.members[1]!, slot: 9 }] }, { ...t, id: "t2", plan: "team9" as "team1" }]);
+    const [back, bad] = loadTeams();
+    expect([back!.plan, back!.members[0]!.slot, back!.members[1]!.slot, bad!.plan]).toEqual(["supporters", 3, undefined, undefined]);
+  });
+
   it("round-trips a member's rule; an unknown one reads as the class default (none kept)", () => {
     const t = setMemberRule(team(["a", "b"], {}), "a", "ehps");
     expect("rule" in setMemberRule(t, "a", null).members[0]!).toBe(false);

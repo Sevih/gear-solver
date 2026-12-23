@@ -155,7 +155,7 @@ export function App() {
   // Floating notices for what changes out of sight (see design/Toast.tsx).
   const { toasts, notify, dismiss: dismissToast } = useToasts();
   const [capStatus, setCapStatus] = useState<CaptureStatus | null>(null);
-  const lineups = useLineups(capStatus?.lineups, game);
+  const { lineups, deck: worldBossDeck } = useLineups(capStatus?.lineups, game);
   const rift = useChaosRift(capStatus?.rift);
   // Steam capture plugin — last `/api/steam/status` poll. Null until the first
   // probe answers (the header shows "checking…" meanwhile). The plugin is the
@@ -690,7 +690,11 @@ export function App() {
                   presetsPassRunning={reoptimize.pass != null}
                   onBuildTeam={teamBuild.start}
                   onCancelTeamBuild={teamBuild.cancel}
+                  teamBuildProgress={teamBuild.progress}
                   lineups={lineups}
+                  worldBossDeck={worldBossDeck}
+                  userGeasLevels={userGeas}
+                  userCodexLevel={userCodex}
                   rift={rift}
                 />
               </ScreenErrorBoundary>
