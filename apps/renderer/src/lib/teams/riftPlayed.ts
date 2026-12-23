@@ -63,10 +63,13 @@ function fileFight(teams: readonly Team[], f: RiftFight, io: FileIo): readonly T
     };
     return teams.map((t) => (t === kept ? next : t));
   }
-  if (there.length > 0 || f.at === io.filed) return teams;
+  // This fight's team, changed since: theirs, even once `filed` is lost (a
+  // backup imported on a fresh install).
+  const id = `rift-${f.at}`;
+  if (there.length > 0 || f.at === io.filed || teams.some((t) => t.id === id)) return teams;
   const made = importTeam(
     gameTeamName(f), uids.map((uid) => ({ uid, build: buildOf(uid) })), { mode: CHAOS_RIFT_MODE, boss: f.boss },
-    { ...io, teams, newId: () => `rift-${f.at}`, now: at },
+    { ...io, teams, newId: () => id, now: at },
   );
   return made ? addTeam(teams, { ...made, played }) : teams;
 }

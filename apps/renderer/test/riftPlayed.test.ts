@@ -49,6 +49,11 @@ describe("fileFights", () => {
     expect(playedOf({ ...kept, place: { mode: "chaos-rift", boss: "76000107" } })).toBeNull();
   });
 
+  it("a team kept then changed stays, even when the same fight is read again from scratch", () => {
+    const [t] = fileFights([], [fight(1, { won: true })], IO);
+    const theirs = [addMember(removeMember(t!, "b"), "c", filters())!];
+    expect(fileFights(theirs, [fight(1), fight(1, { won: true })], IO)).toBe(theirs);
+  });
   it("played again: the gear follows, a win keeps the gear that won, a build solved here stays", () => {
     const later = io(piece("w2", "weapon", "a"), piece("w3", "weapon", "b"));
     const first = fileFights([], [fight(1)], io(piece("w1", "weapon", "a"), piece("w9", "weapon", "b")));
