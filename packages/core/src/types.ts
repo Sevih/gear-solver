@@ -220,6 +220,9 @@ export interface Character {
   /** Core-fusion tier 1..5; 0 when the hero isn't fused. Owning the fused
    *  variant means tier 1 is already paid — there is no tier 0 in-game. */
   fusionLevel: number;
+  /** Waves won with the hero in the Rift in progress, at the capture
+   *  (`ChaosRiftPlayCount`); absent for 0. */
+  riftUses?: number;
   /** Personal Gift node levels (NodeID → level) from the captured
    *  `/gift/info` PersonalGiftList (`withPersonalGift`). Absent when the
    *  capture has none for this hero: no Personal Gift is counted. */

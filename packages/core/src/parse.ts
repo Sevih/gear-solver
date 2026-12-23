@@ -588,6 +588,7 @@ export function parseInventory(
     ...skillsOf(c),
     fusionCharId: Number(c.FusionCharID ?? 0) || 0,
     fusionLevel: Number(c.FusionLevel ?? 0) || 0,
+    ...(Number(c.ChaosRiftPlayCount) > 0 ? { riftUses: Number(c.ChaosRiftPlayCount) } : {}),
   }));
   const sortOrderOf = presetSortOrders(userItem.PresetOrderList);
   const presets: Preset[] = (userItem.PresetList ?? []).map((p) => ({

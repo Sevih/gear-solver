@@ -121,6 +121,10 @@ consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/pr
 (equip-events.ts) and the heroes, hero pieces, currencies and gift levels into `user_character.json`,
 `user_asset.json` and `user_gift.json` (account-events.ts). Interaction gifts carry no affinity and aren't journaled.
 
+Since 0.9.0 the team sent into a Chaos Rift wave follows: the postfix on `CWebRES_ChaosRiftWaveStart` reads the
+request (`DungeonID`, `Deck`) and appends it to `chaos_rift.ndjson` as `{"at","path","req"}`; the answer, which is the
+fight itself, is dropped. Without the request or one of the two fields nothing is written.
+
 Since 0.8.0 the preset order follows (`/item/presetOrderUpdate`, sent when the player leaves the in-game
 sort mode, or creates a preset): `CWebRES_ItemPresetOrderUpdate` has no `OnApply`, so the postfix is on the
 empty virtual one of `CWebResponseBase`, which the client calls on success with the request, filtered on
@@ -147,7 +151,7 @@ half file.
 |------|--------|-------|
 | `user_item.json`, `user_character.json`, `user_asset.json`, `user_info.json`, `user_lobby.json`, `user_etc.json`, `item_customInfo.json`, `user_archive.json`, `user_gift.json` | `/user/item`, `/user/character`, … `/archive/info`, `/gift/info` | Rewritten on every fetch (lobby load, screen open). |
 | `lineups_singularity.json`, `lineups_pursuit.json`, `lineups_world_boss.json`, `lineups_guild_raid.json` | `/singularity/info`, `/irregular/chase/saveDeckInfo`, `/worldBoss/info`, `/guild/raid/saveDeckInfo` | The player's saved lineups, rewritten when their screen opens (0.7.0). |
-| `chaos_rift.ndjson` | `/chaosRift/info`, `/buy/entrance`, `/start`, `/wave/finish`, `/complete`, `/depth/reward/reroll`, `/depth/reward/confirm` | The player's Chaos Rift (0.7.0): one line per answer, `{"at","path","res"}`; `/chaosRift/info` (login, daily reset) starts the file again. |
+| `chaos_rift.ndjson` | `/chaosRift/info`, `/buy/entrance`, `/start`, `/wave/finish`, `/complete`, `/depth/reward/reroll`, `/depth/reward/confirm` | The player's Chaos Rift (0.7.0): one line per answer, `{"at","path","res"}`; `/chaosRift/info` (login, daily reset) starts the file again. Since 0.9.0, `/wave/start` too: `{"at","path","req"}`, the boss and the team sent. |
 | `.captured` | after `/user/item` | Sentinel the app's status endpoint reports. |
 | `equip-events.ndjson` | `/item/equip`, `/item/equipAll`, `/item/gemInsert`, `/item/gemRemove`, `/item/gemChangeOption`, `/item/subOptionChange`, `/item/enchant`, `/item/enchantReset`, `/item/breakLimit`, `/item/smelting`, `/item/smeltingReset`, `/item/merge`, `/item/craft`, `/item/customCraft`, `/singularity/loadDeck`, `/worldBoss/loadDeck`, `/guild/raid/loadDeck`, `/irregular/chase/loadDeck`, `/dungeon/complete`, `/dungeon/useSweepTicket`, `/recruit/equip/recruit`, `/mail/getItem`, `/event/boss/reward`, `/monadGate/route/complete`, `/shop/buy`; `/item/sell`, `/item/dissolve`, `/item/lock`, `/item/gemMerge` | One line per response, appended: `{"seq":n,"at":"<ISO UTC>","path":"/item/equip","res":{…response as is…}}`, `seq` monotone since game start; one line per sale / dissolve / lock / gem merge, with the request before the response: `{"seq":n,"at":…,"path":"/item/sell","req":{"ItemList":[…]},"res":{…}}`. Emptied whenever `/user/item` lands. |
 | `.equip-events.applied` | written by the **app** | What the app already folded (`first`/`last` seq + the snapshot mtime it left), so a restart doesn't rewrite the snapshot for nothing. |

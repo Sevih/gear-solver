@@ -1,7 +1,7 @@
 // The Chaos Rift answers folded into the player's state, on the shapes
 // captured on 21/12 (a second Rift bought and played, in one session).
 import { describe, expect, it } from "vitest";
-import { parseChaosRift } from "../src/index.js";
+import { parseChaosRift, parseRiftFights } from "../src/index.js";
 
 const line = (path: string, res: unknown, at = "2026-12-21T07:00:00Z") => JSON.stringify({ at, path, res });
 const info = (o: Record<string, unknown>) => ({ ChaosType: 0, SeasonID: 0, Level: 0, Wave: 0, PlayCount: 0, DailyEntryBuyCount: 0, DepthGaugeValue: 0, RewardList: null, ...o });
@@ -39,5 +39,59 @@ describe("parseChaosRift", () => {
     expect(parseChaosRift(`${START}\n${START.slice(0, 40)}`)!.draws.rift!.group).toBe(40);
     expect(parseChaosRift(`${START}\n${line("/chaosRift/wave/finish", { ChaosRiftInfo: null })}`)!.run).toBeNull();
     for (const t of ["", "\n", "null", "{}"]) expect(parseChaosRift(t)).toBeNull();
+  });
+});
+
+describe("parseRiftFights (plugin 0.9.0)", () => {
+  const start = (DungeonID: unknown, Deck: unknown, at: string) => JSON.stringify({ at, path: "/chaosRift/wave/start", req: { DungeonID, Deck } });
+  const deck = (...CharList: string[]) => ({ Num: 0, BattlePower: 614809, DeckName: "RmxleA==", CharList });
+  const wave = (Wave: number, path = "/chaosRift/wave/finish", o = {}) => line(path, { ChaosRiftInfo: info({ SeasonID: 1, Level: 1, Wave, ...o }), ChaosRiftDungeonList: [] });
+  const RUN = [START, wave(1, "/chaosRift/start")];
+
+  const fightsOf = (text: string) => parseRiftFights(text).fights;
+
+  it("each team sent into a wave, won when the wave moves on, the last wave too", () => {
+    const text = [...RUN, start(76000102, deck("11", "12", "13", "14"), "t1"), wave(2), start(76000107, deck("15", "12"), "t2"), wave(3), start(76000106, deck("11"), "t3"), wave(4)].join("\n");
+    expect(fightsOf(text)).toEqual([
+      { at: "t1", boss: "76000102", num: 0, name: "Flex", heroes: ["11", "12", "13", "14"], won: true },
+      { at: "t2", boss: "76000107", num: 0, name: "Flex", heroes: ["15", "12"], won: true },
+      { at: "t3", boss: "76000106", num: 0, name: "Flex", heroes: ["11"], won: true },
+    ]);
+  });
+
+  it("lost, left or going: not won", () => {
+    const won = (...l: string[]) => fightsOf([...RUN, ...l].join("\n")).map((f) => f.won);
+    const one = start(76000102, deck("11"), "t1"), two = start(76000102, deck("11"), "t2");
+    expect(won(one)).toEqual([false]);
+    expect(won(one, wave(1))).toEqual([false]);
+    expect(won(one, line("/chaosRift/wave/finish", {}))).toEqual([false]);
+    // Left, then won at the second try: only the second.
+    expect(won(one, two, wave(2))).toEqual([false, true]);
+    // The run given up, another begun.
+    expect(won(one, wave(0, "/chaosRift/complete"), wave(1, "/chaosRift/start"), two, wave(2))).toEqual([false, true]);
+  });
+
+  it("no hero, no boss, no team: left out, and its win goes to no one", () => {
+    const bad = [start(76000102, deck("0", "", "0"), "t1"), start(0, deck("11"), "t2"), start(76000102, null, "t3"), start(76000102, { CharList: "x" }, "t4"), JSON.stringify({ at: "t5", path: "/chaosRift/wave/start" })];
+    for (const b of bad) expect(fightsOf([...RUN, b, wave(2)].join("\n"))).toEqual([]);
+    expect(fightsOf([...RUN, start(76000102, deck("11"), "t0"), bad[0], wave(2)].join("\n"))).toMatchObject([{ at: "t0", won: false }]);
+    expect(fightsOf([...RUN, start(76000102, deck("11", "0", "11", ""), "t1")].join("\n"))[0]!.heroes).toEqual(["11"]);
+  });
+
+  it("the waves won in the run: whose, and those nobody saw", () => {
+    const runOf = (...l: string[]) => parseRiftFights(l.join("\n")).run;
+    const one = start(76000102, deck("11", "12"), "t1"), two = start(76000107, deck("11"), "t2");
+    expect(runOf(START)).toBeNull();
+    expect(runOf(...RUN, one)).toEqual({ before: 0, won: [], unknown: 0 });
+    expect(runOf(...RUN, one, wave(2), two, wave(3))).toEqual({ before: 0, won: [["11", "12"], ["11"]], unknown: 0 });
+    expect(runOf(...RUN, wave(2), two, wave(3))).toEqual({ before: 0, won: [["11"]], unknown: 1 });
+    // A login in the middle of the run: the waves before the file.
+    expect(runOf(wave(2, "/chaosRift/info"), two, wave(3))).toEqual({ before: 1, won: [["11"]], unknown: 0 });
+    expect(runOf(...RUN, one, wave(2), wave(0, "/chaosRift/complete"))).toBeNull();
+    expect(runOf(...RUN, one, wave(2), wave(0, "/chaosRift/complete"), wave(1, "/chaosRift/start"))).toEqual({ before: 0, won: [], unknown: 0 });
+  });
+
+  it("the state reads past the starts", () => {
+    expect(parseChaosRift([...RUN, start(76000102, deck("11"), "t1")].join("\n"))).toEqual(parseChaosRift(RUN.join("\n")));
   });
 });

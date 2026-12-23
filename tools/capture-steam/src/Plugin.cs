@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.8.0";
+        public const string Version = "0.9.0";
 
         internal static ManualLogSource Log;
 
@@ -123,7 +123,7 @@ namespace GearSolverCapture
         /// <summary>Request members of the 0.6.0 hooks: a property or a field
         /// (<c>CWebREQ_ItemPrismChangeOption.ItemUID</c> is a field).</summary>
         private static Func<object, object> _giftID, _giftLevel, _giftCharID, _prismChangeItemUID,
-            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList, _presetOrderType, _presetOrderList;
+            _presetType, _presetNum, _presetName, _presetItemList, _presetFavorites, _presetIsLock, _presetDeleteType, _presetDeleteNum, _deckList, _presetOrderType, _presetOrderList, _riftDungeon, _riftDeck;
         /// <summary><c>CWebREQ_ItemPresetOrderUpdate</c>, what the shared OnApply is filtered on.</summary>
         private static Type _presetOrderRequest;
 
@@ -217,6 +217,13 @@ namespace GearSolverCapture
             if (!HookOnApply(harmony, "CWebResponseBase", "/item/presetOrderUpdate", nameof(AfterBaseApply),
                     _presetOrderType != null && _presetOrderList != null))
                 _presetOrderRequest = null;
+
+            // 0.9.0: the team sent into a Chaos Rift wave. The response only
+            // has the fight's draw; the request says the boss and the team.
+            _riftDungeon = RequestMember("CWebREQ_ChaosRiftWaveStart", "DungeonID");
+            _riftDeck = RequestMember("CWebREQ_ChaosRiftWaveStart", "Deck");
+            if (!HookOnApply(harmony, "CWebRES_ChaosRiftWaveStart", Sink.RiftWaveStart, nameof(AfterRiftWaveStartApply), _riftDungeon != null && _riftDeck != null))
+                _riftDungeon = _riftDeck = null;
             return log2 != null || decrypt != null;
         }
 
@@ -451,6 +458,23 @@ namespace GearSolverCapture
             }
         }
 
+        private static void AfterRiftWaveStartApply(object _req)
+        {
+            try
+            {
+                var deck = _riftDeck(_req);
+                if (deck == null) return;
+                // WSDeckData, copied now like the teams above.
+                var team = JObject.FromObject(deck);
+                if (!(team["CharList"] is JArray)) return;
+                Sink.CaptureRiftRequest(Sink.RiftWaveStart, new { DungeonID = Convert.ToInt32(_riftDungeon(_req)), Deck = team });
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"ChaosRiftWaveStart.OnApply hook: {e}");
+            }
+        }
+
         private static void AfterDecryptMsg(string __result)
         {
             try
@@ -508,6 +532,9 @@ namespace GearSolverCapture
         /// (<c>buy/entrance</c> has no draw), so the app folds them in order.</summary>
         private const string RiftInfo = "/chaosRift/info";
         private const string RiftFile = "chaos_rift.ndjson";
+        /// <summary>A wave's start (0.9.0), kept with its request only:
+        /// <c>{ at, path, req: { DungeonID, Deck } }</c>.</summary>
+        public const string RiftWaveStart = "/chaosRift/wave/start";
         private static readonly HashSet<string> Rift = new HashSet<string>(StringComparer.Ordinal)
         {
             RiftInfo,
@@ -784,6 +811,26 @@ namespace GearSolverCapture
             });
         }
 
+        /// <summary>The team sent into a Rift wave: one line of
+        /// <see cref="RiftFile"/> with the request. The response (the fight's
+        /// draw) is dropped.</summary>
+        public static void CaptureRiftRequest(string path, object req)
+        {
+            if (_dir == null) return;
+            Writes.Add(() =>
+            {
+                try
+                {
+                    LastRes.Remove(path);
+                    AppendRift(path, JsonConvert.SerializeObject(req), "req");
+                }
+                catch (Exception e)
+                {
+                    Plugin.Log.LogError($"write {path}: {e.Message}");
+                }
+            });
+        }
+
         /// <summary>Shape-based capture (fallback when the path hook is inlined
         /// away). Identifies the payload by its top-level keys.</summary>
         public static void CaptureByShape(string json)
@@ -855,12 +902,12 @@ namespace GearSolverCapture
             Plugin.Log.LogInfo($"{path} → {JournalFile} #{_seq}");
         }
 
-        /// <summary>One line of <see cref="RiftFile"/>: <c>{"at":ISO,"path":…,"res":…}</c>,
-        /// the first of the file for <see cref="RiftInfo"/>.</summary>
-        private static void AppendRift(string path, string json)
+        /// <summary>One line of <see cref="RiftFile"/>: <c>{"at":ISO,"path":…,"res":…}</c>
+        /// (<c>"req"</c> for a request), the first of the file for <see cref="RiftInfo"/>.</summary>
+        private static void AppendRift(string path, string json, string field = "res")
         {
             if (json.IndexOf('\n') >= 0 || json.IndexOf('\r') >= 0) json = JToken.Parse(json).ToString(Formatting.None);
-            var line = "{\"at\":\"" + DateTime.UtcNow.ToString("o") + "\",\"path\":" + JsonConvert.ToString(path) + ",\"res\":" + json + "}\n";
+            var line = "{\"at\":\"" + DateTime.UtcNow.ToString("o") + "\",\"path\":" + JsonConvert.ToString(path) + ",\"" + field + "\":" + json + "}\n";
             var file = Path.Combine(_dir, RiftFile);
             if (path == RiftInfo) CaptureFiles.AtomicWrite(file, line);
             else CaptureFiles.Append(file, line);
