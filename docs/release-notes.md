@@ -90,6 +90,8 @@
 - **Scrap non-legendary**: Gear › Scrap has a third rule, every Normal, Superior and Epic piece (weapon, accessory, armor),
   unequipped, at +0, T0 and never reforged, whatever its stars and rolls. Scrap 5★ and Scrap 6★ are unchanged. If Scrap
   opened on these two, it now opens on the three; a choice of your own stays as it is.
+- **Scrap no longer offers good gear once a rule finds nothing**: with no 5★ left, the active "Scrap 5★" rule lost its 5★
+  and listed every untouched 6★. A rule now keeps what it was written with, also when you visit Special Gear.
 
 ### Startup
 - **Never opens empty any more**: when another program held the app's port, Gear Solver opened without your builds, teams and

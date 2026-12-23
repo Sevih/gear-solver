@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🐛 Gear › Scrap : la règle active s'élargissait toute seule (2026-12-23)
+
+- ✅ L'élagage des filtres (une valeur sans pièce dans la vue est retirée) s'appliquait aussi à la règle active de Scrap. Sans 5★ dans l'inventaire, « Scrap 5★ » perdait son
+  5★ et listait toutes les 6★ intactes : 254 pièces sur la capture du 23/12, dont 116 « Excellent ». Un passage par Special Gear lui retirait aussi ses emplacements.
+- ✅ Une règle de Scrap garde ses critères ; une ligne au-dessus de la grille dit quand l'onglet ne montre pas ses emplacements. Pieces élague comme avant.
+
 ### 🧩 Gear › Scrap : « Scrap non-legendary » (demande du 23/12, 2026-12-23)
 
 - ✅ Troisième règle d'office, à côté de Scrap 5★ et Scrap 6★ (inchangées) : les pièces normales sous Legendary, toutes étoiles et tous jets, avec les conditions communes.

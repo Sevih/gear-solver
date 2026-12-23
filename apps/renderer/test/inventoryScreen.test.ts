@@ -10,7 +10,9 @@ import type { ReactElement } from "react";
 import type { GearPiece, GearSlot, Inventory } from "@gear-solver/core";
 import { toUiPiece } from "../src/design/adapter.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, type FilterState } from "../src/screens/inventory/filters.js";
-import { saveInventoryFilterPreset } from "../src/lib/storage/inventoryFilterPresets.js";
+import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, saveInventoryFilterPreset } from "../src/lib/storage/inventoryFilterPresets.js";
+
+import { RULES_CODEC } from "../src/lib/inventory/scrapRules.js";
 
 const runtime = vi.hoisted(() => {
   type Slot = { value?: unknown; deps?: unknown[]; set?: (next: unknown) => void };
@@ -82,8 +84,9 @@ vi.mock("react-dom", async (importOriginal) => ({
 (globalThis as { document?: unknown }).document ??= { body: null, addEventListener: () => {}, removeEventListener: () => {} };
 
 const { InventoryScreen } = await import("../src/screens/inventory/InventoryScreen.js");
-const { SlotBar } = await import("../src/screens/inventory/InventoryTabs.js");
+const { SlotBar, SubTabBar } = await import("../src/screens/inventory/InventoryTabs.js");
 const { FilterModal } = await import("../src/screens/inventory/FilterModal.js");
+const { VirtualGearGrid } = await import("../src/screens/inventory/VirtualGearGrid.js");
 const { ItemDetail } = await import("../src/screens/inventory/ItemDetail.js");
 
 // Map-backed Storage stubs — the screen's view state lives in sessionStorage,
@@ -137,6 +140,35 @@ function seedSession(tab: string, f: FilterState) {
   session.set("gs.inv.tab", JSON.stringify(tab));
   session.set(FILTERS_STORAGE_KEY, FILTER_CODEC.serialize!(f));
 }
+
+describe("InventoryScreen — Scrap rules are never narrowed by the view", () => {
+  const rulesOf = () => RULES_CODEC.deserialize(session.get("gs.gear.scrap.filters")!);
+
+  it("no 5★ and no Epic left: the rules keep their criterion, so no 6★ Legendary is offered", () => {
+    const free = [{ ...helmet, enhanceLevel: 0 }, { ...talisman, enhanceLevel: 0 }];
+    const inv = { gear: free, characters: [] } as unknown as Inventory;
+    for (const rule of [0, 2]) {
+      runtime.reset();
+      session.clear();
+      session.set("gs.gear.scrap.rule", JSON.stringify(rule));
+      const tree = runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
+      expect(rulesOf()).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);
+      expect(find<{ items: unknown[] }>(tree, VirtualGearGrid).props.items).toEqual([]);
+    }
+  });
+
+  it("a visit to Special Gear leaves the active rule its slots: no talisman offered, there or back on All", () => {
+    const inv = { gear: [{ ...talisman, star: 5, enhanceLevel: 0 }], characters: [] } as unknown as Inventory;
+    const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
+    for (const tab of ["special", "all"] as const) {
+      find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab(tab);
+      const tree = render();
+      expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe(tab);
+      expect(rulesOf()[0]).toEqual(SCRAP_5.filters());
+      expect(find<{ items: unknown[] }>(tree, VirtualGearGrid).props.items).toEqual([]);
+    }
+  });
+});
 
 describe("InventoryScreen — drill from Gear › Overview", () => {
   it("a quality drill left on Special keeps its tier on the All tab", () => {

@@ -139,17 +139,20 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
 
   // Switching tab prunes any slot chip that doesn't belong to the new tab —
   // otherwise a "weapon" chip selected on Gear would silently zero out the
-  // grid when the user switches to Special Gear.
+  // grid when the user switches to Special Gear. A Scrap rule keeps its slots
+  // (without them it would offer talismans, EE and Chaos pieces for scrap): the
+  // line above the grid says the tab doesn't show them.
   const setTab = useCallback((next: InvTab) => {
     appliedRef.current = null;
     setTabState(next);
+    if (scrapMode) return;
     setF((prev) => {
       const allowed = new Set(TAB_SLOTS[next]);
       const pruned = new Set([...prev.slots].filter((s) => allowed.has(s)));
       if (pruned.size === prev.slots.size) return prev;
       return { ...prev, slots: pruned };
     });
-  }, [setTabState, setF]);
+  }, [scrapMode, setTabState, setF]);
 
   // Consume an Overview drill-down: replace the filters with the single requested
   // facet (so the grid shows exactly the subset the clicked number counted),
@@ -294,8 +297,10 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // replaces — the prune runs on the next render, in the drill's own scope.
   // Skipped too until the inventory has loaded (a loaded empty one prunes),
   // and while the filter is the one applied from the modal (kept whole).
+  // Never on Scrap: a rule that lost a criterion would offer more pieces than
+  // it was written for ("5★ only" with no 5★ left would list every 6★).
   useEffect(() => {
-    if (drill || !inventoryReady) return;
+    if (scrapMode || drill || !inventoryReady) return;
     setF((prev) => {
       // Still the filter applied from the modal: nothing to drop.
       if (prev === appliedRef.current) return prev;
@@ -329,7 +334,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         chaosLines: nextChaosLines, chaosEffects: nextChaosEffects,
       };
     });
-  }, [drill, inventoryReady, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects, setF]);
+  }, [scrapMode, drill, inventoryReady, availableMains, availableSubs, availableArmorSets, availableClasses, availableStars, availableRarities, availableQualities, availableReachable, availablePassives, availableChaosLines, availableChaosEffects, setF]);
 
   // Selected values without a piece in the scope — the pills the modal greys
   // ("No piece in the current view"), counted for the line above the grid.
@@ -403,6 +408,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   }
 
   const filterCount = activeFilterCount(f);
+  // Every slot the filters keep is on another tab (a Scrap rule, whose slots
+  // the tab switch leaves): the grid shows nothing of them.
+  const offTab = f.slots.size > 0 && ![...f.slots].some((s) => TAB_SLOTS[tab].includes(s));
   const scrapReady = !!game && hasScrapFields(game.equipment);
   const showScrap = scrapReady && (scrapMode || filterCount > 0 || selection.size > 0 || selectMode);
 
@@ -579,7 +587,13 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
             The loaded game tables carry no scrap prices — sync game data in Settings › Data &amp; updates.
           </p>
         )}
-        {inventoryReady && unavailableCount > 0 && (
+        {offTab && (
+          <p className="pb-2 text-[11.5px] text-amber-200">
+            {scrapMode ? "This rule keeps slots" : "The filters keep slots"} this tab doesn&apos;t show.{" "}
+            <button type="button" onClick={() => setTab("all")} className="text-cyan-300 underline-offset-2 hover:underline">Show All</button>
+          </p>
+        )}
+        {inventoryReady && !offTab && unavailableCount > 0 && (
           <p className="pb-2 text-[11.5px] text-amber-200">
             {unavailableCount} {unavailableCount === 1 ? "filter" : "filters"} without an available piece
           </p>
