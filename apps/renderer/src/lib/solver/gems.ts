@@ -42,6 +42,9 @@ export interface GemPoolOptions {
    *  them, the hero included — in team context, the pieces of the builds
    *  retained by the team's other members (`reservedGemPieces`). Absent = none. */
   reservedPieceUids?: ReadonlySet<string>;
+  /** Gems already promised to another build, one id per copy: out of the pool
+   *  wherever they sit (`reservedGemIds`). Absent = none. */
+  reservedIds?: readonly number[];
   // No preset rule here: the gems of a Talisman a better-ranked
   // in-game preset keeps stay in the pool — a preset holds pieces, not gems
   // (`presetBlockedUids` gates the piece pool only).
@@ -71,6 +74,11 @@ export function buildGemPool(inv: Inventory, opts: GemPoolOptions): Map<number, 
       if (!id) continue;
       pool.set(id, (pool.get(id) ?? 0) + 1);
     }
+  }
+  for (const id of opts.reservedIds ?? []) {
+    const n = pool.get(id) ?? 0;
+    if (n > 1) pool.set(id, n - 1);
+    else pool.delete(id);
   }
   return pool;
 }

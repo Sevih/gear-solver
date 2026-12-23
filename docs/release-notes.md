@@ -27,6 +27,7 @@
   the game or picked here. **Build all** goes through the twelve in order, the supporters by Combat Power, and never uses
   a hero or a piece twice. Each supporter position shows its bonus and whether your hero gets it, with the damage K deals
   when the boss breaks, now and with the new builds. Nothing changes in the game.
+- **A gem serves once in a team**: a build could count on a gem another member already took from a hero outside the team.
 - **Cancel stops a team build at once**, instead of waiting for the hero being solved.
 - **Rift plan, in Teams › Chaos Rift**: the bosses of your current Rift, wave by wave, with their effects, what each fight
   gives at your tier and your teams under each boss. Pick one team per wave: each hero is counted against the limit of two

@@ -184,6 +184,10 @@ export interface SolveRequest {
    *  the piece pools) — in team context, the pieces of the builds retained by
    *  the team's other members (`reservedGemPieces`). Absent = none. */
   gemReservedPieceUids?: string[];
+  /** Gems out of the pool wherever they sit, one id per copy — those the
+   *  team's other builds take from a piece none of them wears
+   *  (`reservedGemIds`). Absent = none. */
+  gemReservedIds?: number[];
   /** Talisman main stat keys (`mainStatKeysOf`) out of the Talisman pool — in
    *  team context, the mains of the Talismans retained by the members placed
    *  before (`reservedTalismanMains`): a Talisman's main applies to the whole
@@ -283,6 +287,7 @@ export interface EstimateRequestMsg {
   presetHolds?: PresetHolds;
   targetPresetNum?: number | null;
   gemReservedPieceUids?: string[];
+  gemReservedIds?: number[];
   reservedTalismanMains?: string[];
   userSkills: { first: number; second: number; ultimate: number; chainPassive: number };
   filters: SolveFilters;

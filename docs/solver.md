@@ -1193,6 +1193,12 @@ requête (`solveArgsOf`, `lib/solver/solveArgs.ts`, partagé avec `useSolverSess
 workers (`resolveWorkerCount`) et les mêmes `topN` / `topK` ; une instance par passage, créée à son début et
 libérée à sa fin (celle de l'Optimizer appartient à son écran).
 
+**Une gemme une seule fois** (toute team, R-373). En plus des gemmes posées sur les pièces des autres builds
+(`reservedGemPieces`), le pool d'un membre perd celles que ces builds prennent ailleurs, sur le Talisman ou l'EE d'un
+héros hors team (`reservedGemIds` → `gemReservedIds` de la requête, un id par exemplaire). Un build dont les membres placés
+avant utilisent maintenant les gemmes est périmé (`gemsTaken`). Dans un plan World Boss, la règle couvre les douze héros ;
+« Build all » ne réserve pas les gemmes des parties qu'il va refaire.
+
 **World Boss plan** (`lib/teams/worldBossPlan.ts`, pur ; `screens/teams/WorldBossPlan.tsx`, sevih 23/12). Sur la page
 du mode World Boss, la saison qui se combat (sinon la suivante, sinon la dernière : `seasonAt`), et sur la page d'un
 boss la sienne. Douze héros : deux équipes qui se relaient et quatre supporters qui ne combattent pas. Chaque groupe est
@@ -1200,7 +1206,7 @@ une team ordinaire de `gs.teams`, marquée par `Team.plan` (`team1`, `team2`, `s
 n'apparaît ni dans les listes ni dans les comptes de l'onglet. Un supporter porte sa position (`TeamMember.slot`).
 - **Une pièce et un héros une seule fois sur les douze** : `planOutside` ajoute à l'exclusion d'un membre les pièces de
   tous ceux placés avant lui, leur build ou, sans build, ce qu'ils portent. Porter une pièce hors du plan ne la protège
-  pas. Une pièce reprise par une autre partie rend le build périmé.
+  pas. Une pièce reprise par une autre partie rend le build périmé. Gemmes : « Une gemme une seule fois », ci-dessous.
 - **Supporters** : toujours résolus au Combat Power, sans buff d'équipe ni règle des Talismans ; ils n'en donnent pas.
 - **Import from the game** : `parseWorldBossDeck` lit l'équipe de `/worldBoss/info` (places 0 à 3, 4 à 7, 8 à 11). Un
   héros déjà dans le plan garde ses filtres, sa règle et sa crit d'équipe ; les builds partent.

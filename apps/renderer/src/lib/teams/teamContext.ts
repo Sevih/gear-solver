@@ -23,7 +23,7 @@ import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
 import { planOutside } from "./worldBossPlan.js";
-import { memberExclusion, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, type Team, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
+import { memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, type Team, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 
 /** The member the Optimizer is open on, as App hands it to the Builder. */
 export interface TeamContext {
@@ -41,6 +41,8 @@ export interface TeamContext {
   exclusion: ReadonlySet<string>;
   /** The pieces whose gems the member's gem pool leaves out (`reservedGemPieces`). */
   gemReserved: ReadonlySet<string>;
+  /** The gems of other pieces it leaves out too (`reservedGemIds`). */
+  gemReservedIds?: readonly number[];
   /** The Talisman main stats the member's Talisman pool leaves out, each with
    *  the earlier member whose Talisman carries it (`reservedTalismanMains`). */
   talismanMains: ReadonlyMap<string, string>;
@@ -67,7 +69,7 @@ export function teamContextOf(
 ): TeamContext | null {
   if (!target) return null;
   const team = teams.find((t) => t.id === target.teamId);
-  const outside = team && target && planOutside(teams, team, target.heroUid, pieces, "all");
+  const outside = team && target && planOutside(teams, team, target.heroUid, pieces);
   const index = team ? team.members.findIndex((m) => m.heroUid === target.heroUid) : -1;
   if (!team || index < 0) return null;
   return {
@@ -80,6 +82,7 @@ export function teamContextOf(
     ...(team.members[index]!.rule ? { rule: team.members[index]!.rule } : {}),
     exclusion: memberExclusion(team, target.heroUid, excludedPieces, outside),
     gemReserved: reservedGemPieces(team, target.heroUid, outside),
+    gemReservedIds: reservedGemIds(team, target.heroUid, pieces, outside),
     talismanMains: reservedTalismanMains(team, target.heroUid, pieces),
     talismanBuffs: teamTalismanBuffs(team, target.heroUid, pieces),
     ...(passivesOf ? { passives: passivesOf(team, target.heroUid) } : {}),
@@ -105,6 +108,8 @@ export interface SolveScope {
   /** Talisman / EE uids whose gems stay out of the gem pool (a team member's
    *  solve only). */
   gemReservedPieceUids?: ReadonlySet<string>;
+  /** Gems out of the pool wherever they sit, one id per copy (same). */
+  gemReservedIds?: readonly number[];
   /** Talisman main stats out of the Talisman pool (a team member's solve
    *  only: the earlier members' Talisman mains). */
   reservedTalismanMains?: ReadonlySet<string>;
@@ -155,6 +160,7 @@ const NO_PRIORITY: HeroPriority = {};
 export interface TeamSolveRule {
   exclusion: ReadonlySet<string>;
   gemReserved: ReadonlySet<string>;
+  gemReservedIds?: readonly number[];
   /** Talisman main stat → the earlier member whose Talisman carries it. */
   talismanMains: ReadonlyMap<string, string>;
   /** The other members' Talisman mains the member's stats count. */
@@ -192,6 +198,7 @@ export function teamSolveScope(
     presetHolds: undefined,
     targetPresetNum: null,
     gemReservedPieceUids: team.gemReserved,
+    ...(team.gemReservedIds?.length ? { gemReservedIds: team.gemReservedIds } : {}),
     reservedTalismanMains: new Set(team.talismanMains.keys()),
     ...(team.passives?.roster ? { teamMembers: team.passives.roster } : {}),
     teamTalismanBuffs: teamBuffsOf(team).map((b) => ({ stat: b.stat, value: b.value, percent: b.percent, ...(b.fromBuff ? { fromBuff: true } : {}), ...(b.stacks ? { stacks: true } : {}) })),

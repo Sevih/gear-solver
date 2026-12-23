@@ -13,7 +13,8 @@
  * part. The gems a member may take follow the same rule, widened to every
  * other member: the gems socketed in a piece of the build retained by any
  * other member of the team, before or after, are out of their gem pool
- * (`reservedGemPieces`); those on any other hero's Talisman / EE stay in.
+ * (`reservedGemPieces`), and so are the gems that build takes from other
+ * pieces (`reservedGemIds`); the rest on any other hero's Talisman / EE stays in.
  * A Talisman's main stat applies to the whole team and doesn't stack, so a
  * member's Talisman pool also leaves out the Talismans whose main stat is the
  * one of a Talisman retained by a member placed BEFORE them
@@ -143,6 +144,10 @@ export interface TeamOutside {
   claims: ReadonlyMap<string, string>;
   /** The Talismans / EE whose gems stay out of the member's gem pool. */
   gems: ReadonlySet<string>;
+  /** The gems the plan's other builds take from pieces that aren't theirs. */
+  gemIds: readonly number[];
+  /** The gems each hero placed before uses, by hero. */
+  gemsBefore: ReadonlyArray<{ heroUid: string; ids: readonly number[] }>;
 }
 
 /** Trimmed name when it is 1–40 characters, else null. */
@@ -292,10 +297,57 @@ export function reservedGemPieces(team: Team, heroUid: string, outside?: TeamOut
   return out;
 }
 
+const socketed = (uids: Iterable<string>, pieces: TeamPieces): number[] => [...uids].flatMap((u) => pieces.get(u)?.gemSlots?.filter(Boolean) ?? []);
+
+/** The gems a build uses: its allocation, else those on its pieces. */
+export function gemsUsed(b: TeamBuild, pieces: TeamPieces): number[] {
+  return b.gemAllocation ? [...b.gemAllocation.talisman, ...b.gemAllocation.ee].filter(Boolean) : socketed(buildPieces(b), pieces);
+}
+
+/** The gems a build takes from pieces that aren't its own. */
+export function gemsFromElsewhere(b: TeamBuild, pieces: TeamPieces): number[] {
+  if (!b.gemAllocation) return [];
+  const own = countOf(socketed(buildPieces(b), pieces));
+  return gemsUsed(b, pieces).filter((id) => { const n = own.get(id) ?? 0; own.set(id, n - 1); return n <= 0; });
+}
+
+function countOf(ids: Iterable<number>): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const id of ids) out.set(id, (out.get(id) ?? 0) + 1);
+  return out;
+}
+
+/** The gems (OptionIDs, one per copy) a member's solve leaves out of its pool
+ *  on top of `reservedGemPieces`: those the other members' builds take from a
+ *  piece none of them wears. A gem serves once, like a piece. */
+export function reservedGemIds(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside): number[] {
+  return [...(outside?.gemIds ?? []), ...team.members.flatMap((m) => (m.heroUid === heroUid || !m.build ? [] : gemsFromElsewhere(m.build, pieces)))];
+}
+
+const gemTotals = new WeakMap<TeamPieces, Map<number, number>>();
+
+/** The gems of `heroUid`'s build that the heroes before leave too few of. */
+function gemsTakenOf(team: Team, heroUid: string, build: TeamBuild, pieces: TeamPieces, outside?: TeamOutside): Array<{ gem: number; byHeroUid: string }> {
+  if (!build.gemAllocation) return [];
+  const before: Array<{ heroUid: string; ids: readonly number[] }> = [...(outside?.gemsBefore ?? [])];
+  for (const m of team.members) {
+    if (m.heroUid === heroUid) break;
+    if (m.build) before.push({ heroUid: m.heroUid, ids: gemsUsed(m.build, pieces) });
+  }
+  if (before.length === 0) return [];
+  let left = gemTotals.get(pieces);
+  if (!left) gemTotals.set(pieces, left = countOf(socketed(pieces.keys(), pieces)));
+  const used = countOf(before.flatMap((b) => b.ids));
+  return [...countOf(gemsUsed(build, pieces))].flatMap(([gem, n]) => {
+    const by = n > (left.get(gem) ?? 0) - (used.get(gem) ?? 0) ? before.filter((b) => b.ids.includes(gem)).at(-1) : undefined;
+    return by ? [{ gem, byHeroUid: by.heroUid }] : [];
+  });
+}
+
 /** The inventory's pieces by uid — what the Talisman rule reads a retained
  *  Talisman's main stat from (a uid it doesn't hold left the inventory), and a
  *  World Boss plan what a hero wears. */
-export type TeamPieces = ReadonlyMap<string, Pick<GearPiece, "slot" | "main"> & Partial<Pick<GearPiece, "equippedBy">>>;
+export type TeamPieces = ReadonlyMap<string, Pick<GearPiece, "slot" | "main"> & Partial<Pick<GearPiece, "equippedBy" | "gemSlots">>>;
 
 /** The Talisman of a retained build, when it is still in the inventory. */
 function talismanOf(build: TeamBuild, pieces: TeamPieces): Pick<GearPiece, "slot" | "main"> | null {
@@ -373,6 +425,8 @@ export interface BuildStaleness {
   missing: string[];
   taken: Array<{ pieceUid: string; byHeroUid: string }>;
   talismanMainTaken: Array<{ stat: string; byHeroUid: string }>;
+  /** Gems it counts on that the members before already use. Absent = none. */
+  gemsTaken?: Array<{ gem: number; byHeroUid: string }>;
 }
 
 /** The staleness of `heroUid`'s retained build against the inventory's pieces
@@ -405,7 +459,11 @@ export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces, 
       if (by) talismanMainTaken.push({ stat, byHeroUid: by });
     }
   }
-  return { stale: missing.length > 0 || taken.length > 0 || talismanMainTaken.length > 0, missing, taken, talismanMainTaken };
+  const gemsTaken = gemsTakenOf(team, heroUid, member.build, pieces, outside);
+  return {
+    stale: missing.length > 0 || taken.length > 0 || talismanMainTaken.length > 0 || gemsTaken.length > 0,
+    missing, taken, talismanMainTaken, ...(gemsTaken.length > 0 ? { gemsTaken } : {}),
+  };
 }
 
 /** What "+ Worklist" can push for a team: the members with a retained build

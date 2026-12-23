@@ -470,6 +470,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     excludedHeroes,
     worklistClaims,
     ...(req.gemReservedPieceUids?.length ? { reservedPieceUids: new Set(req.gemReservedPieceUids) } : {}),
+    ...(req.gemReservedIds?.length ? { reservedIds: req.gemReservedIds } : {}),
   });
   const rowPins = new Set(req.pinPieceUids ?? []);
   const { pruned, debugKeeps, debugRequiredSets } = filters.topPct < 100

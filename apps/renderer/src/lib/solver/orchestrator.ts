@@ -159,6 +159,7 @@ export interface SolveArgs {
   targetPresetNum?: number | null;
   /** Talisman / EE uids whose gems stay out of the gem pool (team context). */
   gemReservedPieceUids?: string[];
+  gemReservedIds?: number[];
   /** Talisman main stats out of the Talisman pool (team context: the earlier
    *  members' Talisman mains). */
   reservedTalismanMains?: string[];
@@ -198,6 +199,7 @@ function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveR
     presetHolds: args.presetHolds,
     targetPresetNum: args.targetPresetNum,
     ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
+    ...(args.gemReservedIds?.length ? { gemReservedIds: args.gemReservedIds } : {}),
     ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
     ...(args.teamTalismanBuffs?.length ? { teamTalismanBuffs: args.teamTalismanBuffs } : {}),
     ...(args.teamMembers ? { teamMembers: args.teamMembers } : {}),
@@ -589,6 +591,7 @@ export class SolverOrchestrator {
       presetHolds: args.presetHolds,
       targetPresetNum: args.targetPresetNum,
       ...(args.gemReservedPieceUids?.length ? { gemReservedPieceUids: args.gemReservedPieceUids } : {}),
+      ...(args.gemReservedIds?.length ? { gemReservedIds: args.gemReservedIds } : {}),
       ...(args.reservedTalismanMains?.length ? { reservedTalismanMains: args.reservedTalismanMains } : {}),
       ...(args.teamMembers ? { teamMembers: args.teamMembers } : {}),
       userSkills: args.userSkills,

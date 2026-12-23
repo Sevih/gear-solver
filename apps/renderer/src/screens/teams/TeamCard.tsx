@@ -374,6 +374,7 @@ export function MemberRow({
       return `${n} piece${n === 1 ? "" : "s"} taken by ${nameOf(by)}${positionOf(by) > 0 ? ` (member ${positionOf(by)})` : ""}`;
     }),
     ...[...new Set(staleness.talismanMainTaken.map((t) => t.byHeroUid))].map((by) => `same talisman main stat as ${nameOf(by)} (member ${positionOf(by)})`),
+    ...[...new Set(staleness.gemsTaken?.map((t) => t.byHeroUid))].map((by) => `gems already used by ${nameOf(by)}${positionOf(by) > 0 ? ` (member ${positionOf(by)})` : ""}`),
   ].filter((s): s is string => !!s) : [];
   // The Talisman whose main stat an earlier member's Talisman carries.
   const mainTakenBy = staleness?.talismanMainTaken[0]?.byHeroUid ?? null;

@@ -99,7 +99,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     () => teamSolveScope({ filters, heroPriority: globalHeroPriority, excludedPieceUids: globalExcludedPieceUids, worklistClaims: globalWorklistClaims, presetHolds: globalPresetHolds, targetPresetNum: globalTargetPresetNum }, team),
     [filters, globalHeroPriority, globalExcludedPieceUids, globalWorklistClaims, globalPresetHolds, globalTargetPresetNum, team],
   );
-  const { heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, teamMembers } = scope;
+  const { heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, gemReservedIds, reservedTalismanMains, teamTalismanBuffs, teamMembers } = scope;
   const solveFilters = scope.filters;
   // SOLVE mode (the toolbar's Score | CP control), lifted here so the pre-solve cartesian
   // estimate can prepare pools for the mode that will actually fire (the prune
@@ -258,7 +258,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       ...(serializedFilters.target ? { target: serializedFilters.target, ...(mode === "score" && rule !== "score" ? { sortBy: rule } : {}) } : {}),
     };
     const args = solveArgsOf(
-      { mode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, reservedTalismanMains, teamTalismanBuffs, teamMembers, filters: serializedFilters, rule },
+      { mode, hero: selected, inventory, game, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, gemReservedPieceUids, gemReservedIds, reservedTalismanMains, teamTalismanBuffs, teamMembers, filters: serializedFilters, rule },
       // Result-set size + per-worker heap depth from Settings → Solver.
       { topN, topK, pinPieceUids },
     );

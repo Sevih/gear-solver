@@ -14,7 +14,7 @@
 import { effectiveCharacter, type Character, type CharactersTable, type TeamBossesTable, type WorldBossDeck, type WorldBossLeague, type WorldBossSeason } from "@gear-solver/core";
 import type { SolverFilters } from "../solver/builderFilters.js";
 import {
-  addMember, buildPieces, createTeam, PLAN_PARTS, TEAM_MAX_MEMBERS,
+  addMember, buildPieces, createTeam, gemsFromElsewhere, gemsUsed, PLAN_PARTS, TEAM_MAX_MEMBERS,
   type PlanPart, type Team, type TeamMember, type TeamOutside, type TeamPieces,
 } from "./teams.js";
 
@@ -57,28 +57,35 @@ function wornBy(pieces: TeamPieces): Map<string, string[]> {
   return out;
 }
 
+const NONE: ReadonlySet<PlanPart> = new Set();
+
 /** What the rest of the plan keeps from a member: the pieces of everyone
  *  placed before them, of the other parts or worn by a teammate without a
- *  build (the team's own rule covers its builds). Gems: of those same heroes
- *  while the plan is being built, of every other hero (`"all"`) for one member
- *  alone. Undefined for a team outside any plan. */
-export function planOutside(teams: readonly Team[], team: Team, heroUid: string, pieces: TeamPieces, gemsOf: "before" | "all" = "before"): TeamOutside | undefined {
+ *  build (the team's own rule covers its builds). Gems: of every other hero,
+ *  but those placed after in a part this pass builds again (`rebuilding`).
+ *  Undefined for a team outside any plan. */
+export function planOutside(teams: readonly Team[], team: Team, heroUid: string, pieces: TeamPieces, rebuilding: ReadonlySet<PlanPart> = NONE): TeamOutside | undefined {
   if (!team.plan) return undefined;
   const plan = { ...planOf(teams, team.place?.boss), [team.plan]: team };
   const worn = wornBy(pieces);
   const held = (m: TeamMember) => (m.build ? buildPieces(m.build) : worn.get(m.heroUid) ?? []);
   const claims = new Map<string, string>();
   const gems = new Set<string>();
+  const gemIds: number[] = [];
+  const gemsBefore: Array<{ heroUid: string; ids: number[] }> = [];
   let before = true;
   for (const part of PLAN_PARTS) {
     for (const m of plan[part]?.members ?? []) {
       if (m.heroUid === heroUid) { before = false; continue; }
       const own = part === team.plan;
       if (before && !(own && m.build)) for (const uid of held(m)) if (!claims.has(uid)) claims.set(uid, m.heroUid);
-      if (before || gemsOf === "all") for (const uid of held(m)) gems.add(uid);
+      if (before && !(own && m.build)) gemsBefore.push({ heroUid: m.heroUid, ids: m.build ? gemsUsed(m.build, pieces) : held(m).flatMap((uid) => pieces.get(uid)?.gemSlots?.filter(Boolean) ?? []) });
+      if (!before && rebuilding.has(part)) continue;
+      for (const uid of held(m)) gems.add(uid);
+      if (!own && m.build) gemIds.push(...gemsFromElsewhere(m.build, pieces));
     }
   }
-  return { claims, gems };
+  return { claims, gems, gemIds, gemsBefore };
 }
 
 /** `teams` with `update` applied to one part of the plan of `boss`, the part

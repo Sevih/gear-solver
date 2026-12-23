@@ -38,7 +38,7 @@ import { solveDecision } from "../reco/recoPriority.js";
 import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
-import { clearBuild, memberExclusion, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
+import { clearBuild, memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 import type { PickRule } from "../solver/pickRule.js";
 import { hasScorePriority, scoreRecoPriority } from "../solver/noCrit.js";
 
@@ -60,6 +60,8 @@ export interface MemberSolveRequest {
   /** The pieces whose gems this solve's gem pool leaves out (`reservedGemPieces`
    *  on the pass's team: every other member's retained build). */
   gemReserved: ReadonlySet<string>;
+  /** The gems those builds take from other pieces (`reservedGemIds`). */
+  gemReservedIds?: readonly number[];
   /** The Talisman main stats this solve's Talisman pool leaves out, with the
    *  member holding each (`reservedTalismanMains` on the pass's team: the
    *  Talismans of the members before, the ones this pass just retained). */
@@ -172,11 +174,12 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     const outside = pass.outsideOf?.(working, member.heroUid);
     const exclusion = memberExclusion(working, member.heroUid, excludedPieces, outside);
     const gemReserved = reservedGemPieces(working, member.heroUid, outside);
+    const gemReservedIds = reservedGemIds(working, member.heroUid, pass.pieces, outside);
     const talismanMains = reservedTalismanMains(working, member.heroUid, pass.pieces);
     const talismanBuffs = teamTalismanBuffs(working, member.heroUid, pass.pieces);
     const passives = pass.passivesOf?.(working, member.heroUid);
     const rule = member.rule ?? pass.defaultRule?.(member.heroUid) ?? "score";
-    const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
+    const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, gemReservedIds, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
     if (outcome.cancelled) {
       summary.notReached = team.members.slice(i).map((m) => m.heroUid);
       break;

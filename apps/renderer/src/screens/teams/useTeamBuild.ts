@@ -94,13 +94,14 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       const all: TeamBuildSummary = { teamName: name, size: total, built: [], noBuild: [], cpFallback: [], notReached: [] };
       const pieces = new Map(inventory.gear.map((g) => [g.uid, g]));
       const passivesOf = teamPassivesReader(inventory, game.characters);
+      const rebuilding = new Set(queue.flatMap((id) => teams.find((t) => t.id === id)?.plan ?? []));
       const buildOne = (teamId: string) => {
         const team = work.find((t) => t.id === teamId)!;
         return runTeamBuild({
           team,
           excludedPieces,
           pieces,
-          outsideOf: (t, uid) => planOutside(work, t, uid, pieces),
+          outsideOf: (t, uid) => planOutside(work, t, uid, pieces, rebuilding),
           solve: solver.solve,
           passivesOf,
           recoPriority: async (uid) => {
