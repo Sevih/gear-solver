@@ -16,14 +16,18 @@ import { itemLabel } from "../../data.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import type { Team } from "../../lib/teams/teams.js";
 import {
-  atTier, depthsOpen, entriesLeft, heroWaves, missingNeeds, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf,
-  type RiftPlan as Plan, type RiftPlans,
+  atTier, depthsOpen, entriesLeft, heroWaves, missingNeeds, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf, waveStatus,
+  type RiftPlan as Plan, type RiftPlans, type WaveStatus,
 } from "../../lib/teams/riftPlan.js";
 import { PlaceArt } from "./TeamsModes.js";
 import { num } from "../../lib/format.js";
 
 const CODEC = { deserialize: parseRiftPlans };
 const KIND_NAME: Record<RiftKind, string> = { rift: "Rift", depths: "Depths" };
+const STATUS_NAME: Record<WaveStatus, string> = { cleared: "Cleared", now: "You are here", next: "To come" };
+const STATUS_TONE: Record<WaveStatus, string> = {
+  cleared: "border-emerald-400/35 text-emerald-200", now: "border-violet-300/60 bg-violet-400/20 text-violet-50", next: "border-white/12 text-zinc-400",
+};
 const elementName = (e: string) => e.replace(/^CET_/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 interface Hero { name: string; displayCharId: number; cls: string | null; element: string | null }
@@ -117,10 +121,16 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
         {nothing && <p className="text-[11.5px] text-amber-200/90">No team can enter one of these fights yet: place teams at these bosses, with the elements they ask for.</p>}
 
         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${waves.length}, minmax(230px, 1fr))` }}>
-          {waves.map(({ wave, fights }) => (
-            <section key={wave} aria-label={`Wave ${wave}`} className="flex min-w-0 flex-col gap-2">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                {`Wave ${wave}`}{fights.length > 1 && <span className="font-normal normal-case tracking-normal"> · one of {fights.length}</span>}
+          {waves.map(({ wave, fights }) => {
+            const at = run ? waveStatus(wave, run.wave) : null;
+            return (
+            <section
+              key={wave} aria-label={`Wave ${wave}`} aria-current={at === "now" ? "step" : undefined}
+              className={cx("flex min-w-0 flex-col gap-2 rounded-lg border p-2", at === "now" ? "border-violet-400/60 bg-violet-500/10" : "border-transparent", at === "cleared" && "opacity-55")}
+            >
+              <h4 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-zinc-300">
+                {`Wave ${wave}`}{fights.length > 1 && <span className="font-normal normal-case tracking-normal text-zinc-400"> · one of {fights.length}</span>}
+                {at && <span className={cx("ml-auto rounded-full border px-2 py-px text-[10px] normal-case tracking-normal", STATUS_TONE[at])}>{STATUS_NAME[at]}</span>}
               </h4>
               {fights.map((f) => (
                 <Fight
@@ -139,7 +149,8 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
                 />
               ))}
             </section>
-          ))}
+            );
+          })}
         </div>
 
         {played.size > 0 && (

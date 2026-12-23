@@ -44,6 +44,12 @@ export function wavesOf(table: ChaosRiftTable, group: number | undefined): RiftW
   return [...new Set(fights.map((f) => f.wave))].sort((a, b) => a - b).map((wave) => ({ wave, fights: fights.filter((f) => f.wave === wave) }));
 }
 
+export type WaveStatus = "cleared" | "now" | "next";
+
+/** Where a wave stands in the run, `current` being the wave to play (one past
+ *  the last once every wave is cleared). */
+export const waveStatus = (wave: number, current: number): WaveStatus => (wave < current ? "cleared" : wave === current ? "now" : "next");
+
 /** The Depths are open: gauge full, or a run in them under way. */
 export function depthsOpen(table: ChaosRiftTable, state: RiftState): boolean {
   return state.gauge >= table.depthsGauge || state.run?.kind === "depths";

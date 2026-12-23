@@ -110,6 +110,12 @@ describe("the panel", () => {
     for (const t of ["3/2", "too many waves", "W1 already plays 2 waves", "kept for wave 3"]) expect(h).toContain(t);
     expect(html(state(), { rift: { group: 41, picks } })).not.toContain("Heroes of the plan");
   });
+  it("the wave to play is marked, none without a run, all cleared at the end", () => {
+    const marks = (wave: number | null) => html(state({ run: wave == null ? null : { kind: "rift", tier: 1, wave } })).match(/Cleared|You are here|To come/g);
+    expect(marks(null)).toBeNull();
+    expect(marks(2)).toEqual(["Cleared", "You are here", "To come"]);
+    expect(marks(4)).toEqual(["Cleared", "Cleared", "Cleared"]);
+  });
   it("nothing captured, or a draw newer than the data", () => {
     // The Depths open without a draw: the tabs stay, to go back to the Rift.
     const lost = html(state({ gauge: 0, run: { kind: "depths", tier: 1, wave: 1 }, draws: { rift: state().draws.rift! } }));
