@@ -33,6 +33,10 @@ describe("K's damage", () => {
     expect(counted).toEqual([155913, 152893, 110627, 145250]);
     expect(kDamage(EXTREME, counted, 552)).toBe(1033154);
   });
+  it("the product is rounded in single precision before it is cut down (R-372)", () => {
+    // 100,000 × 1.8: 179,999 in double precision.
+    expect(countedCp(100000, healer, true)).toBe(180000);
+  });
   it("never under the league's minimum, fixed without supporters", () => {
     expect(kDamage(EXTREME, [], 0)).toBe(1000);
     expect(kDamage(NORMAL, cps, 552)).toBe(25000);
