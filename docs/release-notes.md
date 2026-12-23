@@ -92,6 +92,12 @@
   opened on these two, it now opens on the three; a choice of your own stays as it is.
 - **Scrap no longer offers good gear once a rule finds nothing**: with no 5★ left, the active "Scrap 5★" rule lost its 5★
   and listed every untouched 6★. A rule now keeps what it was written with, also when you visit Special Gear.
+- **Scrap rules for Special Gear**: Gear and Special Gear now have their own list of Scrap rules, and a rule only judges its
+  own kind. **All** shows both. Special Gear opens on two: **Scrap 5★ talismans** (unequipped, unlocked, +0, no gem) and
+  **Scrap element reactors** (unequipped, unlocked, only DMG Increase or DMG Reduction against an element, all below rank
+  A). Modules have none yet, and an EE is never offered.
+- **An empty Scrap list, or a rule with nothing picked, offers no piece**, where it used to offer all of them.
+- **New filters**: **Hide locked**, **No gems**, and **Reactor line ranks** (which lines, and how many at which rank).
 - **Filters made for Special Gear**: the Filter window only shows what makes sense for the tab and the slots you picked.
   Talismans can be filtered by effect, EE by element, and **Class** speaks of the Modules there.
 - **Special Gear no longer comes up empty** because of a filter left from Gear (Base rolls, Singularity only). A filter that

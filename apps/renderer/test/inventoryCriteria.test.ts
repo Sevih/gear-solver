@@ -9,9 +9,10 @@ import type { GearPiece, RolledStat } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import type { SlotId } from "../src/design/tokens.js";
 import {
-  CRITERIA, FILTER_CODEC, TAB_SLOTS, activeFilterCount, clearCriteria, criterionSpeaksOf, emptyFilters, matchesFilters, scopeSlots, strayCriteria,
+  CRITERIA, FILTER_CODEC, TAB_SLOTS, activeFilterCount, categoryOf, clearCriteria, criterionSpeaksOf, emptyFilters, matchesFilters, scopeSlots, strayCriteria,
   type CriterionId, type FilterState, type InvTab,
 } from "../src/screens/inventory/filters.js";
+import { NO_REACTOR_RANKS, type ReactorRanks } from "../src/lib/chaos/chaosFilter.js";
 import { ruleLabel } from "../src/lib/inventory/scrapRules.js";
 
 vi.mock("react-dom", async (importOriginal) => ({
@@ -73,6 +74,44 @@ describe("matchesFilters across categories", () => {
   });
 });
 
+describe("reactorRanks", () => {
+  const lines = (...ls: Array<[string, number?]>): UiPiece => ({ ...reactor, chaos: { kind: "reactor", effect: null, lines: ls.map(([token, grade]) => ({ token, ...(grade ? { grade } : {}) })) } });
+  const pass = (p: UiPiece, r: Partial<ReactorRanks>) => matchesFilters(p, { ...emptyFilters(), reactorRanks: { ...NO_REACTOR_RANKS, ...r } });
+  const mixed = lines(["dmgUp@CET_FIRE", 5], ["dmgUp@CET_DARK", 8], ["atkPct", 2]);
+
+  it("the kind, alone or with no other line", () => {
+    expect(pass(mixed, { kind: "element" })).toBe(true);
+    expect(pass(mixed, { kind: "element", only: true })).toBe(false);
+    expect(pass(lines(["atkPct", 1]), { kind: "element" })).toBe(false);
+    expect(pass(module, { kind: "stat" })).toBe(false);
+    expect(pass(weapon, { kind: "stat" })).toBe(false);
+  });
+
+  it("how many of these lines are at the rank", () => {
+    const of = (which: ReactorRanks["which"], minRank: number) => pass(mixed, { kind: "element", which, minRank });
+    expect([of("all", 6), of("one", 6), of("notAll", 6), of("none", 6)]).toEqual([false, true, true, false]);
+    expect([of("all", 3), of("one", 3), of("notAll", 3), of("none", 3)]).toEqual([false, false, true, true]);
+    for (const which of ["all", "one", "notAll", "none"] as const) expect(pass(lines(["atkPct", 9], ["hpPct"]), { which, minRank: 6 }), which).toBe(false);
+  });
+
+  it("round-trips; an unreadable part reads at rest", () => {
+    const f = { ...emptyFilters(), hideLocked: true, reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 } as ReactorRanks };
+    expect(FILTER_CODEC.deserialize(FILTER_CODEC.serialize!(f))).toEqual(f);
+    expect(FILTER_CODEC.deserialize('{"reactorRanks":{"kind":"x","which":3,"minRank":5}}').reactorRanks).toEqual(NO_REACTOR_RANKS);
+  });
+});
+
+describe("categoryOf", () => {
+  it("by the slots, else by the criteria; null when both or neither fit", () => {
+    expect(categoryOf({ ...emptyFilters(), slots: new Set(["helmet"]) })).toBe("gear");
+    expect(categoryOf({ ...emptyFilters(), slots: new Set(["module"]) })).toBe("special");
+    expect(categoryOf({ ...emptyFilters(), quality: new Set(["poor"]) })).toBe("gear");
+    expect(categoryOf({ ...emptyFilters(), chaosMinRank: 3 })).toBe("special");
+    expect(categoryOf({ ...emptyFilters(), showEquipped: false })).toBeNull();
+    expect(categoryOf({ ...emptyFilters(), slots: new Set(["exclusive"]) })).toBeNull();
+  });
+});
+
 describe("search text", () => {
   it("a module's color tags are neither searchable nor in the way", () => {
     const p = raw({ slot: "chaosModule", star: null, chaosEffect: { effect: "UO_X", level: 1, grade: 6, name: null, desc: "Damage by <color=#0D99DA>50%</color>.", combatOnly: true } } as Partial<GearPiece>);
@@ -86,15 +125,16 @@ describe("criteria and slots", () => {
   const every: FilterState = {
     ...emptyFilters(), singularityOnly: true, enhanceZero: true, breakthroughZero: true, notReforged: true, stars: new Set([6]), rarities: new Set(["epic"]),
     classes: new Set(["Mage"]), quality: new Set(["good"]), reachable: new Set(["good"]), mains: new Set(["atkPct"]), subs: new Set(["spd"]),
-    talismans: new Set(["T"]), passives: new Set(["P"]), passiveMinGrade: "A", chaosLines: new Set(["atkPct"]), chaosEffects: new Set(["UO_X"]), chaosMinRank: 3,
+    talismans: new Set(["T"]), passives: new Set(["P"]), passiveMinGrade: "A", chaosLines: new Set(["atkPct"]), chaosEffects: new Set(["UO_X"]), chaosMinRank: 3, noGems: true,
+    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 },
     baseRolls: { op: "gte", lines: [3, null, null, null], not: false }, armorSets: new Set(["1"]),
   };
   const speaks = (...slots: SlotId[]) => (Object.keys(CRITERIA) as CriterionId[]).filter((id) => criterionSpeaksOf(id, slots)).sort();
 
   it("each kind's list", () => {
-    expect(speaks("talisman")).toEqual(["enhanceZero", "mains", "stars", "subs", "talismans"]);
-    expect(speaks("exclusive")).toEqual(["enhanceZero", "mains", "subs"]);
-    expect(speaks("reactor")).toEqual(["chaosLines", "chaosMinRank", "rarities"]);
+    expect(speaks("talisman")).toEqual(["enhanceZero", "mains", "noGems", "stars", "subs", "talismans"]);
+    expect(speaks("exclusive")).toEqual(["enhanceZero", "mains", "noGems", "subs"]);
+    expect(speaks("reactor")).toEqual(["chaosLines", "chaosMinRank", "rarities", "reactorRanks"]);
     expect(speaks("module")).toEqual(["chaosEffects", "chaosMinRank", "classes", "rarities"]);
     expect(speaks("helmet")).not.toContain("classes");
     expect(speaks("weapon")).not.toContain("armorSets");
@@ -108,7 +148,7 @@ describe("criteria and slots", () => {
 
   it("clearing every stray criterion leaves the filters that speak of the slots, and nothing else active", () => {
     const f = clearCriteria(every, strayCriteria(every, ["reactor"]));
-    expect(f).toEqual({ ...emptyFilters(), rarities: new Set(["epic"]), chaosLines: new Set(["atkPct"]), chaosMinRank: 3 });
+    expect(f).toEqual({ ...emptyFilters(), rarities: new Set(["epic"]), chaosLines: new Set(["atkPct"]), chaosMinRank: 3, reactorRanks: every.reactorRanks });
     expect(strayCriteria(every, TAB_SLOTS.all)).toEqual([]);
     expect(clearCriteria(every, [])).toBe(every);
     expect(clearCriteria(every, Object.keys(CRITERIA) as CriterionId[])).toEqual(emptyFilters());
@@ -139,7 +179,7 @@ describe("talismanEffectGroups", () => {
 
 describe("FilterModal — sections by category", () => {
   const LABELS = [
-    "Singularity only", "+0 only", "T0 only", "Not reforged", "Star Level", "Grade", "Class restriction", "Class (Module)", "Quality", "Reachable quality", "Talisman effect",
+    "Singularity only", "No gems", "+0 only", "T0 only", "Not reforged", "Star Level", "Grade", "Class restriction", "Class (Module)", "Quality", "Reachable quality", "Talisman effect",
     "Primary Stat", "Primary Stat (Talisman / EE)", "Secondary Stat", "Secondary Stat / Gems", "Gems", "Gems (Talisman / EE)", "+15 passive",
     "Chaos (Reactor / Module)", "Chaos Reactor", "Chaos Module", "Base rolls", "Set Effect",
   ];
@@ -158,9 +198,9 @@ describe("FilterModal — sections by category", () => {
   it("Gear, Special Gear, then one slot", () => {
     expect(sections(render("gear"))).toEqual(["Singularity only", "+0 only", "T0 only", "Not reforged", "Star Level", "Grade", "Class restriction", "Quality",
       "Reachable quality", "Primary Stat", "Secondary Stat", "+15 passive", "Base rolls", "Set Effect"]);
-    expect(sections(render("special"))).toEqual(["+0 only", "Star Level", "Grade", "Class (Module)", "Talisman effect", "Primary Stat (Talisman / EE)", "Gems (Talisman / EE)",
+    expect(sections(render("special"))).toEqual(["No gems", "+0 only", "Star Level", "Grade", "Class (Module)", "Talisman effect", "Primary Stat (Talisman / EE)", "Gems (Talisman / EE)",
       "Chaos (Reactor / Module)"]);
-    expect(sections(render("special", { slots: new Set(["talisman"]) }))).toEqual(["+0 only", "Star Level", "Talisman effect", "Primary Stat", "Gems"]);
+    expect(sections(render("special", { slots: new Set(["talisman"]) }))).toEqual(["No gems", "+0 only", "Star Level", "Talisman effect", "Primary Stat", "Gems"]);
     expect(sections(render("all", { slots: new Set(["reactor"]) }))).toEqual(["Grade", "Chaos Reactor"]);
     expect(sections(render("all", { slots: new Set(["module"]) }))).toEqual(["Grade", "Class (Module)", "Chaos Module"]);
   });

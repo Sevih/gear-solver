@@ -7,7 +7,7 @@ import { parseGearPiece, type RawItem } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { emptyFilters, matchesFilters, type FilterState } from "../src/screens/inventory/filters.js";
 import {
-  INVENTORY_FILTER_PRESETS_KEY, LEGACY_SCRAP_CANDIDATES_ID, SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_DEFAULT_KEY, deleteInventoryFilterPreset, loadInventoryFilterPresets,
+  BUILTINS_OF, INVENTORY_FILTER_PRESETS_KEY, SCRAP_SPECIAL_DEFAULT_KEY, LEGACY_SCRAP_CANDIDATES_ID, SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_DEFAULT_KEY, deleteInventoryFilterPreset, loadInventoryFilterPresets,
   addScrapDefault, removeScrapDefault, saveInventoryFilterPreset, scrapDefaultPresets, setScrapDefault,
 } from "../src/lib/storage/inventoryFilterPresets.js";
 
@@ -181,6 +181,25 @@ describe("Scrap non-legendary (built-in)", () => {
       { slot: "talisman" }, { slot: "exclusive" }, { slot: "reactor" }, { slot: "module" }] as Partial<UiPiece>[]) {
       expect(matchesFilters(piece(6, [2, 2], { rarity: "epic", ...over }), f), JSON.stringify(over)).toBe(false);
     }
+  });
+});
+
+describe("Scrap default — Special Gear", () => {
+  const ids = (c: "gear" | "special") => scrapDefaultPresets(c).map((p) => p.id);
+  const own = BUILTINS_OF.special.map((b) => b.id);
+
+  it("its own list and built-ins, Gear's untouched; a built-in of the other category is skipped", () => {
+    expect(ids("special")).toEqual(own);
+    const a = saveInventoryFilterPreset("A", emptyFilters())!;
+    addScrapDefault(a.id, "special");
+    expect(ids("special")).toEqual([...own, a.id]);
+    expect(ids("gear")).not.toContain(a.id);
+    store.set(SCRAP_SPECIAL_DEFAULT_KEY, JSON.stringify([SCRAP_5.id, a.id]));
+    expect(ids("special")).toEqual([a.id]);
+    addScrapDefault(a.id, "gear");
+    deleteInventoryFilterPreset(a.id);
+    expect(ids("special")).toEqual(own);
+    expect(ids("gear")).not.toContain(a.id);
   });
 });
 

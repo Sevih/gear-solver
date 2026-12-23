@@ -768,6 +768,11 @@ A dense, searchable grid of every gear piece you own.
   AAA, AA, A, B, C, D, E). Lines pick Reactors, effects pick Modules (both: each by its own); the
   rank applies to the lines or effect picked, or to any line or the effect when none is. Any of
   them active leaves out the other pieces, unless a filter of theirs is on too.
+- **Reactor line ranks** (same section): which lines (any, **DMG+ / DMG- vs an element**, other stats;
+  **no other line** leaves out the Reactors that also have another kind), and how many of them reach a rank:
+  **all**, **at least one**, **not all** or **none**. E.g. element lines, no other line, **none** at **A+** keeps the
+  Reactors holding nothing but element lines below A.
+- **Hide locked** (top of the modal) leaves out locked pieces; **No gems** keeps the Talismans and EE without a gem.
 - **Base rolls** (in the Filter modal): the initial tiers of a piece's substats, best line first,
   before reforge and enhancement — the same "3/3/3/1" as the Transistone reroll. Pick an operator
   (at least, more than, exactly, at most, less than) and four values (X = any): every line must
@@ -785,10 +790,12 @@ A dense, searchable grid of every gear piece you own.
   on Apply. A selected value no piece of the view carries stays in the modal, dimmed, so you can
   remove it, also when the filter set changes the slots or the sub-tab: nothing is dropped
   without a click of yours, and a line above the grid counts them ("2 filters without an
-  available piece"). Three built-in sets (always first, can't be deleted) keep the unequipped gear
+  available piece", in Pieces only). Three built-in sets (always first, can't be deleted) keep the unequipped gear
   (weapon, accessory, armor) at +0, T0, never reforged: **Scrap 5★** every such 5★ piece, **Scrap
   6★** the 6★ ones with Base rolls **not at least 3/3/3/X** — the pieces without three lines at 3 —,
-  **Scrap non-legendary** every Normal, Superior and Epic one, whatever its stars and rolls.
+  **Scrap non-legendary** every Normal, Superior and Epic one, whatever its stars and rolls. Two more
+  are for Special Gear, unequipped and unlocked: **Scrap 5★ talismans** (at +0, without a gem) and **Scrap
+  element reactors** (every line a DMG Increase or DMG Reduction against an element, all below rank A).
 - **Sort**: by enhance level, stars, breakthrough, or by a specific substat's value.
 - **Scrap value** (a card under the piece card, once a filter is set or pieces are selected): what
   the pieces would return in-game — the gold from selling them, and the gold and materials from
@@ -823,7 +830,12 @@ A dense, searchable grid of every gear piece you own.
 
 The same grid, set up to pick what to sell or dissolve:
 
-- It opens on three rules, the built-in **Scrap 5★**, **Scrap 6★** and **Scrap non-legendary** filter
+- **Gear** and **Special Gear** each have their own list of rules, and a rule only judges its own kind.
+  **All** shows both, each chip saying which (`Gear 1 · …`, `Special 1 · …`). A list without a rule, or a
+  rule with nothing picked yet, offers no piece. An EE is never offered.
+- Special Gear opens on **Scrap 5★ talismans** and **Scrap element reactors**; Modules have no rule of their
+  own yet.
+- Gear opens on three rules, the built-in **Scrap 5★**, **Scrap 6★** and **Scrap non-legendary** filter
   sets above (every 5★, the 6★ not at least 3/3/3/X, everything below Legendary), and keeps its own filters, apart from Pieces'. They are
   **rules**: a row of chips under the slot bar shows one per rule (`1 · 5★ · unequipped · …`,
   `2 · 6★ · not ≥ 3/3/3/X · …`). Click a chip to make it the active rule — **Filter** and
@@ -832,10 +844,10 @@ The same grid, set up to pick what to sell or dissolve:
   matching any rule" says so), and the Scrap value card prices them together: for example
   "6★, not ≥ 3/3/2/X" plus "5★".
 - The link at the right of the slot bar puts the rules Scrap opens on back. To choose them, pick a
-  filter set in **Filter › Filter sets** and click **Use for Scrap**: it is added as one more rule
+  filter set in **Filter › Filter sets** and click **Use for Scrap**: it is added as one more rule, in the list of the kind it is about,
   (marked "(Scrap default)" in the list); on a set already in, the button reads **Drop from Scrap**
   and removes it. The link carries the names of these sets (`Scrap 5★ + Scrap 6★ + Scrap non-legendary`).
-  Deleting a set drops it; when none is left Scrap goes back to the three built-in ones. A Scrap
+  Deleting a set drops it; when none is left that list goes back to its built-in ones. A Scrap
   left on the former two (5★ and 6★) gets the third by itself; drop it and it stays dropped.
 - **Selection mode is on**: a click on a tile selects or unselects it (and shows its card).
   The selection, the sub-tab, the sort and the piece shown are the same as in Pieces.

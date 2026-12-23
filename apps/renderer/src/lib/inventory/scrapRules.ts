@@ -1,48 +1,63 @@
 /**
- * Gear › Scrap's filter rules: a list of `FilterState`s, never empty. A piece
- * is shown when it passes at least one rule (OR between rules, AND inside a
- * rule as on Pieces); one rule is exactly the single-filter behaviour. The
- * list lives in the session key `gs.gear.scrap.filters` through
- * `RULES_CODEC`; every update returns a new array so React sees the change.
+ * Gear › Scrap's filter rules: two lists of `FilterState`s, Gear's and Special
+ * Gear's, each judging its own pieces only. A piece is shown when it passes at
+ * least one rule of its list (OR between rules, AND inside a rule as on
+ * Pieces). What is shown may be sold: an empty list, or a rule with nothing
+ * picked, shows no piece, never all of them. The lists live in the session keys
+ * `gs.gear.scrap.filters` and `.specialFilters` through `rulesCodec`; every
+ * update returns a new array so React sees the change.
  */
 import type { UiPiece } from "../../design/adapter.js";
-import { RARITY, type DesignRarity } from "../../design/tokens.js";
+import { RARITY, SLOT_BY, type DesignRarity } from "../../design/tokens.js";
 import { QUALITY_LABEL, QUALITY_TIERS } from "../quality.js";
-import { FILTER_CODEC, emptyFilters, matchesFilters, type BaseRollsOp, type FilterState } from "../../screens/inventory/filters.js";
+import { FILTER_CODEC, TAB_SLOTS, activeFilterCount, matchesFilters, matchesTab, type BaseRollsOp, type FilterState, type ScrapCategory } from "../../screens/inventory/filters.js";
 import { scrapDefaultPresets } from "../storage/inventoryFilterPresets.js";
 import { passiveLabel } from "../singularityPassives.js";
-import { CHAOS_MIN_RANKS, chaosTokenLabel } from "../chaos/chaosFilter.js";
+import { CHAOS_MIN_RANKS, chaosTokenLabel, reactorRanksActive, reactorRanksLabel } from "../chaos/chaosFilter.js";
 
-/** Never empty. */
 export type ScrapRules = FilterState[];
 
+/** Nothing picked yet: neither a slot nor a criterion. */
+export function isBlankRule(f: FilterState): boolean {
+  return f.slots.size === 0 && activeFilterCount(f) === 0;
+}
+
 export function matchesAnyRule(p: UiPiece, rules: readonly FilterState[]): boolean {
-  return rules.some((f) => matchesFilters(p, f));
+  return rules.some((f) => !isBlankRule(f) && matchesFilters(p, f));
 }
 
-/** The rules Gear › Scrap opens on: one per Scrap default filter set. */
-function defaultRules(): ScrapRules {
-  return scrapDefaultPresets().map((p) => p.filters);
+/** Whether Gear › Scrap offers `p`: by the rules of its own category. An EE
+ *  never is, whatever the rules. */
+export function matchesScrap(p: UiPiece, rules: Record<ScrapCategory, readonly FilterState[]>): boolean {
+  if (p.slot === "exclusive") return false;
+  return (matchesTab(p, "gear") && matchesAnyRule(p, rules.gear)) || (matchesTab(p, "special") && matchesAnyRule(p, rules.special));
 }
 
-/** Session codec: a JSON array of `FILTER_CODEC` objects. Reads an array, or
- *  a single object (the one-filter format, one rule); an empty or unreadable
- *  value, or an array holding no object, reads the default rules. */
-export const RULES_CODEC = {
+/** The rules Gear › Scrap opens a category on: one per Scrap default filter set. */
+export function defaultRules(category: ScrapCategory): ScrapRules {
+  return scrapDefaultPresets(category).map((p) => p.filters);
+}
+
+/** Session codec of a category's list: a JSON array of `FILTER_CODEC` objects,
+ *  an empty one kept empty. Reads an array, or a single object (the one-filter
+ *  format, one rule); an unreadable value, or an array holding no object, reads
+ *  the default rules. */
+export const rulesCodec = (category: ScrapCategory) => ({
   serialize: (rules: ScrapRules): string => `[${rules.map((f) => FILTER_CODEC.serialize!(f)).join(",")}]`,
   deserialize: (raw: string): ScrapRules => {
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
     } catch {
-      return defaultRules();
+      return defaultRules(category);
     }
+    if (Array.isArray(parsed) && parsed.length === 0) return [];
     const isObject = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
     const entries = Array.isArray(parsed) ? parsed.filter(isObject) : isObject(parsed) ? [parsed] : [];
-    if (entries.length === 0) return defaultRules();
+    if (entries.length === 0) return defaultRules(category);
     return entries.map((e) => FILTER_CODEC.deserialize(JSON.stringify(e)));
   },
-};
+});
 
 const OP_SYMBOL: Record<BaseRollsOp, string> = { gte: "≥", gt: ">", eq: "=", lte: "≤", lt: "<" };
 
@@ -55,10 +70,13 @@ function statsLabel(stats: Set<string>, noun: string): string {
 }
 
 /** Short, stable label of a rule for its chip: only what is active, in a
- *  fixed order, joined by ` · ` (slots are left out: the SlotBar shows them).
- *  Nothing active → `All pieces`. */
+ *  fixed order, joined by ` · ` (Special Gear slots picked are named, Gear's
+ *  left out: the SlotBar shows them).
+ *  Nothing active → `Any piece` of the slots picked, `New rule` without one. */
 export function ruleLabel(f: FilterState): string {
   const parts: string[] = [];
+  const special = TAB_SLOTS.special.filter((s) => f.slots.has(s));
+  if (special.length > 0) parts.push(special.map((s) => SLOT_BY[s]!.label).join(" "));
   if (f.stars.size > 0) parts.push([...f.stars].sort((a, b) => a - b).map((n) => `${n}★`).join(" "));
   if (f.rarities.size > 0) {
     parts.push((Object.keys(RARITY) as DesignRarity[]).filter((r) => f.rarities.has(r)).map((r) => RARITY[r].label).join(" "));
@@ -84,16 +102,19 @@ export function ruleLabel(f: FilterState): string {
       ? chaosTokenLabel([...f.chaosLines][0]!)
       : `${f.chaosLines.size} lines (${f.chaosLineMode === "and" ? "all" : "any"})`);
   }
+  if (reactorRanksActive(f.reactorRanks)) parts.push(reactorRanksLabel(f.reactorRanks));
   if (f.chaosEffects.size > 0) parts.push(`${f.chaosEffects.size} ${f.chaosEffects.size === 1 ? "module effect" : "module effects"}`);
   if (f.chaosMinRank > 0) parts.push(`rank ${CHAOS_MIN_RANKS.find((r) => r.grade === f.chaosMinRank)?.label ?? f.chaosMinRank}`);
   if (!f.showEquipped) parts.push("unequipped");
+  if (f.hideLocked) parts.push("unlocked");
   if (f.enhanceZero) parts.push("+0");
   if (f.breakthroughZero) parts.push("T0");
   if (f.notReforged) parts.push("not reforged");
+  if (f.noGems) parts.push("no gems");
   if (f.singularityOnly) parts.push("singularity");
   const q = f.query.trim();
   if (q) parts.push(`"${q}"`);
-  return parts.length > 0 ? parts.join(" · ") : "All pieces";
+  return parts.length > 0 ? parts.join(" · ") : f.slots.size > 0 ? "Any piece" : "New rule";
 }
 
 /** Rule `i` replaced by `f` (the same array when `i` is out of range). */
@@ -106,11 +127,10 @@ export function addRule(rules: ScrapRules, f: FilterState): ScrapRules {
   return [...rules, f];
 }
 
-/** Rule `i` removed; removing the last one leaves one empty rule. */
+/** Rule `i` removed. */
 export function removeRule(rules: ScrapRules, i: number): ScrapRules {
   if (i < 0 || i >= rules.length) return rules;
-  const next = rules.filter((_, j) => j !== i);
-  return next.length > 0 ? next : [emptyFilters()];
+  return rules.filter((_, j) => j !== i);
 }
 
 /** The active rule's index, held within the list (0 for anything unreadable). */

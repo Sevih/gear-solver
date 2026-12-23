@@ -24,7 +24,7 @@ import { FILTER_PRESETS_KEY, isReadableFilterPreset } from "./filterPresets.js";
 import { HERO_FILTERS_KEY } from "./heroFilters.js";
 import { PRESET_FILTERS_KEY } from "./presetFilters.js";
 import { PRESET_HEROES_KEY } from "./presetHeroes.js";
-import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, builtinScrapSet, isReadableInventoryPreset, readScrapIds, storedScrapIds } from "./inventoryFilterPresets.js";
+import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, SCRAP_SPECIAL_DEFAULT_KEY, builtinScrapSet, isReadableInventoryPreset, readScrapIds, storedScrapIds } from "./inventoryFilterPresets.js";
 import { LOCAL_PRESETS_KEY, isReadableLocalPreset } from "./localPresets.js";
 import { EXCLUDED_PIECES_KEY } from "./excludedPieces.js";
 import { HERO_PRIORITY_KEY, HERO_PRIORITY_SEEN_KEY } from "./heroPriority.js";
@@ -169,6 +169,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   // After the Gear filter sets: its ids are relinked to the merged sets (see
   // `normalizeScrapDefault`); ids unknown here are still skipped when read.
   { key: SCRAP_DEFAULT_KEY, store: "local", backup: true, prune: false, label: "Scrap default", owner: "lib/storage/inventoryFilterPresets.ts", merge: { shape: "value", normalize: normalizeScrapDefault }, summary: "label" },
+  { key: SCRAP_SPECIAL_DEFAULT_KEY, store: "local", backup: true, prune: false, label: "Special Gear Scrap default", owner: "lib/storage/inventoryFilterPresets.ts", merge: { shape: "value", normalize: normalizeScrapDefault }, summary: "label" },
   { key: LOCAL_PRESETS_KEY, store: "local", backup: true, prune: false, label: "Local presets", owner: "lib/storage/localPresets.ts", merge: { shape: "list", id: "id", keep: "stored", accept: isReadableLocalPreset }, summary: "count" },
   { key: PRESET_HEROES_KEY, store: "local", backup: true, prune: false, label: "Preset heroes", owner: "lib/storage/presetHeroes.ts", merge: { shape: "map", accept: holdsHeroes, keepStored: holdsHeroes }, summary: "paren" },
   { key: HERO_FILTERS_KEY, store: "local", backup: true, prune: true, label: "Hero filters", owner: "lib/storage/heroFilters.ts", merge: { shape: "map", accept: isRecord }, summary: "label" },
@@ -232,6 +233,9 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   session("gs.gear.breakdownView", "Gear breakdown view", "screens/gear/OverviewView.tsx"),
   session("gs.gear.scrap.filters", "Scrap filters", "screens/inventory/InventoryScreen.tsx"),
   session("gs.gear.scrap.rule", "Scrap active rule", "screens/inventory/InventoryScreen.tsx"),
+  session("gs.gear.scrap.specialFilters", "Special Gear Scrap filters", "screens/inventory/InventoryScreen.tsx"),
+  session("gs.gear.scrap.specialRule", "Special Gear Scrap active rule", "screens/inventory/InventoryScreen.tsx"),
+  session("gs.gear.scrap.category", "Scrap active category", "screens/inventory/InventoryScreen.tsx"),
   session("gs.gear.scrap.selectMode", "Scrap select mode", "screens/inventory/InventoryScreen.tsx"),
   session("gs.presets.classFilter", "Presets class filter", "screens/presets/PresetsScreen.tsx"),
   session("gs.presets.forced", "Presets expand / collapse all", "screens/presets/PresetsScreen.tsx"),

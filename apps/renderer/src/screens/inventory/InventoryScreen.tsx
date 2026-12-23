@@ -4,7 +4,7 @@ import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js
 import type { DesignRarity, SlotId } from "../../design/tokens.js";
 import { toUiPiece, type UiPiece } from "../../design/adapter.js";
 import type { QualityTier } from "../../lib/quality.js";
-import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, scopeSlots, strayCriteria, talismanEffectOf, type FilterState, type InvTab } from "./filters.js";
+import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, SCRAP_CATEGORIES, scopeSlots, strayCriteria, tabSlots, talismanEffectOf, type FilterState, type InvTab, type ScrapCategory } from "./filters.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
 import { SubTabBar, SlotBar } from "./InventoryTabs.js";
@@ -14,19 +14,20 @@ import { ScrapCard } from "./ScrapCard.js";
 import { hasScrapFields, scrapValue } from "../../lib/inventory/scrapValue.js";
 import { addAll, materialRows, pruneSelection, pruneShown, scrapScope, toggleSelection } from "../../lib/inventory/scrapCard.js";
 import { scrapDefaultPresets } from "../../lib/storage/inventoryFilterPresets.js";
-import { RULES_CODEC, addRule, clampRuleIndex, matchesAnyRule, removeRule, ruleLabel, setRule, type ScrapRules } from "../../lib/inventory/scrapRules.js";
+import { addRule, clampRuleIndex, defaultRules, matchesScrap, removeRule, ruleLabel, rulesCodec, setRule, type ScrapRules } from "../../lib/inventory/scrapRules.js";
 import { passiveOfUiPiece } from "../../lib/singularityPassives.js";
 import { cx } from "../../design/cx.js";
 
 // The Scrap value card's selection, kept for the session as a list of uids.
 const SELECTION_CODEC = jsonStringSet();
 
-/** The rules Gear › Scrap opens on (session key empty) and its link puts
- *  back: one per Scrap default set (`gs.gear.scrap.default`, the built-in
- *  Scrap sets unless the user picked others with Use for Scrap). */
-export function scrapDefaultFilters(): ScrapRules {
-  return scrapDefaultPresets().map((p) => p.filters);
-}
+// Gear › Scrap's two lists of rules, what each opens on (session key empty) and
+// the link puts back: one rule per Scrap default set (the category's
+// built-in ones unless the user picked others with Use for Scrap).
+const GEAR_RULES = { codec: rulesCodec("gear"), initial: () => defaultRules("gear") };
+const SPECIAL_RULES = { codec: rulesCodec("special"), initial: () => defaultRules("special") };
+const CATEGORY_LABEL: Record<ScrapCategory, string> = { gear: "Gear", special: "Special" };
+const NO_FILTERS = emptyFilters();
 
 // ── screen ──────────────────────────────────────────────────────────────
 
@@ -60,9 +61,10 @@ export interface InventoryScreenProps {
    *  "Optimize wearer →"). */
   onOptimizeWearer?: (heroUid: string) => void;
   /** Gear › Pieces (default) or Gear › Scrap: Scrap keeps its own filter
-   *  rules (`gs.gear.scrap.filters`, the Scrap default's when empty; a piece
-   *  shows when it matches any rule, the active one in `gs.gear.scrap.rule`
-   *  is the one the Filter modal and the SlotBar edit)
+   *  rules, one list for Gear (`gs.gear.scrap.filters`) and one for Special
+   *  Gear (`.specialFilters`); a piece shows when it matches any rule of its
+   *  own category, and the active rule is the one the Filter modal and the
+   *  SlotBar edit; the All tab shows both lists)
    *  and select mode (`gs.gear.scrap.selectMode`, on by default), and always
    *  shows the Scrap value card. Sub-tab, sort, piece shown and selection are
    *  shared by both. Estimates only: nothing here acts on the game. */
@@ -80,26 +82,45 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // Pieces and Scrap each keep their filters and select mode; the view's
   // pair is the one in use.
   const [piecesF, setPiecesF] = useSessionState<FilterState>(FILTERS_STORAGE_KEY, emptyFilters, FILTER_CODEC);
-  // Scrap holds a list of rules; `f` / `setF` there are the active rule, so
-  // everything below edits one FilterState on both views.
-  const [scrapRules, setScrapRules] = useSessionState<ScrapRules>("gs.gear.scrap.filters", scrapDefaultFilters, RULES_CODEC);
-  const [storedRuleIdx, setRuleIdx] = useSessionState<number>("gs.gear.scrap.rule", 0);
+  const [storedTab, setTabState] = useSessionState<InvTab>("gs.inv.tab", "all");
+  // A tab of an older build (the Chaos tab, gone since its pieces joined
+  // Special Gear) falls back to All.
+  const tab: InvTab = Object.hasOwn(TAB_SLOTS, storedTab) ? storedTab : "all";
+  // Scrap holds two lists of rules; `f` / `setF` there are the active rule, so
+  // everything below edits one FilterState on both views. The tab says which
+  // list, All keeping the one last used. A list may be empty: no active rule,
+  // `f` at rest and nothing to edit.
+  const [gearRules, setGearRules] = useSessionState<ScrapRules>("gs.gear.scrap.filters", GEAR_RULES.initial, GEAR_RULES.codec);
+  const [specialRules, setSpecialRules] = useSessionState<ScrapRules>("gs.gear.scrap.specialFilters", SPECIAL_RULES.initial, SPECIAL_RULES.codec);
+  const [gearRuleIdx, setGearRuleIdx] = useSessionState<number>("gs.gear.scrap.rule", 0);
+  const [specialRuleIdx, setSpecialRuleIdx] = useSessionState<number>("gs.gear.scrap.specialRule", 0);
+  const [storedCategory, setCategory] = useSessionState<ScrapCategory>("gs.gear.scrap.category", "gear");
+  const allRules = useMemo(() => ({ gear: gearRules, special: specialRules }), [gearRules, specialRules]);
+  const setRulesOf = { gear: setGearRules, special: setSpecialRules };
+  const setRuleIdxOf = { gear: setGearRuleIdx, special: setSpecialRuleIdx };
+  // On All, a list without a rule leaves the hand to the other.
+  const kept: ScrapCategory = storedCategory === "special" ? "special" : "gear";
+  const category: ScrapCategory = tab !== "all" ? tab : allRules[kept].length > 0 ? kept : kept === "gear" && specialRules.length > 0 ? "special" : "gear";
+  const scrapRules = allRules[category];
+  const setScrapRules = setRulesOf[category];
+  const storedRuleIdx = category === "gear" ? gearRuleIdx : specialRuleIdx;
   const ruleIdx = clampRuleIndex(storedRuleIdx, scrapRules.length);
-  const scrapF = scrapRules[ruleIdx]!;
+  const scrapF = scrapRules[ruleIdx] ?? NO_FILTERS;
+  const noRule = scrapMode && scrapRules.length === 0;
+  // The slots the filters are about: the tab's, the active rule's category on Scrap.
+  const view: InvTab = scrapMode ? category : tab;
+  const viewSlots = tabSlots(view, scrapMode);
   const setScrapF = useCallback((next: SetStateAction<FilterState>) => {
     setScrapRules((prev) => {
       const i = clampRuleIndex(storedRuleIdx, prev.length);
-      const cur = prev[i]!;
+      const cur = prev[i];
+      if (!cur) return prev;
       const value = typeof next === "function" ? next(cur) : next;
       return value === cur ? prev : setRule(prev, i, value);
     });
   }, [storedRuleIdx, setScrapRules]);
   const f = scrapMode ? scrapF : piecesF;
   const setF = scrapMode ? setScrapF : setPiecesF;
-  const [storedTab, setTabState] = useSessionState<InvTab>("gs.inv.tab", "all");
-  // A tab of an older build (the Chaos tab, gone since its pieces joined
-  // Special Gear) falls back to All.
-  const tab: InvTab = Object.hasOwn(TAB_SLOTS, storedTab) ? storedTab : "all";
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
   const [dir, setDir] = useSessionState<"asc" | "desc">("gs.inv.dir", "desc");
   const [selectedId, setSelectedId] = useSessionState<string | null>("gs.inv.selected", null);
@@ -114,7 +135,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // The slot bar's link names the Scrap default sets, re-read when the filter
   // modal (where they are set) opens or closes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const scrapDefaults = useMemo(() => (scrapMode ? scrapDefaultPresets() : null), [scrapMode, filterModalOpen]);
+  const scrapDefaults = useMemo(() => (scrapMode ? { gear: scrapDefaultPresets("gear"), special: scrapDefaultPresets("special") } : null), [scrapMode, filterModalOpen]);
 
   // The grid's pieces, the Chaos reactors / modules among them (Special Gear).
   const ui = useMemo<UiPiece[]>(() => (inventory ? inventory.gear.map((g) => toUiPiece(g, game)) : []), [inventory, game]);
@@ -132,17 +153,16 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // Tab buckets — counted off the raw inventory so the badge stays meaningful
   // when the user has narrowed the view with other filters.
   const tabCounts = useMemo<Record<InvTab, number>>(() => ({
-    all:     ui.length,
+    all:     ui.filter((p) => !scrapMode || p.slot !== "exclusive").length,
     gear:    ui.filter((p) => matchesTab(p, "gear")).length,
-    special: ui.filter((p) => matchesTab(p, "special")).length,
-  }), [ui]);
+    special: ui.filter((p) => matchesTab(p, "special") && (!scrapMode || p.slot !== "exclusive")).length,
+  }), [ui, scrapMode]);
 
   // Switching tab prunes any slot chip that doesn't belong to the new tab, and
   // any criterion that speaks of none of its slots — otherwise a "weapon" chip
   // or a Base rolls pattern set on Gear would silently zero out the grid when
-  // the user switches to Special Gear. A Scrap rule keeps its slots
-  // (without them it would offer talismans, EE and Chaos pieces for scrap): the
-  // line above the grid says the tab doesn't show them.
+  // the user switches to Special Gear. Scrap has a list of rules per tab: its
+  // rules never change with it.
   const setTab = useCallback((next: InvTab) => {
     appliedRef.current = null;
     setTabState(next);
@@ -193,8 +213,8 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const applyFilters = useCallback((next: FilterState) => {
     appliedRef.current = next;
     setF(next);
-    if ([...next.slots].some((s) => !TAB_SLOTS[tab].includes(s))) setTabState("all");
-  }, [tab, setF, setTabState]);
+    if (!scrapMode && [...next.slots].some((s) => !TAB_SLOTS[tab].includes(s))) setTabState("all");
+  }, [scrapMode, tab, setF, setTabState]);
 
   const toggleSlot = useCallback((s: SlotId) => {
     appliedRef.current = null;
@@ -215,22 +235,22 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     return m;
   }, [inventory]);
 
-  // Scrap shows the union of its rules.
+  // Scrap shows the union of its rules, each on its own category.
   const filtered = useMemo(
-    () => ui.filter((p) => matchesTab(p, tab) && (scrapMode ? matchesAnyRule(p, scrapRules) : matchesFilters(p, f))),
-    [ui, tab, f, scrapMode, scrapRules],
+    () => ui.filter((p) => matchesTab(p, tab) && (scrapMode ? matchesScrap(p, allRules) : matchesFilters(p, f))),
+    [ui, tab, f, scrapMode, allRules],
   );
 
-  // Pieces matching the CURRENT tab + slot filter, ignoring the main/sub
+  // Pieces matching the CURRENT view + slot filter, ignoring the main/sub
   // filter — used to compute which stat pills should appear in the Main /
   // Sub filter groups + the Sub-sort dropdown. We deliberately scope BEFORE
   // mains/subs so toggling a chip never makes the rest of the chips
   // disappear (only the higher-level navigation does).
   const scopedForStats = useMemo(() => ui.filter((p) => {
-    if (!matchesTab(p, tab)) return false;
+    if (!matchesTab(p, view) || (scrapMode && p.slot === "exclusive")) return false;
     if (f.slots.size > 0 && (!p.slot || !f.slots.has(p.slot))) return false;
     return true;
-  }), [ui, tab, f.slots]);
+  }), [ui, view, scrapMode, f.slots]);
 
   // Filter-pill availability — which chips can possibly match in the current
   // scope, so the modal disables (or omits) chips that would zero out the grid.
@@ -354,7 +374,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   // Active criteria that speak of none of the slots shown (a filter set or a
   // Scrap rule brought them): no section of the modal shows them, the line above
   // the grid and the modal's own name them.
-  const stray = useMemo(() => strayCriteria(f, scopeSlots(tab, f.slots)), [f, tab]);
+  const stray = useMemo(() => strayCriteria(f, scopeSlots(view, f.slots, scrapMode)), [f, view, scrapMode]);
 
   // Selected values without a piece in the scope — the pills the modal greys
   // ("No piece in the current view"), counted for the line above the grid.
@@ -430,9 +450,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   }
 
   const filterCount = activeFilterCount(f);
-  // Every slot the filters keep is on another tab (a Scrap rule, whose slots
-  // the tab switch leaves): the grid shows nothing of them.
-  const offTab = f.slots.size > 0 && ![...f.slots].some((s) => TAB_SLOTS[tab].includes(s));
+  // Every slot the filters keep is of the other category (a filter set loaded
+  // into a Scrap rule): they show nothing.
+  const offTab = f.slots.size > 0 && ![...f.slots].some((s) => viewSlots.includes(s));
   const scrapReady = !!game && hasScrapFields(game.equipment);
   const showScrap = scrapReady && (scrapMode || filterCount > 0 || selection.size > 0 || selectMode);
 
@@ -468,28 +488,40 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   }, [filtered, setSelection]);
   const onSelectExcluded = useCallback(() => {
     if (!excludedPieces) return;
-    setSelection((prev) => addAll(prev, [...excludedPieces].filter((id) => uiById.has(id))));
-  }, [excludedPieces, uiById, setSelection]);
+    setSelection((prev) => addAll(prev, [...excludedPieces].filter((id) => {
+      const p = uiById.get(id);
+      // Scrap never takes an EE.
+      return !!p && !(scrapMode && p.slot === "exclusive");
+    })));
+  }, [scrapMode, excludedPieces, uiById, setSelection]);
 
   // Scrap's rule chips: pick the active rule, remove one, add an empty one
-  // (made active, the modal opened on it). Back to the Scrap default: its
-  // rules, the first active.
-  const addScrapRule = () => {
-    setScrapRules((prev) => addRule(prev, emptyFilters()));
-    setRuleIdx(scrapRules.length);
+  // (made active, the modal opened on it). Back to the Scrap default: the rules
+  // of the lists shown, the first active.
+  const shownCategories = SCRAP_CATEGORIES.filter((c) => tab === "all" || tab === c);
+  const pickScrapRule = (c: ScrapCategory, i: number) => {
+    setCategory(c);
+    setRuleIdxOf[c](i);
+  };
+  const addScrapRule = (c: ScrapCategory) => {
+    setRulesOf[c]((prev) => addRule(prev, emptyFilters()));
+    pickScrapRule(c, allRules[c].length);
     setFilterModalOpen(true);
   };
-  const removeScrapRule = (i: number) => {
-    setScrapRules((prev) => removeRule(prev, i));
-    if (i < ruleIdx) setRuleIdx(ruleIdx - 1);
-    else if (i === ruleIdx) setRuleIdx(Math.max(0, i - 1));
+  const removeScrapRule = (c: ScrapCategory, i: number) => {
+    setRulesOf[c]((prev) => removeRule(prev, i));
+    const active = clampRuleIndex(c === "gear" ? gearRuleIdx : specialRuleIdx, allRules[c].length);
+    if (i < active) setRuleIdxOf[c](active - 1);
+    else if (i === active) setRuleIdxOf[c](Math.max(0, i - 1));
   };
   const resetScrapRules = () => {
-    const next = scrapDefaultFilters();
-    setScrapRules(next);
-    setRuleIdx(0);
-    if (next.some((r) => [...r.slots].some((s) => !TAB_SLOTS[tab].includes(s)))) setTabState("all");
+    for (const c of shownCategories) {
+      setRulesOf[c](defaultRules(c));
+      setRuleIdxOf[c](0);
+    }
   };
+  const shownDefaults = scrapDefaults ? shownCategories.flatMap((c) => scrapDefaults[c]) : [];
+  const shownRuleCount = shownCategories.reduce((n, c) => n + allRules[c].length, 0);
 
   function toggleSort(k: FixedSortKey) {
     if (sort === k) setDir(dir === "desc" ? "asc" : "desc");
@@ -548,58 +580,65 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
       <div className="min-w-0 flex-1 flex flex-col min-h-0">
         <div className="flex items-center justify-between">
           <SubTabBar tab={tab} setTab={setTab} counts={tabCounts} />
-          <FilterButton onClick={() => setFilterModalOpen(true)} count={filterCount} />
+          <FilterButton onClick={() => (noRule ? addScrapRule(category) : setFilterModalOpen(true))} count={filterCount} />
         </div>
         <div className="flex items-center justify-between gap-3">
-          <SlotBar tab={tab} selected={f.slots} onToggle={toggleSlot} />
-          {scrapDefaults && (
+          {noRule ? <span /> : <SlotBar tab={view} scrap={scrapMode} selected={f.slots} onToggle={toggleSlot} />}
+          {shownDefaults.length > 0 && (
             <button
               type="button"
               onClick={resetScrapRules}
-              title={`Back to the filters Gear › Scrap opens on${scrapDefaults.map((d) => (d.title ? ` — ${d.title}` : "")).join("")}`}
+              title={`Back to the filters Gear › Scrap opens on${shownDefaults.map((d) => (d.title ? ` — ${d.title}` : "")).join("")}`}
               className="shrink-0 text-[11px] text-cyan-300 underline-offset-2 hover:underline"
             >
-              {scrapDefaults.map((d) => d.name).join(" + ")}
+              {shownDefaults.map((d) => d.name).join(" + ")}
             </button>
           )}
         </div>
         {scrapMode && (
           <div className="flex flex-wrap items-center gap-1 pb-2">
-            {scrapRules.map((r, i) => (
+            {shownCategories.flatMap((c) => allRules[c].map((r, i) => (
               <span
-                key={i}
+                key={`${c}${i}`}
                 className={cx(
                   "inline-flex h-7 items-center rounded-md border text-[11px] font-medium transition-colors",
-                  i === ruleIdx
-                    ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
+                  c === category && i === ruleIdx
+                    ? "border-cyan-400 bg-cyan-500/30 text-cyan-100 ring-1 ring-cyan-400/60"
                     : "border-white/7 bg-black/25 text-white hover:bg-white/10",
                 )}
               >
-                <button type="button" onClick={() => setRuleIdx(i)} className="h-full px-2">
-                  {`${i + 1} · ${ruleLabel(r)}`}
+                <button
+                  type="button"
+                  onClick={() => pickScrapRule(c, i)}
+                  aria-pressed={c === category && i === ruleIdx}
+                  title={c === category && i === ruleIdx ? "Selected: Filter and the slot buttons edit this rule" : "Select this rule, to edit it with Filter and the slot buttons"}
+                  className="h-full px-2"
+                >
+                  {`${tab === "all" ? `${CATEGORY_LABEL[c]} ` : ""}${i + 1} · ${ruleLabel(r)}`}
                 </button>
-                {scrapRules.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeScrapRule(i)}
-                    title="Remove this rule"
-                    aria-label="Remove this rule"
-                    className="h-full pr-2 pl-0.5 text-white/60 hover:text-white"
-                  >
-                    ×
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => removeScrapRule(c, i)}
+                  title="Remove this rule"
+                  aria-label="Remove this rule"
+                  className="h-full pr-2 pl-0.5 text-white/60 hover:text-white"
+                >
+                  ×
+                </button>
               </span>
+            )))}
+            {shownCategories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => addScrapRule(c)}
+                title={`Add a rule for ${c === "gear" ? "Gear" : "Special Gear"}: the grid shows the pieces matching any rule`}
+                className="inline-flex h-7 items-center rounded-md border border-white/7 bg-black/25 px-2 text-[11px] font-medium text-white transition-colors hover:bg-white/10"
+              >
+                {tab === "all" ? `+ ${CATEGORY_LABEL[c]} rule` : "+ Rule"}
+              </button>
             ))}
-            <button
-              type="button"
-              onClick={addScrapRule}
-              title="Add a rule: the grid shows the pieces matching any rule"
-              className="inline-flex h-7 items-center rounded-md border border-white/7 bg-black/25 px-2 text-[11px] font-medium text-white transition-colors hover:bg-white/10"
-            >
-              + Rule
-            </button>
-            {scrapRules.length > 1 && (
+            {shownRuleCount > 1 && (
               <span className="ml-2 text-[11px] text-white/60">Pieces matching any rule</span>
             )}
           </div>
@@ -609,10 +648,16 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
             The loaded game tables carry no scrap prices — sync game data in Settings › Data &amp; updates.
           </p>
         )}
+        {scrapMode && shownRuleCount === 0 && (
+          <p className="pb-2 text-[12px] text-white/70">
+            No {tab === "special" ? "Special Gear " : tab === "gear" ? "Gear " : ""}rule: no piece is offered. Add one with <b>+ Rule</b> to list the pieces you want to sell or dissolve.
+          </p>
+        )}
         {offTab && (
           <p className="pb-2 text-[11.5px] text-amber-200">
-            {scrapMode ? "This rule keeps slots" : "The filters keep slots"} this tab doesn&apos;t show.{" "}
-            <button type="button" onClick={() => setTab("all")} className="text-cyan-300 underline-offset-2 hover:underline">Show All</button>
+            {scrapMode
+              ? `This rule keeps none of the slots ${category === "gear" ? "Gear" : "Special Gear"}'s list offers: it shows nothing.`
+              : "The filters keep slots this tab doesn't show."}
           </p>
         )}
         {!offTab && stray.length > 0 && (
@@ -627,7 +672,8 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
             )}
           </p>
         )}
-        {inventoryReady && !offTab && unavailableCount > 0 && (
+        {/* Not on Scrap: a standing rule waits for pieces, it isn't mistaken. */}
+        {!scrapMode && inventoryReady && !offTab && unavailableCount > 0 && (
           <p className="pb-2 text-[11.5px] text-amber-200">
             {unavailableCount} {unavailableCount === 1 ? "filter" : "filters"} without an available piece
           </p>
@@ -654,7 +700,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         current={f}
         onApply={applyFilters}
         scrapMode={scrapMode}
-        tab={tab}
+        tab={view}
         availableMains={availableMains}
         mainNames={mainNames}
         availableTalismans={availableTalismans}

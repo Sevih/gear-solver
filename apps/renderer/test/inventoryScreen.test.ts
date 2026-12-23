@@ -10,9 +10,9 @@ import type { ReactElement } from "react";
 import type { GearPiece, GearSlot, Inventory } from "@gear-solver/core";
 import { toUiPiece } from "../src/design/adapter.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, type FilterState } from "../src/screens/inventory/filters.js";
-import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, saveInventoryFilterPreset } from "../src/lib/storage/inventoryFilterPresets.js";
+import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_TALISMAN_5, saveInventoryFilterPreset } from "../src/lib/storage/inventoryFilterPresets.js";
 
-import { RULES_CODEC } from "../src/lib/inventory/scrapRules.js";
+import { rulesCodec } from "../src/lib/inventory/scrapRules.js";
 
 const runtime = vi.hoisted(() => {
   type Slot = { value?: unknown; deps?: unknown[]; set?: (next: unknown) => void };
@@ -142,7 +142,7 @@ function seedSession(tab: string, f: FilterState) {
 }
 
 describe("InventoryScreen — Scrap rules are never narrowed by the view", () => {
-  const rulesOf = () => RULES_CODEC.deserialize(session.get("gs.gear.scrap.filters")!);
+  const rulesOf = () => rulesCodec("gear").deserialize(session.get("gs.gear.scrap.filters")!);
 
   it("no 5★ and no Epic left: the rules keep their criterion, so no 6★ Legendary is offered", () => {
     const free = [{ ...helmet, enhanceLevel: 0 }, { ...talisman, enhanceLevel: 0 }];
@@ -154,19 +154,51 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
       const tree = runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
       expect(rulesOf()).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);
       expect(find<{ items: unknown[] }>(tree, VirtualGearGrid).props.items).toEqual([]);
+      // Nor called a mistake: a standing rule may have nothing to offer.
+      expect(unavailableNotice(tree)).toBeNull();
     }
   });
 
-  it("a visit to Special Gear leaves the active rule its slots: no talisman offered, there or back on All", () => {
-    const inv = { gear: [{ ...talisman, star: 5, enhanceLevel: 0 }], characters: [] } as unknown as Inventory;
+  it("a visit to Special Gear leaves Gear's rules whole, and edits its own", () => {
+    const inv = { gear: [{ ...talisman, star: 5 }], characters: [] } as unknown as Inventory;
     const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
     for (const tab of ["special", "all"] as const) {
       find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab(tab);
       const tree = render();
-      expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe(tab);
+      // All keeps the list last picked there: Gear's.
+      expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe(tab === "special" ? "special" : "gear");
       expect(rulesOf()[0]).toEqual(SCRAP_5.filters());
+      expect(find<ModalProps>(tree, FilterModal).props.current).toEqual((tab === "special" ? SCRAP_TALISMAN_5 : SCRAP_5).filters());
       expect(find<{ items: unknown[] }>(tree, VirtualGearGrid).props.items).toEqual([]);
     }
+  });
+});
+
+describe("InventoryScreen — Scrap lists", () => {
+  const inv = { gear: [{ ...helmet, enhanceLevel: 0 }, talisman, piece("3", "exclusive", [])], characters: [] } as unknown as Inventory;
+  const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
+  const shown = (tree: unknown) => find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id);
+  const press = (tree: unknown, label: string) => {
+    const b = [...walk(tree)].find((el) => el.type === "button" && [(el.props as { children: unknown }).children].flat().join("") === label);
+    (b as ReactElement<{ onClick: () => void }>).props.onClick();
+  };
+
+  it("a rule added on Special Gear offers nothing until filled, then its own pieces only, never the EE", () => {
+    session.set("gs.inv.tab", JSON.stringify("special"));
+    session.set("gs.gear.scrap.filters", "[]");
+    session.set("gs.gear.scrap.specialFilters", "[]");
+    press(render(), "+ Rule");
+    let tree = render();
+    expect(shown(tree)).toEqual([]);
+    expect(find<ModalProps>(tree, FilterModal).props.open).toBe(true);
+    find<ModalProps>(tree, FilterModal).props.onApply({ ...emptyFilters(), showEquipped: false });
+    expect(shown(render())).toEqual(["2"]);
+    find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab("all");
+    expect(shown(render())).toEqual(["2"]);
+    find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab("gear");
+    tree = render();
+    expect(shown(tree)).toEqual([]);
+    expect(find<{ counts: { all: number } }>(tree, SubTabBar).props.counts.all).toBe(2);
   });
 });
 

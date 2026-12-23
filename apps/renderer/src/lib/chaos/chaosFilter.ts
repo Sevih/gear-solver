@@ -101,16 +101,72 @@ export function uiChaosOf(g: GearPiece): UiChaos | null {
   return null;
 }
 
+/** The ranks a reactor's lines must hold: of its lines of `kind` ("element" =
+ *  DMG+ / DMG- against an element, "stat" = the rest), how many are at `minRank`
+ *  (`OptionGrade` at most, 0 = any) or better: all, at least one, not all, or
+ *  none. `only`: no line of another kind. */
+export interface ReactorRanks {
+  kind: ReactorLineKind;
+  only: boolean;
+  which: "all" | "one" | "notAll" | "none";
+  minRank: number;
+}
+export const REACTOR_RANKS_WHICH: ReadonlyArray<[ReactorRanks["which"], string]> = [
+  ["all", "all"], ["one", "at least one"], ["notAll", "not all"], ["none", "none"],
+];
+export type ReactorLineKind = "any" | "element" | "stat";
+export const NO_REACTOR_RANKS: ReactorRanks = { kind: "any", only: false, which: "all", minRank: 0 };
+
+export function reactorRanksActive(r: ReactorRanks | undefined): r is ReactorRanks {
+  return !!r && (r.minRank > 0 || r.kind !== "any");
+}
+
+/** The stored value, each unreadable part at rest. */
+export function readReactorRanks(raw: unknown): ReactorRanks {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof ReactorRanks, unknown>>;
+  return {
+    kind: r.kind === "element" || r.kind === "stat" ? r.kind : "any",
+    only: r.only === true,
+    which: REACTOR_RANKS_WHICH.find(([w]) => w === r.which)?.[0] ?? "all",
+    minRank: isChaosMinRank(r.minRank) ? r.minRank : 0,
+  };
+}
+
+/** False too without a line of the kind, or when a rank to compare is unknown
+ *  ("none" included: a Scrap rule must not offer a piece it can't read). */
+function matchesReactorRanks(lines: UiChaos["lines"], r: ReactorRanks): boolean {
+  const ofKind = r.kind === "any" ? lines : lines.filter((l) => l.token.includes("@") === (r.kind === "element"));
+  if (ofKind.length === 0 || (r.only && ofKind.length < lines.length)) return false;
+  if (r.minRank === 0) return true;
+  if (ofKind.some((l) => l.grade === undefined)) return false;
+  const at = ofKind.filter((l) => rankOk(l.grade, r.minRank)).length;
+  switch (r.which) {
+    case "all": return at === ofKind.length;
+    case "one": return at > 0;
+    case "notAll": return at < ofKind.length;
+    case "none": return at === 0;
+  }
+}
+
+/** `only element lines, none A+`. */
+export function reactorRanksLabel(r: ReactorRanks): string {
+  const lines = `${r.only && r.kind !== "any" ? "only " : ""}${r.kind === "any" ? "" : `${r.kind} `}lines`;
+  if (r.minRank === 0) return lines;
+  return `${lines}, ${REACTOR_RANKS_WHICH.find(([w]) => w === r.which)![1]} ${CHAOS_MIN_RANKS.find((m) => m.grade === r.minRank)?.label ?? r.minRank}`;
+}
+
 export interface ChaosCriteria {
   chaosLines: ReadonlySet<string>;
   chaosLineMode: "or" | "and";
   chaosEffects: ReadonlySet<string>;
   /** `OptionGrade` at most, 0 = any. */
   chaosMinRank: number;
+  /** Reactors only. */
+  reactorRanks?: ReactorRanks;
 }
 
 export function chaosCriteriaActive(f: ChaosCriteria): boolean {
-  return f.chaosLines.size > 0 || f.chaosEffects.size > 0 || f.chaosMinRank > 0;
+  return reactorRanksActive(f.reactorRanks) || f.chaosLines.size > 0 || f.chaosEffects.size > 0 || f.chaosMinRank > 0;
 }
 
 /** At `min` or better (`OptionGrade` ≤ min); an unknown rank never passes an
@@ -126,20 +182,23 @@ function rankOk(grade: number | undefined, min: number): boolean {
  *    when no effect is picked either and one of its lines is at the rank;
  *  - a module when effects are picked and it carries one of them at the
  *    rank; with no effect picked, when no line is picked either and its
- *    effect is at the rank. */
+ *    effect is at the rank.
+ *  `reactorRanks` picks reactors as the lines do, and adds to them. */
 export function matchesChaos(chaos: UiChaos | null, f: ChaosCriteria): boolean {
   if (!chaosCriteriaActive(f)) return true;
   if (!chaos) return false;
   const min = f.chaosMinRank;
+  const byRanks = reactorRanksActive(f.reactorRanks);
   if (chaos.kind === "reactor") {
+    if (reactorRanksActive(f.reactorRanks) && !matchesReactorRanks(chaos.lines, f.reactorRanks)) return false;
     if (f.chaosLines.size === 0) {
-      return f.chaosEffects.size === 0 && chaos.lines.some((l) => rankOk(l.grade, min));
+      return (byRanks || f.chaosEffects.size === 0) && chaos.lines.some((l) => rankOk(l.grade, min));
     }
     const at = (t: string) => chaos.lines.some((l) => l.token === t && rankOk(l.grade, min));
     return f.chaosLineMode === "and" ? [...f.chaosLines].every(at) : [...f.chaosLines].some(at);
   }
   if (f.chaosEffects.size === 0) {
-    return f.chaosLines.size === 0 && rankOk(chaos.effectGrade, min);
+    return f.chaosLines.size === 0 && !byRanks && rankOk(chaos.effectGrade, min);
   }
   return chaos.effect !== null && f.chaosEffects.has(chaos.effect) && rankOk(chaos.effectGrade, min);
 }

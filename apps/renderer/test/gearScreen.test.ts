@@ -10,9 +10,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GearPiece, GearSlot, Inventory } from "@gear-solver/core";
 import { GearScreen } from "../src/screens/gear/GearScreen.js";
-import { scrapDefaultFilters } from "../src/screens/inventory/InventoryScreen.js";
-import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY } from "../src/lib/storage/inventoryFilterPresets.js";
-import { ruleLabel } from "../src/lib/inventory/scrapRules.js";
+import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5 } from "../src/lib/storage/inventoryFilterPresets.js";
+import { defaultRules, ruleLabel } from "../src/lib/inventory/scrapRules.js";
 import { emptyFilters } from "../src/screens/inventory/filters.js";
 import { BuildsScreen } from "../src/screens/BuildsScreen.js";
 
@@ -79,7 +78,7 @@ describe("GearScreen", () => {
 
   it("Scrap: the link naming the built-ins, and why no card when the tables lack scrap prices", () => {
     const html = render(inventory, "scrap");
-    expect(html).toContain(`>${SCRAP_5.name} + ${SCRAP_6.name} + ${SCRAP_NON_LEGENDARY.name}</button>`);
+    expect(html).toContain(`>${SCRAP_5.name} + ${SCRAP_6.name} + ${SCRAP_NON_LEGENDARY.name} + ${SCRAP_TALISMAN_5.name} + ${SCRAP_REACTOR_ELEMENT.name}</button>`);
     expect(html).toContain("The loaded game tables carry no scrap prices");
     for (const label of [">All<", ">Gear<", ">Special Gear<"]) expect(html).toContain(label);
   });
@@ -87,16 +86,17 @@ describe("GearScreen", () => {
 
 describe("Scrap filters", () => {
   it("default to the three built-ins, one rule each", () => {
-    expect(scrapDefaultFilters()).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);
+    expect(defaultRules("gear")).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);
   });
 
   // One getItem-only store stands in for both Web Storages here.
   const junk = { id: "u1", name: "Junk sets", filters: JSON.stringify({ stars: [4] }), createdAt: 0 };
-  const chosen = { "gs.inv.filterPresets": JSON.stringify([junk]), "gs.gear.scrap.default": JSON.stringify("u1") };
+  const onGear = { "gs.inv.tab": JSON.stringify("gear") };
+  const chosen = { ...onGear, "gs.inv.filterPresets": JSON.stringify([junk]), "gs.gear.scrap.default": JSON.stringify("u1") };
 
   it("follow the filter set chosen with Use for Scrap, and its link carries the set's name", () => {
     stubStorage(chosen);
-    expect(scrapDefaultFilters().map((r) => r.stars)).toEqual([new Set([4])]);
+    expect(defaultRules("gear").map((r) => r.stars)).toEqual([new Set([4])]);
     const html = render(inventory, "scrap", chosen);
     expect(html).toContain(">Junk sets</button>");
     expect(html).toContain('title="Back to the filters Gear › Scrap opens on"');
@@ -104,13 +104,13 @@ describe("Scrap filters", () => {
   });
 
   it("the built-ins' link title adds their descriptions", () => {
-    expect(render(inventory, "scrap")).toContain(`title="Back to the filters Gear › Scrap opens on — ${SCRAP_5.title} — ${SCRAP_6.title} — ${SCRAP_NON_LEGENDARY.title}"`);
+    expect(render(inventory, "scrap", onGear)).toContain(`title="Back to the filters Gear › Scrap opens on — ${SCRAP_5.title} — ${SCRAP_6.title} — ${SCRAP_NON_LEGENDARY.title}"`);
   });
 
   it("two default sets → two rules, the link names both", () => {
     const two = { ...chosen, "gs.gear.scrap.default": JSON.stringify([SCRAP_6.id, "u1"]) };
     stubStorage(two);
-    expect(scrapDefaultFilters()).toEqual([SCRAP_6.filters(), { ...emptyFilters(), stars: new Set([4]) }]);
+    expect(defaultRules("gear")).toEqual([SCRAP_6.filters(), { ...emptyFilters(), stars: new Set([4]) }]);
     const html = render(inventory, "scrap", two);
     expect(html).toContain(`>${SCRAP_6.name} + Junk sets</button>`);
     expect(html).toContain(`>1 · ${ruleLabel(SCRAP_6.filters())}</button>`);
@@ -119,20 +119,44 @@ describe("Scrap filters", () => {
     expect(html).toContain("Pieces matching any rule");
   });
 
-  it("the default: three rules, in order, and the union note", () => {
+  it("All: both lists, each chip and + button naming its category", () => {
     const html = render(inventory, "scrap");
+    expect(html).toContain(`>Gear 1 · ${ruleLabel(SCRAP_5.filters())}</button>`);
+    expect(html).toContain(`>Special 1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}</button>`);
+    expect(html).toContain(`>Special 2 · ${ruleLabel(SCRAP_REACTOR_ELEMENT.filters())}</button>`);
+    expect(html).toContain(">+ Gear rule</button>");
+    expect(html).toContain(">+ Special rule</button>");
+  });
+
+  it("Special Gear: its own rules, none of Gear's, no EE chip", () => {
+    const html = render(inventory, "scrap", { "gs.inv.tab": JSON.stringify("special") });
+    expect(html).toContain(`>1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}</button>`);
+    expect(html).not.toContain("3/3/3/X");
+    expect(html).toContain("TAL</button>");
+    expect(html).not.toContain("EE</button>");
+    expect(render(inventory, "pieces", { "gs.inv.tab": JSON.stringify("special") })).toContain("EE</button>");
+  });
+
+  it("an empty list says so and offers nothing", () => {
+    const html = render(inventory, "scrap", { ...onGear, "gs.gear.scrap.filters": "[]" });
+    expect(html).toContain("rule: no piece is offered");
+    expect(html).toMatch(/>0<\/span> pieces|>0 pieces/);
+  });
+
+  it("the default: three rules, in order, and the union note", () => {
+    const html = render(inventory, "scrap", onGear);
     expect(html).toContain(`>1 · ${ruleLabel(SCRAP_5.filters())}</button>`);
     expect(html).toContain(`>2 · ${ruleLabel(SCRAP_6.filters())}</button>`);
     expect(html).toContain(`>3 · ${ruleLabel(SCRAP_NON_LEGENDARY.filters())}</button>`);
     expect(html).toContain("Pieces matching any rule");
   });
 
-  it("one rule: its chip and + Rule, no remove, no union note", () => {
+  it("one rule: its chip, removable, and + Rule, no union note", () => {
     stubStorage(chosen);
     const html = render(inventory, "scrap", chosen);
     expect(html).toContain(">1 · 4★</button>");
-    expect(html).toContain('title="Add a rule: the grid shows the pieces matching any rule"');
-    expect(html).not.toContain('title="Remove this rule"');
+    expect(html).toContain('title="Add a rule for Gear: the grid shows the pieces matching any rule"');
+    expect(html).toContain('title="Remove this rule"');
     expect(html).not.toContain("Pieces matching any rule");
     expect(render(inventory, "pieces")).not.toContain("+ Rule");
   });

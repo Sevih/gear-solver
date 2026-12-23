@@ -4,7 +4,7 @@
 import { cx } from "../../design/cx.js";
 import { SlotIcon } from "../../design/EquipmentIcon.js";
 import { SLOTS, type SlotId } from "../../design/tokens.js";
-import { TAB_SLOTS, type InvTab } from "./filters.js";
+import { tabSlots, type InvTab } from "./filters.js";
 
 // ── tab + slot bar ──────────────────────────────────────────────────────
 /** Primary navigation strip — All / Gear / Special Gear. Counts come from
@@ -54,9 +54,9 @@ export function SubTabBar({
  *  Clicking a chip toggles `f.slots`; the slot membership is pruned by the
  *  parent when the tab changes so a stale chip can never persist. */
 export function SlotBar({
-  tab, selected, onToggle,
-}: { tab: InvTab; selected: Set<SlotId>; onToggle: (s: SlotId) => void }) {
-  const slots = SLOTS.filter((s) => TAB_SLOTS[tab].includes(s.id));
+  tab, scrap = false, selected, onToggle,
+}: { tab: InvTab; scrap?: boolean; selected: Set<SlotId>; onToggle: (s: SlotId) => void }) {
+  const slots = SLOTS.filter((s) => tabSlots(tab, scrap).includes(s.id));
   return (
     <div className="flex flex-wrap items-center gap-1 py-2">
       {slots.map((s) => {

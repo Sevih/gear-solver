@@ -66,6 +66,7 @@ const EVERY_KEY: Record<string, unknown> = {
   "gs.heroes.goals": { "2000043": { axes: ["eeFusion"], gift: ["defense"] } },
   "gs.builder.side": { column: true, dmg: true },
   "gs.gear.scrap.default": ["i1"],
+  "gs.gear.scrap.specialDefault": ["i1"],
   "gs.builder.resultRows": 8,
   "gs.solver.workerCount": 1,
   "gs.solver.topN": 500,

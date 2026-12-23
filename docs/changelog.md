@@ -8,6 +8,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧩 Gear › Scrap : une liste de règles par catégorie (demandes du 23/12, 2026-12-23)
+
+- ✅ Gear et Special Gear ont chacun leurs règles (`gs.gear.scrap.filters` / `.specialFilters`), leur règle active et leur défaut (`gs.gear.scrap.default` / `.specialDefault`,
+  tous deux dans la sauvegarde). Une règle ne juge que sa catégorie (`matchesScrap`) ; All montre l'union, chaque puce dit sa catégorie. « Use for Scrap » range le jeu
+  dans la liste dont il parle (`categoryOf`), sinon celle de la règle active.
+- ✅ Une liste vide, ou une règle où rien n'est choisi, ne propose aucune pièce (elle les proposait toutes). La dernière règle peut être retirée.
+- ✅ Règles d'office de Special Gear : « Scrap 5★ talismans » (non équipé, non verrouillé, +0, sans gemme) et « Scrap element reactors » (non équipé, non verrouillé, toutes
+  les lignes contre un élément et toutes sous A). Rien pour les Modules. Un EE n'est jamais proposé, quelle que soit la règle.
+- ✅ Nouveaux critères : `hideLocked`, `noGems`, `reactorRanks` (type de lignes, seules ou non, combien au rang donné). Un rang inconnu ne passe jamais.
+- ✅ Scrap n'affiche plus « N filters without an available piece » (gardé dans Pieces) ; la règle choisie est plus marquée et son infobulle dit ce qu'elle fait.
+
 ### 🧩 Gear › Filter : la fenêtre suit la catégorie (demande du 23/12, 2026-12-23)
 
 - ✅ `CRITERIA` (`filters.ts`) dit de quels emplacements parle chaque critère. La fenêtre ne montre que ceux des emplacements de la vue ; un critère actif sans section est
@@ -21,7 +32,7 @@
 
 - ✅ L'élagage des filtres (une valeur sans pièce dans la vue est retirée) s'appliquait aussi à la règle active de Scrap. Sans 5★ dans l'inventaire, « Scrap 5★ » perdait son
   5★ et listait toutes les 6★ intactes : 254 pièces sur la capture du 23/12, dont 116 « Excellent ». Un passage par Special Gear lui retirait aussi ses emplacements.
-- ✅ Une règle de Scrap garde ses critères ; une ligne au-dessus de la grille dit quand l'onglet ne montre pas ses emplacements. Pieces élague comme avant.
+- ✅ Une règle de Scrap garde ses critères et ses emplacements. Pieces élague comme avant.
 
 ### 🧩 Gear › Scrap : « Scrap non-legendary » (demande du 23/12, 2026-12-23)
 

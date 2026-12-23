@@ -13,16 +13,16 @@ import { QUALITY_TONE } from "../../design/gearCardText.js";
 import { passiveLabel } from "../../lib/singularityPassives.js";
 import { GradePicker } from "../../design/GradePicker.js";
 import {
-  CRITERIA, GEAR_STATS, TAB_SLOTS, clearCriteria, criterionSpeaksOf, emptyFilters, scopeSlots, strayCriteria,
-  type BaseRollsFilter, type CriterionId, type FilterState, type InvTab,
+  CRITERIA, GEAR_STATS, SCRAP_CATEGORIES, TAB_SLOTS, clearCriteria, criterionSpeaksOf, emptyFilters, scopeSlots, strayCriteria, categoryOf,
+  type BaseRollsFilter, type CriterionId, type FilterState, type InvTab, type ScrapCategory,
 } from "./filters.js";
 import {
-  CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
+  CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, REACTOR_RANKS_WHICH, type ReactorLineKind, type ReactorRanks, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
 } from "../../lib/chaos/chaosFilter.js";
 import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
 import { Modal } from "../../design/Modal.js";
 import {
-  PRESET_NAME_MAX, SCRAP_BUILTINS, addScrapDefault, builtinScrapSet, deleteInventoryFilterPreset, loadInventoryFilterPresets,
+  BUILTINS_OF, PRESET_NAME_MAX, addScrapDefault, builtinScrapSet, deleteInventoryFilterPreset, loadInventoryFilterPresets,
   removeScrapDefault, saveInventoryFilterPreset, scrapDefaultPresets, validPresetName, type InventoryFilterPreset,
 } from "../../lib/storage/inventoryFilterPresets.js";
 
@@ -220,25 +220,51 @@ function BaseRollsInputs({
   );
 }
 
-/** "Scrap 5★, Scrap 6★ and Scrap non-legendary" — what Gear › Scrap opens on by default. */
-const BUILTINS_LABEL = SCRAP_BUILTINS.map((b) => b.name).join(", ").replace(/, ([^,]*)$/, " and $1");
+const LINE_KINDS: [ReactorLineKind, string][] = [["any", "Any lines"], ["element", "DMG+ / DMG- vs an element"], ["stat", "Other stats"]];
+
+/** Reads as a sentence: "<lines> [no other line] <how many> <at rank>". */
+function ReactorRanksInputs({ value, onChange }: { value: ReactorRanks; onChange: (next: ReactorRanks) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-white">
+      <select value={value.kind} aria-label="Kind of lines" className={SELECT_CLASS}
+        onChange={(e) => onChange({ ...value, kind: e.target.value as ReactorLineKind, only: e.target.value !== "any" && value.only })}>
+        {LINE_KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+      </select>
+      {value.kind !== "any" && (
+        <span title="Leaves out the Reactors that also have another kind of line.">
+          <Checkbox label="no other line" checked={value.only} onChange={() => onChange({ ...value, only: !value.only })} />
+        </span>
+      )}
+      <select value={value.which} aria-label="How many lines" className={SELECT_CLASS} onChange={(e) => onChange({ ...value, which: e.target.value as ReactorRanks["which"] })}>
+        {REACTOR_RANKS_WHICH.map(([w, label]) => <option key={w} value={w}>{label}</option>)}
+      </select>
+      <select value={value.minRank} aria-label="Rank of the lines" className={SELECT_CLASS} onChange={(e) => onChange({ ...value, minRank: Number(e.target.value) })}>
+        {CHAOS_MIN_RANKS.map(({ grade, label }) => <option key={grade} value={grade}>{grade === 0 ? "at any rank" : `at ${label}`}</option>)}
+      </select>
+    </div>
+  );
+}
+
+/** "Scrap 5★, Scrap 6★ and Scrap non-legendary" — what Gear › Scrap opens a category on by default. */
+const builtinsLabel = (c: ScrapCategory) => BUILTINS_OF[c].map((b) => b.name).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /** The Scrap default button for the selected filter set (`known`: a
  *  built-in or one of the user's; `scrapDefaults`: the ids Gear › Scrap opens
- *  on): Use for Scrap adds the set as one more rule, Drop from Scrap removes
+ *  `category` on): Use for Scrap adds the set as one more rule, Drop from Scrap removes
  *  a set already in the list. Disabled with nothing selected, and on a
  *  built-in when it stands alone (dropping it would put it back). */
-export function scrapDefaultButton(selected: string, known: boolean, scrapDefaults: string[]): { label: string; disabled: boolean; title: string } {
+export function scrapDefaultButton(selected: string, known: boolean, scrapDefaults: string[], category: ScrapCategory = "gear"): { label: string; disabled: boolean; title: string } {
+  const where = category === "special" ? "Gear › Scrap, for Special Gear," : "Gear › Scrap";
   if (known && scrapDefaults.includes(selected)) {
     const alone = scrapDefaults.length === 1;
-    if (alone && builtinScrapSet(selected)) return { label: "Drop from Scrap", disabled: true, title: "Gear › Scrap opens on this filter set alone" };
+    if (alone && builtinScrapSet(selected)) return { label: "Drop from Scrap", disabled: true, title: `${where} opens on this filter set alone` };
     return {
       label: "Drop from Scrap",
       disabled: false,
-      title: alone ? `Gear › Scrap goes back to opening on ${BUILTINS_LABEL}` : "Gear › Scrap stops opening on this filter set",
+      title: !alone ? `${where} stops opening on this filter set` : `${where} goes back to opening on ${builtinsLabel(category)}`,
     };
   }
-  return { label: "Use for Scrap", disabled: !known, title: "Gear › Scrap opens on this filter set too, as one more rule" };
+  return { label: "Use for Scrap", disabled: !known, title: `${where} opens on this filter set too, as one more rule` };
 }
 
 const PRESET_BTN_CLASS = "rounded-md border border-white/10 bg-white/3 px-2 py-0.5 text-[11.5px] font-semibold text-white hover:bg-white/6 disabled:pointer-events-none disabled:opacity-40";
@@ -246,21 +272,34 @@ const PRESET_BTN_CLASS = "rounded-md border border-white/10 bg-white/3 px-2 py-0
 /** Presets row under the modal title: pick a preset ("—", the built-ins, then
  *  the user's), Load it into the draft (the user adjusts, then Apply), Save
  *  the draft under a name (inline field), Delete a user preset. Presets are
- *  read from storage each time the modal opens. On Gear › Scrap only, Use
- *  for Scrap adds the selected preset to the ones Scrap opens on and Drop
- *  from Scrap removes it (the draft doesn't move); the list marks each. */
+ *  read from storage each time the modal opens. On Gear › Scrap only
+ *  (`scrapCategory`: the edited rule's), Use for Scrap adds the selected preset
+ *  to the ones Scrap opens on and Drop from Scrap removes it (the draft doesn't
+ *  move), in the list of the category the preset is about (`categoryOf`), the
+ *  rule's when it fits both; the list marks each. A rule is offered its own
+ *  category's built-ins only. */
 function PresetsRow({
-  draft, onLoad, scrapMode,
-}: { draft: FilterState; onLoad: (next: FilterState) => void; scrapMode: boolean }) {
+  draft, onLoad, scrapCategory,
+}: { draft: FilterState; onLoad: (next: FilterState) => void; scrapCategory: ScrapCategory | null }) {
+  const scrapMode = scrapCategory !== null;
   const [presets, setPresets] = useState<InventoryFilterPreset[]>(loadInventoryFilterPresets);
-  const readDefaults = () => scrapDefaultPresets().map((p) => p.id);
+  const readDefaults = (): Record<ScrapCategory, string[]> => ({
+    gear: scrapDefaultPresets("gear").map((p) => p.id),
+    special: scrapDefaultPresets("special").map((p) => p.id),
+  });
   const [scrapDefaults, setScrapDefaults] = useState(readDefaults);
   const [selected, setSelected] = useState("");
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const builtin = builtinScrapSet(selected);
   const userPreset = presets.find((p) => p.id === selected);
-  const scrapBtn = scrapDefaultButton(selected, !!builtin || !!userPreset, scrapDefaults);
+  const categoryFor = (p: InventoryFilterPreset | undefined): ScrapCategory =>
+    (p ? categoryOf(p.filters) : null) ?? scrapCategory ?? "gear";
+  const category = categoryFor(userPreset);
+  const scrapBtn = scrapDefaultButton(selected, !!builtin || !!userPreset, scrapDefaults[category], category);
+  // Deleting a preset drops it from both lists.
+  const deleteNote = SCRAP_CATEGORIES.filter((c) => userPreset && scrapDefaults[c].includes(userPreset.id))
+    .map((c) => `${scrapDefaultButton(selected, true, scrapDefaults[c], c).title}.`).join(" ");
   const validName = validPresetName(name);
   const overwrites = validName !== null && presets.some((p) => p.name === validName);
   // A preset carries no search: the one in the draft stays in place.
@@ -284,11 +323,11 @@ function PresetsRow({
     setSelected("");
   };
   const toggleScrapDefault = () => {
-    if (scrapDefaults.includes(selected)) removeScrapDefault(selected);
-    else addScrapDefault(selected);
+    if (scrapDefaults[category].includes(selected)) removeScrapDefault(selected, category);
+    else addScrapDefault(selected, category);
     setScrapDefaults(readDefaults());
   };
-  const defaultMark = (id: string) => (scrapMode && scrapDefaults.includes(id) ? " (Scrap default)" : "");
+  const defaultMark = (id: string) => (scrapMode && SCRAP_CATEGORIES.some((c) => scrapDefaults[c].includes(id)) ? " (Scrap default)" : "");
   return (
     <div className="flex items-center gap-2 border-b border-white/8 px-4 py-2">
       <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/70">Filter sets</span>
@@ -300,7 +339,7 @@ function PresetsRow({
         className={cx(SELECT_CLASS, "max-w-[14rem]")}
       >
         <option value="">—</option>
-        {SCRAP_BUILTINS.map((b) => (
+        {(scrapCategory ? BUILTINS_OF[scrapCategory] : SCRAP_CATEGORIES.flatMap((c) => BUILTINS_OF[c])).map((b) => (
           <option key={b.id} value={b.id} title={b.title}>{b.name + defaultMark(b.id)}</option>
         ))}
         {presets.map((p) => (
@@ -346,9 +385,7 @@ function PresetsRow({
       <button
         onClick={remove}
         disabled={!userPreset}
-        title={userPreset && scrapDefaults.includes(userPreset.id)
-          ? scrapDefaults.length === 1 ? `Gear › Scrap goes back to opening on ${BUILTINS_LABEL}.` : "Gear › Scrap stops opening on this filter set."
-          : undefined}
+        title={deleteNote || undefined}
         className="ml-auto rounded-md border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 text-[11.5px] font-semibold text-rose-100 hover:bg-rose-500/20 disabled:pointer-events-none disabled:opacity-40"
       >
         Delete
@@ -445,7 +482,8 @@ export function FilterModal({
   onClose: () => void;
   current: FilterState;
   onApply: (next: FilterState) => void;
-  /** Opened from Gear › Scrap: the presets row offers Use for Scrap. */
+  /** Opened from Gear › Scrap, `tab` being the edited rule's category: the
+   *  presets row offers Use for Scrap. */
   scrapMode?: boolean;
   /** The sub-tab the modal opens over. */
   tab?: InvTab;
@@ -495,13 +533,13 @@ export function FilterModal({
   };
   // What the window shows follows the slots: `shows` a section, `stray` the
   // active criteria left without one.
-  const slots = scopeSlots(tab, draft.slots);
+  const slots = scopeSlots(tab, draft.slots, scrapMode);
   const shows = (id: CriterionId) => criterionSpeaksOf(id, slots);
   const stray = strayCriteria(draft, slots);
   const rolled = slots.some((s) => TAB_SLOTS.gear.includes(s));
   const gemmed = slots.includes("talisman") || slots.includes("exclusive");
   // Beside Chaos pieces, the shared stat sections say whose they are.
-  const ofGemmed = !rolled && gemmed && (slots.includes("reactor") || slots.includes("module")) ? " (Talisman / EE)" : "";
+  const ofGemmed = !rolled && gemmed && (slots.includes("reactor") || slots.includes("module")) ? (slots.includes("exclusive") ? " (Talisman / EE)" : " (Talisman)") : "";
   const scopeLabel = draft.slots.size > 0 ? SLOTS.filter((s) => draft.slots.has(s.id)).map((s) => s.short).join(", ") : TAB_LABEL[tab];
   // Class restriction and Set Effect are mutually exclusive — a class-locked
   // piece is a weapon / accessory (no armor set bonus), and an armor 4-pc
@@ -557,6 +595,8 @@ export function FilterModal({
           <div className="ml-8 grid flex-1 grid-cols-3 items-center gap-x-4">
             {shows("singularityOnly") && <Checkbox label="Singularity only" checked={draft.singularityOnly} tone="violet" onChange={() => setDraft({ ...draft, singularityOnly: !draft.singularityOnly })} />}
             <Checkbox label="Hide equipped" checked={!draft.showEquipped} onChange={() => setDraft({ ...draft, showEquipped: !draft.showEquipped })} />
+            <Checkbox label="Hide locked" checked={draft.hideLocked} onChange={() => setDraft({ ...draft, hideLocked: !draft.hideLocked })} />
+            {shows("noGems") && <Checkbox label="No gems" checked={draft.noGems} onChange={() => setDraft({ ...draft, noGems: !draft.noGems })} />}
             {shows("enhanceZero") && <Checkbox label="+0 only" checked={draft.enhanceZero} onChange={() => setDraft({ ...draft, enhanceZero: !draft.enhanceZero })} />}
             {shows("breakthroughZero") && <Checkbox label="T0 only" checked={draft.breakthroughZero} onChange={() => setDraft({ ...draft, breakthroughZero: !draft.breakthroughZero })} />}
             {shows("notReforged") && <Checkbox label="Not reforged" checked={draft.notReforged} onChange={() => setDraft({ ...draft, notReforged: !draft.notReforged })} />}
@@ -573,7 +613,7 @@ export function FilterModal({
         </div>
 
         {/* ── presets: load / save the draft under a name ── */}
-        <PresetsRow draft={draft} onLoad={setDraft} scrapMode={scrapMode} />
+        <PresetsRow draft={draft} onLoad={setDraft} scrapCategory={!scrapMode ? null : tab === "special" ? "special" : "gear"} />
 
         {/* ── body: scrollable sections ── */}
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
@@ -870,6 +910,12 @@ export function FilterModal({
                         </FPill>
                       ))}
                     </div>
+                  </div>
+                )}
+                {shows("reactorRanks") && (
+                  <div>
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/60">Reactor line ranks</div>
+                    <ReactorRanksInputs value={draft.reactorRanks} onChange={(reactorRanks) => setDraft({ ...draft, reactorRanks })} />
                   </div>
                 )}
                 {showChaosEffects && (
