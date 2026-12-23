@@ -266,6 +266,8 @@ export interface Inventory {
   gear: GearPiece[];
   characters: Character[];
   presets: Preset[];
+  /** The capture carries no preset list: `presets` is empty without meaning "none". */
+  presetsUnread?: boolean;
   /** The teams of the game's preparation screen (`user_character.json`). */
   gameTeams?: GameTeam[];
   /** The snapshot was edited in the app since the last capture: the pieces may

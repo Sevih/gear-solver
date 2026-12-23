@@ -23,7 +23,7 @@ const item = (stages: number[]): RawItem => ({
 } as RawItem);
 const piece = (stars: number, stages: number[]): UiPiece => ({
   ...toUiPiece(parseGearPiece(item(stages))),
-  slot: "helmet", stars, enhance: 0, bt: 0, reforge: { n: 0, max: 5 }, status: "free",
+  slot: "helmet", stars, enhance: 0, bt: 0, reforge: { n: 0, max: 5 }, status: "free", uses: [],
 });
 
 // The two rules of the request: 6★ that lack three lines at base 3+, and every 5★.
@@ -57,6 +57,18 @@ describe("matchesAnyRule", () => {
   });
 });
 
+describe("every built-in rule", () => {
+  it("never offers a piece worn, locked, in a preset or of unknown use", () => {
+    const all = [SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_USELESS, SCRAP_REACTOR_BETTER, SCRAP_MODULE_COPIES];
+    for (const b of all) expect(b.filters(), b.name).toMatchObject({ showEquipped: false, hideLocked: true, notInPreset: true });
+    const p = { ...piece(5, [1]), locked: false };
+    expect(matchesFilters(p, SCRAP_5.filters())).toBe(true);
+    for (const over of [{ status: "equipped" }, { locked: true }, { uses: ["Preset #1"] }, { uses: undefined }] as Partial<UiPiece>[]) {
+      expect(matchesFilters({ ...p, ...over }, SCRAP_5.filters())).toBe(false);
+    }
+  });
+});
+
 describe("matchesScrap: each list judges its own category", () => {
   const talisman = (over: Partial<UiPiece> = {}): UiPiece => ({
     ...piece(5, []), slot: "talisman", locked: false, gemSlots: [{ unlocked: true, gem: null }], ...over,
@@ -82,7 +94,7 @@ describe("matchesScrap: each list judges its own category", () => {
     const offered = (p: UiPiece) => matchesScrap(p, { gear: [], special });
     expect(offered(talisman())).toBe(true);
     const gem = { type: "ATK", level: 1, stat: "atk", percent: false, value: 1 };
-    for (const over of [{ stars: 6 }, { enhance: 1 }, { locked: true }, { status: "equipped" }, { gemSlots: [{ unlocked: true, gem }] }] as Partial<UiPiece>[]) {
+    for (const over of [{ stars: 6 }, { enhance: 1 }, { locked: true }, { uses: ["Team T"] }, { uses: undefined }, { status: "equipped" }, { gemSlots: [{ unlocked: true, gem }] }] as Partial<UiPiece>[]) {
       expect(offered(talisman(over)), JSON.stringify(over)).toBe(false);
     }
   });
@@ -292,9 +304,9 @@ describe("RULES_CODEC", () => {
   it("Special Gear's default: the five built-ins, in order", () => {
     expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_TALISMAN_COPIES.filters(), SCRAP_REACTOR_USELESS.filters(), SCRAP_REACTOR_BETTER.filters(), SCRAP_MODULE_COPIES.filters()]);
     expect(rulesCodec("special").deserialize("{").map(ruleLabel)).toEqual([
-      "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Talisman · copies beyond 4 · unequipped · unlocked · +0 · no gems", "Reactor · Epic · only element lines, none A+, besides CDMG RED% RES · unequipped · unlocked",
-      "Reactor · Epic · 2 as good or better · unequipped · unlocked",
-      "Module · Epic · copies beyond 5 · unequipped · unlocked",
+      "Talisman · 5★ · not in use · +0 · no gems", "Talisman · copies beyond 4 · not in use · +0 · no gems", "Reactor · Epic · only element lines, none A+, besides CDMG RED% RES · not in use",
+      "Reactor · Epic · 2 as good or better · not in use",
+      "Module · Epic · copies beyond 5 · not in use",
     ]);
   });
 
@@ -307,9 +319,10 @@ describe("RULES_CODEC", () => {
 
 describe("ruleLabel", () => {
   it("names only what is active, in order", () => {
-    expect(ruleLabel(SCRAP_5.filters())).toBe("5★ · unequipped · +0 · T0 · not reforged");
-    expect(ruleLabel(SCRAP_6.filters())).toBe("6★ · not ≥ 3/3/3/X · unequipped · +0 · T0 · not reforged");
-    expect(ruleLabel(SCRAP_NON_LEGENDARY.filters())).toBe("Normal Superior Epic · unequipped · +0 · T0 · not reforged");
+    expect(ruleLabel(SCRAP_5.filters())).toBe("5★ · not in use · +0 · T0 · not reforged");
+    expect(ruleLabel(SCRAP_6.filters())).toBe("6★ · not ≥ 3/3/3/X · not in use · +0 · T0 · not reforged");
+    expect(ruleLabel(SCRAP_NON_LEGENDARY.filters())).toBe("Normal Superior Epic · not in use · +0 · T0 · not reforged");
+    expect(ruleLabel({ ...emptyFilters(), showEquipped: false, hideLocked: true })).toBe("unequipped · unlocked");
     expect(ruleLabel(emptyFilters())).toBe("New rule");
     expect(ruleLabel({ ...emptyFilters(), slots: new Set(["helmet"]) })).toBe("Any piece");
     expect(ruleLabel({ ...emptyFilters(), slots: new Set(["module"]) })).toBe("Module");

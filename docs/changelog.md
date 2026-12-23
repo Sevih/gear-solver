@@ -22,6 +22,9 @@
 - ✅ « Scrap outclassed reactors » : Reactor Epic dont au moins 2 autres possédés ont toutes les lignes (même stat ou même élément, rang égal ou meilleur, une ligne ne sert
   qu'une fois). Deux jumeaux sont départagés (en usage, légendaire, uid) et ce qu'une autre règle propose ne compte pas : tout vendre en laisse toujours 2
   (`withBetterReactors`, `withBetterKept`, critère `betterOwned`).
+- ✅ Garde commune à toutes les règles d'office (`NOT_IN_USE`) : ni équipé, ni verrouillé, ni dans un preset (`notInPreset`). `pieceUses` lit les presets du jeu (Reactor et Module
+  compris), les presets locaux, les builds enregistrés, les équipes et la Worklist (la pièce à mettre, pas celle qu'elle remplace). Une telle pièce compte parmi les gardées
+  (`inUse`). Une source illisible, ou une capture sans liste de presets (`presetsUnread`) : rien n'est proposé, et l'écran le dit.
 - ✅ Un Reactor ou un Module qui porte un Astral Prism reste proposé, avec un cadre et un badge fuchsia dans Scrap. Les boutons « Select … » le laissent de côté (le nombre est dit) et la
   carte Scrap value prévient quand il y en a dans la sélection.
 - ✅ Doublon = même identifiant d'effet, jamais le texte, avec la même classe (Module) ou la même stat principale (Talisman, dont l'identifiant diffère d'une étoile à

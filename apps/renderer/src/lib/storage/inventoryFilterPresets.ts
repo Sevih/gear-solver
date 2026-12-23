@@ -54,15 +54,19 @@ export interface BuiltinScrapSet {
   filters: () => FilterState;
 }
 
-/** What every built-in keeps: the six gear slots (never a Talisman, an EE or
- *  a Chaos piece: a 5★ Talisman exists), unequipped, +0, T0, never reforged. */
+/** Every built-in's guard: never a piece worn, locked, or that a preset, a saved
+ *  build, a team or the Worklist holds. */
+const NOT_IN_USE = { showEquipped: false, hideLocked: true, notInPreset: true };
+
+/** What every Gear built-in keeps: the six gear slots (never a Talisman, an EE or
+ *  a Chaos piece: a 5★ Talisman exists), not in use, +0, T0, never reforged. */
 const untouched = (): FilterState => ({
   ...emptyFilters(),
   slots: new Set(TAB_SLOTS.gear),
   enhanceZero: true,
   breakthroughZero: true,
   notReforged: true,
-  showEquipped: false,
+  ...NOT_IN_USE,
 });
 
 /** Defined in code on top of `emptyFilters()` so they follow the filter shape
@@ -71,19 +75,19 @@ const untouched = (): FilterState => ({
 export const SCRAP_5: BuiltinScrapSet = {
   id: "builtin:scrap-5",
   name: "Scrap 5★",
-  title: "Keeps the unequipped 5★ gear (weapon, accessory, armor) at +0, T0 and never reforged.",
+  title: "Keeps the unused (not worn, locked nor in a preset) 5★ gear (weapon, accessory, armor) at +0, T0 and never reforged.",
   filters: () => ({ ...untouched(), stars: new Set([5]) }),
 };
 export const SCRAP_6: BuiltinScrapSet = {
   id: "builtin:scrap-6",
   name: "Scrap 6★",
-  title: "Keeps the unequipped 6★ gear (weapon, accessory, armor) at +0, T0 and never reforged that lacks three sub lines at base tier 3 or better.",
+  title: "Keeps the unused (not worn, locked nor in a preset) 6★ gear (weapon, accessory, armor) at +0, T0 and never reforged that lacks three sub lines at base tier 3 or better.",
   filters: () => ({ ...untouched(), stars: new Set([6]), baseRolls: { op: "gte", lines: [3, 3, 3, null], not: true } }),
 };
 export const SCRAP_NON_LEGENDARY: BuiltinScrapSet = {
   id: "builtin:scrap-non-legendary",
   name: "Scrap non-legendary",
-  title: "Keeps the unequipped Normal, Superior and Epic gear (weapon, accessory, armor) at +0, T0 and never reforged, whatever its stars and rolls.",
+  title: "Keeps the unused (not worn, locked nor in a preset) Normal, Superior and Epic gear (weapon, accessory, armor) at +0, T0 and never reforged, whatever its stars and rolls.",
   filters: () => ({ ...untouched(), rarities: new Set((Object.keys(RARITY) as DesignRarity[]).filter((r) => r !== "legendary")) }),
 };
 export const SCRAP_BUILTINS: readonly BuiltinScrapSet[] = [SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY];
@@ -91,35 +95,35 @@ export const SCRAP_BUILTINS: readonly BuiltinScrapSet[] = [SCRAP_5, SCRAP_6, SCR
 export const SCRAP_TALISMAN_5: BuiltinScrapSet = {
   id: "builtin:scrap-talisman-5",
   name: "Scrap 5★ talismans",
-  title: "Keeps the unequipped, unlocked 5★ talismans at +0 without any gem.",
-  filters: () => ({ ...emptyFilters(), slots: new Set(["talisman"]), stars: new Set([5]), enhanceZero: true, noGems: true, showEquipped: false, hideLocked: true }),
+  title: "Keeps the unused (not worn, locked nor in a preset) 5★ talismans at +0 without any gem.",
+  filters: () => ({ ...emptyFilters(), slots: new Set(["talisman"]), stars: new Set([5]), enhanceZero: true, noGems: true, ...NOT_IN_USE }),
 };
 export const SCRAP_TALISMAN_COPIES: BuiltinScrapSet = {
   id: "builtin:scrap-talisman-copies",
   name: "Scrap extra talismans",
-  title: `Keeps the unequipped, unlocked talismans at +0 without any gem, beyond ${TALISMAN_COPIES_KEPT} copies of the same talisman with the same main stat.`,
-  filters: () => ({ ...emptyFilters(), slots: new Set(["talisman"]), enhanceZero: true, noGems: true, showEquipped: false, hideLocked: true, copiesKept: TALISMAN_COPIES_KEPT }),
+  title: `Keeps the unused (not worn, locked nor in a preset) talismans at +0 without any gem, beyond ${TALISMAN_COPIES_KEPT} copies of the same talisman with the same main stat.`,
+  filters: () => ({ ...emptyFilters(), slots: new Set(["talisman"]), enhanceZero: true, noGems: true, ...NOT_IN_USE, copiesKept: TALISMAN_COPIES_KEPT }),
 };
 export const SCRAP_REACTOR_USELESS: BuiltinScrapSet = {
   id: "builtin:scrap-reactor-useless",
   name: "Scrap useless reactors",
-  title: "Keeps the unequipped, unlocked Epic Reactors whose every line is useless: Crit DMG Reduction or Resilience at any rank, or DMG Increase or DMG Reduction against an element below rank A. Never a Legendary one.",
+  title: "Keeps the unused (not worn, locked nor in a preset) Epic Reactors whose every line is useless: Crit DMG Reduction or Resilience at any rank, or DMG Increase or DMG Reduction against an element below rank A. Never a Legendary one.",
   filters: () => ({
-    ...emptyFilters(), slots: new Set(["reactor"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true,
+    ...emptyFilters(), slots: new Set(["reactor"]), rarities: new Set(["epic"]), ...NOT_IN_USE,
     reactorRanks: { kind: "element", only: true, which: "none", minRank: 6, ignored: ["critDmgReduce", "effRes"] },
   }),
 };
 export const SCRAP_REACTOR_BETTER: BuiltinScrapSet = {
   id: "builtin:scrap-reactor-better",
   name: "Scrap outclassed reactors",
-  title: `Keeps the unequipped, unlocked Epic Reactors when you own ${BETTER_REACTORS} others with the same lines at the same rank or better, never a Legendary one.`,
-  filters: () => ({ ...emptyFilters(), slots: new Set(["reactor"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true, betterOwned: BETTER_REACTORS }),
+  title: `Keeps the unused (not worn, locked nor in a preset) Epic Reactors when you own ${BETTER_REACTORS} others with the same lines at the same rank or better, never a Legendary one.`,
+  filters: () => ({ ...emptyFilters(), slots: new Set(["reactor"]), rarities: new Set(["epic"]), ...NOT_IN_USE, betterOwned: BETTER_REACTORS }),
 };
 export const SCRAP_MODULE_COPIES: BuiltinScrapSet = {
   id: "builtin:scrap-module-copies",
   name: "Scrap extra modules",
-  title: `Keeps the unequipped, unlocked Epic Modules beyond the ${MODULE_COPIES_KEPT} best copies of the same effect for the same class, never a Legendary one.`,
-  filters: () => ({ ...emptyFilters(), slots: new Set(["module"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true, copiesKept: MODULE_COPIES_KEPT }),
+  title: `Keeps the unused (not worn, locked nor in a preset) Epic Modules beyond the ${MODULE_COPIES_KEPT} best copies of the same effect for the same class, never a Legendary one.`,
+  filters: () => ({ ...emptyFilters(), slots: new Set(["module"]), rarities: new Set(["epic"]), ...NOT_IN_USE, copiesKept: MODULE_COPIES_KEPT }),
 };
 /** Each category's built-ins, in the order Gear › Scrap opens on them. */
 export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_USELESS, SCRAP_REACTOR_BETTER, SCRAP_MODULE_COPIES] };

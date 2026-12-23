@@ -159,6 +159,9 @@ export interface UiPiece {
   chaos: UiChaos | null;
   /** Its Astral Prisms, absent without any: they go with the piece. */
   prisms?: { icon: string | null; title: string }[];
+  /** What the player keeps it for (`lib/inventory/pieceUses.ts`), empty = nothing;
+   *  absent = not known. */
+  uses?: readonly string[];
   /** Free talisman / module: its place among its copies (`lib/inventory/copies.ts`). */
   copy?: number;
   /** Reactor: how many owned ones are as good or better (`lib/inventory/betterReactors.ts`). */

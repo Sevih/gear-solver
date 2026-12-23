@@ -120,8 +120,13 @@ export function ruleLabel(f: FilterState): string {
   if (f.copiesKept > 0) parts.push(`copies beyond ${f.copiesKept}`);
   if (f.chaosEffects.size > 0) parts.push(`${f.chaosEffects.size} ${f.chaosEffects.size === 1 ? "module effect" : "module effects"}`);
   if (f.chaosMinRank > 0) parts.push(`rank ${CHAOS_MIN_RANKS.find((r) => r.grade === f.chaosMinRank)?.label ?? f.chaosMinRank}`);
-  if (!f.showEquipped) parts.push("unequipped");
-  if (f.hideLocked) parts.push("unlocked");
+  // The three together, as in every built-in rule, in one word.
+  if (!f.showEquipped && f.hideLocked && f.notInPreset) parts.push("not in use");
+  else {
+    if (!f.showEquipped) parts.push("unequipped");
+    if (f.hideLocked) parts.push("unlocked");
+    if (f.notInPreset) parts.push("not in a preset");
+  }
   if (f.enhanceZero) parts.push("+0");
   if (f.breakthroughZero) parts.push("T0");
   if (f.notReforged) parts.push("not reforged");

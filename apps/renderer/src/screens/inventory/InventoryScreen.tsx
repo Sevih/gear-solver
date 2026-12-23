@@ -7,6 +7,7 @@ import type { QualityTier } from "../../lib/quality.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, SCRAP_CATEGORIES, scopeSlots, strayCriteria, tabSlots, talismanEffectOf, type FilterState, type InvTab, type ScrapCategory } from "./filters.js";
 import { withBetterReactors } from "../../lib/inventory/betterReactors.js";
 import { withCopies } from "../../lib/inventory/copies.js";
+import { pieceUses, storedUses, withUses } from "../../lib/inventory/pieceUses.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
 import { SubTabBar, SlotBar } from "./InventoryTabs.js";
@@ -144,7 +145,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const scrapDefaults = useMemo(() => (scrapMode ? { gear: scrapDefaultPresets("gear"), special: scrapDefaultPresets("special") } : null), [scrapMode, filterModalOpen]);
 
   // The grid's pieces, the Chaos reactors / modules among them (Special Gear).
-  const owned = useMemo<UiPiece[]>(() => (inventory ? withCopies(inventory.gear.map((g) => toUiPiece(g, game))) : []), [inventory, game]);
+  const stored = storedUses();
+  const uses = useMemo(() => (inventory ? pieceUses(inventory, stored) : null), [inventory, stored]);
+  const owned = useMemo<UiPiece[]>(() => (inventory ? withCopies(withUses(inventory.gear.map((g) => toUiPiece(g, game)), uses)) : []), [inventory, game, uses]);
   // Whether a Reactor is outclassed depends, on Scrap, on what the other rules offer.
   const ui = useMemo(() => (scrapMode ? withBetterKept(owned, specialRules) : withBetterReactors(owned)), [scrapMode, owned, specialRules]);
   // No inventory yet is not an empty one: until it loads, `ui` is empty and
@@ -684,6 +687,11 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
               <span className="ml-2 text-[11px] text-white/60">Pieces matching any rule</span>
             )}
           </div>
+        )}
+        {scrapMode && inventory && !uses && (
+          <p role="alert" className="pb-2 text-[11.5px] text-amber-200">
+            Your presets, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.
+          </p>
         )}
         {scrapMode && !scrapReady && (
           <p className="pb-2 text-[11.5px] text-amber-200">

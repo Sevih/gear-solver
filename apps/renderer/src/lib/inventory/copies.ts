@@ -15,9 +15,9 @@ export const MODULE_COPIES_KEPT = 5;
 export const TALISMAN_COPIES_KEPT = 4;
 export const MAX_COPIES_KEPT = 20;
 
-/** In use, or invested in: kept first and never extra. */
+/** In use (a preset, a team… included), or invested in: kept first and never extra. */
 export function inUse(p: UiPiece): boolean {
-  return p.status === "equipped" || p.locked || p.enhance > 0 || !!p.gemSlots?.some((s) => s.gem);
+  return p.status === "equipped" || p.locked || !!p.uses?.length || p.enhance > 0 || !!p.gemSlots?.some((s) => s.gem);
 }
 
 /** Null when an id is unknown: such a piece has no place, so is never extra. */

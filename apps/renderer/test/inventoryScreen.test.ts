@@ -118,7 +118,7 @@ const piece = (uid: string, slot: GearSlot, ticks: number[]): GearPiece => ({
 });
 const helmet = piece("1", "helmet", [4, 4, 3, 3]);
 const talisman = piece("2", "ooparts", []);
-const inventory = { gear: [helmet, talisman], characters: [] } as unknown as Inventory;
+const inventory = { gear: [helmet, talisman], characters: [], presets: [] } as unknown as Inventory;
 const helmetTier = toUiPiece(helmet).quality!.tier;
 
 /** Every element of the tree, depth first. */
@@ -147,7 +147,7 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
 
   it("no 5★ and no Epic left: the rules keep their criterion, so no 6★ Legendary is offered", () => {
     const free = [{ ...helmet, enhanceLevel: 0 }, { ...talisman, enhanceLevel: 0 }];
-    const inv = { gear: free, characters: [] } as unknown as Inventory;
+    const inv = { gear: free, characters: [], presets: [] } as unknown as Inventory;
     for (const rule of [0, 2]) {
       runtime.reset();
       session.clear();
@@ -161,7 +161,7 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
   });
 
   it("a visit to Special Gear leaves Gear's rules whole, and edits its own", () => {
-    const inv = { gear: [{ ...talisman, star: 5 }], characters: [] } as unknown as Inventory;
+    const inv = { gear: [{ ...talisman, star: 5 }], characters: [], presets: [] } as unknown as Inventory;
     const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
     for (const tab of ["special", "all"] as const) {
       find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab(tab);
@@ -176,7 +176,7 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
 });
 
 describe("InventoryScreen — Scrap lists", () => {
-  const inv = { gear: [{ ...helmet, enhanceLevel: 0 }, talisman, piece("3", "exclusive", [])], characters: [] } as unknown as Inventory;
+  const inv = { gear: [{ ...helmet, enhanceLevel: 0 }, talisman, piece("3", "exclusive", [])], characters: [], presets: [] } as unknown as Inventory;
   const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
   const shown = (tree: unknown) => find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id);
   const press = (tree: unknown, label: string) => {
@@ -195,7 +195,7 @@ describe("InventoryScreen — Scrap lists", () => {
 
   it("a click on a rule highlights its pieces, a second one stops; the list and the selection don't move", () => {
     const five = { ...helmet, uid: "5", star: 5, enhanceLevel: 0 };
-    const two = { gear: [five, { ...helmet, enhanceLevel: 0 }, talisman], characters: [] } as unknown as Inventory;
+    const two = { gear: [five, { ...helmet, enhanceLevel: 0 }, talisman], characters: [], presets: [] } as unknown as Inventory;
     const draw = (mode: "scrap" | "pieces" = "scrap") => runtime.render(() => InventoryScreen({ inventory: two, game: null, mode }));
     session.set("gs.inv.tab", JSON.stringify("gear"));
     session.set("gs.gear.scrap.filters", rulesCodec("gear").serialize([SCRAP_5.filters(), { ...emptyFilters(), stars: new Set([6]) }]));
@@ -233,7 +233,7 @@ describe("InventoryScreen — Scrap lists", () => {
   it("a piece with an Astral Prism: marked on Scrap, left out of Select all shown and counted, taken by a click", () => {
     const prism = { itemId: 1, element: "CET_FIRE", level: 1, content: "BT_STAT_WORLD_BOSS", stat: "atk", value: 5, percent: true };
     const reactor = (uid: string, prisms?: unknown[]) => ({ ...piece(uid, "chaosReactor", []), rarity: "epic", prisms });
-    const two = { gear: [reactor("7"), reactor("8", [prism, prism])], characters: [] } as unknown as Inventory;
+    const two = { gear: [reactor("7"), reactor("8", [prism, prism])], characters: [], presets: [] } as unknown as Inventory;
     session.set("gs.inv.tab", JSON.stringify("special"));
     session.set("gs.gear.scrap.specialFilters", rulesCodec("special").serialize([{ ...emptyFilters(), slots: new Set(["reactor"]) }]));
     session.set("gs.gear.scrap.selectMode", "true");
@@ -436,7 +436,7 @@ describe("InventoryScreen — auto-prune waits for the inventory", () => {
 
   it("an empty inventory, loaded, prunes them", () => {
     seedSession("all", kept());
-    const empty = { gear: [], characters: [] } as unknown as Inventory;
+    const empty = { gear: [], characters: [], presets: [] } as unknown as Inventory;
     const tree = runtime.render(() => InventoryScreen({ inventory: empty, game: null }));
     expect(find<ModalProps>(tree, FilterModal).props.current.subs.size).toBe(0);
   });
@@ -459,7 +459,7 @@ describe("InventoryScreen — auto-prune of the +15 passives", () => {
     ...piece("5", "weapon", []),
     main: [{ stat: "dmgUp", value: 120, percent: true, source: "singularity", name: DS, desc: "[A] Increases DMG", combatOnly: true }],
   } as GearPiece;
-  const withPassive = { gear: [helmet, talisman, weapon], characters: [] } as unknown as Inventory;
+  const withPassive = { gear: [helmet, talisman, weapon], characters: [], presets: [] } as unknown as Inventory;
 
   it("a family no piece of the scope carries is dropped, the one carried stays", () => {
     seedSession("all", { ...emptyFilters(), passives: new Set([DS, "DMG Increase vs Fire"]) });
@@ -483,7 +483,7 @@ describe("InventoryScreen — auto-prune of the +15 passives", () => {
 describe("InventoryScreen — filter preset applied on another scope", () => {
   // EFF only on boots: available on Gear with no slot, absent from the helmets.
   const boots: GearPiece = { ...piece("3", "boots", []), subs: [{ stat: "eff", value: 8, percent: true, ticks: 2, reforgeTicks: 0 }] };
-  const withBoots = { gear: [helmet, talisman, boots], characters: [] } as unknown as Inventory;
+  const withBoots = { gear: [helmet, talisman, boots], characters: [], presets: [] } as unknown as Inventory;
   const screen = () => InventoryScreen({ inventory: withBoots, game: null });
 
   it("Helmet + sub EFF: EFF stays, greyed in the modal, and the line counts it", () => {

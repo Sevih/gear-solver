@@ -303,6 +303,11 @@ describe("presets — PresetOrderList (shape from the decompiled client, no capt
   }];
   const list = [...raw(1), ...raw(2), ...raw(3, 1), ...raw(4, 0, 1)];
 
+  it("a capture without a preset list says so, an empty list doesn't", () => {
+    expect(parseInventory({ ItemList: [] })).toMatchObject({ presets: [], presetsUnread: true });
+    expect(parseInventory({ ItemList: [], PresetList: [] })).not.toHaveProperty("presetsUnread");
+  });
+
   it("reads each preset's SortOrder by Num; a Num without an entry is 0", () => {
     const inv = parseInventory({
       ItemList: [],

@@ -79,6 +79,7 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
       title={[
         piece.name,
         prisms && `CARRIES ${prisms.length === 1 ? "AN ASTRAL PRISM" : `${prisms.length} ASTRAL PRISMS`} (${prisms.map((p) => p.title).join(", ")})`,
+        !!piece.uses?.length && `in ${piece.uses.join(", ")}`,
         selected && "selected (Ctrl+click to unselect)",
         excluded && "never used (right-click to allow)",
       ].filter(Boolean).join(" — ")}

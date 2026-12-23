@@ -778,9 +778,11 @@ A dense, searchable grid of every gear piece you own.
   your whole inventory, equipped and Legendary ones too; between two with the very same lines, one stands
   first. In Scrap, a Reactor another rule offers doesn't count: selling all that is listed still leaves N.
 - **Extra copies** (Talismans and Modules): the pieces **beyond N copies** — the same talisman with the same
-  main stat, or the same Module effect for the same class, Legendary then best rank kept first. An equipped, locked,
+  main stat, or the same Module effect for the same class, Legendary then best rank kept first. An equipped, locked, preset,
   enhanced or gemmed copy counts among the N and never shows; a 5★ talisman never counts among the 6★. Copies are
   counted on your whole inventory: the other filters and the search don't change which ones are extra.
+- **Not in a preset** (top of the modal) leaves out the pieces held by an in-game preset, a local preset, a saved
+  build, a team or a Worklist line; a tile's tooltip names them. If one of these can't be read, it hides every piece.
 - **Hide locked** (top of the modal) leaves out locked pieces; **No gems** keeps the Talismans and EE without a gem.
 - **Base rolls** (in the Filter modal): the initial tiers of a piece's substats, best line first,
   before reforge and enhancement — the same "3/3/3/1" as the Transistone reroll. Pick an operator
@@ -799,11 +801,12 @@ A dense, searchable grid of every gear piece you own.
   on Apply. A selected value no piece of the view carries stays in the modal, dimmed, so you can
   remove it, also when the filter set changes the slots or the sub-tab: nothing is dropped
   without a click of yours, and a line above the grid counts them ("2 filters without an
-  available piece", in Pieces only). Three built-in sets (always first, can't be deleted) keep the unequipped gear
+  available piece", in Pieces only). The built-in sets (always first, can't be deleted) all leave out the
+  pieces equipped, locked or in a preset (as **Not in a preset** above). Three keep the gear
   (weapon, accessory, armor) at +0, T0, never reforged: **Scrap 5★** every such 5★ piece, **Scrap
   6★** the 6★ ones with Base rolls **not at least 3/3/3/X** — the pieces without three lines at 3 —,
   **Scrap non-legendary** every Normal, Superior and Epic one, whatever its stars and rolls. Five more
-  are for Special Gear, unequipped and unlocked: **Scrap 5★ talismans** (at +0, without a gem), **Scrap extra
+  are for Special Gear: **Scrap 5★ talismans** (at +0, without a gem), **Scrap extra
   talismans** (at +0, without a gem, beyond 4 copies), **Scrap
   useless reactors** (Epic, every line a Crit DMG Reduction or Resilience at any rank, or a DMG Increase or
   DMG Reduction against an element below rank A),
@@ -848,7 +851,7 @@ The same grid, set up to pick what to sell or dissolve:
 - Special Gear opens on **Scrap 5★ talismans**, **Scrap extra talismans**, **Scrap useless reactors**, **Scrap outclassed reactors** and **Scrap extra modules**.
 - Gear opens on three rules, the built-in **Scrap 5★**, **Scrap 6★** and **Scrap non-legendary** filter
   sets above (every 5★, the 6★ not at least 3/3/3/X, everything below Legendary), and keeps its own filters, apart from Pieces'. They are
-  **rules**: a row of chips under the slot bar shows one per rule (`1 · 5★ · unequipped · …`,
+  **rules**: a row of chips under the slot bar shows one per rule (`1 · 5★ · not in use · …`,
   `2 · 6★ · not ≥ 3/3/3/X · …`). Click a chip to make it the active rule — **Filter** and
   the slot bar edit that one; **+ Rule** adds an empty rule and opens Filter on it; **×** removes a
   rule. With two rules or more the grid shows the pieces matching **any** rule (the line "Pieces

@@ -49,14 +49,15 @@ function FPill({
 }
 
 function Checkbox({
-  label, sub, checked, tone = "cyan", onChange,
-}: { label: string; sub?: string; checked: boolean; tone?: "cyan" | "emerald" | "violet"; onChange: () => void }) {
+  label, sub, title, checked, tone = "cyan", onChange,
+}: { label: string; sub?: string; title?: string; checked: boolean; tone?: "cyan" | "emerald" | "violet"; onChange: () => void }) {
   const toneClass = tone === "emerald" ? "border-emerald-400/60 bg-emerald-500/30"
                     : tone === "violet" ? "border-violet-400/60 bg-violet-500/30"
                     : "border-cyan-400/60 bg-cyan-500/30";
   return (
     <button
       onClick={onChange}
+      title={title}
       className="flex w-full items-start gap-2 rounded px-1 py-1 text-left hover:bg-white/3"
     >
       <span
@@ -611,6 +612,7 @@ export function FilterModal({
             {shows("singularityOnly") && <Checkbox label="Singularity only" checked={draft.singularityOnly} tone="violet" onChange={() => setDraft({ ...draft, singularityOnly: !draft.singularityOnly })} />}
             <Checkbox label="Hide equipped" checked={!draft.showEquipped} onChange={() => setDraft({ ...draft, showEquipped: !draft.showEquipped })} />
             <Checkbox label="Hide locked" checked={draft.hideLocked} onChange={() => setDraft({ ...draft, hideLocked: !draft.hideLocked })} />
+            <Checkbox label="Not in a preset" title="Hide the pieces held by an in-game preset, a local preset, a saved build, a team or the Worklist" checked={draft.notInPreset} onChange={() => setDraft({ ...draft, notInPreset: !draft.notInPreset })} />
             {shows("noGems") && <Checkbox label="No gems" checked={draft.noGems} onChange={() => setDraft({ ...draft, noGems: !draft.noGems })} />}
             {shows("enhanceZero") && <Checkbox label="+0 only" checked={draft.enhanceZero} onChange={() => setDraft({ ...draft, enhanceZero: !draft.enhanceZero })} />}
             {shows("breakthroughZero") && <Checkbox label="T0 only" checked={draft.breakthroughZero} onChange={() => setDraft({ ...draft, breakthroughZero: !draft.breakthroughZero })} />}
@@ -914,7 +916,7 @@ export function FilterModal({
                   Copies: {[
                     slots.includes("talisman") && "the same talisman with the same main stat",
                     slots.includes("module") && "the same Module effect for the same class, Legendary then best rank kept first",
-                  ].filter(Boolean).join("; ")}. Equipped, locked, enhanced or gemmed ones are kept first and never listed. Counted on your whole inventory.
+                  ].filter(Boolean).join("; ")}. Equipped, locked, preset, enhanced or gemmed ones are kept first and never listed. Counted on your whole inventory.
                 </span>
               </label>
             </ModalSection>

@@ -116,7 +116,7 @@ const item = (stages: number[]): RawItem => ({
 /** A free +0 T0 never-reforged piece of `stars` stars with these base stages. */
 const piece = (stars: number, stages: number[], over: Partial<UiPiece> = {}): UiPiece => ({
   ...toUiPiece(parseGearPiece(item(stages))),
-  slot: "helmet", stars, enhance: 0, bt: 0, reforge: { n: 0, max: 5 }, status: "free", ...over,
+  slot: "helmet", stars, enhance: 0, bt: 0, reforge: { n: 0, max: 5 }, status: "free", uses: [], ...over,
 });
 
 describe("Scrap 5★ and Scrap 6★ (built-ins)", () => {
