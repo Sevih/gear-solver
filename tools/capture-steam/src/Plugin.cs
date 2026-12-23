@@ -49,7 +49,7 @@ namespace GearSolverCapture
     /// and return. Every hook body is wrapped so a plugin bug can never bubble
     /// into the game's network callback.
     ///
-    /// Output mirrors tools/capture/addon.py: <c>user_item.json</c>,
+    /// Output: <c>user_item.json</c>,
     /// <c>user_character.json</c>, … plus a <c>.captured</c> sentinel once the
     /// inventory landed, an <c>equip-events.ndjson</c> journal of the gear moves,
     /// gem, substat and upgrade changes, sales, dissolves, lock toggles and gem merges made in-game
@@ -544,8 +544,7 @@ namespace GearSolverCapture
     /// the older one on disk — and files are never interleaved.</summary>
     internal static class Sink
     {
-        /// <summary>Exact response path → output basename. Same table as
-        /// tools/capture/addon.py — keep them in sync.</summary>
+        /// <summary>Exact response path → output basename.</summary>
         private static readonly Dictionary<string, string> Want = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "/user/item", "user_item" },
