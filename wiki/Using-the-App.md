@@ -849,13 +849,14 @@ The same grid, set up to pick what to sell or dissolve:
   matching any rule" says so), and the Scrap value card prices them together: for example
   "6★, not ≥ 3/3/2/X" plus "5★".
 - The link at the right of the slot bar puts the rules Scrap opens on back. To choose them, pick a
-  filter set in **Filter › Filter sets** and click **Use for Scrap**: it is added as one more rule, in the list of the kind it is about,
+  filter set in **Filter › Filter sets** and click **Use for Scrap**: it is added as one more rule, in the list of the kind it is about
   (marked "(Scrap default)" in the list); on a set already in, the button reads **Drop from Scrap**
   and removes it. The link carries the names of these sets (`Scrap 5★ + Scrap 6★ + Scrap non-legendary`).
   Deleting a set drops it; when none is left that list goes back to its built-in ones. A Scrap
   left on the former two (5★ and 6★) gets the third by itself; drop it and it stays dropped.
 - **Selection mode is on**: a click on a tile selects or unselects it (and shows its card).
-  The selection, the sub-tab, the sort and the piece shown are the same as in Pieces.
+  The selection, the sub-tab, the sort and the piece shown are the same as in Pieces; an EE selected
+  there isn't counted here.
 - The **Scrap value** card is always there: it prices your selection, or the pieces on screen when
   nothing is selected. When the synced game tables carry no sell / dissolve values, a line above the
   grid says so instead (sync game data in **Settings › Data & updates**).

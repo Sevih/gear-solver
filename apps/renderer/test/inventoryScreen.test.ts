@@ -7,7 +7,7 @@
 // ItemDetail.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
-import type { GearPiece, GearSlot, Inventory } from "@gear-solver/core";
+import type { GameData, GearPiece, GearSlot, Inventory } from "@gear-solver/core";
 import { toUiPiece } from "../src/design/adapter.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, type FilterState } from "../src/screens/inventory/filters.js";
 import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_TALISMAN_5, saveInventoryFilterPreset } from "../src/lib/storage/inventoryFilterPresets.js";
@@ -182,6 +182,19 @@ describe("InventoryScreen — Scrap lists", () => {
     const b = [...walk(tree)].find((el) => el.type === "button" && [(el.props as { children: unknown }).children].flat().join("") === label);
     (b as ReactElement<{ onClick: () => void }>).props.onClick();
   };
+
+  /** Tables just full enough for the Scrap value card. */
+  const scrapGame = new Proxy({ equipment: { 1: { canSell: true } } }, { get: (t, k) => (t as Record<PropertyKey, unknown>)[k] ?? {} }) as unknown as GameData;
+
+  it("an EE selected on Pieces isn't counted on Scrap, and stays selected on Pieces", () => {
+    session.set("gs.inv.selection", JSON.stringify(["2", "3"]));
+    const grid = (mode: "scrap" | "pieces") => find<{ selection?: Set<string> }>(
+      runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, mode })), VirtualGearGrid).props.selection;
+    expect(grid("scrap")).toEqual(new Set(["2"]));
+    expect(JSON.parse(session.get("gs.inv.selection")!)).toEqual(["2", "3"]);
+    runtime.reset();
+    expect(grid("pieces")).toEqual(new Set(["2", "3"]));
+  });
 
   it("a rule added on Special Gear offers nothing until filled, then its own pieces only, never the EE", () => {
     session.set("gs.inv.tab", JSON.stringify("special"));

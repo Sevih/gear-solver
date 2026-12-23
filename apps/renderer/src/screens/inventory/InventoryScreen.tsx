@@ -124,7 +124,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
   const [dir, setDir] = useSessionState<"asc" | "desc">("gs.inv.dir", "desc");
   const [selectedId, setSelectedId] = useSessionState<string | null>("gs.inv.selected", null);
-  const [selection, setSelection] = useSessionState<Set<string>>("gs.inv.selection", () => new Set(), SELECTION_CODEC);
+  const [storedSelection, setSelection] = useSessionState<Set<string>>("gs.inv.selection", () => new Set(), SELECTION_CODEC);
   const [piecesSelectMode, setPiecesSelectMode] = useSessionState("gs.inv.selectMode", false);
   const [scrapSelectMode, setScrapSelectMode] = useSessionState("gs.gear.scrap.selectMode", true);
   // Scrap without the tables' scrap fields has no card to select for: a click
@@ -434,6 +434,12 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
     for (const p of ui) m.set(p.id, p);
     return m;
   }, [ui]);
+  // One selection for both views, but Scrap leaves the EE out of it: they are
+  // never priced nor counted there, and still selected back on Pieces.
+  const selection = useMemo(
+    () => (scrapMode ? new Set([...storedSelection].filter((id) => uiById.get(id)?.slot !== "exclusive")) : storedSelection),
+    [scrapMode, storedSelection, uiById],
+  );
   const selected = selectedId ? uiById.get(selectedId) ?? null : null;
 
   // The card's selection and the piece shown lose the pieces that left the
@@ -650,7 +656,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         )}
         {scrapMode && shownRuleCount === 0 && (
           <p className="pb-2 text-[12px] text-white/70">
-            No {tab === "special" ? "Special Gear " : tab === "gear" ? "Gear " : ""}rule: no piece is offered. Add one with <b>+ Rule</b> to list the pieces you want to sell or dissolve.
+            No {tab === "special" ? "Special Gear " : tab === "gear" ? "Gear " : ""}rule: no piece is offered. Add one to list the pieces you want to sell or dissolve.
           </p>
         )}
         {offTab && (
