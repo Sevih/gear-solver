@@ -4,7 +4,9 @@
  * can't explain a place in the ranking. A mark never removes anybody: the
  * line goes under the list, with its reason, and stays usable.
  *
- * One weak sign isn't enough: half of the heroes at least, and three.
+ * One weak sign isn't enough: half of the heroes at least, and three. Only in
+ * the season's hardest league: elsewhere a strong player ahead of growing
+ * ones, or a team still growing, is no surprise.
  */
 import { expToLevel, type GameData, type RankedEntry, type RankedTeam } from "@gear-solver/core";
 import { rankedHeroes, type RankedHero } from "./rankedTeam.js";
@@ -27,7 +29,7 @@ const TEAMS_TO_COMPARE = 3;
 export function unusualScore(entries: readonly RankedEntry[], i: number): string | null {
   const next = entries.slice(i + 1, i + 11).map((e) => e.damage).sort((a, b) => a - b);
   const median = next[Math.floor(next.length / 2)] ?? 0;
-  if (next.length < 5 || median <= 0) return null;
+  if (next.length < 10 || median <= 0) return null;
   const ratio = entries[i]!.damage / median;
   return ratio >= SCORE_RATIO ? `score ${Math.floor(ratio)} times the next ones` : null;
 }
@@ -43,20 +45,25 @@ export function unfinishedTeam(heroes: readonly RankedHero[], game: Pick<GameDat
   return said.flatMap(([of, what]) => (count(of) > 0 ? [`${count(of)} ${count(of) === 1 ? "hero" : "heroes"} ${what}`] : [])).join(", ");
 }
 
-/** Why each player marked is, by player. `hardest`: the league where every hero
- *  is expected finished; elsewhere a team still growing is no surprise. */
-export function unusualPlayers(entries: readonly RankedEntry[], teams: readonly RankedTeam[], parts: readonly PlanPart[], hardest: boolean, game: Pick<GameData, "characters" | "expCharacter">): Map<string, string> {
+/** The scores marked in one ranking, by player. */
+export function unusualScores(entries: readonly RankedEntry[]): Map<string, string> {
+  return new Map(entries.flatMap((e, i) => { const why = unusualScore(entries, i); return why ? [[e.player, why] as const] : []; }));
+}
+
+/** The teams marked, by player: the same whatever ranking is shown. */
+export function unusualTeams(teams: readonly RankedTeam[], parts: readonly PlanPart[], game: Pick<GameData, "characters" | "expCharacter">): Map<string, string> {
   const out = new Map<string, string>();
-  const say = (player: string, why: string | null) => { if (why) out.set(player, [out.get(player), why].filter(Boolean).join("; ")); };
-  entries.forEach((e, i) => say(e.player, unusualScore(entries, i)));
-  const heroesOf = new Map(teams.map((t) => [t.player, rankedHeroes(t, [], parts)]));
-  if (hardest) for (const [player, heroes] of heroesOf) say(player, unfinishedTeam(heroes, game));
-  // Compared with the teams nothing marks so far.
-  const usual = [...heroesOf].filter(([p]) => !out.has(p));
+  const heroesOf = teams.map((t) => [t.player, rankedHeroes(t, [], parts)] as const);
+  for (const [player, heroes] of heroesOf) {
+    const why = unfinishedTeam(heroes, game);
+    if (why) out.set(player, why);
+  }
+  // Compared with the finished teams only.
+  const usual = heroesOf.filter(([p]) => !out.has(p));
   for (const [player, heroes] of usual) {
     const others = usual.filter(([p]) => p !== player);
     const theirs = new Set(others.flatMap(([, hs]) => hs.map((h) => h.theirs.charId)));
-    if (heroes.length > 0 && others.length >= TEAMS_TO_COMPARE && heroes.every((h) => !theirs.has(h.theirs.charId))) say(player, `no hero in common with the ${others.length} other teams opened`);
+    if (heroes.length > 0 && others.length >= TEAMS_TO_COMPARE && heroes.every((h) => !theirs.has(h.theirs.charId))) out.set(player, `no hero in common with the ${others.length} other teams opened`);
   }
   return out;
 }

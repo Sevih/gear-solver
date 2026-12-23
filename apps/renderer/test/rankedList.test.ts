@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameData, RankedEntry, RankedTeam } from "@gear-solver/core";
 import { rankedRows } from "../src/lib/teams/rankedList.js";
-import { unfinishedTeam, unusualPlayers, unusualScore } from "../src/lib/teams/rankedUnusual.js";
+import { unfinishedTeam, unusualScore, unusualScores, unusualTeams } from "../src/lib/teams/rankedUnusual.js";
 import type { RankedHero } from "../src/lib/teams/rankedTeam.js";
 import { BACKUP_KEYS, STORAGE_KEYS } from "../src/lib/storage/keys.js";
 import { RankedPanel, type RankedPanelProps } from "../src/screens/teams/RankedPanel.js";
@@ -42,8 +42,8 @@ describe("the lines worth a second look", () => {
   it("no hero in common with the others, once three others are known", () => {
     const of = (player: string, charId: number) => ({ ...team(player), inventory: { characters: [{ uid: "a", charId, stars: 9, exp: 110 }], gear: [] } }) as unknown as RankedTeam;
     const teams = [of("a", 1), of("b", 1), of("c", 1), of("odd", 2)];
-    expect([...unusualPlayers([], teams, ["team1"], true, GAME)]).toEqual([["odd", "no hero in common with the 3 other teams opened"]]);
-    expect(unusualPlayers([], teams.slice(1), ["team1"], true, GAME).size).toBe(0);
+    expect([...unusualTeams(teams, ["team1"], GAME)]).toEqual([["odd", "no hero in common with the 3 other teams opened"]]);
+    expect(unusualTeams(teams.slice(1), ["team1"], GAME).size).toBe(0);
   });
   it("out of the ten, still listed when a place there would show them", () => {
     const r = rankedRows(entries, [], new Set(), new Map([["p1", "why"], ["p14", "why"]]));
@@ -61,6 +61,17 @@ describe("the players offered", () => {
   });
   it("no ranking read: the teams opened alone", () => {
     expect(rankedRows([], [team("x")], new Set())).toMatchObject({ top: [], opened: [{ player: "x" }], hidden: [] });
+  });
+  it("on screen: the mark in the hardest league only, and undone both ways", () => {
+    const far = entries.map((e) => (e.rank === 1 ? { ...e, damage: 9000 } : e));
+    expect([...unusualScores(far).keys()]).toEqual(["p1"]);
+    const html = (hardest: boolean, normal: string[] = []) => {
+      vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "gs.teams.rankedNormal" ? JSON.stringify(normal) : null), setItem: () => {} });
+      const props: RankedPanelProps = { ranking: { at: 0, server: [], global: far }, teams: [], roster: [], parts: ["team1"], nameOf: () => "Hero", game: GAME, hardest, reading: null, busy: false, warningOf: () => null, onUse: () => {}, onClose: () => {} };
+      const h = renderToStaticMarkup(createElement(RankedPanel, props));
+      return [h.includes("Worth a second look"), h.includes("Show normally"), h.includes("Mark again")];
+    };
+    expect([html(true), html(false), html(true, ["p1"]), html(false, ["p1"])]).toEqual([[true, true, false], [false, false, false], [false, false, true], [false, false, false]]);
   });
   it("whom the user hid stays on this install: known to the app, never in a backup", () => {
     expect(STORAGE_KEYS.some((k) => k.key === "gs.teams.rankedHidden")).toBe(true);

@@ -1221,9 +1221,9 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   - **Choix** (`lib/teams/rankedList.ts`, `RankedPanel.tsx`) : les 10 premiers, mondial ou serveur, avec leur score ; l'équipe n'est connue qu'une fois
     le joueur ouvert en jeu. « Hide » écarte un joueur pour de bon, le suivant prend sa place ; plus bas, les autres équipes ouvertes. Aucun nom ni
     identifiant : un code fait par le plugin avec une clé propre à l'installation (`RankingKey`). La liste des joueurs écartés n'est pas dans la sauvegarde.
-  - **Repère** (`lib/teams/rankedUnusual.ts`) : une ligne douteuse sort des 10 et passe en bas, avec sa raison ; elle reste utilisable et « Show
-    normally » la remet. Score : au moins 3 fois la médiane des 10 suivants. Équipe : la moitié des héros, et au moins 3, sous 6★, sous le niveau 100
-    ou avec trois pièces sous +5 (ligue la plus haute seulement ; une pièce absente ne dit rien, les équipes enregistrées par le jeu en perdent), ou aucun héros commun avec les autres équipes ouvertes (au moins 3).
+  - **Repère** (`lib/teams/rankedUnusual.ts`) : une ligne douteuse sort des 10 et passe en bas, avec sa raison ; elle reste utilisable, « Show
+    normally » la remet et « Mark again » le défait. Ligue la plus haute seulement. Score : au moins 3 fois la médiane des 10 suivants. Équipe : la moitié des héros, et au moins 3, sous 6★, sous le niveau 100
+    ou avec trois pièces sous +5 (une pièce absente ne dit rien, les équipes enregistrées par le jeu en perdent), ou aucun héros commun avec les autres équipes ouvertes (au moins 3).
   - **Vitesse** : au moins celle du joueur, dans son ordre de passage. Le plus rapide est construit d'abord, chacun reste sous ceux d'avant (`speedRange`).
   - **Relâche** (`solveRanked`), dans cet ordre : effets (arme, accessoire, Talisman), sets, CHC, EFF, stats principales, vitesse, ordre ; ce qui n'était pas en cause est redemandé ensuite, et une
     vitesse relâchée remonte aussi haut que possible (`SPEED_TRIES`). Le build garde la liste (`TeamBuild.ranked`) : « ! » et une ligne sur le héros.

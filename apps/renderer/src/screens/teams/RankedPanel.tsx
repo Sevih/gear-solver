@@ -12,7 +12,7 @@ import { CyanButton, GhostButton } from "../../design/Shell.js";
 import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { num } from "../../lib/format.js";
 import { rankedRows, type RankedRow } from "../../lib/teams/rankedList.js";
-import { unusualPlayers } from "../../lib/teams/rankedUnusual.js";
+import { unusualScores, unusualTeams } from "../../lib/teams/rankedUnusual.js";
 import { rankedHeroes } from "../../lib/teams/rankedTeam.js";
 import type { PlanPart } from "../../lib/teams/teams.js";
 
@@ -32,7 +32,7 @@ export interface RankedPanelProps {
   parts: readonly PlanPart[];
   nameOf: (charId: number) => string;
   game: GameData;
-  /** The season's hardest league: every hero is expected finished there. */
+  /** The season's hardest league: unusual lines are marked there only. */
   hardest: boolean;
   /** The player whose team is being read, and whether anything else runs. */
   reading: string | null;
@@ -50,11 +50,11 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, harde
   const [showHidden, setShowHidden] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const hidden = Array.isArray(stored) ? stored : [];
-  const marks = useMemo(() => {
-    const found = unusualPlayers(ranking?.[scope] ?? [], teams, parts, hardest, game);
-    for (const p of Array.isArray(normal) ? normal : []) found.delete(p);
-    return found;
-  }, [ranking, scope, teams, parts, hardest, game, normal]);
+  const kept = Array.isArray(normal) ? normal : [];
+  const teamMarks = useMemo(() => (hardest ? unusualTeams(teams, parts, game) : new Map<string, string>()), [teams, parts, hardest, game]);
+  const scoreMarks = useMemo(() => (hardest ? unusualScores(ranking?.[scope] ?? []) : new Map<string, string>()), [ranking, scope, hardest]);
+  const whyOf = (player: string) => [scoreMarks.get(player), teamMarks.get(player)].filter(Boolean).join("; ");
+  const marks = new Map([...scoreMarks.keys(), ...teamMarks.keys()].filter((p) => !kept.includes(p)).map((p) => [p, whyOf(p)]));
   const rows = rankedRows(ranking?.[scope] ?? [], teams, new Set(hidden), marks);
 
   const line = (r: RankedRow, isHidden = false) => {
@@ -103,7 +103,12 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, harde
               )}
               {r.unusual && (
                 <span title="Put this player back among the others">
-                  <GhostButton className={SMALL} onClick={() => setNormal([...(Array.isArray(normal) ? normal : []), r.player])}>Show normally</GhostButton>
+                  <GhostButton className={SMALL} onClick={() => setNormal([...kept, r.player])}>Show normally</GhostButton>
+                </span>
+              )}
+              {kept.includes(r.player) && whyOf(r.player) && (
+                <span title={`Unusual: ${whyOf(r.player)}. Back under the list.`}>
+                  <GhostButton className={SMALL} onClick={() => setNormal(kept.filter((p) => p !== r.player))}>Mark again</GhostButton>
                 </span>
               )}
               <span title="Leave this player out of the list, this season and the next ones. The next in the ranking takes the place.">
