@@ -85,8 +85,17 @@ export function heroWaves(picked: ReadonlyMap<number, { team: Team }>): Map<stri
   return out;
 }
 
+export interface MissingNeed { element: string; count: number }
+
+/** « CET_DARK » → « Dark ». */
+export const elementName = (e: string): string => e.replace(/^CET_/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
+/** « 1 more Dark hero needed ». */
+export const needsText = (missing: readonly MissingNeed[]): string =>
+  missing.map((n) => `${n.count} more ${elementName(n.element)} hero${n.count === 1 ? "" : "es"} needed`).join(", ");
+
 /** What `team` lacks to enter the fight of `boss`. */
-export function missingNeeds(table: ChaosRiftTable, boss: string, team: Team, elementOf: (uid: string) => string | null): Array<{ element: string; count: number }> {
+export function missingNeeds(table: ChaosRiftTable, boss: string, team: Team, elementOf: (uid: string) => string | null): MissingNeed[] {
   return (table.bosses[boss]?.needs ?? []).flatMap((n) => {
     const have = team.members.filter((m) => elementOf(m.heroUid) === n.element).length;
     return have < n.count ? [{ element: n.element, count: n.count - have }] : [];

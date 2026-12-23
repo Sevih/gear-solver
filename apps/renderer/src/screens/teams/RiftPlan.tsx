@@ -17,8 +17,8 @@ import { itemLabel } from "../../data.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import { TEAM_MAX_MEMBERS, type Team } from "../../lib/teams/teams.js";
 import {
-  atTier, depthsOpen, entriesLeft, heroWaves, missingNeeds, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf, waveStatus,
-  type RiftPlan as Plan, type RiftPlans, type WaveStatus,
+  atTier, depthsOpen, elementName, entriesLeft, heroWaves, missingNeeds, needsText, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf, waveStatus,
+  type MissingNeed, type RiftPlan as Plan, type RiftPlans, type WaveStatus,
 } from "../../lib/teams/riftPlan.js";
 import { PlaceArt } from "./TeamsModes.js";
 import { num } from "../../lib/format.js";
@@ -29,7 +29,6 @@ const STATUS_NAME: Record<WaveStatus, string> = { cleared: "Cleared", now: "You 
 const STATUS_TONE: Record<WaveStatus, string> = {
   cleared: "border-emerald-400/35 text-emerald-200", now: "border-violet-300/60 bg-violet-400/20 text-violet-50", next: "border-white/12 text-zinc-400",
 };
-const elementName = (e: string) => e.replace(/^CET_/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 interface Hero { name: string; displayCharId: number; cls: string | null; element: string | null }
 
@@ -195,7 +194,7 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, mis
   pick: string | null;
   heroes: ReadonlyMap<string, Hero>;
   /** The heroes the boss asks for that the team lacks: it can't be picked. */
-  missingOf: (team: Team) => Array<{ element: string; count: number }>;
+  missingOf: (team: Team) => MissingNeed[];
   issuesOf: (team: Team) => string[];
   onPick: (team: string | null) => void;
   onOpen: () => void;
@@ -245,12 +244,11 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, mis
         ) : teams.map((t) => {
           const on = t.id === pick;
           const missing = missingOf(t);
-          const lacks = missing.map((n) => `${n.count} more ${elementName(n.element)} hero${n.count === 1 ? "" : "es"} needed`);
           const issues = issuesOf(t);
           const free = TEAM_MAX_MEMBERS - t.members.length;
           const label = [
             t.name, t.members.map((m) => heroes.get(m.heroUid)?.name ?? "Unknown hero").join(", "),
-            free > 0 && `${free} empty place${free === 1 ? "" : "s"}`, ...lacks, ...issues,
+            free > 0 && `${free} empty place${free === 1 ? "" : "s"}`, needsText(missing), ...issues,
           ].filter(Boolean).join(" · ");
           return (
             <button
@@ -286,7 +284,7 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, mis
 }
 
 /** An element's icon; decorative (its parent says it) without a `label`. */
-function ElementIcon({ element, label }: { element: string; label?: string }) {
+export function ElementIcon({ element, label }: { element: string; label?: string }) {
   return <img src={`/img/ui/elem/IG_Turn_Element_${elementName(element)}.webp`} alt={label ?? ""} title={label} className="h-4.5 w-4.5 shrink-0 object-contain" draggable={false} />;
 }
 

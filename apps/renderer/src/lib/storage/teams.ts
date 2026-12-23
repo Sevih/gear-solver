@@ -73,18 +73,27 @@ export function isReadableTeam(entry: unknown): boolean {
   return readTeam(entry) !== null;
 }
 
+/** A stored list of teams (`gs.teams`, `gs.teams.drafts`); throws on a text
+ *  that isn't JSON. */
+export function parseTeams(raw: string): Team[] {
+  const parsed = JSON.parse(raw) as unknown;
+  if (!Array.isArray(parsed)) return [];
+  const ids = new Set<string>();
+  return parsed.flatMap((e) => {
+    const t = readTeam(e);
+    if (!t || ids.has(t.id)) return [];
+    ids.add(t.id);
+    return [t];
+  });
+}
+
+export const serializeTeams = (teams: readonly Team[]): string =>
+  JSON.stringify(teams.map((t) => ({ ...t, members: t.members.map((m) => ({ ...m, filters: serializeFilters(m.filters) })) })));
+
 export function loadTeams(): Team[] {
   try {
     const raw = localStorage.getItem(KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    if (!Array.isArray(parsed)) return [];
-    const ids = new Set<string>();
-    return parsed.flatMap((e) => {
-      const t = readTeam(e);
-      if (!t || ids.has(t.id)) return [];
-      ids.add(t.id);
-      return [t];
-    });
+    return raw ? parseTeams(raw) : [];
   } catch {
     // Poisoned storage — start fresh rather than crash the tab on mount.
     return [];
@@ -93,8 +102,7 @@ export function loadTeams(): Team[] {
 
 export function persistTeams(teams: readonly Team[]): void {
   try {
-    const out = teams.map((t) => ({ ...t, members: t.members.map((m) => ({ ...m, filters: serializeFilters(m.filters) })) }));
-    localStorage.setItem(KEY, JSON.stringify(out));
+    localStorage.setItem(KEY, serializeTeams(teams));
   } catch {
     // Quota — skip; the next edit retries.
   }
