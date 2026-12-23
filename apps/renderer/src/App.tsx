@@ -691,6 +691,9 @@ export function App() {
                   onBuildTeam={teamBuild.start}
                   onCancelTeamBuild={teamBuild.cancel}
                   teamBuildProgress={teamBuild.progress}
+                  onSuggestSupporters={teamBuild.suggest}
+                  supporterProposal={teamBuild.proposal}
+                  onDismissProposal={teamBuild.dismiss}
                   lineups={lineups}
                   worldBossDeck={worldBossDeck}
                   userGeasLevels={userGeas}

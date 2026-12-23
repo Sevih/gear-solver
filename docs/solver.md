@@ -1217,6 +1217,11 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Un supporter por
 - **Build all** : un seul passage sur les parties de la ligue, dans l'ordre (`useTeamBuild.start` avec plusieurs teams),
   chacune sur l'état que la précédente laisse. La ligne de progression dit le héros, son rang et les combinaisons
   essayées (store externe, pour ne pas redessiner App). Un héros sans résultat dit pourquoi et le passage continue.
+- **Suggest supporters** (`lib/teams/suggestSupporters.ts`, `useTeamBuild.suggest`) : les 12 héros libres au plus fort CP sans
+  équipement par genre de position, résolus seuls au CP sur ce que les deux équipes laissent ; les quatre qui donnent le plus
+  gros total, bonus compris ; puis ces quatre à la suite, sans pièce partagée, ceux qui ont leur bonus d'abord. Rien n'est placé avant
+  « Use these ». Pas un optimum prouvé : le choix se fait avant le partage. Sur le compte de sevih (23/12), 8 s, et même K que tout le
+  roster résolu (2 288 436 contre 2 286 107, 43 s).
 - Non traité : les couples de héros que le jeu refuse dans une même équipe.
 
 ---

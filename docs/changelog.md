@@ -13,6 +13,7 @@
 - ✅ Team 1, Team 2 et quatre supporters pour le boss de la saison, importés du jeu ou ajoutés à la main ; un héros et une pièce une seule fois sur les douze.
 - ✅ « Build all » dans l'ordre, supporters au Combat Power, progression visible ; « Cancel » arrête aussitôt (Build team compris).
 - ✅ Bonus de chaque position de supporter, CP total et dégâts de K, avec l'équipement porté et avec les builds (référence 1 033 154).
+- ✅ « Suggest supporters » propose les quatre ; rien n'est placé avant « Use these ».
 - ⏳ `worldBossSeasons` attend le prochain data-sync ; sans elle, le plan ne s'affiche pas.
 
 ### 🧩 Gear › Scrap : une liste de règles par catégorie (demandes du 23/12, 2026-12-23)

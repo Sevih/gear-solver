@@ -121,6 +121,12 @@ function atSlots(team: Team, slotOf: (m: TeamMember) => number | undefined): Tea
   return { ...team, members: members.sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)) };
 }
 
+/** `members` as the plan's supporters, but those who joined a team since. */
+export function placeSupporters(teams: Team[], boss: string, members: TeamMember[], io: { newId: () => string; now: number }): Team[] {
+  const fighters = planHeroes({ ...planOf(teams, boss), supporters: undefined });
+  return updatePart(teams, boss, "supporters", io, (t) => ({ ...t, members: members.filter((m) => !fighters.has(m.heroUid)) }));
+}
+
 export const supporterAt = (team: Team | undefined, slot: number): TeamMember | null => team?.members.find((m) => m.slot === slot) ?? null;
 
 /** Supporter `heroUid` moved to `slot`, trading places with who is there. */

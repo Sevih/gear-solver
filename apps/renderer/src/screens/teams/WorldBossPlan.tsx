@@ -15,14 +15,14 @@ import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { buildPieces, buildStaleness, moveMember, removeMember, setMemberRule, setMemberTeamCritRate, TEAM_MAX_MEMBERS, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import {
-  addToPlan, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveSupporter, PART_NAME, partsOf, planHeroes, planOf, planOutside, starsOwned, supporterAt,
+  addToPlan, placeSupporters, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveSupporter, PART_NAME, partsOf, planHeroes, planOf, planOutside, starsOwned, supporterAt,
 } from "../../lib/teams/worldBossPlan.js";
 import { teamWorklistFor } from "../../lib/teams/teamWorklist.js";
 import { composeSelected } from "../builder/composition.js";
 import type { SolveCountsStore } from "../builder/solveCounts.js";
 import { MemberRow, newId, TeamCard, type HeroView, type OutsideOf, type PlanCard } from "./TeamCard.js";
 import { PlaceArt } from "./TeamsModes.js";
-import type { TeamBuildState } from "./useTeamBuild.js";
+import type { SupporterProposal, TeamBuildState } from "./useTeamBuild.js";
 
 const CLASS_NAME: Record<string, string> = { CCT_ATTACKER: "Striker", CCT_DEFENDER: "Defender", CCT_RANGER: "Ranger", CCT_MAGE: "Mage", CCT_PRIEST: "Healer" };
 const elementName = (e: string) => e.replace(/^CET_/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -52,12 +52,16 @@ export interface WorldBossPlanProps {
   blockedOf: (team: Team) => string | null;
   onBuild?: (ids: string | readonly string[], label?: string) => void;
   onCancel?: () => void;
+  /** Look for the best four supporters; `proposal` is what it found. */
+  onSuggest?: (boss: string, league: WorldBossLeague, filters: () => SolverFilters) => void;
+  proposal?: SupporterProposal | null;
+  onDismiss?: () => void;
   onOptimize: (teamId: string, heroUid: string) => void;
   onAddToWorklist?: (name: string, entries: WorklistEntry[]) => void;
 }
 
 export function WorldBossPlan(props: WorldBossPlanProps) {
-  const { season, mode, deck, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onOptimize, onAddToWorklist } = props;
+  const { season, mode, deck, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onSuggest, proposal, onDismiss, onOptimize, onAddToWorklist } = props;
   const [picked, setPicked] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"import" | "clear" | null>(null);
   const boss = mode.bosses.find((b) => b.id === season.boss) ?? null;
@@ -91,7 +95,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const outsideOf = (team: Team): OutsideOf => (uid) => planOutside(teams, team, uid, pieceByUid);
   const built = parts.flatMap((p) => plan[p] ?? []);
   const members = built.reduce((n, t) => n + t.members.length, 0);
-  const pass = teamBuild && built.some((t) => t.id === teamBuild.teamId) ? teamBuild : null;
+  const pass = teamBuild && (teamBuild.suggestFor === season.boss || built.some((t) => t.id === teamBuild.teamId)) ? teamBuild : null;
   const blocked = built.find((t) => t.members.length > 0) ? blockedOf(built.find((t) => t.members.length > 0)!) : "Add a hero first";
   // The game holds the team of the season being fought only.
   const deckHere = deck?.season === season.season;
@@ -107,6 +111,11 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     const cp = member ? cps.get(member.heroUid) : undefined;
     return { slot, member, bonus, met, wears: countedCp(cp?.wears ?? 0, bonus, met), then: countedCp(cp?.then ?? 0, bonus, met), cp };
   });
+  const found = proposal?.boss === season.boss && league.supporters ? proposal.members.map((m) => {
+    const bonus = league.supporters?.[m.slot ?? 0];
+    const met = bonusMet(bonus, heroes.get(m.heroUid) ?? null);
+    return { member: m, bonus, met, cp: m.build?.cp ?? 0, counted: countedCp(m.build?.cp ?? 0, bonus, met) };
+  }) : null;
   const kNow = kDamage(league, slots.map((s) => s.wears), stars.stars);
   const kThen = kDamage(league, slots.map((s) => s.then), stars.stars);
 
@@ -181,7 +190,30 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           <div className="flex flex-wrap items-baseline gap-2">
             <h4 className="font-display text-[13px] font-semibold text-white">{TITLE.supporters}</h4>
             <span className="text-[11px] text-zinc-400">They don't fight: their Combat Power sets the damage K deals each time the boss breaks.</span>
+            <span className="ml-auto" title="Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these ».">
+              <GhostButton onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || (blocked != null && members > 0)}>Suggest supporters</GhostButton>
+            </span>
           </div>
+          {found && (
+            <div aria-label="Suggested supporters" className="flex flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/5 px-2.5 py-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12px] font-semibold text-cyan-100">Suggested</span>
+                <span className="font-mono text-[12px] tabular-nums text-white">{`K ${num(kDamage(league, found.map((x) => x.counted), stars.stars))}`}</span>
+                <span className="text-[11px] text-zinc-400">{`with new builds; your four: ${num(kNow)} now, ${num(kThen)} with their builds`}</span>
+                <span className="ml-auto flex gap-1.5">
+                  <CyanButton size="sm" onClick={() => { onTeamsChange((ts) => placeSupporters(ts, season.boss, found.map((x) => x.member), io)); onDismiss?.(); }}>Use these</CyanButton>
+                  <GhostButton onClick={onDismiss}>Dismiss</GhostButton>
+                </span>
+              </div>
+              {found.map((x) => (
+                <div key={x.member.heroUid} className="flex flex-wrap items-center gap-3 text-[12px] text-white">
+                  <SlotLead slot={x.member.slot ?? 0} bonus={x.bonus} met={x.met} />
+                  <span className="w-44 truncate font-medium">{nameOf(x.member.heroUid)}</span>
+                  <span className="font-mono text-[11.5px] tabular-nums text-zinc-300">{`${num(x.cp)} CP${x.met ? `, counts as ${num(x.counted)}` : ""}`}</span>
+                </div>
+              ))}
+            </div>
+          )}
           {slots.map(({ slot, member, bonus, met, then, cp }) => {
             const lead = (
               <SlotLead
