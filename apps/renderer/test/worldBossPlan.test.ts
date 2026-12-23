@@ -145,14 +145,14 @@ describe("the screen", () => {
   })).replace(/&#x27;/g, "'");
   it("both teams, the four positions and their bonus, K", () => {
     const html = render();
-    for (const s of ["Venion · fights until", "Team 1", "Team 2", "Supporters", "Hero s4", "K's damage per Break", "FI_2000001", "Build all"]) expect(html).toContain(s);
+    for (const s of ["Venion · until", "Team 1", "Team 2", "Supporters", "Hero s4", "K's damage per Break", "FI_2000001", "Build all"]) expect(html).toContain(s);
     // Three positions carry a bonus, the empty one too; one is met.
     expect(html.match(/IG_Turn_Class_Healer\.webp" alt="Healer" class="h-3/g)).toHaveLength(3);
     expect(html.match(/✓ \+80%/g)).toHaveLength(1);
     expect(html).toContain('aria-label="Empty (place 3)"');
   });
   it("the game's team is offered on its own season only", () => {
-    const off = /<button disabled=""[^>]*>Import from the game/;
+    const off = /<button disabled=""[^>]*>Import</;
     expect(render()).not.toMatch(off);
     const other = render({ deck: { ...DECK, season: 26 } });
     expect(other).toMatch(off);

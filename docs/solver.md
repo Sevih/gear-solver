@@ -1213,7 +1213,15 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   tous ceux placés avant lui, leur build ou, sans build, ce qu'ils portent. Porter une pièce hors du plan ne la protège
   pas. Une pièce reprise par une autre partie rend le build périmé. Gemmes : « Une gemme une seule fois », ci-dessous.
 - **Supporters** : toujours résolus au Combat Power, sans buff d'équipe ni règle des Talismans ; ils n'en donnent pas.
-- **Import from the game** : `parseWorldBossDeck` lit l'équipe de `/worldBoss/info` (places 0 à 3, 4 à 7, 8 à 11). Un
+- **Ranked team** (sevih, 23/12, `lib/teams/rankedTeam.ts`) : l'équipe du dernier joueur du classement ouvert en jeu (plugin 0.10.0,
+  `parseRankedTeam`, aucun nom) remplace Team 1 et Team 2, chaque héros réglé d'après le sien. Repris tels quels : sets, stat principale et effet
+  de l'arme et de l'accessoire, effet du Talisman. Minimums tirés de ses stats finales (`composeSelected` sur son compte) : vitesse, CHC et EFF si
+  le build les cherche. Poids : la reco, complétée à 1 par ce que ses pièces roulent. Proposé seulement si la réponse date de la saison en cours
+  (elle ne nomme pas le boss). L'ordre des places est déduit des équipes enregistrées, au même format.
+  - **Vitesse** : au moins celle du joueur, dans son ordre de passage. Le plus rapide est construit d'abord, chacun reste sous ceux d'avant (`speedRange`).
+  - **Relâche** (`solveRanked`) : effets, sets, CHC, EFF, stats principales, vitesse, ordre ; ce qui n'était pas en cause est redemandé ensuite, et une
+    vitesse relâchée remonte aussi haut que possible (`SPEED_TRIES`). Le build garde la liste (`TeamBuild.ranked`) : « ! » et une ligne sur le héros.
+- **Import** : `parseWorldBossDeck` lit l'équipe de `/worldBoss/info` (places 0 à 3, 4 à 7, 8 à 11). Un
   héros déjà dans le plan garde ses filtres, sa règle et sa crit d'équipe ; les builds partent.
 - **Dégâts de K au Break** : CP de chaque supporter, × (1 + rate / 1000) si sa classe ou son élément est celui de la
   position (`countedCp`), puis (somme + 500) × (1 + étoiles × starRate / 10000), en simple précision et tronqué, jamais

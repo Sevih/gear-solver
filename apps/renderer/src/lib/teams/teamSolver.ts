@@ -63,7 +63,8 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
       // The member's rule picks among the results kept (Score: the first),
       // or the request's own pick.
       const best = pending?.pick ? pending.pick(builds) : pickByRule(builds, pending?.rule ?? "score");
-      settle({ build: best, reason: best ? null : emptySolveReason(pending?.poolSizes, cause, pending?.setsReason ?? null, pending?.passivesReason ?? null) });
+      const emptySlots = best ? [] : Object.entries(pending?.poolSizes ?? {}).flatMap(([slot, p]) => (p.hit === 0 ? [slot] : []));
+      settle({ build: best, ...(emptySlots.length > 0 ? { emptySlots } : {}), reason: best ? null : emptySolveReason(pending?.poolSizes, cause, pending?.setsReason ?? null, pending?.passivesReason ?? null) });
     },
     onError: (message) => settle({ build: null, reason: `Solve failed: ${message}` }),
   });

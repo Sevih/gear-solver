@@ -10,7 +10,7 @@
  * dropped), a malformed build reads as none.
  */
 import { cloneFilters, deserializeFilters, serializeFilters, type SerializedFilters } from "./heroFilters.js";
-import { PLAN_PARTS, TEAM_MAX_MEMBERS, teamCritRateOf, validTeamName, type PlanPart, type Team, type TeamBuild, type TeamMember } from "../teams/teams.js";
+import { LOOSENED, PLAN_PARTS, TEAM_MAX_MEMBERS, teamCritRateOf, validTeamName, type PlanPart, type Team, type TeamBuild, type RankedModel, type TeamMember } from "../teams/teams.js";
 import { isPickRule } from "../solver/pickRule.js";
 
 export const TEAMS_KEY = "gs.teams";
@@ -18,6 +18,11 @@ const KEY = TEAMS_KEY;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const isNumberList = (v: unknown): v is number[] => Array.isArray(v) && v.every((n) => typeof n === "number");
+
+/** The mark of a ranked player's hero: absent or malformed, none. */
+function readRanked(v: unknown): Omit<RankedModel, "stars"> | null {
+  return isRecord(v) && [v.spd, v.critRate, v.eff].every((n) => typeof n === "number") ? { spd: v.spd as number, critRate: v.critRate as number, eff: v.eff as number } : null;
+}
 
 function readBuild(b: unknown): TeamBuild | null {
   if (!isRecord(b)) return null;
@@ -33,7 +38,9 @@ function readBuild(b: unknown): TeamBuild | null {
   const chaosUids = Array.isArray(b.chaosUids) && b.chaosUids.every((u) => typeof u === "string") ? [...b.chaosUids] : undefined;
   // The empty slots came later too: absent or malformed, none.
   const emptySlots = Array.isArray(b.emptySlots) && b.emptySlots.length > 0 && b.emptySlots.every((u) => typeof u === "string") ? [...b.emptySlots] : undefined;
-  return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(b.noGems === true ? { noGems: true as const } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}) };
+  const reached = readRanked(b.ranked);
+  const gaveUp: unknown[] = isRecord(b.ranked) && Array.isArray(b.ranked.loosened) ? b.ranked.loosened : [];
+  return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(b.noGems === true ? { noGems: true as const } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}), ...(reached ? { ranked: { ...reached, loosened: LOOSENED.filter((x) => gaveUp.includes(x)) } } : {}) };
 }
 
 function readMember(m: unknown): TeamMember | null {
@@ -41,10 +48,12 @@ function readMember(m: unknown): TeamMember | null {
   const f = m.filters;
   if (!isRecord(f) || !isRecord(f.options)) return null;
   const teamCritRate = teamCritRateOf(m.teamCritRate);
+  const goals = readRanked(m.ranked);
   return {
     heroUid: m.heroUid, filters: cloneFilters(deserializeFilters(f as unknown as SerializedFilters)), build: readBuild(m.build),
     ...(teamCritRate ? { teamCritRate } : {}), ...(isPickRule(m.rule) ? { rule: m.rule } : {}),
     ...(typeof m.slot === "number" && Number.isInteger(m.slot) && m.slot >= 0 && m.slot < TEAM_MAX_MEMBERS ? { slot: m.slot } : {}),
+    ...(goals ? { ranked: { ...goals, stars: Number((m.ranked as Record<string, unknown>).stars) || 0 } } : {}),
   };
 }
 
@@ -64,12 +73,14 @@ function readTeam(e: unknown): Team | null {
   const place = isRecord(p) && typeof p.mode === "string" && (p.boss === undefined || typeof p.boss === "string")
     ? { mode: p.mode, ...(typeof p.boss === "string" ? { boss: p.boss } : {}) }
     : undefined;
+  const missing = (Array.isArray(e.missing) ? e.missing : []).filter((x): x is { slot: number; charId: number } => isRecord(x) && typeof x.slot === "number" && typeof x.charId === "number")
+    .map(({ slot, charId }) => ({ slot, charId }));
   // So did the mark of a Rift team played: absent or malformed, none.
   const q = e.played;
   const played = isRecord(q) && typeof q.at === "number" && typeof q.boss === "string" && Array.isArray(q.heroes) && q.heroes.every((u) => typeof u === "string")
     ? { at: q.at, boss: q.boss, heroes: [...q.heroes] as string[], ...(q.won === true ? { won: true as const } : {}) }
     : undefined;
-  return { id: e.id, name: e.name, members, createdAt: e.createdAt, ...(place ? { place } : {}), ...(PLAN_PARTS.some((x) => x === e.plan) ? { plan: e.plan as PlanPart } : {}), ...(played ? { played } : {}) };
+  return { id: e.id, name: e.name, members, createdAt: e.createdAt, ...(place ? { place } : {}), ...(PLAN_PARTS.some((x) => x === e.plan) ? { plan: e.plan as PlanPart } : {}), ...(played ? { played } : {}), ...(missing.length > 0 ? { missing } : {}) };
 }
 
 /** Whether `loadTeams` would load this stored team — `applyBackup` merges and

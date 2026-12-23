@@ -6,13 +6,15 @@
  * a hero opens their line (build, Optimize, rule…), on an empty place the picker.
  */
 import { Children, useMemo, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import type { Character, GameData, GearPiece, Inventory, UserGeasLevels, WorldBossDeck, WorldBossLeague, WorldBossSeason } from "@gear-solver/core";
+import type { Character, GameData, GearPiece, Inventory, RankedTeam, UserGeasLevels, WorldBossDeck, WorldBossLeague, WorldBossSeason } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { CyanButton, GhostButton } from "../../design/Shell.js";
 import { HeroPicker } from "../../design/HeroPicker.js";
 import { num } from "../../lib/format.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
+import { loosenedNote, placeRanked, rankedHeroes } from "../../lib/teams/rankedTeam.js";
+import { rankedPicks } from "./rankedPicks.js";
 import { buildPieces, buildStaleness, moveMember, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import {
@@ -37,6 +39,8 @@ export interface WorldBossPlanProps {
   season: WorldBossSeason;
   mode: ModeView;
   deck: WorldBossDeck | null;
+  /** The team of the last ranked player opened in the game, and when. */
+  ranked?: { team: RankedTeam; at: number } | null;
   teams: Team[];
   onTeamsChange: Dispatch<SetStateAction<Team[]>>;
   inventory: Inventory;
@@ -64,11 +68,13 @@ export interface WorldBossPlanProps {
 }
 
 export function WorldBossPlan(props: WorldBossPlanProps) {
-  const { season, mode, deck, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onSuggest, proposal, onDismiss, onOptimize, onAddToWorklist } = props;
+  const { season, mode, deck, ranked = null, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onSuggest, proposal, onDismiss, onOptimize, onAddToWorklist } = props;
   const [picked, setPicked] = useState<string | null>(null);
   /** The place whose line is open. */
   const [open, setOpen] = useState<{ part: PlanPart; slot: number } | null>(null);
-  const [confirm, setConfirm] = useState<"import" | "clear" | "use" | null>(null);
+  const [confirm, setConfirm] = useState<"import" | "ranked" | "clear" | "use" | null>(null);
+  /** The ranked team being read (its recos are fetched). */
+  const [reading, setReading] = useState(false);
   const boss = mode.bosses.find((b) => b.id === season.boss) ?? null;
   const league = season.leagues.find((l) => l.id === picked) ?? leagueOf(season, deck);
   const plan = useMemo(() => planOf(teams, season.boss), [teams, season.boss]);
@@ -108,6 +114,18 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const deckHere = deck?.season === season.season;
   const inRoster = deckHere ? deck.heroes.filter((u) => u && heroes.has(u)).length : 0;
   const doImport = () => { if (deck) onTeamsChange((ts) => importDeck(ts, season.boss, deck, { roster: new Set(heroes.keys()), filters: blankFilters, ...io })); setConfirm(null); };
+  // The answer doesn't say which boss: only one opened during this season counts.
+  const rankedHere = ranked && ranked.at >= Date.parse(season.start) && ranked.at < Date.parse(season.end) ? ranked.team : null;
+  const takeRanked = () => {
+    setConfirm(null);
+    if (!rankedHere || reading) return;
+    setReading(true);
+    void rankedPicks(rankedHere, game, inventory.characters, parts, blankFilters)
+      .then((picks) => { onTeamsChange((ts) => placeRanked(ts, season.boss, picks, io)); setOpen(null); })
+      .finally(() => setReading(false));
+  };
+  // The supporters the player's team would take.
+  const joining = confirm === "ranked" && rankedHere ? rankedHeroes(rankedHere, inventory.characters, parts).filter((h) => supporters?.members.some((m) => m.heroUid === h.heroUid)).length : 0;
   const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t)).entries);
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
 
@@ -115,7 +133,8 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     const bonus = part === "supporters" ? league.supporters?.[slot] : undefined;
     const met = bonusMet(bonus, member ? heroes.get(member.heroUid) ?? null : null);
     const cp = member ? cps.get(member.heroUid) : undefined;
-    return { slot, member, bonus, met, wears: countedCp(cp?.wears ?? 0, bonus, met), then: countedCp(cp?.then ?? 0, bonus, met) };
+    const lost = member ? undefined : plan[part]?.missing?.find((x) => x.slot === slot)?.charId;
+    return { slot, member, ...(lost != null ? { lost } : {}), bonus, met, wears: countedCp(cp?.wears ?? 0, bonus, met), then: countedCp(cp?.then ?? 0, bonus, met) };
   });
   const slots = places("supporters");
   const found: Place[] | null = proposal?.boss === season.boss && league.supporters ? positionsOf(proposal).map((member, slot) => {
@@ -135,7 +154,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   /** Why a member needs a look: no build found, or a stale one. */
   const noteOf = (team: Team, m: TeamMember): string | null => {
     if (!m.build) return reasons[team.id]?.[m.heroUid] ? `No build: ${reasons[team.id]![m.heroUid]}` : null;
-    return buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))?.stale ? "Stale build, click to see why" : null;
+    return buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))?.stale ? "Stale build, click to see why" : loosenedNote(m.build);
   };
   // The line under a portrait for the new Combat Power, only once there is one.
   const cellH = (faces: readonly Place[], bonus: boolean) => FACE + (bonus ? 23 : 16) + (faces.some((p) => p.then !== p.wears) ? 14 : 0);
@@ -226,6 +245,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           onOptimize={() => onOptimize(team.id, m.heroUid)}
           onRemove={() => { edit(team.id, (t) => removeMember(t, m.heroUid)); setOpen(null); }}
         />
+        {m.ranked && <RankedLine member={m} stars={roster.find((c) => c.uid === m.heroUid)?.stars ?? null} />}
       </div>
     );
   };
@@ -237,24 +257,29 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
         <div className="flex flex-col">
           <h3 className="font-display text-[14px] font-semibold text-white">{PLAN_LABEL}</h3>
           <span className="text-[11.5px] text-zinc-400">
-            {`${boss?.name ?? "Unknown boss"} · ${live ? `fights until ${day(season.end)}` : now < Date.parse(season.start) ? `from ${day(season.start)} to ${day(season.end)}` : `ended ${day(season.end)}`}`}
+            {`${boss?.name ?? "Unknown boss"} · ${live ? `until ${day(season.end)}` : now < Date.parse(season.start) ? `from ${day(season.start)} to ${day(season.end)}` : `ended ${day(season.end)}`}`}
           </span>
         </div>
         <select value={league.id} onChange={(e) => setPicked(e.target.value)} aria-label="League" className="h-7 rounded-md border border-white/8 bg-bg-elev-2 px-1.5 text-[11.5px] text-white">
           {season.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {confirm === "import" || confirm === "clear" ? (
+          {confirm === "import" || confirm === "clear" || confirm === "ranked" ? (
             <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
-              {confirm === "import" ? "Replace the plan and its builds?" : "Empty the plan?"}
-              <GhostButton onClick={confirm === "import" ? doImport : () => { onTeamsChange((ts) => clearPlan(ts, season.boss)); setConfirm(null); }}>Yes</GhostButton>
+              {confirm === "import" ? "Replace the plan and its builds?" : confirm === "clear" ? "Empty the plan?" : `Replace Team 1 and Team 2, and their builds?${joining > 0 ? ` ${joining} of your supporters ${joining === 1 ? "joins" : "join"} them.` : ""}`}
+              <GhostButton onClick={confirm === "import" ? doImport : confirm === "ranked" ? takeRanked : () => { onTeamsChange((ts) => clearPlan(ts, season.boss)); setConfirm(null); }}>Yes</GhostButton>
               <GhostButton onClick={() => setConfirm(null)}>No</GhostButton>
             </span>
           ) : (
             <>
               <span title={inRoster > 0 ? "The World Boss team set in the game, with what its heroes wear now. Nothing changes in the game." : deck && !deckHere ? "The team set in the game is for another season's boss" : "Open the World Boss screen in the game once, with the capture plugin up to date (Settings › Setup)"}>
-                <GhostButton onClick={() => (planHeroes(plan).size > 0 ? setConfirm("import") : doImport())} disabled={inRoster === 0 || pass != null}>Import from the game</GhostButton>
+                <GhostButton onClick={() => (planHeroes(plan).size > 0 ? setConfirm("import") : doImport())} disabled={inRoster === 0 || pass != null}>Import</GhostButton>
               </span>
+              {rankedHere && (
+                <span title="The two teams of the ranked player you last opened in the game, each hero set up like theirs: sets, effects, main stats, stat priorities, speed and turn order. Build all then looks in your own gear.">
+                  <GhostButton onClick={() => (plan.team1 || plan.team2 ? setConfirm("ranked") : takeRanked())} disabled={pass != null || reading}>{reading ? "Reading…" : "Ranked team"}</GhostButton>
+                </span>
+              )}
               <GhostButton onClick={() => setConfirm("clear")} disabled={planHeroes(plan).size === 0 || pass != null}>Clear</GhostButton>
               <span title="Queue every build of the plan that isn't stale">
                 <GhostButton onClick={() => onAddToWorklist?.(PLAN_LABEL, stamped(entries))} disabled={!onAddToWorklist || entries.length === 0 || pass != null}>{`+ Worklist${entries.length > 0 ? ` (${entries.length})` : ""}`}</GhostButton>
@@ -342,6 +367,8 @@ const Then = ({ now, then }: { now: number; then: number }) => (now === then ? n
 interface Place {
   slot: number;
   member: TeamMember | null;
+  /** The hero the ranked player has there, not owned here. */
+  lost?: number;
   bonus: NonNullable<WorldBossLeague["supporters"]>[number] | undefined;
   met: boolean | null;
   wears: number;
@@ -360,13 +387,14 @@ function PlaceCell({ place, heroes, open, solving, note, onOpen, onDropHero }: {
   /** Heroes trade places by drag and drop. */
   onDropHero?: (heroUid: string) => void;
 }) {
-  const { slot, member, bonus, met, wears, then } = place;
+  const { slot, member, lost, bonus, met, wears, then } = place;
   const hero = member ? heroes.get(member.heroUid) : null;
   const where = placeName(bonus ? "supporters" : "team1", slot);
   const face = hero
     ? <CharacterPortrait charId={hero.displayCharId} name={hero.name} cls={hero.cls} element={hero.element} size={FACE} />
+    : lost != null ? <span className="block opacity-40 grayscale"><CharacterPortrait charId={lost} name="Not owned" size={FACE} /></span>
     : <span style={{ width: FACE, height: FACE }} className={cx("grid place-items-center rounded-lg border border-dashed text-[20px] text-zinc-500", member ? "border-amber-400/40" : "border-white/15 group-hover:border-cyan-400/50 group-hover:text-cyan-200")}>{member ? "?" : "+"}</span>;
-  const title = [`${member ? hero?.name ?? "Not in the roster" : "Empty"} (${where})`, note, met ? "Combat Power shown with the bonus" : null].filter(Boolean).join(" — ");
+  const title = [`${member ? hero?.name ?? "Not in the roster" : lost != null ? "Empty, the ranked player's hero isn't in your roster" : "Empty"} (${where})`, note, met ? "Combat Power shown with the bonus" : null].filter(Boolean).join(" — ");
   const body = (
     <>
       <span className={cx("relative rounded-lg", open && "ring-2 ring-cyan-300", !open && solving && "animate-pulse ring-2 ring-cyan-400/60", !open && !solving && note && "ring-2 ring-amber-400/70")}>
@@ -374,7 +402,7 @@ function PlaceCell({ place, heroes, open, solving, note, onOpen, onDropHero }: {
         {note && <span className="absolute -left-1.5 -top-1.5 z-20 grid h-4 w-4 place-items-center rounded-full bg-amber-400 text-[11px] font-bold leading-none text-black">!</span>}
         {bonus?.rate ? <BonusBadge bonus={bonus} met={met} /> : null}
       </span>
-      <span className={cx("font-mono text-[11.5px] leading-tight tabular-nums", bonus ? "mt-2" : "mt-0.5", met ? "text-emerald-200" : "text-white")}>{member ? (wears > 0 ? num(wears) : "CP —") : ""}</span>
+      <span className={cx("font-mono text-[11.5px] leading-tight tabular-nums", bonus ? "mt-2" : "mt-0.5", met ? "text-emerald-200" : "text-white")}>{member ? (wears > 0 ? num(wears) : "CP —") : lost != null ? <span className="font-sans text-zinc-400">not owned</span> : ""}</span>
       {member && then !== wears && <span className={cx("font-mono text-[11px] leading-tight tabular-nums", then > wears ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(then)}`}</span>}
     </>
   );
@@ -403,6 +431,26 @@ function BonusBadge({ bonus, met }: { bonus: NonNullable<Place["bonus"]>; met: b
       <img src={bonus.class ? `/img/ui/class/IG_Turn_Class_${what}.webp` : `/img/ui/elem/IG_Turn_Element_${what}.webp`} alt={what} className={cx("h-3.5 w-3.5 object-contain", !met && "opacity-70")} />
       {`${met ? "✓ " : ""}${rate}`}
     </span>
+  );
+}
+
+/** The ranked player's hero next to the build found: their stats, and what the
+ *  user's gear made it give up. */
+function RankedLine({ member, stars }: { member: TeamMember; stars: number | null }) {
+  const goal = member.ranked!, got = member.build?.ranked;
+  const wants = member.filters.statFilters;
+  const cells = ([["spd", "SPD", ""], ["critRate", "CHC", "%"], ["eff", "EFF", ""]] as const).filter(([k]) => k === "spd" || wants[k]);
+  const note = loosenedNote(member.build);
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 px-1 text-[11.5px] text-zinc-400">
+      <span>Ranked player</span>
+      {cells.map(([k, label, unit]) => {
+        const want = Math.floor(goal[k]), have = got && Math.floor(got[k]);
+        return <span key={k}>{label} <span className="font-mono tabular-nums text-zinc-200">{want}{unit}</span>{have != null && <span className={cx("font-mono tabular-nums", have >= want ? "text-emerald-300" : "text-amber-200")}>{` → ${have}${unit}`}</span>}</span>;
+      })}
+      {stars != null && stars < goal.stars && <span className="text-amber-200">Your hero has fewer stars</span>}
+      {note && <span className="text-amber-200">{note}</span>}
+    </p>
   );
 }
 

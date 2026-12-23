@@ -70,7 +70,18 @@ export interface TeamBuild {
   /** The pieces of a lineup saved in the game, imported (`gameTeams.ts`), not
    *  a solve's result. */
   fromLineup?: true;
+  /** Built after a ranked player's hero (`rankedTeam.ts`): what the build
+   *  reaches, and what the user's gear made it give up. */
+  ranked?: { spd: number; critRate: number; eff: number; loosened: Loosened[] };
 }
+
+/** What a build set up after a ranked player can give up (`rankedTeam.ts`). */
+export const LOOSENED = ["weapon", "accessory", "talisman", "sets", "critRate", "eff", "spd", "order", "mains"] as const;
+export type Loosened = (typeof LOOSENED)[number];
+
+/** The ranked player's hero a member is set up after: their final stats and
+ *  their stars. */
+export interface RankedModel { spd: number; critRate: number; eff: number; stars: number }
 
 export interface TeamMember {
   heroUid: string;
@@ -87,6 +98,8 @@ export interface TeamMember {
   rule?: PickRule;
   /** The position in a World Boss plan, 0 to 3 (`worldBossPlan.ts`). */
   slot?: number;
+  /** Set up after a ranked player's hero (`rankedTeam.ts`). */
+  ranked?: RankedModel;
 }
 
 /** Member `heroUid` with rule `rule` (null = back to the class default). */
@@ -134,6 +147,9 @@ export interface Team {
   /** Its part in the World Boss plan of its boss (`worldBossPlan.ts`); absent
    *  for a team of its own. */
   plan?: PlanPart;
+  /** The heroes of the ranked player's team the user doesn't own
+   *  (`rankedTeam.ts`): shown on their place while it is empty. */
+  missing?: Array<{ slot: number; charId: number }>;
   /** Kept from a Chaos Rift wave (`riftPlayed.ts`): when it was last played,
    *  its boss and heroes then, and whether it won. Read through `playedOf`. */
   played?: { at: number; boss: string; heroes: string[]; won?: true };

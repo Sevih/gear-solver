@@ -92,7 +92,7 @@ describe("createTeamSolver", () => {
     expect(orch.state.solves.at(-1)).not.toHaveProperty("reservedTalismanMains");
     expect(orch.state.solves.at(-1)).not.toHaveProperty("teamTalismanBuffs");
     orch.state.cb!.onResult([], 5, undefined, null, null);
-    await expect(empty).resolves.toEqual({ build: null, reason: "A slot has no pieces left after filtering — Weapon: 0 pieces after filters" });
+    await expect(empty).resolves.toEqual({ build: null, emptySlots: ["weapon"], reason: "A slot has no pieces left after filtering — Weapon: 0 pieces after filters" });
     const failed = solver.solve({ heroUid: "ak", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: "score" });
     orch.state.cb!.onError("worker 0: boom");
     await expect(failed).resolves.toEqual({ build: null, reason: "Solve failed: worker 0: boom" });

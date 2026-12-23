@@ -40,6 +40,7 @@ import type { SolveBuild, SolveMode } from "../solver/types.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
 import { clearBuild, memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, retainBuild, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 import type { PickRule } from "../solver/pickRule.js";
+import { solveRanked, speedRange } from "./rankedTeam.js";
 import { hasScorePriority, scoreRecoPriority } from "../solver/noCrit.js";
 
 /** What one member's solve came back with: its best build, or none and why. */
@@ -49,6 +50,8 @@ export interface MemberSolveOutcome {
   reason: string | null;
   /** Cancelled while it ran: the member is as if not reached. */
   cancelled?: true;
+  /** The slots the filters leave without a piece, when there is no build. */
+  emptySlots?: string[];
 }
 
 export interface MemberSolveRequest {
@@ -179,12 +182,16 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     const talismanBuffs = teamTalismanBuffs(working, member.heroUid, pass.pieces);
     const passives = pass.passivesOf?.(working, member.heroUid);
     const rule = member.rule ?? pass.defaultRule?.(member.heroUid) ?? "score";
-    const outcome = await pass.solve({ heroUid: member.heroUid, filters, mode: runMode, exclusion, gemReserved, gemReservedIds, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
+    const solve = (f: SolverFilters) => pass.solve({ heroUid: member.heroUid, filters: f, mode: runMode, exclusion, gemReserved, gemReservedIds, talismanMains, talismanBuffs, ...(passives ? { passives } : {}), ...optionalTarget(team), rule });
+    // Set up after a ranked player: what the gear can't match is given up.
+    const { outcome, loosened } = member.ranked ? await solveRanked(filters, speedRange(working, member.heroUid), solve) : { outcome: await solve(filters), loosened: [] };
     if (outcome.cancelled) {
       summary.notReached = team.members.slice(i).map((m) => m.heroUid);
       break;
     }
-    const build = outcome.build ? teamBuildOf(outcome.build, runMode, pass.now()) : null;
+    const made = outcome.build ? teamBuildOf(outcome.build, runMode, pass.now()) : null;
+    const s = outcome.build?.finalStats;
+    const build = made && s && member.ranked ? { ...made, ranked: { spd: s.spd, critRate: s.critRate, eff: s.eff, loosened } } : made;
     const reason = build ? null : (outcome.reason ?? "No build passes the filters");
     working = build ? retainBuild(working, member.heroUid, build) : clearBuild(working, member.heroUid);
     if (build) summary.built.push(member.heroUid);
