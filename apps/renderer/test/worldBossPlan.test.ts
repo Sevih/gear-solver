@@ -149,7 +149,7 @@ describe("the screen", () => {
     // Three positions carry a bonus, the empty one too; one is met.
     expect(html.match(/IG_Turn_Class_Healer\.webp" alt="Healer" class="h-3/g)).toHaveLength(3);
     expect(html.match(/✓ \+80%/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Empty (bottom)"');
+    expect(html).toContain('aria-label="Empty (place 3)"');
   });
   it("the game's team is offered on its own season only", () => {
     const off = /<button disabled=""[^>]*>Import from the game/;

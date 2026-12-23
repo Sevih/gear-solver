@@ -5,7 +5,7 @@
  * in-game teams, each hero at their position with their Combat Power; a click on
  * a hero opens their line (build, Optimize, rule…), on an empty place the picker.
  */
-import { useMemo, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
+import { Children, useMemo, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels, WorldBossDeck, WorldBossLeague, WorldBossSeason } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { CyanButton, GhostButton } from "../../design/Shell.js";
@@ -137,47 +137,44 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     if (!m.build) return reasons[team.id]?.[m.heroUid] ? `No build: ${reasons[team.id]![m.heroUid]}` : null;
     return buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))?.stale ? "Stale build, click to see why" : null;
   };
-  /** A part as on the game's team screen. */
-  const panel = (part: PlanPart) => {
+  // The line under a portrait for the new Combat Power, only once there is one.
+  const cellH = (faces: readonly Place[], bonus: boolean) => FACE + (bonus ? 23 : 16) + (faces.some((p) => p.then !== p.wears) ? 14 : 0);
+  const cellOf = (part: PlanPart, place: Place) => {
     const team = plan[part];
-    const at = places(part);
-    const now = total(at, "wears"), then = total(at, "then");
-    const support = part === "supporters";
-    const teamBlocked = team?.members.length ? blockedOf(team) : "Add a hero first";
+    const m = place.member;
+    const here = open?.part === part && open.slot === place.slot;
     return (
-      <>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h4 className="font-display text-[13px] font-semibold text-white" title={support ? "They don't fight: their Combat Power sets the damage K deals each time the boss breaks." : undefined}>{TITLE[part]}</h4>
-          <span className="font-mono text-[12px] tabular-nums text-zinc-300" title={support ? "Bonuses included" : undefined}>
-            {now > 0 ? `${num(now)} CP` : "CP —"}
-            {then !== now && <span className={cx("ml-1.5", then > now ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(then)}`}</span>}
-          </span>
-          <span className="ml-auto flex gap-1.5">
-            {support && (
-              <span title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these »."}>
-                <GhostButton onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null}>Suggest supporters</GhostButton>
-              </span>
-            )}
-            <span title={teamBlocked ?? "Build these heroes only, on what the ones before leave"}>
-              <GhostButton onClick={() => { if (team) onBuild?.(team.id); }} disabled={!onBuild || teamBuild != null || teamBlocked != null}>Build</GhostButton>
-            </span>
-          </span>
+      <PlaceCell
+        key={place.slot} place={place} heroes={heroes} open={here}
+        solving={m != null && teamBuild?.heroUid === m.heroUid} note={team && m ? noteOf(team, m) : null}
+        onOpen={() => setOpen(here ? null : { part, slot: place.slot })}
+        onDropHero={(uid) => { if (team) edit(team.id, (t) => moveToPosition(t, uid, place.slot)); }}
+      />
+    );
+  };
+  const buildButton = (part: PlanPart) => {
+    const team = plan[part];
+    const why = team?.members.length ? blockedOf(team) : "Add a hero first";
+    return (
+      <span title={why ?? "Build these heroes only, on what the ones before leave"}>
+        <GhostButton className={SMALL} onClick={() => { if (team) onBuild?.(team.id); }} disabled={!onBuild || teamBuild != null || why != null}>Build</GhostButton>
+      </span>
+    );
+  };
+  const fighters = parts.filter((p) => p !== "supporters").map((part) => ({ part, at: places(part) }));
+  const fightersH = cellH(fighters.flatMap((f) => f.at), false);
+  /** A team as on the game's team screen. */
+  const teamCard = ({ part, at }: { part: PlanPart; at: Place[] }) => {
+    const now = total(at, "wears"), then = total(at, "then");
+    return (
+      <div key={part} aria-label={TITLE[part]} className={card}>
+        <div className="flex items-center gap-2">
+          <h4 className="font-display text-[13px] font-semibold text-white">{TITLE[part]}</h4>
+          <span className="font-mono text-[11.5px] tabular-nums text-zinc-300">{now > 0 ? `${num(now)} CP` : "CP —"}<Then now={now} then={then} /></span>
+          <span className="ml-auto pl-1">{buildButton(part)}</span>
         </div>
-        <div className="flex justify-center">
-          <Positions w={CELL_W} h={CELL_H} cell={(i) => {
-            const place = at[i]!;
-            const m = place.member;
-            return (
-              <PlaceCell
-                place={place} heroes={heroes} open={open?.part === part && open.slot === i}
-                solving={m != null && teamBuild?.heroUid === m.heroUid} note={team && m ? noteOf(team, m) : null}
-                onOpen={() => setOpen(open?.part === part && open.slot === i ? null : { part, slot: i })}
-                onDropHero={(uid) => { if (team) edit(team.id, (t) => moveToPosition(t, uid, i)); }}
-              />
-            );
-          }} />
-        </div>
-      </>
+        <div className="flex justify-center"><Positions w={CELL_W} h={fightersH} cell={(i) => cellOf(part, at[i]!)} /></div>
+      </div>
     );
   };
   /** The line of the place clicked: the member's own, or the picker. */
@@ -185,10 +182,10 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     const team = plan[part];
     const m = positionsOf(team)[slot];
     const close = <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-zinc-400 hover:bg-white/6 hover:text-zinc-200">✕</button>;
-    const where = `${TITLE[part]}, ${POSITION_NAMES[slot]}`;
+    const where = `${TITLE[part]}, ${placeName(part, slot)}`;
     if (!team || !m) {
       return (
-        <div aria-label="Position" className="flex flex-wrap items-center gap-3 rounded-lg border border-cyan-400/30 bg-black/20 px-2.5 py-2">
+        <div aria-label="Position" className="flex w-0 min-w-full flex-wrap items-center gap-3 rounded-lg border border-cyan-400/30 bg-black/20 px-2.5 py-2">
           <span className="text-[12px] text-zinc-300">{`${where}: pick a hero`}</span>
           <div className="w-56">
             <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onTeamsChange((ts) => addToPlan(ts, season.boss, part, uid, blankFilters(), io, slot, parts)); }} disabledUids={taken} disabledTitle="Already in the plan" />
@@ -202,7 +199,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     const index = team.members.indexOf(m);
     const wears = cps.get(m.heroUid)?.wears;
     return (
-      <div aria-label="Position" className="flex flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-black/10 p-1.5">
+      <div aria-label="Position" className="flex w-0 min-w-full flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-black/10 p-1.5">
         <div className="flex items-center gap-2 pl-1 text-[11.5px] text-zinc-400">
           <label className="inline-flex items-center gap-1.5">
             {TITLE[part]}
@@ -210,7 +207,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
               value={slot} aria-label="Position in the team" title="Trades places with the hero there. You can also drag a portrait onto another."
               onChange={(e) => { const to = Number(e.target.value); edit(team.id, (t) => moveToPosition(t, m.heroUid, to)); setOpen({ part, slot: to }); }}
               className="h-6 rounded-md border border-white/8 bg-bg-elev-2 px-1 text-[11.5px] text-white"
-            >{POSITION_NAMES.map((n, i) => <option key={n} value={i}>{n}</option>)}</select>
+            >{POSITION_NAMES.map((n, i) => <option key={n} value={i}>{placeName(part, i)}</option>)}</select>
           </label>
           {!support && <span>{`· built ${index + 1} of ${team.members.length}, ▲▼ to change`}</span>}
           <span className="ml-auto">{close}</span>
@@ -234,9 +231,9 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   };
 
   return (
-    <section aria-label={PLAN_LABEL} className="flex flex-col gap-2.5 rounded-xl border border-white/8 bg-black/15 p-3">
-      <header className="flex flex-wrap items-center gap-3">
-        <PlaceArt path={boss?.image ?? null} name={boss?.name ?? PLAN_LABEL} size={40} />
+    <section aria-label={PLAN_LABEL} className="flex w-fit max-w-full flex-col gap-2 rounded-xl border border-white/8 bg-black/15 p-2.5">
+      <header className={cx(FOLLOW, "flex flex-wrap items-center gap-x-3 gap-y-1.5")}>
+        <PlaceArt path={boss?.image ?? null} name={boss?.name ?? PLAN_LABEL} size={32} />
         <div className="flex flex-col">
           <h3 className="font-display text-[14px] font-semibold text-white">{PLAN_LABEL}</h3>
           <span className="text-[11.5px] text-zinc-400">
@@ -249,7 +246,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {confirm === "import" || confirm === "clear" ? (
             <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
-              {confirm === "import" ? "Replace the plan and its builds with the game's team?" : "Empty the plan?"}
+              {confirm === "import" ? "Replace the plan and its builds?" : "Empty the plan?"}
               <GhostButton onClick={confirm === "import" ? doImport : () => { onTeamsChange((ts) => clearPlan(ts, season.boss)); setConfirm(null); }}>Yes</GhostButton>
               <GhostButton onClick={() => setConfirm(null)}>No</GhostButton>
             </span>
@@ -273,55 +270,72 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           )}
         </div>
       </header>
-      {pass && <Progress pass={pass} name={pass.heroUid ? nameOf(pass.heroUid) : null} store={progress} />}
-      {members === 0 && <p className="text-[11.5px] text-zinc-400">Import the team set in the game, or click a place to add a hero. A hero and a piece serve once over the whole plan.</p>}
+      {pass && <div className={FOLLOW}><Progress pass={pass} name={pass.heroUid ? nameOf(pass.heroUid) : null} store={progress} /></div>}
+      {members === 0 && <p className={cx(FOLLOW, "text-[11.5px] text-zinc-400")}>Import the team set in the game, or click a place to add a hero. A hero and a piece serve once over the whole plan.</p>}
 
-      <div className="grid gap-2.5" style={{ gridTemplateColumns: COLUMNS }}>
-        {parts.filter((p) => p !== "supporters").map((part) => <div key={part} className={card}>{panel(part)}</div>)}
-      </div>
-      {open && open.part !== "supporters" && parts.includes(open.part) && detail(open.part, open.slot)}
-
-      <section aria-label="Supporters" className={card}>
-        <div className="grid gap-x-4 gap-y-2.5" style={{ gridTemplateColumns: COLUMNS }}>
-          {league.supporters && <div className="flex min-w-0 flex-col gap-2">{panel("supporters")}</div>}
-          <div className="flex min-w-0 flex-col justify-center gap-2.5">
-            {found && (
-              <div aria-label="Suggested supporters" className="flex flex-col gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/5 px-2.5 py-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[12px] font-semibold text-cyan-100">Suggested</span>
-                  <span className="font-mono text-[12px] tabular-nums text-white">{`K ${num(kDamage(league, found.map((x) => x.then), stars.stars))}`}</span>
-                  <span className="text-[11px] text-zinc-400">{`with new builds; your four: ${num(kNow)} now, ${num(kThen)} with their builds`}</span>
-                  <span className="ml-auto flex gap-1.5">
-                    {confirm === "use" ? (
-                      <span className="flex items-center gap-2 text-[11.5px] text-amber-100">
-                        Replace your supporters and their builds?
-                        <GhostButton onClick={placeFound}>Yes</GhostButton>
-                        <GhostButton onClick={() => setConfirm(null)}>No</GhostButton>
-                      </span>
-                    ) : (
-                      <>
-                        <CyanButton size="sm" onClick={() => (supporters?.members.length ? setConfirm("use") : placeFound())}>Use these</CyanButton>
-                        <GhostButton onClick={onDismiss}>Dismiss</GhostButton>
-                      </>
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-center"><Positions w={CELL_W} h={CELL_H} cell={(i) => <PlaceCell place={found[i]!} heroes={heroes} />} /></div>
+      <div className="flex flex-wrap items-start gap-2">
+        {fighters.map(teamCard)}
+        <div className="flex max-w-full flex-col gap-2">
+          <section aria-label="Supporters" className={card}>
+            {league.supporters && (
+              <div className="flex items-center gap-1.5">
+                <h4 className="mr-auto font-display text-[13px] font-semibold text-white" title="They don't fight: their Combat Power sets the damage K deals each time the boss breaks.">{TITLE.supporters}</h4>
+                <span title={suggestBlocked ?? "Look for the four heroes whose Combat Power gives K the most damage, on what the two teams leave (their builds, or what they wear without one). You decide: nothing is placed before « Use these »."}>
+                  <GhostButton className={SMALL} onClick={() => onSuggest?.(season.boss, league, blankFilters)} disabled={!onSuggest || teamBuild != null || suggestBlocked != null}>Suggest supporters</GhostButton>
+                </span>
+                {buildButton("supporters")}
               </div>
             )}
             <KDamage league={league} now={{ cp: total(slots, "wears"), k: kNow }} then={{ cp: total(slots, "then"), k: kThen }} stars={stars} />
-          </div>
+            {league.supporters && <Row h={cellH(slots, true)}>{slots.map((p) => cellOf("supporters", p))}</Row>}
+          </section>
+          {found && (
+            <div aria-label="Suggested supporters" className={cx(FOLLOW, "flex flex-col gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/5 px-2.5 py-2")}>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[12px] font-semibold text-cyan-100">Suggested</span>
+                <span className="font-mono text-[12px] tabular-nums text-white" title={`With new builds. Your four: ${num(kNow)} now, ${num(kThen)} with their builds.`}>{`K ${num(kDamage(league, found.map((x) => x.then), stars.stars))}`}</span>
+                <span className="ml-auto flex gap-1.5">
+                  {confirm === "use" ? (
+                    <span className="flex items-center gap-1.5 text-[11.5px] text-amber-100">
+                      Replace your supporters and their builds?
+                      <GhostButton className={SMALL} onClick={placeFound}>Yes</GhostButton>
+                      <GhostButton className={SMALL} onClick={() => setConfirm(null)}>No</GhostButton>
+                    </span>
+                  ) : (
+                    <>
+                      <CyanButton size="sm" onClick={() => (supporters?.members.length ? setConfirm("use") : placeFound())}>Use these</CyanButton>
+                      <GhostButton onClick={onDismiss}>Dismiss</GhostButton>
+                    </>
+                  )}
+                </span>
+              </div>
+              <Row h={cellH(found, true)}>{found.map((p) => <PlaceCell key={p.slot} place={p} heroes={heroes} />)}</Row>
+            </div>
+          )}
         </div>
-        {open?.part === "supporters" && league.supporters && detail("supporters", open.slot)}
-      </section>
+      </div>
+      {open && parts.includes(open.part) && detail(open.part, open.slot)}
     </section>
   );
 }
 
-/** Two side by side, one under the other in a narrow window. */
-const COLUMNS = "repeat(auto-fit, minmax(min(100%, 420px), 1fr))";
-const card = "flex min-w-0 flex-col gap-2 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5";
-const CELL_W = 112, CELL_H = 112, FACE = 72;
+/** As wide as the row of cards, whatever it holds: never what widens the plan. */
+const FOLLOW = "w-0 min-w-full";
+const SMALL = "h-6! px-2!";
+const card = "flex max-w-full flex-col gap-1.5 rounded-xl border border-white/7 bg-bg-elev-2 px-2.5 py-2";
+const CELL_W = 84, FACE = 64;
+
+/** The supporters stand in a line, unlike a team. */
+const Row = ({ h, children }: { h: number; children: ReactNode }) => (
+  <div className="flex flex-wrap justify-center gap-x-1 gap-y-1.5 pt-1">
+    {Children.map(children, (c) => <div style={{ width: CELL_W, height: h }}>{c}</div>)}
+  </div>
+);
+const placeName = (part: PlanPart, slot: number) => (part === "supporters" ? `place ${slot + 1}` : POSITION_NAMES[slot]!);
+
+/** « → 1,585,053 », what the plan's builds bring, when it changes. */
+const Then = ({ now, then }: { now: number; then: number }) => (now === then ? null
+  : <span className={cx("ml-1.5", then > now ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(then)}`}</span>);
 
 /** A position: who stands there, its bonus, and the Combat Power it counts for,
  *  worn and with the plan's builds. */
@@ -348,7 +362,7 @@ function PlaceCell({ place, heroes, open, solving, note, onOpen, onDropHero }: {
 }) {
   const { slot, member, bonus, met, wears, then } = place;
   const hero = member ? heroes.get(member.heroUid) : null;
-  const where = POSITION_NAMES[slot];
+  const where = placeName(bonus ? "supporters" : "team1", slot);
   const face = hero
     ? <CharacterPortrait charId={hero.displayCharId} name={hero.name} cls={hero.cls} element={hero.element} size={FACE} />
     : <span style={{ width: FACE, height: FACE }} className={cx("grid place-items-center rounded-lg border border-dashed text-[20px] text-zinc-500", member ? "border-amber-400/40" : "border-white/15 group-hover:border-cyan-400/50 group-hover:text-cyan-200")}>{member ? "?" : "+"}</span>;
@@ -360,7 +374,7 @@ function PlaceCell({ place, heroes, open, solving, note, onOpen, onDropHero }: {
         {note && <span className="absolute -left-1.5 -top-1.5 z-20 grid h-4 w-4 place-items-center rounded-full bg-amber-400 text-[11px] font-bold leading-none text-black">!</span>}
         {bonus?.rate ? <BonusBadge bonus={bonus} met={met} /> : null}
       </span>
-      <span className={cx("font-mono text-[11.5px] leading-tight tabular-nums", bonus?.rate ? "mt-2" : "mt-0.5", met ? "text-emerald-200" : "text-white")}>{member ? (wears > 0 ? num(wears) : "CP —") : ""}</span>
+      <span className={cx("font-mono text-[11.5px] leading-tight tabular-nums", bonus ? "mt-2" : "mt-0.5", met ? "text-emerald-200" : "text-white")}>{member ? (wears > 0 ? num(wears) : "CP —") : ""}</span>
       {member && then !== wears && <span className={cx("font-mono text-[11px] leading-tight tabular-nums", then > wears ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(then)}`}</span>}
     </>
   );
@@ -400,20 +414,18 @@ function stamped(entries: WorklistEntry[]): WorklistEntry[] {
 
 /** K and what they deal each time the boss breaks. */
 function KDamage({ league, now, then, stars }: { league: WorldBossLeague; now: { cp: number; k: number }; then: { cp: number; k: number }; stars: { stars: number; max: number } }) {
-  const arrow = (a: number, b: number) => a !== b && <span className={cx("ml-2", b > a ? "text-emerald-300" : "text-rose-200")} title="With the builds of the plan">{`→ ${num(b)}`}</span>;
   return (
-    <div aria-label="K's damage" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-white/7 bg-black/20 px-3 py-2.5">
-      <CharacterPortrait charId={K_CHAR_ID} name="K" size={64} />
+    <div aria-label="K's damage" className="flex items-center gap-2.5 rounded-lg border border-white/7 bg-black/20 px-2 py-1.5">
+      <CharacterPortrait charId={K_CHAR_ID} name="K" size={52} />
       <div className="flex flex-col">
-        <span className="text-[11px] text-zinc-400">K's damage per Break</span>
-        <span className="font-mono text-[20px] font-semibold leading-tight tabular-nums text-white">{num(now.k)}{arrow(now.k, then.k)}</span>
+        <span className="text-[11px] leading-tight text-zinc-400">{league.supporters ? "K's damage per Break" : "K's damage per Break, the same whoever fights"}</span>
+        <span className="font-mono text-[18px] font-semibold leading-tight tabular-nums text-white">{num(now.k)}<Then now={now.k} then={then.k} /></span>
+        {league.supporters && (
+          <span className="font-mono text-[11.5px] leading-tight tabular-nums text-zinc-300" title={`The supporters' Combat Power, bonuses included. Raised by your stars, ${stars.stars}/${stars.max}: +${Math.round(stars.stars * league.starRate) / 100}%. Every base 3★ hero you own counts, placed or not.`}>
+            {now.cp > 0 ? `${num(now.cp)} CP` : "CP —"}<Then now={now.cp} then={then.cp} />
+          </span>
+        )}
       </div>
-      {league.supporters ? (
-        <div className="flex flex-col text-[11px] text-zinc-400">
-          <span>Supporters' Combat Power, bonuses included: <span className="font-mono tabular-nums text-zinc-200">{num(now.cp)}{arrow(now.cp, then.cp)}</span></span>
-          <span title="Every base 3★ hero you own counts, placed or not">{`Stars ${stars.stars}/${stars.max}: +${Math.round(stars.stars * league.starRate) / 100}%`}</span>
-        </div>
-      ) : <span className="text-[11.5px] text-zinc-400">This league has no supporters: always the same.</span>}
     </div>
   );
 }
