@@ -633,6 +633,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
             onToggleMode={() => setSelectMode((m) => !m)}
             onSelectShown={onSelectShown}
             onSelectExcluded={excludedPieces ? onSelectExcluded : undefined}
+            offeredOnly={scrapMode}
             onClear={() => { setSelection(new Set()); setPrismLeft([]); }}
           />
         )}

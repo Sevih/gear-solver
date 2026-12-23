@@ -32,11 +32,13 @@ export interface ScrapCardProps {
   onSelectShown: () => void;
   /** Absent when the screen has no solver exclusions to offer. */
   onSelectExcluded?: () => void;
+  /** Scrap: "Select never used" only takes the pieces the rules offer. */
+  offeredOnly?: boolean;
   onClear: () => void;
 }
 
 export function ScrapCard({
-  scrap, label, materials, selectMode, selectedCount, hiddenCount = 0, notOfferedCount = 0, prismSelected = 0, prismLeft = 0, onToggleMode, onSelectShown, onSelectExcluded, onClear,
+  scrap, label, materials, selectMode, selectedCount, hiddenCount = 0, notOfferedCount = 0, prismSelected = 0, prismLeft = 0, onToggleMode, onSelectShown, onSelectExcluded, offeredOnly = false, onClear,
 }: ScrapCardProps) {
   const { sell, dissolve, unknown } = scrap;
   const shown = materials.slice(0, MATERIALS_SHOWN);
@@ -119,7 +121,7 @@ export function ScrapCard({
         </CardButton>
         <CardButton onClick={onSelectShown} title="Add the pieces shown to the selection, not those the slot buttons hide, except those carrying an Astral Prism">Select all shown</CardButton>
         {onSelectExcluded && (
-          <CardButton onClick={onSelectExcluded} title="Add every never-used piece listed here to the selection, except those carrying an Astral Prism">Select never used</CardButton>
+          <CardButton onClick={onSelectExcluded} title={`Add every never-used piece ${offeredOnly ? "listed here " : ""}to the selection, except those carrying an Astral Prism`}>Select never used</CardButton>
         )}
         <CardButton onClick={onClear} disabled={selectedCount + notOfferedCount === 0} title="Empty the selection">Clear</CardButton>
         <span className="ml-auto text-[10.5px] text-white/70">{selectedCount} selected</span>
