@@ -15,7 +15,7 @@ import { CyanButton, GhostButton } from "../../design/Shell.js";
 import { CharacterPortrait, raritySlotBg, SlotIcon } from "../../design/EquipmentIcon.js";
 import { itemLabel } from "../../data.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
-import type { Team } from "../../lib/teams/teams.js";
+import { TEAM_MAX_MEMBERS, type Team } from "../../lib/teams/teams.js";
 import {
   atTier, depthsOpen, entriesLeft, heroWaves, missingNeeds, overusedIn, parseRiftPlans, pickedTeams, suggestPlans, wavesOf, waveStatus,
   type RiftPlan as Plan, type RiftPlans, type WaveStatus,
@@ -83,10 +83,11 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
   const plan: Plan = stored?.group === draw.group ? stored : { group: draw.group, picks: {} };
   const tier = plan.tier ?? run?.tier ?? Math.max(1, draw.highest);
   const save = (next: Partial<Plan>) => { setNothing(false); setPlans((cur) => ({ ...cur, [kind]: { ...plan, ...next } })); };
-  const picked = pickedTeams(waves, plan.picks, teamsOf);
+  const elementOf = (uid: string) => heroes.get(uid)?.element ?? null;
+  // A team without the heroes its boss asks for can't enter: never picked.
+  const picked = pickedTeams(waves, plan.picks, (b) => teamsOf(b).filter((t) => missingNeeds(table, b, t, elementOf).length === 0));
   const played = heroWaves(picked);
   const lastWave = waves[waves.length - 1]!.wave;
-  const elementOf = (uid: string) => heroes.get(uid)?.element ?? null;
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
   const suggest = () => {
     const found = suggestPlans(table, waves, teamsOf, elementOf, (uid) => heroes.has(uid));
@@ -138,10 +139,9 @@ export function RiftPlan({ table, state, mode, game, heroes, now, teamsOf, onOpe
                   key={f.boss} fight={f} table={table} tier={tier} drawn={draw.effects[f.boss]} mode={mode} game={game}
                   teams={teamsOf(f.boss)}
                   pick={picked.get(wave)?.boss === f.boss ? picked.get(wave)!.team.id : null}
-                  issuesOf={(t) => [
-                    ...missingNeeds(table, f.boss, t, elementOf).map((n) => `${n.count} more ${elementName(n.element)} hero${n.count === 1 ? "" : "es"} needed`),
-                    ...overusedIn(t, wave, picked, table.heroUses).map((uid) => `${nameOf(uid)} already plays ${table.heroUses} waves`),
-                  ]}
+                  heroes={heroes}
+                  missingOf={(t) => missingNeeds(table, f.boss, t, elementOf)}
+                  issuesOf={(t) => overusedIn(t, wave, picked, table.heroUses).map((uid) => `${nameOf(uid)} already plays ${table.heroUses} waves`)}
                   onPick={(team) => {
                     const { [String(wave)]: _, ...rest } = plan.picks;
                     save({ picks: team ? { ...rest, [wave]: { boss: f.boss, team } } : rest });
@@ -182,7 +182,7 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 /** One fight: the boss, what is drawn on it, what it gives, and its teams. */
-function Fight({ fight, table, tier, drawn, mode, game, teams, pick, issuesOf, onPick, onOpen }: {
+function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, missingOf, issuesOf, onPick, onOpen }: {
   fight: ChaosRiftFight;
   table: ChaosRiftTable;
   tier: number;
@@ -193,6 +193,9 @@ function Fight({ fight, table, tier, drawn, mode, game, teams, pick, issuesOf, o
   teams: readonly Team[];
   /** The team picked here, null when none is. */
   pick: string | null;
+  heroes: ReadonlyMap<string, Hero>;
+  /** The heroes the boss asks for that the team lacks: it can't be picked. */
+  missingOf: (team: Team) => Array<{ element: string; count: number }>;
   issuesOf: (team: Team) => string[];
   onPick: (team: string | null) => void;
   onOpen: () => void;
@@ -241,13 +244,38 @@ function Fight({ fight, table, tier, drawn, mode, game, teams, pick, issuesOf, o
           <button type="button" onClick={onOpen} className="self-start text-[11px] text-cyan-200 hover:underline">No team yet: make one</button>
         ) : teams.map((t) => {
           const on = t.id === pick;
+          const missing = missingOf(t);
+          const lacks = missing.map((n) => `${n.count} more ${elementName(n.element)} hero${n.count === 1 ? "" : "es"} needed`);
           const issues = issuesOf(t);
+          const free = TEAM_MAX_MEMBERS - t.members.length;
+          const label = [
+            t.name, t.members.map((m) => heroes.get(m.heroUid)?.name ?? "Unknown hero").join(", "),
+            free > 0 && `${free} empty place${free === 1 ? "" : "s"}`, ...lacks, ...issues,
+          ].filter(Boolean).join(" · ");
           return (
             <button
-              key={t.id} type="button" aria-pressed={on} onClick={() => onPick(on ? null : t.id)}
-              className={cx("flex flex-col rounded-md border px-2 py-1 text-left text-[11.5px]", on ? "border-cyan-400/45 bg-cyan-400/15 text-cyan-50" : "border-white/8 bg-white/3 text-zinc-200 hover:bg-white/6")}
+              key={t.id} type="button" aria-pressed={on} aria-disabled={missing.length > 0} aria-label={label} title={label}
+              onClick={() => { if (missing.length === 0) onPick(on ? null : t.id); }}
+              className={cx(
+                "flex flex-col gap-1 rounded-md border px-2 py-1.5 text-left",
+                on ? "border-cyan-400/45 bg-cyan-400/15" : missing.length > 0 ? "cursor-not-allowed border-rose-400/40 bg-rose-500/8" : "border-white/8 bg-white/3 hover:bg-white/6",
+              )}
             >
-              <span className="truncate">{t.name}</span>
+              <span className="flex items-center gap-2">
+                <span className={cx("flex gap-1.5", missing.length > 0 && "opacity-60")}>
+                  {t.members.map((m) => {
+                    const h = heroes.get(m.heroUid);
+                    return h ? <CharacterPortrait key={m.heroUid} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={44} />
+                      : <EmptyPlace key={m.heroUid}>?</EmptyPlace>;
+                  })}
+                  {Array.from({ length: Math.max(0, free) }, (_, i) => <EmptyPlace key={i}>+</EmptyPlace>)}
+                </span>
+                {missing.map((n) => (
+                  <span key={n.element} className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-semibold tabular-nums text-rose-200">
+                    <ElementIcon element={n.element} />{`${n.count} missing`}
+                  </span>
+                ))}
+              </span>
               {issues.map((i) => <span key={i} className="text-[10.5px] text-amber-200/90">{i}</span>)}
             </button>
           );
@@ -295,4 +323,9 @@ function GearDrops({ up }: { up: boolean }) {
       </span>
     </li>
   );
+}
+
+/** A place of a team no hero holds. */
+function EmptyPlace({ children }: { children: ReactNode }) {
+  return <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-dashed border-white/25 text-[14px] text-white/35">{children}</span>;
 }

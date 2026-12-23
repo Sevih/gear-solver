@@ -116,6 +116,13 @@ describe("the panel", () => {
     expect(marks(2)).toEqual(["Cleared", "You are here", "To come"]);
     expect(marks(4)).toEqual(["Cleared", "Cleared", "Cleared"]);
   });
+  it("a team is its heroes and its empty places; one the boss refuses is never picked", () => {
+    const h = html(state(), { rift: { group: 40, picks: { 1: { boss: "B", team: "b" } } } });
+    expect(h).toContain("W1 · 3 empty places · ");
+    expect(h).toMatch(/aria-pressed="false" aria-disabled="true" aria-label="[^"]*2 more Fire heroes needed/);
+    expect(h).toContain("2 missing");
+    expect(h).not.toContain("Heroes of the plan");
+  });
   it("nothing captured, or a draw newer than the data", () => {
     // The Depths open without a draw: the tabs stay, to go back to the Rift.
     const lost = html(state({ gauge: 0, run: { kind: "depths", tier: 1, wave: 1 }, draws: { rift: state().draws.rift! } }));
