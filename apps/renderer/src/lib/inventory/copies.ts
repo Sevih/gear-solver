@@ -16,7 +16,7 @@ export const TALISMAN_COPIES_KEPT = 4;
 export const MAX_COPIES_KEPT = 20;
 
 /** In use, or invested in: kept first and never extra. */
-function taken(p: UiPiece): boolean {
+export function inUse(p: UiPiece): boolean {
   return p.status === "equipped" || p.locked || p.enhance > 0 || !!p.gemSlots?.some((s) => s.gem);
 }
 
@@ -32,7 +32,7 @@ function copyKey(p: UiPiece): string | null {
 }
 
 /** Uids are long decimal strings: by length, then by text. */
-function byId(a: UiPiece, b: UiPiece): number {
+export function byUid(a: UiPiece, b: UiPiece): number {
   return a.id.length - b.id.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
@@ -52,9 +52,9 @@ export function withCopies(pieces: UiPiece[]): UiPiece[] {
   const copyOf = new Map<UiPiece, number>();
   for (const group of groups.values()) {
     group
-      .sort((a, b) => Number(taken(b)) - Number(taken(a)) || Number(b.rarity === "legendary") - Number(a.rarity === "legendary")
-        || (a.chaos?.effectGrade ?? 0) - (b.chaos?.effectGrade ?? 0) || byId(a, b))
-      .forEach((p, i) => { if (!taken(p)) copyOf.set(p, i + 1); });
+      .sort((a, b) => Number(inUse(b)) - Number(inUse(a)) || Number(b.rarity === "legendary") - Number(a.rarity === "legendary")
+        || (a.chaos?.effectGrade ?? 0) - (b.chaos?.effectGrade ?? 0) || byUid(a, b))
+      .forEach((p, i) => { if (!inUse(p)) copyOf.set(p, i + 1); });
   }
   return pieces.map((p) => {
     const copy = copyOf.get(p);

@@ -12,6 +12,7 @@ import { RARITY, SLOT_BY, type DesignRarity } from "../../design/tokens.js";
 import { QUALITY_LABEL, QUALITY_TIERS } from "../quality.js";
 import { FILTER_CODEC, TAB_SLOTS, activeFilterCount, matchesFilters, matchesTab, type BaseRollsOp, type FilterState, type ScrapCategory } from "../../screens/inventory/filters.js";
 import { scrapDefaultPresets } from "../storage/inventoryFilterPresets.js";
+import { withBetterReactors } from "./betterReactors.js";
 import { passiveLabel } from "../singularityPassives.js";
 import { CHAOS_MIN_RANKS, chaosTokenLabel, reactorRanksActive, reactorRanksLabel } from "../chaos/chaosFilter.js";
 
@@ -35,6 +36,14 @@ export function offeredBy(p: UiPiece, category: ScrapCategory, rules: readonly F
 /** Whether Gear › Scrap offers `p`. */
 export function matchesScrap(p: UiPiece, rules: Record<ScrapCategory, readonly FilterState[]>): boolean {
   return offeredBy(p, "gear", rules.gear) || offeredBy(p, "special", rules.special);
+}
+
+/** `ui` with, on each Reactor, how many of those Scrap leaves alone are as good
+ *  or better: one another rule already offers doesn't count, so selling all of
+ *  what the rules offer still leaves that many. */
+export function withBetterKept(ui: UiPiece[], special: readonly FilterState[]): UiPiece[] {
+  const others = special.filter((f) => f.betterOwned === 0);
+  return withBetterReactors(ui, (p) => !offeredBy(p, "special", others));
 }
 
 /** The rules Gear › Scrap opens a category on: one per Scrap default filter set. */
@@ -107,6 +116,7 @@ export function ruleLabel(f: FilterState): string {
       : `${f.chaosLines.size} lines (${f.chaosLineMode === "and" ? "all" : "any"})`);
   }
   if (reactorRanksActive(f.reactorRanks)) parts.push(reactorRanksLabel(f.reactorRanks));
+  if (f.betterOwned > 0) parts.push(`${f.betterOwned} as good or better`);
   if (f.copiesKept > 0) parts.push(`copies beyond ${f.copiesKept}`);
   if (f.chaosEffects.size > 0) parts.push(`${f.chaosEffects.size} ${f.chaosEffects.size === 1 ? "module effect" : "module effects"}`);
   if (f.chaosMinRank > 0) parts.push(`rank ${CHAOS_MIN_RANKS.find((r) => r.grade === f.chaosMinRank)?.label ?? f.chaosMinRank}`);

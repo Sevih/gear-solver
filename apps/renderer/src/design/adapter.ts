@@ -159,6 +159,8 @@ export interface UiPiece {
   chaos: UiChaos | null;
   /** Free talisman / module: its place among its copies (`lib/inventory/copies.ts`). */
   copy?: number;
+  /** Reactor: how many owned ones are as good or better (`lib/inventory/betterReactors.ts`). */
+  better?: number;
   reforge: { n: number; max: number };
   /** Quality score (`lib/quality.ts`), computed once here so the Inventory
    *  filters / availability pass and the detail panels read it instead of

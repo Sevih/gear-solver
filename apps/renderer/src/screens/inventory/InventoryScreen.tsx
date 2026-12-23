@@ -5,6 +5,7 @@ import type { DesignRarity, SlotId } from "../../design/tokens.js";
 import { toUiPiece, type UiPiece } from "../../design/adapter.js";
 import type { QualityTier } from "../../lib/quality.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, SCRAP_CATEGORIES, scopeSlots, strayCriteria, tabSlots, talismanEffectOf, type FilterState, type InvTab, type ScrapCategory } from "./filters.js";
+import { withBetterReactors } from "../../lib/inventory/betterReactors.js";
 import { withCopies } from "../../lib/inventory/copies.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
@@ -15,7 +16,7 @@ import { ScrapCard } from "./ScrapCard.js";
 import { hasScrapFields, scrapValue } from "../../lib/inventory/scrapValue.js";
 import { addAll, materialRows, pruneSelection, pruneShown, scrapScope, toggleSelection } from "../../lib/inventory/scrapCard.js";
 import { scrapDefaultPresets } from "../../lib/storage/inventoryFilterPresets.js";
-import { addRule, clampRuleIndex, defaultRules, matchesScrap, offeredBy, removeRule, ruleLabel, rulesCodec, setRule, type ScrapRules } from "../../lib/inventory/scrapRules.js";
+import { addRule, clampRuleIndex, defaultRules, matchesScrap, offeredBy, removeRule, ruleLabel, rulesCodec, setRule, withBetterKept, type ScrapRules } from "../../lib/inventory/scrapRules.js";
 import { passiveOfUiPiece } from "../../lib/singularityPassives.js";
 import { cx } from "../../design/cx.js";
 
@@ -143,7 +144,9 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
   const scrapDefaults = useMemo(() => (scrapMode ? { gear: scrapDefaultPresets("gear"), special: scrapDefaultPresets("special") } : null), [scrapMode, filterModalOpen]);
 
   // The grid's pieces, the Chaos reactors / modules among them (Special Gear).
-  const ui = useMemo<UiPiece[]>(() => (inventory ? withCopies(inventory.gear.map((g) => toUiPiece(g, game))) : []), [inventory, game]);
+  const owned = useMemo<UiPiece[]>(() => (inventory ? withCopies(inventory.gear.map((g) => toUiPiece(g, game))) : []), [inventory, game]);
+  // Whether a Reactor is outclassed depends, on Scrap, on what the other rules offer.
+  const ui = useMemo(() => (scrapMode ? withBetterKept(owned, specialRules) : withBetterReactors(owned)), [scrapMode, owned, specialRules]);
   // No inventory yet is not an empty one: until it loads, `ui` is empty and
   // every availability with it, so the auto-prune below waits for this flag.
   const inventoryReady = inventory !== null;

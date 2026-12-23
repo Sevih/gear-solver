@@ -16,6 +16,7 @@ import {
   CRITERIA, GEAR_STATS, SCRAP_CATEGORIES, TAB_SLOTS, clearCriteria, criterionSpeaksOf, emptyFilters, scopeSlots, strayCriteria, categoryOf,
   type BaseRollsFilter, type CriterionId, type FilterState, type InvTab, type ScrapCategory,
 } from "./filters.js";
+import { MAX_BETTER_REACTORS } from "../../lib/inventory/betterReactors.js";
 import { MAX_COPIES_KEPT } from "../../lib/inventory/copies.js";
 import {
   CHAOS_LINE_TOKENS, CHAOS_MIN_RANKS, REACTOR_RANKS_WHICH, type ReactorLineKind, type ReactorRanks, chaosCriteriaActive, chaosEffectPillText, chaosTokenLabel, chaosTokenTitle, splitChaosToken,
@@ -573,7 +574,7 @@ export function FilterModal({
   const chaosEffectGroupsList = chaosEffectGroups(new Set([...availableChaosEffects, ...missingChaosEffects]), game);
   const showChaosLines = shows("chaosLines") && chaosLinePills.length > 0;
   const showChaosEffects = shows("chaosEffects") && chaosEffectGroupsList.length > 0;
-  const showChaos = shows("chaosMinRank") && (showChaosLines || showChaosEffects || chaosCriteriaActive(draft));
+  const showChaos = shows("chaosMinRank") && (showChaosLines || showChaosEffects || draft.betterOwned > 0 || chaosCriteriaActive(draft));
   if (!open) return null;
   return createPortal(
     <Modal label="Gear filters" onBackdrop={onClose} tint="bg-black/70 backdrop-blur-sm">
@@ -936,6 +937,22 @@ export function FilterModal({
                   <div>
                     <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/60">Reactor line ranks</div>
                     <ReactorRanksInputs value={draft.reactorRanks} onChange={(reactorRanks) => setDraft({ ...draft, reactorRanks })} />
+                  </div>
+                )}
+                {shows("betterOwned") && (
+                  <div>
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/60">Outclassed Reactors</div>
+                    <label className="flex flex-wrap items-center gap-2 text-[12px] text-white">
+                      <select value={draft.betterOwned} aria-label="Outclassed Reactors" className={SELECT_CLASS} onChange={(e) => setDraft({ ...draft, betterOwned: Number(e.target.value) })}>
+                        <option value={0}>All Reactors</option>
+                        {Array.from({ length: MAX_BETTER_REACTORS }, (_, i) => i + 1).map((n) => (
+                          <option key={n} value={n}>{`with ${n} as good or better`}</option>
+                        ))}
+                      </select>
+                      <span className="text-[10px] text-white/60">
+                        As good or better: every line has its match, same stat or element, at the same rank or better. Counted on your whole inventory{scrapMode ? ", without the Reactors another rule offers" : ""}.
+                      </span>
+                    </label>
                   </div>
                 )}
                 {showChaosEffects && (

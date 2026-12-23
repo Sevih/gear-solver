@@ -96,6 +96,8 @@ describe("reactorRanks", () => {
 
   it("copiesKept round-trips, out of bounds reads as off", () => {
     expect(FILTER_CODEC.deserialize('{"copiesKept":7}').copiesKept).toBe(7);
+    expect(FILTER_CODEC.deserialize('{"betterOwned":3}').betterOwned).toBe(3);
+    expect(FILTER_CODEC.deserialize('{"betterOwned":11}').betterOwned).toBe(0);
     for (const v of ["0", "-1", "2.5", "21", '"5"']) expect(FILTER_CODEC.deserialize(`{"copiesKept":${v}}`).copiesKept, v).toBe(0);
   });
 
@@ -131,7 +133,7 @@ describe("criteria and slots", () => {
     ...emptyFilters(), singularityOnly: true, enhanceZero: true, breakthroughZero: true, notReforged: true, stars: new Set([6]), rarities: new Set(["epic"]),
     classes: new Set(["Mage"]), quality: new Set(["good"]), reachable: new Set(["good"]), mains: new Set(["atkPct"]), subs: new Set(["spd"]),
     talismans: new Set(["T"]), passives: new Set(["P"]), passiveMinGrade: "A", chaosLines: new Set(["atkPct"]), chaosEffects: new Set(["UO_X"]), chaosMinRank: 3, noGems: true,
-    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 }, copiesKept: 5,
+    reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 }, copiesKept: 5, betterOwned: 2,
     baseRolls: { op: "gte", lines: [3, null, null, null], not: false }, armorSets: new Set(["1"]),
   };
   const speaks = (...slots: SlotId[]) => (Object.keys(CRITERIA) as CriterionId[]).filter((id) => criterionSpeaksOf(id, slots)).sort();
@@ -139,7 +141,7 @@ describe("criteria and slots", () => {
   it("each kind's list", () => {
     expect(speaks("talisman")).toEqual(["copiesKept", "enhanceZero", "mains", "noGems", "stars", "subs", "talismans"]);
     expect(speaks("exclusive")).toEqual(["enhanceZero", "mains", "noGems", "subs"]);
-    expect(speaks("reactor")).toEqual(["chaosLines", "chaosMinRank", "rarities", "reactorRanks"]);
+    expect(speaks("reactor")).toEqual(["betterOwned", "chaosLines", "chaosMinRank", "rarities", "reactorRanks"]);
     expect(speaks("module")).toEqual(["chaosEffects", "chaosMinRank", "classes", "copiesKept", "rarities"]);
     expect(speaks("helmet")).not.toContain("classes");
     expect(speaks("weapon")).not.toContain("armorSets");
@@ -153,7 +155,7 @@ describe("criteria and slots", () => {
 
   it("clearing every stray criterion leaves the filters that speak of the slots, and nothing else active", () => {
     const f = clearCriteria(every, strayCriteria(every, ["reactor"]));
-    expect(f).toEqual({ ...emptyFilters(), rarities: new Set(["epic"]), chaosLines: new Set(["atkPct"]), chaosMinRank: 3, reactorRanks: every.reactorRanks });
+    expect(f).toEqual({ ...emptyFilters(), rarities: new Set(["epic"]), chaosLines: new Set(["atkPct"]), chaosMinRank: 3, reactorRanks: every.reactorRanks, betterOwned: 2 });
     expect(strayCriteria(every, TAB_SLOTS.all)).toEqual([]);
     expect(clearCriteria(every, [])).toBe(every);
     expect(clearCriteria(every, Object.keys(CRITERIA) as CriterionId[])).toEqual(emptyFilters());

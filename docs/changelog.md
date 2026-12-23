@@ -19,6 +19,9 @@
 - ✅ Nouveaux critères : `hideLocked`, `noGems`, `reactorRanks` (type de lignes, seules ou non, combien au rang donné), `copiesKept`. Un rang inconnu ne passe jamais.
 - ✅ Un clic sur une règle met ses pièces en évidence (contour vert, les autres atténuées, toutes cliquables), un second clic l'enlève ; rien à l'ouverture. Chaque puce porte le
   nombre de pièces de sa règle (`offeredBy`). Ni la sélection ni la carte Scrap value ne le lisent.
+- ✅ « Scrap outclassed reactors » : Reactor Epic dont au moins 2 autres possédés ont toutes les lignes (même stat ou même élément, rang égal ou meilleur, une ligne ne sert
+  qu'une fois). Deux jumeaux sont départagés (en usage, légendaire, uid) et ce qu'une autre règle propose ne compte pas : tout vendre en laisse toujours 2
+  (`withBetterReactors`, `withBetterKept`, critère `betterOwned`).
 - ✅ Doublon = même identifiant d'effet, jamais le texte, avec la même classe (Module) ou la même stat principale (Talisman, dont l'identifiant diffère d'une étoile à
   l'autre). `withCopies` classe les exemplaires une fois sur tout l'inventaire (équipés, verrouillés, améliorés ou avec gemme, puis légendaires, puis rang, puis uid) : aucun filtre ne change qui est en trop. Effet ou rang inconnu : jamais proposé.
 - ✅ Scrap n'affiche plus « N filters without an available piece » (gardé dans Pieces) ; la règle choisie est plus marquée et son infobulle dit ce qu'elle fait.

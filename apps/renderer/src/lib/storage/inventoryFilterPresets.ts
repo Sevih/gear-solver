@@ -15,6 +15,7 @@
  * counterpart is `gs.gear.scrap.specialDefault`, with its own built-ins.
  */
 import { RARITY, type DesignRarity } from "../../design/tokens.js";
+import { BETTER_REACTORS } from "../inventory/betterReactors.js";
 import { MODULE_COPIES_KEPT, TALISMAN_COPIES_KEPT } from "../inventory/copies.js";
 import { FILTER_CODEC, SCRAP_CATEGORIES, TAB_SLOTS, emptyFilters, type FilterState, type ScrapCategory } from "../../screens/inventory/filters.js";
 
@@ -108,6 +109,12 @@ export const SCRAP_REACTOR_ELEMENT: BuiltinScrapSet = {
     reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 },
   }),
 };
+export const SCRAP_REACTOR_BETTER: BuiltinScrapSet = {
+  id: "builtin:scrap-reactor-better",
+  name: "Scrap outclassed reactors",
+  title: `Keeps the unequipped, unlocked Epic Reactors when you own ${BETTER_REACTORS} others with the same lines at the same rank or better, never a Legendary one.`,
+  filters: () => ({ ...emptyFilters(), slots: new Set(["reactor"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true, betterOwned: BETTER_REACTORS }),
+};
 export const SCRAP_MODULE_COPIES: BuiltinScrapSet = {
   id: "builtin:scrap-module-copies",
   name: "Scrap extra modules",
@@ -115,7 +122,7 @@ export const SCRAP_MODULE_COPIES: BuiltinScrapSet = {
   filters: () => ({ ...emptyFilters(), slots: new Set(["module"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true, copiesKept: MODULE_COPIES_KEPT }),
 };
 /** Each category's built-ins, in the order Gear › Scrap opens on them. */
-export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_ELEMENT, SCRAP_MODULE_COPIES] };
+export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_ELEMENT, SCRAP_REACTOR_BETTER, SCRAP_MODULE_COPIES] };
 const EVERY_BUILTIN: readonly BuiltinScrapSet[] = [...BUILTINS_OF.gear, ...BUILTINS_OF.special];
 /** The former single built-in ("Scrap candidates", 5★ and 6★ not ≥ 3/3/3/X):
  *  a stored or imported Scrap default naming it reads as Scrap 5★ and Scrap 6★. */

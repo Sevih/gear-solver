@@ -7,8 +7,8 @@ import { parseGearPiece, type RawItem } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { FILTER_CODEC, emptyFilters, matchesFilters, type FilterState } from "../src/screens/inventory/filters.js";
 import { withCopies } from "../src/lib/inventory/copies.js";
-import { SCRAP_5, SCRAP_6, SCRAP_MODULE_COPIES, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES } from "../src/lib/storage/inventoryFilterPresets.js";
-import { rulesCodec, matchesScrap, addRule, clampRuleIndex, matchesAnyRule, removeRule, ruleLabel, setRule } from "../src/lib/inventory/scrapRules.js";
+import { SCRAP_5, SCRAP_6, SCRAP_MODULE_COPIES, SCRAP_NON_LEGENDARY, SCRAP_REACTOR_BETTER, SCRAP_REACTOR_ELEMENT, SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES } from "../src/lib/storage/inventoryFilterPresets.js";
+import { rulesCodec, matchesScrap, withBetterKept, addRule, clampRuleIndex, matchesAnyRule, removeRule, ruleLabel, setRule } from "../src/lib/inventory/scrapRules.js";
 
 // RULES_CODEC's default reads the Scrap default: an empty localStorage → the built-in.
 beforeEach(() => {
@@ -104,6 +104,89 @@ describe("matchesScrap: each list judges its own category", () => {
   });
 });
 
+describe("Scrap outclassed reactors", () => {
+  let uid = 0;
+  /** Lines `token:grade`; Epic, free. */
+  const rct = (id: string, lines: string[], over: Partial<UiPiece> = {}): UiPiece => ({
+    ...piece(0, []), id, rarity: "epic", slot: "reactor", locked: false, gemSlots: null,
+    chaos: { kind: "reactor", effect: null, lines: lines.map((l) => { const [token, g] = l.split(":"); return { token: token!, ...(g ? { grade: Number(g) } : {}) }; }) }, ...over,
+  });
+  const both = [SCRAP_REACTOR_ELEMENT.filters(), SCRAP_REACTOR_BETTER.filters()];
+  const offered = (ps: UiPiece[], special = [SCRAP_REACTOR_BETTER.filters()]) =>
+    withBetterKept(ps, special).filter((p) => matchesScrap(p, { gear: [], special })).map((p) => p.id);
+  const x = rct("x", ["atkPct:8", "atkPct:8"]);
+
+  it("needs 2 others, each line with its own match at the same rank or better", () => {
+    expect(offered([x, rct("a", ["atkPct:7", "atkPct:8"])])).toEqual([]);
+    expect(offered([x, rct("a", ["atkPct:7", "atkPct:8"]), rct("b", ["atkPct:1", "atkPct:6", "hpPct:10"])])).toEqual(["x"]);
+    // One line serves once; the ranks pair up whatever their order; same stat, same element.
+    expect(offered([x, rct("a", ["atkPct:1", "hpPct:1"]), rct("b", ["atkPct:1", "hpPct:1"])])).toEqual([]);
+    expect(offered([rct("x", ["atkPct:6", "atkPct:9"]), rct("a", ["atkPct:8", "atkPct:5"]), rct("b", ["atkPct:7", "atkPct:7"])])).toEqual([]);
+    const fire = rct("x", ["atkPct:8", "dmgUp@CET_FIRE:8"]);
+    expect(offered([fire, ...["a", "b"].map((i) => rct(i, ["atkPct:7", "dmgUp@CET_DARK:7"]))])).toEqual([]);
+    expect(offered([fire, ...["a", "b"].map((i) => rct(i, ["atkPct:7", "dmgUp@CET_FIRE:7"]))])).toEqual(["x"]);
+  });
+
+  it("any rarity counts, equipped or locked too, but only a free Epic is offered", () => {
+    const better = [rct("a", ["atkPct:7", "atkPct:7"], { status: "equipped" }), rct("b", ["atkPct:1", "atkPct:1"], { rarity: "legendary", locked: true })];
+    expect(offered([x, ...better])).toEqual(["x"]);
+    for (const over of [{ status: "equipped" }, { locked: true }, { rarity: "legendary" }] as Partial<UiPiece>[]) expect(offered([{ ...x, ...over }, ...better])).toEqual([]);
+  });
+
+  it("twins: 2 stay, the ones in use first, whatever the order", () => {
+    const twins = ["9", "10", "11", "12"].map((i) => rct(i, ["atkPct:8", "hpPct:8"]));
+    expect(offered(twins)).toEqual(["11", "12"]);
+    expect(offered([...twins].reverse()).sort()).toEqual(["11", "12"]);
+    expect(offered([...twins.slice(0, 3), { ...twins[3]!, status: "equipped" }])).toEqual(["10", "11"]);
+  });
+
+  it("an unknown rank or element is neither offered nor counted", () => {
+    const good = [rct("a", ["atkPct:1", "atkPct:1"]), rct("b", ["atkPct:1", "atkPct:1"])];
+    expect(offered([rct("x", ["atkPct:8", "atkPct"]), ...good])).toEqual([]);
+    expect(offered([x, good[0]!, rct("b", ["atkPct:1", "atkPct:1", "hpPct"])])).toEqual([]);
+    expect(offered([rct("x", ["dmgUp@elem:8"]), rct("a", ["dmgUp@elem:1"]), rct("b", ["dmgUp@elem:1"])])).toEqual([]);
+  });
+
+  it("a better one another rule offers doesn't count", () => {
+    const el = (id: string, g: number) => rct(id, [`dmgUp@CET_FIRE:${g}`, `dmgUp@CET_DARK:${g}`]);
+    const three = [el("1", 9), el("2", 8), el("3", 6), rct("4", ["dmgUp@CET_FIRE:9", "atkPct:9"]), rct("5", ["dmgUp@CET_FIRE:9", "atkPct:8"]), rct("6", ["dmgUp@CET_FIRE:8", "atkPct:8"])];
+    // 1 and 2 go as element Reactors; 4 has 5 and 6 above it.
+    expect(offered(three, both).sort()).toEqual(["1", "2", "4"]);
+    const trash = { ...emptyFilters(), slots: new Set(["reactor"]), chaosLines: new Set(["hpPct"]) } as FilterState;
+    const ps = [x, rct("a", ["atkPct:7", "atkPct:7"]), rct("b", ["atkPct:7", "atkPct:7", "hpPct:1"])];
+    expect(offered(ps)).toEqual(["x"]);
+    expect(offered(ps, [SCRAP_REACTOR_BETTER.filters(), trash])).toEqual(["b"]);
+  });
+
+  it("selling everything the Reactor rules offer always leaves 2 as good or better", () => {
+    let seed = 7;
+    const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const tokens = ["atkPct", "hpPct", "dmgUp@CET_FIRE", "dmgReduce@CET_DARK"];
+    const covers = (y: UiPiece, a: UiPiece) => {
+      const left = [...y.chaos!.lines];
+      return [...a.chaos!.lines].sort((p, q) => q.grade! - p.grade!).reverse().every((l) => {
+        const fits = left.filter((m) => m.token === l.token && m.grade! <= l.grade!).sort((p, q) => q.grade! - p.grade!)[0];
+        if (fits) left.splice(left.indexOf(fits), 1);
+        return !!fits;
+      });
+    };
+    let sold = 0;
+    for (let round = 0; round < 40; round++) {
+      const ps = Array.from({ length: 60 }, () => rct(String(++uid), Array.from({ length: 2 + rnd(2) }, () => `${tokens[rnd(4)]}:${5 + rnd(6)}`),
+        { rarity: rnd(5) ? "epic" : "legendary", locked: !rnd(9), status: rnd(9) ? "free" : "equipped" } as Partial<UiPiece>));
+      const element = new Set(offered(ps, [SCRAP_REACTOR_ELEMENT.filters()]));
+      const gone = new Set(offered(ps, both));
+      const kept = ps.filter((p) => !gone.has(p.id));
+      for (const p of ps) {
+        if (!gone.has(p.id) || element.has(p.id)) continue;
+        sold++;
+        expect(kept.filter((y) => covers(y, p)).length, p.id).toBeGreaterThanOrEqual(2);
+      }
+    }
+    expect(sold).toBeGreaterThan(50);
+  });
+});
+
 describe("Scrap extra modules", () => {
   /** `id:grade`, "e" equipped, "l" locked, "L" Legendary; Epic otherwise. */
   const mod = (spec: string, effect: string | null = "UO_MODULE_ATTACKER_01", classLimit = "Striker"): UiPiece => {
@@ -196,9 +279,10 @@ describe("RULES_CODEC", () => {
   });
 
   it("Special Gear's default: 5★ talismans, then element reactors", () => {
-    expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_TALISMAN_COPIES.filters(), SCRAP_REACTOR_ELEMENT.filters(), SCRAP_MODULE_COPIES.filters()]);
+    expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_TALISMAN_COPIES.filters(), SCRAP_REACTOR_ELEMENT.filters(), SCRAP_REACTOR_BETTER.filters(), SCRAP_MODULE_COPIES.filters()]);
     expect(rulesCodec("special").deserialize("{").map(ruleLabel)).toEqual([
       "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Talisman · copies beyond 4 · unequipped · unlocked · +0 · no gems", "Reactor · Epic · only element lines, none A+ · unequipped · unlocked",
+      "Reactor · Epic · 2 as good or better · unequipped · unlocked",
       "Module · Epic · copies beyond 5 · unequipped · unlocked",
     ]);
   });
