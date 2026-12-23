@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.9.0";
+        public const string Version = "0.10.0";
 
         internal static ManualLogSource Log;
 
@@ -514,14 +514,17 @@ namespace GearSolverCapture
         /// <summary>The player's saved lineups (0.7.0): response path → output
         /// basename and the list that holds them. Written only when the response
         /// has that list: outside a World Boss season, for one, the response
-        /// lacks it, and the last lineups seen stay. Other players' teams
+        /// lacks it, and the last lineups seen stay. The World Boss team of a
+        /// ranked player the user opens (0.10.0) comes the same way: the last one
+        /// opened, its response names nobody. Other players' teams elsewhere
         /// (<c>/singularity/getUserDeck</c>, <c>/dungeon/clearDeckInfo</c>) are
-        /// not lineups: left to <c>_unknown/</c>.</summary>
+        /// left to <c>_unknown/</c>.</summary>
         private static readonly Dictionary<string, KeyValuePair<string, string>> Lineups = new Dictionary<string, KeyValuePair<string, string>>(StringComparer.Ordinal)
         {
             { "/singularity/info", new KeyValuePair<string, string>("lineups_singularity", "SingularitySaveDeckInfo") },
             { "/irregular/chase/saveDeckInfo", new KeyValuePair<string, string>("lineups_pursuit", "IrregularChaseSaveDeckList") },
             { "/worldBoss/info", new KeyValuePair<string, string>("lineups_world_boss", "WorldBossSaveDeckList") },
+            { "/worldBoss/getUserDeck", new KeyValuePair<string, string>("lineups_world_boss_ranked", "RankingUserDeckData") },
             { "/guild/raid/saveDeckInfo", new KeyValuePair<string, string>("lineups_guild_raid", "GuildRaidSaveDeck") },
         };
 

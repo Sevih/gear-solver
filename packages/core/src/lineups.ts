@@ -6,10 +6,10 @@
  *
  * Positions, as the game numbers them: 0 right, 1 top, 2 bottom, 3 left.
  */
-import type { RawCharacter, RawItem } from "./raw.js";
-import type { GearPiece } from "./types.js";
-import type { GameData } from "./gamedata.js";
-import { gameUidOf, isGear, parseGearPiece, TEAM_POSITIONS } from "./parse.js";
+import type { RawCharacter, RawItem, RawUserCharacter, RawUserItem } from "./raw.js";
+import type { GearPiece, Inventory } from "./types.js";
+import type { GameData, UserGeasLevels } from "./gamedata.js";
+import { gameUidOf, isGear, parseGearPiece, parseInventory, TEAM_POSITIONS, withPersonalGift, type RawPersonalGift } from "./parse.js";
 
 export type LineupContent = "singularity" | "pursuit" | "worldBoss" | "guildRaid";
 
@@ -48,6 +48,19 @@ export interface WorldBossDeck {
   league: string;
   /** Twelve positions: team 1, team 2, supporters; null where empty. */
   heroes: Array<string | null>;
+}
+
+/** The World Boss team of a ranked player, opened in the game (plugin
+ *  0.10.0+): their heroes with what sets their stats. Nobody is named. */
+export interface RankedTeam {
+  damage: number;
+  /** Twelve positions, as `WorldBossDeck.heroes`: uids of `inventory`. */
+  heroes: Array<string | null>;
+  /** The player's side of it: these heroes and the gear they wear. */
+  inventory: Inventory;
+  geasLevels: UserGeasLevels;
+  /** Archive rewards unlocked (`resolveCodexLevel`). */
+  archive: number;
 }
 
 type Json = Record<string, unknown>;
@@ -94,6 +107,27 @@ export function parseWorldBossDeck(raw: unknown): WorldBossDeck | null {
   const list = raw.Deck.CharList as unknown[];
   const heroes = Array.from({ length: 3 * TEAM_POSITIONS }, (_, i) => gameUidOf(list[i]));
   return heroes.some(Boolean) ? { season: num(info.WorldBossID), league: String(info.LeagueID ?? ""), heroes } : null;
+}
+
+/** The team of the `/worldBoss/getUserDeck` answer; null when it has none. */
+export function parseRankedTeam(raw: unknown, game?: GameData): RankedTeam | null {
+  const data = isRecord(raw) && isRecord(raw.RankingUserDeckData) ? raw.RankingUserDeckData : null;
+  const entries = (Array.isArray(data?.CharAndItemList) ? data.CharAndItemList : []).slice(0, 3 * TEAM_POSITIONS)
+    .map((e: unknown) => (isRecord(e) && isRecord(e.CharData) && gameUidOf(e.CharData.CharUID) && num(e.CharData.CharID) ? e : null));
+  if (!data || !entries.some(Boolean)) return null;
+  const own = entries.filter((e) => e != null);
+  const items = own.flatMap((e) => (Array.isArray(e.ItemList) ? e.ItemList : []).filter((i): i is RawItem => isRecord(i) && gameUidOf(i.ItemUID) != null));
+  const gifts = (Array.isArray(data.GiftList) ? data.GiftList : []).filter(isRecord);
+  return {
+    damage: num(data.Damage),
+    heroes: Array.from({ length: 3 * TEAM_POSITIONS }, (_, i) => gameUidOf((entries[i]?.CharData as Json | undefined)?.CharUID)),
+    inventory: withPersonalGift(
+      parseInventory({ ItemList: items } as RawUserItem, { CharList: own.map((e) => e.CharData) } as unknown as RawUserCharacter, game),
+      gifts.filter((g) => num(g.CharID) > 0) as unknown as RawPersonalGift[],
+    ),
+    geasLevels: Object.fromEntries(gifts.filter((g) => !num(g.CharID)).map((g) => [String(g.GiftID), num(g.Level)])),
+    archive: num(data.ArchiveCompleteCount),
+  };
 }
 
 /** The lineups of one content's response, in the game's order; [] when it

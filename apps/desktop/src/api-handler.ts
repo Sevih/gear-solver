@@ -231,9 +231,9 @@ function readBody(req: IncomingMessage, res: ServerResponse, maxBytes: number, o
 /** Captured snapshots the renderer's `autoImport` reads (apps/renderer/src/data.ts). */
 const IMPORTED_SNAPSHOTS = ["user_item", "user_character", "user_gift", "user_archive", "user_asset"] as const;
 
-/** The saved lineups (plugin 0.7.0), read by the Teams tab on their own: a
+/** The saved lineups (plugin 0.7.0) and the ranked World Boss team last opened (0.10.0), read by the Teams tab on their own: a
  *  new one doesn't re-import the account. */
-const LINEUP_SNAPSHOTS = ["lineups_singularity", "lineups_pursuit", "lineups_world_boss", "lineups_guild_raid"] as const;
+const LINEUP_SNAPSHOTS = ["lineups_singularity", "lineups_pursuit", "lineups_world_boss", "lineups_guild_raid", "lineups_world_boss_ranked"] as const;
 
 /** The Chaos Rift answers of the plugin, read by the Teams tab like the lineups. */
 const RIFT_FILE = "chaos_rift.ndjson";

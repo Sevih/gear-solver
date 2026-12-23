@@ -42,7 +42,7 @@ describe("shared API handler", () => {
       expect(JSON.parse((await call("/api/capture/status")).body)).toEqual({
         captured: false,
         userItemMtime: null,
-        mtimes: { user_item: null, user_character: null, user_gift: null, user_archive: null, user_asset: null }, lineups: { lineups_singularity: null, lineups_pursuit: null, lineups_world_boss: null, lineups_guild_raid: null }, rift: null,
+        mtimes: { user_item: null, user_character: null, user_gift: null, user_archive: null, user_asset: null }, lineups: { lineups_singularity: null, lineups_pursuit: null, lineups_world_boss: null, lineups_guild_raid: null, lineups_world_boss_ranked: null }, rift: null,
       });
     });
   });
@@ -99,7 +99,7 @@ describe("/api/capture/status — mtimes of every imported snapshot", () => {
       expect(JSON.parse((await call("/api/capture/status")).body)).toEqual({
         captured: true,
         userItemMtime: 1_000_000,
-        mtimes: { user_item: 1_000_000, user_character: 2_000_000, user_gift: 3_000_000, user_archive: null, user_asset: null }, lineups: { lineups_singularity: null, lineups_pursuit: 4_000_000, lineups_world_boss: null, lineups_guild_raid: null }, rift: null,
+        mtimes: { user_item: 1_000_000, user_character: 2_000_000, user_gift: 3_000_000, user_archive: null, user_asset: null }, lineups: { lineups_singularity: null, lineups_pursuit: 4_000_000, lineups_world_boss: null, lineups_guild_raid: null, lineups_world_boss_ranked: null }, rift: null,
       });
     });
   });
