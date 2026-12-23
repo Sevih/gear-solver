@@ -99,15 +99,19 @@ export function updatePart(teams: Team[], boss: string, part: PlanPart, io: { ne
 }
 
 /** `heroUid` added to a part, at `slot` for a supporter; the teams unchanged
- *  when the hero is already one of the twelve or the place is taken. */
-export function addToPlan(teams: Team[], boss: string, part: PlanPart, heroUid: string, filters: SolverFilters, io: { newId: () => string; now: number }, slot?: number): Team[] {
-  if (planHeroes(planOf(teams, boss)).has(heroUid)) return teams;
-  return updatePart(teams, boss, part, io, (t) => {
+ *  when the hero is already in one of the parts `played` or the place is taken.
+ *  A hero waiting in a part the league doesn't play leaves it. */
+export function addToPlan(teams: Team[], boss: string, part: PlanPart, heroUid: string, filters: SolverFilters, io: { newId: () => string; now: number }, slot?: number, played: readonly PlanPart[] = PLAN_PARTS): Team[] {
+  const plan = planOf(teams, boss);
+  if (played.some((p) => plan[p]?.members.some((m) => m.heroUid === heroUid))) return teams;
+  const freed = teams.map((t) => (t.plan && t === plan[t.plan] && t.members.some((m) => m.heroUid === heroUid) ? { ...t, members: t.members.filter((m) => m.heroUid !== heroUid) } : t));
+  const added = updatePart(freed, boss, part, io, (t) => {
     if (slot == null) return addMember(t, heroUid, filters);
     if (supporterAt(t, slot)) return null;
     const next = addMember(t, heroUid, filters);
     return next && atSlots(next, (m) => (m.heroUid === heroUid ? slot : m.slot));
   });
+  return added === freed ? teams : added;
 }
 
 /** The members with their positions set by `slotOf`, in position order: the

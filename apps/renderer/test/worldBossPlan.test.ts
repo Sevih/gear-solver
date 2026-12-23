@@ -88,6 +88,15 @@ describe("the twelve", () => {
     expect(addToPlan(teams, "V", "supporters", "z", filters(), io, 0)).toBe(teams);
     expect(planOf(addToPlan(teams, "V", "supporters", "z", filters(), io, 2), "V").supporters?.members.map((m) => m.heroUid)).toEqual(["s1", "s2", "z", "s4"]);
   });
+  it("in a league with one team, a hero of the other parts can be picked: they move, the rest waits", () => {
+    const teams = imported();
+    const picked = planOf(addToPlan(teams, "V", "team1", "s1", filters(), io, undefined, partsOf(NORMAL)), "V");
+    expect(picked.team1!.members.map((m) => m.heroUid)).toEqual(["a", "b", "c", "s1"]);
+    expect(picked.supporters!.members.map((m) => [m.heroUid, m.slot])).toEqual([["s2", 1], ["s4", 3]]);
+    // A full team refuses, and nobody moves.
+    const full = addToPlan(teams, "V", "team1", "z", filters(), io);
+    expect(addToPlan(full, "V", "team1", "s1", filters(), io, undefined, partsOf(NORMAL))).toBe(full);
+  });
   it("two supporters trade places", () => {
     const moved = moveSupporter(planOf(imported(), "V").supporters!, "s4", 1);
     expect(moved.members.map((m) => [m.heroUid, m.slot])).toEqual([["s1", 0], ["s4", 1], ["s2", 3]]);

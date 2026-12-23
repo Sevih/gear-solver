@@ -63,7 +63,9 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const boss = mode.bosses.find((b) => b.id === season.boss) ?? null;
   const league = season.leagues.find((l) => l.id === picked) ?? leagueOf(season, deck);
   const plan = useMemo(() => planOf(teams, season.boss), [teams, season.boss]);
-  const taken = useMemo(() => planHeroes(plan), [plan]);
+  // Only the parts this league plays hold a hero back; the others keep theirs
+  // for a harder league.
+  const taken = useMemo(() => planHeroes(Object.fromEntries((league ? partsOf(league) : []).map((p) => [p, plan[p]]))), [plan, league]);
   const stars = useMemo(() => starsOwned(inventory.characters, game.characters), [inventory, game]);
   const supporters = plan.supporters;
   // Each supporter's Combat Power, as they stand and with their build.
@@ -129,9 +131,9 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
           ) : (
             <>
               <span title={inRoster > 0 ? "The twelve heroes of the World Boss team set in the game, with what they wear now. Nothing changes in the game." : "Open the World Boss screen in the game once, with the capture plugin up to date (Settings › Setup)"}>
-                <GhostButton onClick={() => (members > 0 ? setConfirm("import") : doImport())} disabled={inRoster === 0 || pass != null}>Import from the game</GhostButton>
+                <GhostButton onClick={() => (planHeroes(plan).size > 0 ? setConfirm("import") : doImport())} disabled={inRoster === 0 || pass != null}>Import from the game</GhostButton>
               </span>
-              <GhostButton onClick={() => setConfirm("clear")} disabled={taken.size === 0 || pass != null}>Clear</GhostButton>
+              <GhostButton onClick={() => setConfirm("clear")} disabled={planHeroes(plan).size === 0 || pass != null}>Clear</GhostButton>
               <span title="Queue every build of the plan that isn't stale">
                 <GhostButton onClick={() => onAddToWorklist?.(PLAN_LABEL, stamped(entries))} disabled={!onAddToWorklist || entries.length === 0 || pass != null}>{`+ Worklist${entries.length > 0 ? ` (${entries.length})` : ""}`}</GhostButton>
               </span>
@@ -159,7 +161,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
             building={teamBuild?.teamId === team.id ? teamBuild : null}
             buildBlocked={blockedOf(team)}
             noBuildReasons={reasons[team.id] ?? {}}
-            onAddMember={(uid) => onTeamsChange((ts) => addToPlan(ts, season.boss, part, uid, blankFilters(), io))}
+            onAddMember={(uid) => onTeamsChange((ts) => addToPlan(ts, season.boss, part, uid, blankFilters(), io, undefined, parts))}
             onRemoveMember={(uid) => edit(team.id, (t) => removeMember(t, uid))}
             onMoveMember={(uid, to) => edit(team.id, (t) => moveMember(t, uid, to))}
             onSetTeamCrit={(uid, v) => edit(team.id, (t) => setMemberTeamCritRate(t, uid, v))}
@@ -190,7 +192,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
                 <div key={slot} className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-white/10 bg-black/20 px-2 py-1.5">
                   {lead}
                   <div className="w-56">
-                    <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onTeamsChange((ts) => addToPlan(ts, season.boss, "supporters", uid, blankFilters(), io, slot)); }} disabledUids={taken} disabledTitle="Already in the plan" />
+                    <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onTeamsChange((ts) => addToPlan(ts, season.boss, "supporters", uid, blankFilters(), io, slot, parts)); }} disabledUids={taken} disabledTitle="Already in the plan" />
                   </div>
                 </div>
               );
