@@ -103,7 +103,7 @@ export function ComparePanel({
       <div className="mt-1.5 flex flex-wrap items-start gap-3">
         <TileColumn title={`📌 ${pinned.title}`} swaps={pinned.swaps} side="a" bySlot={bySlot} game={game} size={tile} />
         <div
-          className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 gap-y-0.5 font-mono text-[10.5px] tabular-nums"
+          className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 gap-y-0.5 font-mono text-[10.5px] tabular-nums"
           data-compare-stats
         >
           {rows.map((r) => <AxisRow key={r.cmp.key} {...r} pinnedStats={pinned.side} otherStats={other.side} />)}
@@ -145,7 +145,7 @@ function AxisRow({ cmp, icon, unit, title, pinnedStats, otherStats }: {
   const tone = d == null || d === 0 ? "text-white/40" : d > 0 ? "text-emerald-300" : "text-rose-300";
   const crit = cmp.key === "critRate";
   return (
-    <div className="grid grid-cols-[3.25rem_1fr_1fr_3.5rem] items-center gap-1.5" title={title}>
+    <div className="grid grid-cols-[3.25rem_minmax(max-content,1fr)_minmax(max-content,1fr)_3.5rem] items-center gap-1.5" title={title}>
       <span className="flex items-center">{icon}</span>
       <span className="text-right text-white"><Value v={cmp.a} unit={unit} crit={crit ? pinnedStats.finalStats : undefined} /></span>
       <span className="text-right text-white"><Value v={cmp.b} unit={unit} crit={crit ? otherStats.finalStats : undefined} /></span>

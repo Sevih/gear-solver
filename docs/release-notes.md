@@ -30,6 +30,7 @@
 - **Higher CP found**: a CP solve on a hero wearing little or nothing could leave out the pieces that give the most CP
   once their set is formed. It no longer does.
 - **Faster solves**: about a third less time for the same builds.
+- **Compare**: large numbers (EHPS, DPS…) and their difference no longer run into the next column.
 - **Gems for what the hero is built for**: the best builds for Damage or EHP now get the gems that raise it, within your
   filters. The best Scores keep the gems of your priorities, so the same pieces can show up twice.
 - **Team passives count in Teams**: a member's stats now include what the rest of the team gives them through
