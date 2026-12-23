@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.8.0] — 2026-12-23
+
 ### Optimizer
 - **Better builds found**: sorting the results on Damage, DPS or EHP now shows the best builds the search met for that
   column, not only those among the best Scores. You no longer need a minimum to bring out a build with more damage.

@@ -9477,6 +9477,10 @@
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
 
+## [2.8.0] — 2026-12-23
+
+_(rien en attente — les nouvelles entrées de session se mettent ici)_
+
 ## [2.7.0] — 2026-12-18
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
