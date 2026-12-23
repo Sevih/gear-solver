@@ -773,7 +773,7 @@ A dense, searchable grid of every gear piece you own.
   **all**, **at least one**, **not all** or **none**. E.g. element lines, no other line, **none** at **A+** keeps the
   Reactors holding nothing but element lines below A.
 - **Extra copies** (Talismans and Modules): the pieces **beyond N copies** — the same talisman with the same
-  main stat, or the same Module effect for the same class, best rank kept first. An equipped, locked,
+  main stat, or the same Module effect for the same class, Legendary then best rank kept first. An equipped, locked,
   enhanced or gemmed copy counts among the N and never shows; a 5★ talisman never counts among the 6★. Copies are
   counted on your whole inventory: the other filters and the search don't change which ones are extra.
 - **Hide locked** (top of the modal) leaves out locked pieces; **No gems** keeps the Talismans and EE without a gem.
@@ -800,8 +800,8 @@ A dense, searchable grid of every gear piece you own.
   **Scrap non-legendary** every Normal, Superior and Epic one, whatever its stars and rolls. Four more
   are for Special Gear, unequipped and unlocked: **Scrap 5★ talismans** (at +0, without a gem), **Scrap extra
   talismans** (at +0, without a gem, beyond 4 copies), **Scrap
-  element reactors** (every line a DMG Increase or DMG Reduction against an element, all below rank A) and
-  **Scrap extra modules** (beyond the 5 best copies).
+  element reactors** (Epic, every line a DMG Increase or DMG Reduction against an element, all below rank A) and
+  **Scrap extra modules** (Epic, beyond the 5 best copies; neither lists a Legendary, whose effects can be rerolled).
 - **Sort**: by enhance level, stars, breakthrough, or by a specific substat's value.
 - **Scrap value** (a card under the piece card, once a filter is set or pieces are selected): what
   the pieces would return in-game — the gold from selling them, and the gold and materials from

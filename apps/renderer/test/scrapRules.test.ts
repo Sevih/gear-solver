@@ -63,7 +63,7 @@ describe("matchesScrap: each list judges its own category", () => {
   });
   /** A reactor by its lines: `dmgUp@CET_FIRE:7` = that token at OptionGrade 7. */
   const reactor = (lines: string[], over: Partial<UiPiece> = {}): UiPiece => ({
-    ...piece(0, []), slot: "reactor", locked: false, gemSlots: null,
+    ...piece(0, []), rarity: "epic", slot: "reactor", locked: false, gemSlots: null,
     chaos: { kind: "reactor", effect: null, lines: lines.map((l) => { const [token, g] = l.split(":"); return { token: token!, ...(g ? { grade: Number(g) } : {}) }; }) }, ...over,
   });
   const unequipped: FilterState = { ...emptyFilters(), showEquipped: false };
@@ -98,17 +98,18 @@ describe("matchesScrap: each list judges its own category", () => {
     expect(offered(["dmgUp@CET_FIRE:7", "dmgUp:10"])).toBe(false);
     expect(offered(["dmgUp@CET_FIRE:7", "dmgReduce@CET_DARK"])).toBe(false);
     expect(offered([])).toBe(false);
+    expect(offered(["dmgUp@CET_FIRE:7"], { rarity: "legendary" })).toBe(false);
     expect(offered(["dmgUp@CET_FIRE:7"], { locked: true })).toBe(false);
     expect(offered(["dmgUp@CET_FIRE:7"], { status: "equipped" })).toBe(false);
   });
 });
 
 describe("Scrap extra modules", () => {
-  /** `id:grade`, "e" equipped, "l" locked. */
+  /** `id:grade`, "e" equipped, "l" locked, "L" Legendary; Epic otherwise. */
   const mod = (spec: string, effect: string | null = "UO_MODULE_ATTACKER_01", classLimit = "Striker"): UiPiece => {
     const [id, g, flag] = spec.split(":");
     return {
-      ...piece(0, []), id: id!, slot: "module", classLimit: classLimit as UiPiece["classLimit"], locked: flag === "l", status: flag === "e" ? "equipped" : "free",
+      ...piece(0, []), rarity: flag === "L" ? "legendary" : "epic", id: id!, slot: "module", classLimit: classLimit as UiPiece["classLimit"], locked: flag === "l", status: flag === "e" ? "equipped" : "free",
       chaos: { kind: "module", lines: [], effect, ...(g ? { effectGrade: Number(g) } : {}) },
     } as UiPiece;
   };
@@ -125,6 +126,12 @@ describe("Scrap extra modules", () => {
   it("an equipped or locked copy counts among those kept and is never offered", () => {
     expect(offered([mod("7:10:e"), mod("8:10:l"), ...six])).toEqual(["2", "5", "6"]);
     expect(offered(["1", "2", "3", "4", "5", "6", "7"].map((i) => mod(`${i}:10:${Number(i) % 2 ? "e" : "l"}`)))).toEqual([]);
+  });
+
+  it("a Legendary is never offered, and is kept before a better Epic", () => {
+    expect(offered(["1", "2", "3", "4", "5", "6", "7"].map((i) => mod(`${i}:10:L`)))).toEqual([]);
+    expect(offered([mod("7:10:L"), ...six.slice(1)])).toEqual(["2"]);
+    expect(offered([mod("7:10:L"), ...six])).toEqual(["2", "6"]);
   });
 
   it("same rank: the same ones whatever the order", () => {
@@ -191,8 +198,8 @@ describe("RULES_CODEC", () => {
   it("Special Gear's default: 5★ talismans, then element reactors", () => {
     expect(rulesCodec("special").deserialize("{")).toEqual([SCRAP_TALISMAN_5.filters(), SCRAP_TALISMAN_COPIES.filters(), SCRAP_REACTOR_ELEMENT.filters(), SCRAP_MODULE_COPIES.filters()]);
     expect(rulesCodec("special").deserialize("{").map(ruleLabel)).toEqual([
-      "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Talisman · copies beyond 4 · unequipped · unlocked · +0 · no gems", "Reactor · only element lines, none A+ · unequipped · unlocked",
-      "Module · copies beyond 5 · unequipped · unlocked",
+      "Talisman · 5★ · unequipped · unlocked · +0 · no gems", "Talisman · copies beyond 4 · unequipped · unlocked · +0 · no gems", "Reactor · Epic · only element lines, none A+ · unequipped · unlocked",
+      "Module · Epic · copies beyond 5 · unequipped · unlocked",
     ]);
   });
 

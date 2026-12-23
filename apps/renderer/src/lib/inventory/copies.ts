@@ -37,8 +37,9 @@ function byId(a: UiPiece, b: UiPiece): number {
 }
 
 /** `pieces` with `copy` on each free one: its place among its copies, 1 = first
- *  kept. Those taken come first (no `copy` themselves), then a module's best
- *  rank, then the uid. */
+ *  kept. Those taken come first (no `copy` themselves), then the Legendary ones
+ *  (a module's effect can be rerolled, up to a better rank than an Epic's), then
+ *  a module's best rank, then the uid. */
 export function withCopies(pieces: UiPiece[]): UiPiece[] {
   const groups = new Map<string, UiPiece[]>();
   for (const p of pieces) {
@@ -51,7 +52,8 @@ export function withCopies(pieces: UiPiece[]): UiPiece[] {
   const copyOf = new Map<UiPiece, number>();
   for (const group of groups.values()) {
     group
-      .sort((a, b) => Number(taken(b)) - Number(taken(a)) || (a.chaos?.effectGrade ?? 0) - (b.chaos?.effectGrade ?? 0) || byId(a, b))
+      .sort((a, b) => Number(taken(b)) - Number(taken(a)) || Number(b.rarity === "legendary") - Number(a.rarity === "legendary")
+        || (a.chaos?.effectGrade ?? 0) - (b.chaos?.effectGrade ?? 0) || byId(a, b))
       .forEach((p, i) => { if (!taken(p)) copyOf.set(p, i + 1); });
   }
   return pieces.map((p) => {

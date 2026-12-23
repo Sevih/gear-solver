@@ -102,17 +102,17 @@ export const SCRAP_TALISMAN_COPIES: BuiltinScrapSet = {
 export const SCRAP_REACTOR_ELEMENT: BuiltinScrapSet = {
   id: "builtin:scrap-reactor-element",
   name: "Scrap element reactors",
-  title: "Keeps the unequipped, unlocked Reactors whose lines are all DMG Increase or DMG Reduction against an element, every one below rank A.",
+  title: "Keeps the unequipped, unlocked Epic Reactors whose lines are all DMG Increase or DMG Reduction against an element, every one below rank A, never a Legendary one.",
   filters: () => ({
-    ...emptyFilters(), slots: new Set(["reactor"]), showEquipped: false, hideLocked: true,
+    ...emptyFilters(), slots: new Set(["reactor"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true,
     reactorRanks: { kind: "element", only: true, which: "none", minRank: 6 },
   }),
 };
 export const SCRAP_MODULE_COPIES: BuiltinScrapSet = {
   id: "builtin:scrap-module-copies",
   name: "Scrap extra modules",
-  title: `Keeps the unequipped, unlocked Modules beyond the ${MODULE_COPIES_KEPT} best copies of the same effect for the same class.`,
-  filters: () => ({ ...emptyFilters(), slots: new Set(["module"]), showEquipped: false, hideLocked: true, copiesKept: MODULE_COPIES_KEPT }),
+  title: `Keeps the unequipped, unlocked Epic Modules beyond the ${MODULE_COPIES_KEPT} best copies of the same effect for the same class, never a Legendary one.`,
+  filters: () => ({ ...emptyFilters(), slots: new Set(["module"]), rarities: new Set(["epic"]), showEquipped: false, hideLocked: true, copiesKept: MODULE_COPIES_KEPT }),
 };
 /** Each category's built-ins, in the order Gear › Scrap opens on them. */
 export const BUILTINS_OF: Record<ScrapCategory, readonly BuiltinScrapSet[]> = { gear: SCRAP_BUILTINS, special: [SCRAP_TALISMAN_5, SCRAP_TALISMAN_COPIES, SCRAP_REACTOR_ELEMENT, SCRAP_MODULE_COPIES] };

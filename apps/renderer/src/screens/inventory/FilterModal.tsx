@@ -899,7 +899,7 @@ export function FilterModal({
                 <span className="text-[10px] text-white/60">
                   Copies: {[
                     slots.includes("talisman") && "the same talisman with the same main stat",
-                    slots.includes("module") && "the same Module effect for the same class, best rank kept first",
+                    slots.includes("module") && "the same Module effect for the same class, Legendary then best rank kept first",
                   ].filter(Boolean).join("; ")}. Equipped, locked, enhanced or gemmed ones are kept first and never listed. Counted on your whole inventory.
                 </span>
               </label>
