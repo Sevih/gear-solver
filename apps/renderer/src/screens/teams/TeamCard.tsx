@@ -1,7 +1,7 @@
 /**
  * One team of the Teams tab: its card (`TeamCard`), its compact line
- * (`TeamLine`) and a member's row (`MemberRow`), which the World Boss plan's
- * supporters use too. See `TeamsScreen.tsx`.
+ * (`TeamLine`) and a member's row (`MemberRow`), which the World Boss plan
+ * uses too. See `TeamsScreen.tsx`.
  */
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
@@ -37,17 +37,9 @@ export const newId = () => crypto.randomUUID();
 /** What the rest of a World Boss plan keeps from a member (`planOutside`). */
 export type OutsideOf = (heroUid: string) => TeamOutside | undefined;
 
-/** The card of a team that is a part of a World Boss plan. */
-export interface PlanCard {
-  title: string;
-  /** Every hero of the plan: they serve once. */
-  taken: ReadonlySet<string>;
-  outsideOf: OutsideOf;
-}
-
 /** What "+ Worklist" would push now, and the members it leaves out. */
-export function worklistPlanOf(team: Team, inventory: Inventory, game: GameData | null, nameOf: (uid: string) => string, outsideOf?: OutsideOf): { plan: TeamWorklist; skipped: string[] } {
-  const plan = teamWorklistFor(team, inventory, game, () => "", 0, outsideOf);
+export function worklistPlanOf(team: Team, inventory: Inventory, game: GameData | null, nameOf: (uid: string) => string): { plan: TeamWorklist; skipped: string[] } {
+  const plan = teamWorklistFor(team, inventory, game, () => "", 0);
   const skipped = [
     plan.stale.length > 0 && `${plan.stale.length} stale (${plan.stale.map(nameOf).join(", ")})`,
     plan.noBuild.length > 0 && `${plan.noBuild.length} without a build (${plan.noBuild.map(nameOf).join(", ")})`,
@@ -59,7 +51,7 @@ export function worklistPlanOf(team: Team, inventory: Inventory, game: GameData 
 
 /** "Build team" / Cancel and "+ Worklist" — the card's header and the
  *  compact line share them. */
-function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, showSkipped, outsideOf }: {
+function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, showSkipped }: {
   /** Why "+ Worklist" waits (a team not saved), null when it doesn't. */
   blocked?: string | null;
   team: Team;
@@ -74,12 +66,11 @@ function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, bl
   /** Say whom "+ Worklist" leaves out next to it (the card; the line keeps
    *  it in the tooltip). */
   showSkipped: boolean;
-  outsideOf?: OutsideOf;
 }) {
-  const { plan, skipped } = useMemo(() => worklistPlanOf(team, inventory, game, nameOf, outsideOf), [team, inventory, game, nameOf, outsideOf]);
+  const { plan, skipped } = useMemo(() => worklistPlanOf(team, inventory, game, nameOf), [team, inventory, game, nameOf]);
   const queue = () => {
     if (!onAddToWorklist) return;
-    const fresh = teamWorklistFor(team, inventory, game, newId, Date.now(), outsideOf);
+    const fresh = teamWorklistFor(team, inventory, game, newId, Date.now());
     if (fresh.entries.length > 0) onAddToWorklist(team.name, fresh.entries);
   };
   return (
@@ -194,7 +185,7 @@ function MoveToPicker({ team, targets, refusal, onMoveTo }: { team: Team; target
 
 export function TeamCard({
   team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onSetRule, onOptimize, onAddToWorklist,
-  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null, plan,
+  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null,
 }: {
   /** Under the header: what the team waits for (a draft's bar). */
   banner?: ReactNode;
@@ -208,7 +199,6 @@ export function TeamCard({
   /** "Move to…" destinations; the picker is hidden without `onMoveTo`. */
   moveTargets?: readonly MoveTarget[];
   onMoveTo?: (place: TeamPlace) => void;
-  plan?: PlanCard;
   team: Team;
   game: GameData | null;
   inventory: Inventory;
@@ -216,8 +206,8 @@ export function TeamCard({
   roster: Character[];
   pieceByUid: ReadonlyMap<string, GearPiece>;
   /** False when the name is refused. */
-  onRename?: (name: string) => boolean;
-  onDelete?: () => void;
+  onRename: (name: string) => boolean;
+  onDelete: () => void;
   onAddMember: (heroUid: string) => void;
   onRemoveMember: (heroUid: string) => void;
   onMoveMember: (heroUid: string, to: number) => void;
@@ -243,7 +233,7 @@ export function TeamCard({
   const full = team.members.length >= TEAM_MAX_MEMBERS;
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
   const valid = draft != null ? validTeamName(draft) : null;
-  const submitRename = () => { if (draft != null && onRename?.(draft)) setDraft(null); };
+  const submitRename = () => { if (draft != null && onRename(draft)) setDraft(null); };
 
   return (
     // No backdrop-filter on the card: it would make it a stacking context, and
@@ -271,15 +261,15 @@ export function TeamCard({
           </form>
         ) : (
           <>
-            <span className="font-display text-[13px] font-semibold text-white">{plan?.title ?? team.name}</span>
-            {onRename && <button type="button" onClick={() => setDraft(team.name)} title={`Rename (${TEAM_NAME_MAX} characters max)`} className="text-[11px] text-zinc-400 hover:text-zinc-200">Rename</button>}
+            <span className="font-display text-[13px] font-semibold text-white">{team.name}</span>
+            <button type="button" onClick={() => setDraft(team.name)} title={`Rename (${TEAM_NAME_MAX} characters max)`} className="text-[11px] text-zinc-400 hover:text-zinc-200">Rename</button>
           </>
         )}
         <span className="font-mono text-[11px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
         {onMoveTo && <MoveToPicker team={team} targets={targets} refusal={moveRefusal} onMoveTo={onMoveTo} />}
         <div className="ml-auto flex items-center gap-1.5">
-          <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped outsideOf={plan?.outsideOf} />
-          {onDelete && <button
+          <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped />
+          <button
             type="button"
             onClick={() => { if (confirmDelete) onDelete(); else setConfirmDelete(true); }}
             onBlur={() => setConfirmDelete(false)}
@@ -288,7 +278,7 @@ export function TeamCard({
               "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
               confirmDelete ? "border-rose-400/50 bg-rose-500/15 text-rose-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-rose-300",
             )}
-          >{confirmDelete ? "Delete team?" : "Delete team"}</button>}
+          >{confirmDelete ? "Delete team?" : "Delete team"}</button>
         </div>
       </header>
       {banner}
@@ -302,7 +292,7 @@ export function TeamCard({
             index={i}
             count={team.members.length}
             hero={heroes.get(m.heroUid) ?? null}
-            staleness={buildStaleness(team, m.heroUid, pieceByUid, plan?.outsideOf(m.heroUid))}
+            staleness={buildStaleness(team, m.heroUid, pieceByUid)}
             nameOf={nameOf}
             positionOf={(uid) => team.members.findIndex((x) => x.heroUid === uid) + 1}
             game={game}
@@ -335,7 +325,7 @@ export function TeamCard({
           {full ? (
             <div className="rounded-md border border-white/6 bg-black/20 px-2 py-1 text-[11.5px] italic text-white/45">{`Team full (${TEAM_MAX_MEMBERS} heroes)`}</div>
           ) : (
-            <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onAddMember(uid); }} disabledUids={plan?.taken ?? memberUids} disabledTitle={plan ? "Already in the plan" : "Already in this team"} />
+            <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onAddMember(uid); }} disabledUids={memberUids} disabledTitle="Already in this team" />
           )}
         </div>
       </div>
