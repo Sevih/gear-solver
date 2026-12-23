@@ -59,7 +59,7 @@ describe("storage key registry", () => {
 
   it("backs up every localStorage key but the app's own state (D7), never a session key", () => {
     const notBackedUp = STORAGE_KEYS.filter((s) => s.store === "local" && !s.backup).map((s) => s.key).sort();
-    expect(notBackedUp).toEqual(["gs.builder.resultRowsReset", "gs.data.hash", "gs.onboarding.done", "gs.presets.seen", "gs.presets.typedKeys", "gs.priority.seen", "gs.settings.pane", "gs.sync", "gs.sync.id", "gs.sync.seen", "gs.tab", "gs.teams.rankedHidden", "gs.teams.rift", "gs.teams.riftSeen"]);
+    expect(notBackedUp).toEqual(["gs.builder.resultRowsReset", "gs.data.hash", "gs.onboarding.done", "gs.presets.seen", "gs.presets.typedKeys", "gs.priority.seen", "gs.settings.pane", "gs.sync", "gs.sync.id", "gs.sync.seen", "gs.tab", "gs.teams.rankedHidden", "gs.teams.rankedNormal", "gs.teams.rift", "gs.teams.riftSeen"]);
     expect(STORAGE_KEYS.filter((s) => s.store === "session" && s.backup)).toEqual([]);
     expect(BACKUP_KEYS.every((s) => s.store === "local")).toBe(true);
   });

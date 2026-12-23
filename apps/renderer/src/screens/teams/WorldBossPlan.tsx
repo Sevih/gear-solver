@@ -307,7 +307,8 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
       {choosing && canChoose && pass == null && (
         <RankedPanel
           ranking={ranking} teams={rankedTeams} roster={inventory.characters} parts={parts}
-          nameOf={(id) => game.characters[String(id)]?.name ?? "Unknown hero"}
+          nameOf={(id) => game.characters[String(id)]?.name ?? "Unknown hero"} game={game}
+          hardest={season.leagues.every((l) => l.level <= league.level)}
           reading={reading} busy={reading != null} warningOf={rankedWarning} onUse={takeRanked} onClose={() => setChoosing(false)}
         />
       )}

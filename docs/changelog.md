@@ -13,6 +13,7 @@
 - ✅ Plugin 0.10.0 : `/worldBoss/rankingList` et `/worldBoss/getUserDeck` sont gardés dans `lineups_world_boss_ranking.json` (par ligue) et `lineups_world_boss_ranked.json` (40 équipes, 14 jours). Lecture seule ; ni nom ni identifiant, un code par joueur (`RankedFiles.cs`, testé par `capture-steam:test`).
 - ✅ Choix parmi les 10 premiers, « Global » ou « Server », score affiché ; « Hide » écarte un joueur d'une saison à l'autre, sur cette installation seulement (jamais dans la sauvegarde).
 - ✅ « Ranked team » reprend ses deux équipes et règle chaque héros d'après son build ; « Build all » cherche dans l'équipement de l'utilisateur. Vitesse au moins égale, ordre de passage tenu.
+- ✅ Repère automatique « Worth a second look » : score très au-dessus des suivants, héros ou équipement peu montés, équipe sans héros commun avec les autres. Rien n'est caché ; aucune équipe enregistrée ni celle du 22/12 n'est repérée.
 - ✅ Ce que l'équipement ne permet pas est relâché une chose à la fois et dit sur le héros. Héros absent du roster : son portrait grisé sur sa place.
 - ✅ Vérifié : le même calcul sur une équipe de Singularity capturée redonne le CP du jeu (248 011). Pas de CP dans la réponse World Boss.
 

@@ -4,18 +4,21 @@
  * player's team is known once the user opened them in the game; their line
  * then becomes usable by itself. Rules in `lib/teams/rankedList.ts`.
  */
-import { useState } from "react";
-import type { Character, RankedTeam, WorldBossRanking } from "@gear-solver/core";
+import { useMemo, useState } from "react";
+import type { Character, GameData, RankedTeam, WorldBossRanking } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
 import { CharacterPortrait } from "../../design/EquipmentIcon.js";
 import { CyanButton, GhostButton } from "../../design/Shell.js";
 import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { num } from "../../lib/format.js";
 import { rankedRows, type RankedRow } from "../../lib/teams/rankedList.js";
+import { unusualPlayers } from "../../lib/teams/rankedUnusual.js";
 import { rankedHeroes } from "../../lib/teams/rankedTeam.js";
 import type { PlanPart } from "../../lib/teams/teams.js";
 
 const HIDDEN_KEY = "gs.teams.rankedHidden";
+/** The players marked unusual the user wants among the others all the same. */
+const NORMAL_KEY = "gs.teams.rankedNormal";
 const SMALL = "h-6! px-2!";
 const FACE = 28;
 const when = (ms: number) => new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -28,6 +31,9 @@ export interface RankedPanelProps {
   roster: readonly Character[];
   parts: readonly PlanPart[];
   nameOf: (charId: number) => string;
+  game: GameData;
+  /** The season's hardest league: every hero is expected finished there. */
+  hardest: boolean;
   /** The player whose team is being read, and whether anything else runs. */
   reading: string | null;
   busy: boolean;
@@ -37,20 +43,26 @@ export interface RankedPanelProps {
   onClose: () => void;
 }
 
-export function RankedPanel({ ranking, teams, roster, parts, nameOf, reading, busy, warningOf, onUse, onClose }: RankedPanelProps) {
+export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, hardest, reading, busy, warningOf, onUse, onClose }: RankedPanelProps) {
   const [scope, setScope] = useState<"global" | "server">("global");
   const [stored, setHidden] = usePersistedState<string[]>(HIDDEN_KEY, []);
+  const [normal, setNormal] = usePersistedState<string[]>(NORMAL_KEY, []);
   const [showHidden, setShowHidden] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const hidden = Array.isArray(stored) ? stored : [];
-  const rows = rankedRows(ranking?.[scope] ?? [], teams, new Set(hidden));
+  const marks = useMemo(() => {
+    const found = unusualPlayers(ranking?.[scope] ?? [], teams, parts, hardest, game);
+    for (const p of Array.isArray(normal) ? normal : []) found.delete(p);
+    return found;
+  }, [ranking, scope, teams, parts, hardest, game, normal]);
+  const rows = rankedRows(ranking?.[scope] ?? [], teams, new Set(hidden), marks);
 
   const line = (r: RankedRow, isHidden = false) => {
     const heroes = r.team ? rankedHeroes(r.team, roster, parts) : [];
     const warning = confirm === r.player && r.team ? warningOf(r.team) : null;
     const use = () => { if (r.team) { setConfirm(null); onUse(r.team); } };
     return (
-      <li key={r.player} className={cx("flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/6 bg-black/20 px-2 py-1", isHidden && "opacity-60")}>
+      <li key={r.player} className={cx("flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/6 bg-black/20 px-2 py-1", (isHidden || r.unusual) && "opacity-60 hover:opacity-100")}>
         <span className="w-8 text-right font-mono text-[12px] tabular-nums text-zinc-300">{r.rank != null ? `#${r.rank}` : "–"}</span>
         <span className="w-24 text-right font-mono text-[12.5px] tabular-nums text-white">{num(r.damage)}</span>
         <span className="grid place-items-center" style={{ width: FACE, height: FACE }} title={r.favorite ? `Profile hero: ${nameOf(r.favorite)}` : undefined}>
@@ -72,6 +84,7 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, reading, bu
             </span>
           </span>
         ) : <span className="border-l border-white/10 pl-3 text-[11.5px] text-zinc-500">open this player in the game</span>}
+        {r.unusual && <span className="text-[11.5px] text-amber-200">{`${r.team ? "Unusual team" : "Unusual"}: ${r.unusual}`}</span>}
         <span className="ml-auto flex items-center gap-1.5 text-[11.5px] text-amber-100">
           {warning ? (
             <>
@@ -87,6 +100,11 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, reading, bu
                 <CyanButton size="sm" className={SMALL} disabled={busy} onClick={() => (warningOf(r.team!) ? setConfirm(r.player) : use())}>
                   {reading === r.player ? "Reading…" : "Use this team"}
                 </CyanButton>
+              )}
+              {r.unusual && (
+                <span title="Put this player back among the others">
+                  <GhostButton className={SMALL} onClick={() => setNormal([...(Array.isArray(normal) ? normal : []), r.player])}>Show normally</GhostButton>
+                </span>
               )}
               <span title="Leave this player out of the list, this season and the next ones. The next in the ranking takes the place.">
                 <GhostButton className={SMALL} onClick={() => setHidden([...hidden, r.player])}>Hide</GhostButton>
@@ -118,6 +136,12 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, reading, bu
         <>
           <span className="text-[11.5px] text-zinc-400">Also opened in the game</span>
           <ul className="flex flex-col gap-1">{rows.opened.map((r) => line(r))}</ul>
+        </>
+      )}
+      {rows.unusual.length > 0 && (
+        <>
+          <span className="text-[11.5px] text-zinc-400">Worth a second look</span>
+          <ul className="flex flex-col gap-1">{rows.unusual.map((r) => line(r))}</ul>
         </>
       )}
       {rows.hidden.length > 0 && (
