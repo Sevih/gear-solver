@@ -61,10 +61,18 @@ describe("createTeamSolver", () => {
     expect((req.filters as { mainExcludes: Record<string, unknown> }).mainExcludes).toEqual({});
     expect((req.filters as { options: { equippedScope: string } }).options.equippedScope).toBe("all");
     expect(req).not.toHaveProperty("pinPieceUids");
+    expect(req).not.toHaveProperty("oneSearch");
     orch.state.cb!.onResult([build(900), build(800)], 10, undefined, null, null);
     await expect(p).resolves.toEqual({ build: build(900), reason: null });
     solver.dispose();
     expect(orch.state.disposed).toBe(1);
+  });
+
+  it("asks for one search when the caller does (the ranking of « Suggest supporters »)", () => {
+    const solver = createTeamSolver({ inventory, game, userGeasLevels: null, userCodexLevel: null, topN: 50, topK: 20 });
+    void solver.solve({ heroUid: "ak", filters: filterDefaults("classic", false), mode: "cp", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: "score", oneSearch: true });
+    expect(orch.state.solves.at(-1)).toMatchObject({ mode: "cp", oneSearch: true });
+    solver.dispose();
   });
 
   it("the member's rule picks among the results: the best Damage or EHP, the first for Score (demand 6)", async () => {

@@ -204,11 +204,11 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       const memberOf = (heroUid: string, slot: number): TeamMember => ({ heroUid, slot, filters: known.get(heroUid)?.filters ?? blank(), build: null });
       let failed = 0;
       /** `member` built on what the two teams and those `before` leave. */
-      const build = async (before: readonly TeamMember[], member: TeamMember): Promise<{ member: TeamMember; cp: number } | null> => {
+      const build = async (before: readonly TeamMember[], member: TeamMember, oneSearch = false): Promise<{ member: TeamMember; cp: number } | null> => {
         const members = [...before, member];
         let team: Team = { ...(plan.supporters ?? { id: "", name: PART_NAME.supporters, createdAt: 0, place: { mode: WORLD_BOSS_MODE, boss } }), plan: "supporters", members };
         await runTeamBuild({
-          team, excludedPieces, pieces, loose, keep: new Set(before.map((m) => m.heroUid)), solve: solver.solve, now: Date.now, shouldStop: () => stopRef.current,
+          team, excludedPieces, pieces, loose, keep: new Set(before.map((m) => m.heroUid)), solve: (r) => solver.solve(oneSearch ? { ...r, oneSearch } : r), now: Date.now, shouldStop: () => stopRef.current,
           outsideOf: (t, uid) => planOutside(teams, t, uid, pieces),
           onMemberStart: (heroUid) => { progress.set(ZERO_SOLVE_COUNTS); setPass((p) => (p ? { ...p, heroUid, since: Date.now() } : p)); },
           onMemberDone: (d) => {
@@ -222,7 +222,8 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       try {
         const solved: Candidate[] = [];
         for (const c of list) {
-          const made = await build([], memberOf(c.uid, 0));
+          // One search is enough to rank them: the fours below are built with both.
+          const made = await build([], memberOf(c.uid, 0), true);
           if (stopRef.current) return null;
           if (made) solved.push({ ...c, cp: made.cp });
           setPass((p) => (p ? { ...p, done: p.done + 1 } : p));

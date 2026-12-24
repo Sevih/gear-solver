@@ -1267,7 +1267,7 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   essayées (store externe, pour ne pas redessiner App). Un héros sans résultat dit pourquoi et le passage continue.
 - **Suggest supporters** (`lib/teams/suggestSupporters.ts`, `useTeamBuild.suggest`) : tous les héros de base 3★ hors Team 1 et Team 2
   (sevih, 23/12), plus les 12 plus prometteurs par genre de position parmi tout le roster, donc les 1★ et 2★ qui en valent la peine.
-  Chacun est résolu seul au CP sur ce que les deux équipes laissent. Puis les quatuors sont essayés par somme décroissante
+  Chacun est résolu seul au CP sur ce que les deux équipes laissent, en une seule recherche (`SolveArgs.oneSearch`) : assez pour les classer ; les quatuors et les ordres ont les deux. Puis les quatuors sont essayés par somme décroissante
   (`bestFour`), les pièces partagées, ceux qui ont leur bonus d'abord ; arrêt quand la somme suivante ne peut plus battre le meilleur, ou à
   `MAX_TRIES`. Le gagnant est enfin essayé dans tous les ordres de build. Rien n'est placé avant « Use these » ; un passage annulé
   ne propose rien. Pas un optimum prouvé : les quatuors viennent des 8 meilleurs par genre de position. Compte de sevih (23/12, 1 534 objets,

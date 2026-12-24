@@ -83,6 +83,8 @@ export interface MemberSolveRequest {
   target?: TargetChoice;
   /** How the build is picked among the results (`pickByRule`). */
   rule: PickRule;
+  /** SOLVE CP in one search (`SolveArgs.oneSearch`). */
+  oneSearch?: boolean;
   /** Set: picks the build in place of `pickByRule` (Re-optimize presets: the
    *  rule read in real rolls, as its preview). */
   pick?: (builds: readonly SolveBuild[]) => SolveBuild | null;

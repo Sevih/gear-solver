@@ -182,6 +182,9 @@ export interface SolveArgs {
    *  ranked by priority, then by this rating column (`SolveRequest.columnRef`),
    *  the results merged (sevih, 20/12). Absent = one search. */
   column?: ColumnRef["column"];
+  /** SOLVE CP without its second search: enough to rank many heroes
+   *  (« Suggest supporters »). */
+  oneSearch?: boolean;
 }
 
 /** The per-solve wire payload of `args`, sans the constant game + inventory
@@ -410,7 +413,7 @@ export class SolverOrchestrator {
     this.reforgeTickWeights = precomputed.reforgeTickWeights;
     this.emitProgress();
     if (args.mode === "cp") {
-      this.second = { args, column: "cp", topK, first: precomputed };
+      if (!args.oneSearch) this.second = { args, column: "cp", topK, first: precomputed };
     } else if (args.column && precomputed.pruned) {
       this.second = { args, column: args.column, topK, first: precomputed };
     }

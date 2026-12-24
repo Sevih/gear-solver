@@ -45,6 +45,8 @@ export interface SolveInputs {
    *  their class's): the column of the solve's second search
    *  (`SolveArgs.column`). Absent or Score = one search. Not in the estimate. */
   rule?: PickRule;
+  /** `SolveArgs.oneSearch`. Not in the estimate. */
+  oneSearch?: boolean;
   /** Already serialized (`buildSolveFilters`). */
   filters: SolveFilters;
 }
@@ -85,6 +87,7 @@ export function solveArgsOf(i: SolveInputs, extra: { topN: number; topK: number;
     topN: extra.topN,
     topK: extra.topK,
     ...(i.rule && i.rule !== "score" ? { column: i.rule } : {}),
+    ...(i.oneSearch ? { oneSearch: true } : {}),
     ...(i.teamTalismanBuffs?.length ? { teamTalismanBuffs: i.teamTalismanBuffs.map((b) => ({ ...b })) } : {}),
     ...(extra.pinPieceUids?.length ? { pinPieceUids: [...extra.pinPieceUids] } : {}),
   };

@@ -15,6 +15,11 @@
 - ✅ Une borne « Min » manquée essaie aussi les gemmes qui la servent, et garde les meilleures pour le CP.
 - Mesuré sur 15 héros équipés : il manquait 1,1 % en médiane et 9,9 % au pire (27,3 % avec des priorités) ; il manque 0 et 0,9 %. Le calcul fait à peu près une recherche de plus.
 
+### 🏆 Teams › World Boss : « Suggest supporters » plus court (demande du 24/12, 2026-12-24)
+
+- ✅ Une seule recherche par héros pour les classer ; les quatuors et les ordres gardent les deux recherches de SOLVE CP. Environ un quart de temps en moins, mêmes quatre héros proposés sur le compte d'essai.
+- Ne corrige pas le plantage de la fenêtre pendant ce calcul, cause encore cherchée.
+
 ### 🔧 Dépendances (demande du 24/12, 2026-12-24)
 
 - ✅ React 19.3, Vite 8.4, vitest 5.1, Tailwind 4.3.5 et mises à jour mineures. Electron et electron-builder inchangés. Rien ne change à l'écran.

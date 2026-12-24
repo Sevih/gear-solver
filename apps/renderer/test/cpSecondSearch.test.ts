@@ -119,6 +119,12 @@ describe("SOLVE CP's second search", () => {
     expect(searches()).toHaveLength(1);
   });
 
+  it("isn't run when one search is asked for", async () => {
+    const rows = await solve(args({}, { oneSearch: true }));
+    expect(searches()).toHaveLength(1);
+    expect(rows[0]!.cp).toBe(topCp(await alone(searches()[0]!)));
+  });
+
   it("a worse second search changes nothing", async () => {
     const [good, other] = await solve(args());
     const worse = { ...good!, cp: good!.cp! - 1 };
