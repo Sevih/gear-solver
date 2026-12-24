@@ -12,8 +12,9 @@
  *
  * Pure: no React, no storage.
  */
-import { effectiveCharacter, type Character, type CharactersTable, type TeamBossesTable, type WorldBossDeck, type WorldBossLeague, type WorldBossSeason } from "@gear-solver/core";
+import { effectiveCharacter, type Character, type CharactersTable, type GearPiece, type TeamBossesTable, type WorldBossDeck, type WorldBossLeague, type WorldBossSeason } from "@gear-solver/core";
 import type { SolverFilters } from "../solver/builderFilters.js";
+import { wornBuildOf } from "./gameTeams.js";
 import {
   addMember, buildPieces, createTeam, gemsFromElsewhere, gemsUsed, PLAN_PARTS, TEAM_MAX_MEMBERS,
   type PlanPart, type Team, type TeamMember, type TeamOutside, type TeamPieces,
@@ -180,9 +181,9 @@ export function moveToPosition(team: Team, heroUid: string, slot: number): Team 
 }
 
 /** The game's World Boss team as the plan of `boss`, in place of the current
- *  one. A hero who was already in the plan keeps their filters and rule; the
- *  builds go: the import is what the heroes wear now. */
-export function importDeck(teams: readonly Team[], boss: string, deck: WorldBossDeck, io: { roster: ReadonlySet<string>; filters: () => SolverFilters; newId: () => string; now: number }): Team[] {
+ *  one, each build what the hero wears now (`worn`, `wornGear`). A hero who was
+ *  already in the plan keeps their filters, rule and team crit chance. */
+export function importDeck(teams: readonly Team[], boss: string, deck: WorldBossDeck, io: { roster: ReadonlySet<string>; worn: ReadonlyMap<string, readonly GearPiece[]>; filters: () => SolverFilters; newId: () => string; now: number }): Team[] {
   const old = planOf(teams, boss);
   const known = new Map(PLAN_PARTS.flatMap((p) => old[p]?.members.map((m) => [m.heroUid, m] as const) ?? []));
   let out = clearPlan(teams, boss);
@@ -192,7 +193,7 @@ export function importDeck(teams: readonly Team[], boss: string, deck: WorldBoss
     out = addToPlan(out, boss, part, uid, known.get(uid)?.filters ?? io.filters(), io, i % TEAM_MAX_MEMBERS);
   });
   return out.map((t) => (t.plan && t.place?.boss === boss
-    ? { ...t, members: t.members.map((m) => { const k = known.get(m.heroUid); return k ? { ...m, ...(k.rule ? { rule: k.rule } : {}), ...(k.teamCritRate ? { teamCritRate: k.teamCritRate } : {}) } : m; }) }
+    ? { ...t, members: t.members.map((m) => { const k = known.get(m.heroUid); return { ...m, build: wornBuildOf(io.worn.get(m.heroUid), io.now), ...(k?.rule ? { rule: k.rule } : {}), ...(k?.teamCritRate ? { teamCritRate: k.teamCritRate } : {}) }; }) }
     : t));
 }
 

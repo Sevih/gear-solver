@@ -3,9 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { GameData, Inventory, WorldBossLeague, WorldBossSeason } from "@gear-solver/core";
+import type { GameData, GearPiece, Inventory, WorldBossLeague, WorldBossSeason } from "@gear-solver/core";
 import { WorldBossPlan, type WorldBossPlanProps } from "../src/screens/teams/WorldBossPlan.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
+import { wornGear } from "../src/lib/teams/gameTeams.js";
 import { memberExclusion, buildStaleness, retainBuild, type Team, type TeamBuild } from "../src/lib/teams/teams.js";
 import {
   addToPlan, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveToPosition, partsOf, planOf, planOutside, positionsOf, seasonAt, starsOwned, updatePart,
@@ -21,7 +22,7 @@ let n = 0;
 const io = { newId: () => `t${n++}`, now: 1 };
 const filters = () => filterDefaults(...([0, false] as unknown as Parameters<typeof filterDefaults>));
 const DECK = { season: 27, league: "99", heroes: ["a", "b", null, "c", "d", null, null, null, "s1", "s2", null, "s4"] };
-const imported = () => importDeck([], "V", DECK, { roster: new Set(["a", "b", "c", "d", "s1", "s2", "s4"]), filters, ...io });
+const imported = () => importDeck([], "V", DECK, { roster: new Set(["a", "b", "c", "d", "s1", "s2", "s4"]), worn: new Map(), filters, ...io });
 const build = (...pieceUids: string[]) => ({ pieceUids, gemsByPiece: {}, mode: "cp", cp: 1 }) as unknown as TeamBuild;
 const retain = (teams: Team[], part: "team1" | "team2" | "supporters", uid: string, b: TeamBuild) => updatePart(teams, "V", part, io, (t) => retainBuild(t, uid, b));
 const pieces = new Map(["p1", "p2", "p3", "p4"].map((uid) => [uid, { uid, ...(uid === "p4" ? { equippedBy: "c" } : {}) }])) as unknown as Parameters<typeof planOutside>[3];
@@ -69,16 +70,22 @@ describe("the twelve", () => {
     const plan = planOf(imported(), "V");
     expect([plan.team1, plan.team2].map((t) => t?.members.map((m) => m.heroUid))).toEqual([["a", "b", "c"], ["d"]]);
     expect(plan.supporters?.members.map((m) => [m.heroUid, m.slot])).toEqual([["s1", 0], ["s2", 1], ["s4", 3]]);
-    const gone = planOf(importDeck([], "V", DECK, { roster: new Set(["a"]), filters, ...io }), "V");
+    const gone = planOf(importDeck([], "V", DECK, { roster: new Set(["a"]), worn: new Map(), filters, ...io }), "V");
     expect([gone.team1?.members.length, gone.team2, gone.supporters]).toEqual([1, undefined, undefined]);
   });
-  it("a second import drops the builds, keeps a hero's rule, and leaves other teams alone", () => {
+  it("a second import takes what is worn as the builds, keeps a hero's filters, rule and team crit, and leaves other teams alone", () => {
     const other = { id: "o", name: "Mine", members: [], createdAt: 0, place: { mode: "world-boss", boss: "V" } } as Team;
+    const mine = { ...filters(), priority: { spd: 3 } };
     let teams = [other, ...retain(imported(), "team1", "a", build("p1"))];
-    teams = updatePart(teams, "V", "team1", io, (t) => ({ ...t, members: t.members.map((m) => (m.heroUid === "a" ? { ...m, teamCritRate: 12 } : m)) }));
-    const again = importDeck(teams, "V", DECK, { roster: new Set(["a", "d"]), filters, ...io });
+    teams = updatePart(teams, "V", "team1", io, (t) => ({ ...t, members: t.members.map((m) => (m.heroUid === "a" ? { ...m, teamCritRate: 12, rule: "ehp" as const, filters: mine } : m)) }));
+    const gear = [{ uid: "wA", slot: "weapon", main: [], equippedBy: "a" }, { uid: "cA", slot: "chaosReactor", main: [], equippedBy: "a" }] as unknown as GearPiece[];
+    const again = importDeck(teams, "V", DECK, { roster: new Set(["a", "d"]), worn: wornGear(gear), filters, ...io });
+    const now = new Map(gear.map((g) => [g.uid, g]));
+    for (const t of again.filter((x) => x.plan)) for (const m of t.members) expect(buildStaleness(t, m.heroUid, now, planOutside(again, t, m.heroUid, now))?.stale ?? false).toBe(false);
     const a = planOf(again, "V").team1!.members[0]!;
-    expect([a.build, a.teamCritRate]).toEqual([null, 12]);
+    expect(a.build).toMatchObject({ pieceUids: ["wA", "", "", "", "", "", "", ""], chaosUids: ["cA"], worn: true });
+    expect([a.teamCritRate, a.rule, a.filters, a.slot]).toEqual([12, "ehp", mine, 0]);
+    expect(planOf(again, "V").team2!.members[0]!.build).toBeNull();
     expect(again[0]).toBe(other);
     expect(clearPlan(again, "V")).toEqual([other]);
   });

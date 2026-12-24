@@ -70,6 +70,9 @@ export interface TeamBuild {
   /** The pieces of a lineup saved in the game, imported (`gameTeams.ts`), not
    *  a solve's result. */
   fromLineup?: true;
+  /** What the hero wore when their team was imported from the game
+   *  (`wornBuildOf`), not a solve's result: the whole outfit, no gem moved. */
+  worn?: true;
   /** Built after a ranked player's hero (`rankedTeam.ts`): what the build
    *  reaches, and what the user's gear made it give up. */
   ranked?: { spd: number; critRate: number; eff: number; loosened: Loosened[] };
@@ -492,7 +495,9 @@ export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces, 
   const talismanMainTaken: BuildStaleness["talismanMainTaken"] = [];
   const talisman = talismanTaken ? null : talismanOf(member.build, pieces);
   if (talisman) {
-    const reserved = reservedTalismanMains(team, heroUid, pieces);
+    // Two outfits as the game has them may share a main: theirs, not a mistake.
+    const rivals = member.build.worn ? { ...team, members: team.members.filter((m) => m === member || !m.build?.worn) } : team;
+    const reserved = reservedTalismanMains(rivals, heroUid, pieces);
     for (const stat of new Set(mainStatKeysOf(talisman))) {
       const by = reserved.get(stat);
       if (by) talismanMainTaken.push({ stat, byHeroUid: by });

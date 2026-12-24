@@ -62,7 +62,7 @@ import {
 import { buildTeamBlockedReason } from "../../lib/teams/buildTeam.js";
 import type { TeamBuildState } from "./useTeamBuild.js";
 import { GameTeams } from "./GameTeams.js";
-import { lineupBossOf, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../../lib/teams/gameTeams.js";
+import { lineupBossOf, teamOfGameTeam, teamsOfLineup, wornGear, type TeamImport } from "../../lib/teams/gameTeams.js";
 import { RiftPlan } from "./RiftPlan.js";
 import { CHAOS_RIFT_MODE, needsText } from "../../lib/teams/riftPlan.js";
 import { heroUsesOf } from "../../lib/teams/riftUses.js";
@@ -294,7 +294,7 @@ export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, hero
           game={game}
           heroes={heroes}
           pieceByUid={pieceByUid}
-          onImportTeam={(t) => { const made = teamOfGameTeam(t, importIo()); if (made) importTeams([made]); }}
+          onImportTeam={(t) => { const made = teamOfGameTeam(t, wornGear(inventory?.gear ?? []), importIo()); if (made) importTeams([made]); }}
           onImportLineup={(l) => importTeams(teamsOfLineup(l, lineupBossOf(l, game), importIo()))}
         />
       )}

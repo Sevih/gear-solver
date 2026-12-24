@@ -3,12 +3,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameData, GearPiece, Lineup, TeamBossesTable } from "@gear-solver/core";
+import type { GameData, GearPiece, Inventory, Lineup, TeamBossesTable } from "@gear-solver/core";
 import { GameTeams } from "../src/screens/teams/GameTeams.js";
-import { gameTeamName, lineupBossOf, lineupPieceCounts, teamOfGameTeam, teamsOfLineup, type TeamImport } from "../src/lib/teams/gameTeams.js";
-import { buildStaleness, createTeam, TEAM_NAME_MAX, type Team } from "../src/lib/teams/teams.js";
+import { gameTeamName, lineupBossOf, lineupPieceCounts, teamOfGameTeam, teamsOfLineup, wornBuildOf, wornGear, type TeamImport } from "../src/lib/teams/gameTeams.js";
+import { buildStaleness, createTeam, gemsFromElsewhere, gemsUsed, reservedGemIds, retainBuild, TEAM_NAME_MAX, type Team } from "../src/lib/teams/teams.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
-import { isReadableTeam } from "../src/lib/storage/teams.js";
+import { isReadableTeam, parseTeams, serializeTeams } from "../src/lib/storage/teams.js";
+import { teamWorklistFor } from "../src/lib/teams/teamWorklist.js";
 
 const TABLE: TeamBossesTable = {
   modes: [
@@ -80,11 +81,58 @@ describe("import", () => {
     expect(long.every((n) => n.length <= TEAM_NAME_MAX)).toBe(true);
   });
 
-  it("a game team: heroes only, its name; nothing without a hero of the roster", () => {
+  it("a game team: its heroes with what they wear, its name; nothing without a hero of the roster", () => {
     const flex = { num: 0, name: "Flex", cp: 1, heroes: ["ro", null, "ak", "gone"] };
-    expect(teamOfGameTeam(flex, io([createTeam("Flex", "x", 1)!]))).toMatchObject({ name: "Flex 2", members: [{ heroUid: "ro", build: null }, { heroUid: "ak", build: null }] });
-    expect(teamOfGameTeam({ ...flex, heroes: ["gone", null, null, null] }, io())).toBeNull();
+    expect(teamOfGameTeam(flex, wornGear([...now.values()]), io([createTeam("Flex", "x", 1)!]))).toMatchObject({ name: "Flex 2", members: [{ heroUid: "ro", build: null }, { heroUid: "ak", build: { pieceUids: ["w1", "", "", "", "", "", "", ""], worn: true } }] });
+    expect(teamOfGameTeam({ ...flex, heroes: ["gone", null, null, null] }, new Map(), io())).toBeNull();
     expect(gameTeamName({ num: 2, name: " " })).toBe("In-game team 3");
+  });
+});
+
+describe("what a hero wears as a build", () => {
+  const SLOTS = ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "ooparts", "chaosReactor", "chaosModule"] as GearPiece["slot"][];
+  const full = (hero: string, main = "atkPct") => SLOTS.map((s) => ({ ...piece(`${s}-${hero}`, s, hero), ...(s === "ooparts" ? { main: [{ stat: main, value: 15, percent: true }], gemSlots: [7, 7, 0] } : s === "exclusive" ? { gemSlots: [3] } : {}) }) as unknown as GearPiece);
+  const teamOf = (gear: GearPiece[], heroes: Array<string | null> = ["ak", "ma", null, "ro"]) => teamOfGameTeam({ num: 0, name: "Flex", cp: 1, heroes }, wornGear(gear), io())!;
+  const invOf = (gear: GearPiece[]) => ({ gear, characters: ["ak", "ma", "ro"].map((uid) => ({ uid, charId: 1, fusionCharId: 0, name: uid })) }) as unknown as Inventory;
+  const byUid = (gear: GearPiece[]) => new Map(gear.map((g) => [g.uid, g]));
+
+  it("every slot, Chaos included; a bare slot is meant empty; a bare hero has no build", () => {
+    expect(wornBuildOf(full("ak"), 5)).toEqual({ pieceUids: SLOTS.slice(0, 8).map((s) => `${s}-ak`), chaosUids: ["chaosReactor-ak", "chaosModule-ak"], mode: "score", cp: null, at: 5, worn: true });
+    expect(wornBuildOf(full("ak").filter((g) => g.slot !== "exclusive" && g.slot !== "chaosModule"), 5)?.emptySlots).toEqual(["exclusive", "chaosModule"]);
+    expect([wornBuildOf([], 5), wornBuildOf(undefined, 5)]).toEqual([null, null]);
+    expect(teamOf(full("ak")).members.map((m) => !!m.build)).toEqual([true, false, false]);
+  });
+  it("just imported: nothing stale, two Talismans of one main included, no gem from elsewhere, nothing to queue", () => {
+    const gear = [...full("ak"), ...full("ma"), ...full("ro", "critDmg")];
+    const t = teamOf(gear);
+    for (const m of t.members) {
+      expect(buildStaleness(t, m.heroUid, byUid(gear))).toEqual({ stale: false, missing: [], taken: [], talismanMainTaken: [] });
+      expect(gemsFromElsewhere(m.build!, byUid(gear))).toEqual([]);
+      expect(reservedGemIds(t, m.heroUid, byUid(gear))).toEqual([]);
+    }
+    const w = teamWorklistFor(t, invOf(gear), game, () => "e", 0);
+    expect([w.entries, w.unchanged]).toEqual([[], ["ak", "ma", "ro"]]);
+  });
+  it("a solved build placed before with the same Talisman main: the worn one is stale, as any other", () => {
+    const gear = [...full("ak"), ...full("ma")];
+    const t = teamOf(gear, ["ak", "ma"]);
+    const { worn: _w, ...solved } = t.members[0]!.build!;
+    expect(buildStaleness(retainBuild(t, "ak", solved), "ma", byUid(gear))?.talismanMainTaken).toEqual([{ stat: "atkPct", byHeroUid: "ak" }]);
+  });
+  it("gems changed since, then another weapon: « + Worklist » brings the piece back, never a gem", () => {
+    const gear = full("ak");
+    const t = teamOf(gear, ["ak"]);
+    const later = gear.map((g) => (g.slot === "weapon" ? { ...g, equippedBy: "ma" } : g.slot === "ooparts" ? { ...g, gemSlots: [1, 2, 3] } : g)) as GearPiece[];
+    const [e] = teamWorklistFor(t, invOf(later), game, () => "e", 0).entries;
+    expect(e).toMatchObject({ mode: "worn" });
+    expect(e).not.toHaveProperty("missingSlots");
+    expect(e!.changes.map((c) => c.toUid)).toEqual(["weapon-ak"]);
+    // The build holds the gems its pieces carry now.
+    expect(gemsUsed(t.members[0]!.build!, byUid(later)).sort()).toEqual([1, 2, 3, 3]);
+  });
+  it("kept by the storage", () => {
+    const t = teamOf(full("ak").slice(0, 3), ["ak"]);
+    expect(parseTeams(serializeTeams([t]))[0]!.members[0]!.build).toEqual(t.members[0]!.build);
   });
 });
 

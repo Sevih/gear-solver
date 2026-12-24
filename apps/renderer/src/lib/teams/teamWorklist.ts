@@ -58,7 +58,7 @@ export function teamWorklistFor(
       heroName: displayNameOf(hero, meta ? { nickname: meta.nickname ?? null } : null),
       // Portrait id — the fused variant's, like the Optimizer's entry.
       charId: effectiveCharacter(hero, game?.characters).charId,
-      mode: build.fromLineup ? "lineup" : build.mode,
+      mode: build.fromLineup ? "lineup" : build.worn ? "worn" : build.mode,
       ...(missingSlots > 0 ? { missingSlots } : {}),
       cp: build.cp,
       upg: diff.filter((d) => d.changed).length + takeOffs.length,

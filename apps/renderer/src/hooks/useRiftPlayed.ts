@@ -4,8 +4,9 @@
  * fights are passed over, and not filed once it is back on.
  */
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
-import type { GearPiece, Inventory, RiftFight } from "@gear-solver/core";
+import type { Inventory, RiftFight } from "@gear-solver/core";
 import type { SolverFilters } from "../lib/solver/builderFilters.js";
+import { wornGear } from "../lib/teams/gameTeams.js";
 import { fileFights, freshFights, type RiftSeen } from "../lib/teams/riftPlayed.js";
 import type { Team } from "../lib/teams/teams.js";
 
@@ -37,8 +38,7 @@ export function fileRiftFights({ fights, inventory, enabled, setTeams, filters, 
   if (fresh.length === 0) return;
   try { localStorage.setItem(RIFT_SEEN_KEY, JSON.stringify({ at: last.at, won: last.won })); } catch { return; }
   if (!enabled) return;
-  const worn = new Map<string, GearPiece[]>();
-  for (const g of inventory.gear) if (g.equippedBy) worn.set(g.equippedBy, [...(worn.get(g.equippedBy) ?? []), g]);
+  const worn = wornGear(inventory.gear);
   const roster = new Set(inventory.characters.map((c) => c.uid));
   let added: Team[] = [];
   setTeams((ts) => {

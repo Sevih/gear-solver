@@ -472,7 +472,7 @@ export function MemberRow({
           }} />
           <div className="flex flex-col text-[11px] leading-tight">
             <span className="font-mono tabular-nums text-white">{build.cp != null ? `${num(Math.round(build.cp))} CP` : "CP —"}</span>
-            <span className="text-zinc-400">{build.fromLineup ? "Saved lineup" : build.mode === "cp" ? "Solve CP" : "Solve Score"}{build.noGems && ", no gems"}</span>
+            <span className="text-zinc-400">{build.fromLineup ? "Saved lineup" : build.worn ? "Worn at import" : build.mode === "cp" ? "Solve CP" : "Solve Score"}{build.noGems && ", no gems"}</span>
           </div>
           {slotsMissing > 0 && (
             <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[10.5px] text-amber-100" title="The game's save has no piece for these slots: the Worklist leaves what the hero wears there">

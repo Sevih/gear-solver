@@ -27,6 +27,7 @@ import { teamWorklistFor } from "../../lib/teams/teamWorklist.js";
 import { composeSelected } from "../builder/composition.js";
 import type { SolveCountsStore } from "../builder/solveCounts.js";
 import { MemberRow, newId, type HeroView, type OutsideOf } from "./TeamCard.js";
+import { wornGear } from "../../lib/teams/gameTeams.js";
 import { POSITION_NAMES, Positions } from "./GameTeams.js";
 import { CharacterPortrait } from "../../design/EquipmentIcon.js";
 import { PlaceArt } from "./TeamsModes.js";
@@ -121,7 +122,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   // The game holds the team of the season being fought only.
   const deckHere = deck?.season === season.season;
   const inRoster = deckHere ? deck.heroes.filter((u) => u && heroes.has(u)).length : 0;
-  const doImport = () => { if (deck) onTeamsChange((ts) => importDeck(ts, season.boss, deck, { roster: new Set(heroes.keys()), filters: blankFilters, ...io })); setConfirm(null); };
+  const doImport = () => { if (deck) onTeamsChange((ts) => importDeck(ts, season.boss, deck, { roster: new Set(heroes.keys()), worn: wornGear(inventory.gear), filters: blankFilters, ...io })); setConfirm(null); };
   // The answers don't say which boss: only what was read during this season counts.
   const inSeason = (at: number) => at >= Date.parse(season.start) && at < Date.parse(season.end);
   const leagueRanking = ranked?.rankings[league.id];
@@ -320,7 +321,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
             </span>
           ) : (
             <>
-              <span title={inRoster > 0 ? "The World Boss team set in the game, with what its heroes wear now. Nothing changes in the game." : deck && !deckHere ? "The team set in the game is for another season's boss" : "Open the World Boss screen in the game once, with the capture plugin up to date (Settings › Setup)"}>
+              <span title={inRoster > 0 ? "The World Boss team set in the game, what its heroes wear now as their builds, Chaos pieces included. Nothing changes in the game." : deck && !deckHere ? "The team set in the game is for another season's boss" : "Open the World Boss screen in the game once, with the capture plugin up to date (Settings › Setup)"}>
                 <GhostButton onClick={() => (planHeroes(plan).size > 0 ? setConfirm("import") : doImport())} disabled={inRoster === 0 || pass != null}>Import</GhostButton>
               </span>
               <span title={canChoose ? "Take the two teams of a player of the ranking, each hero set up like theirs: sets, effects, main stats, stat priorities, speed and turn order. Build all then looks in your own gear." : "Open this league's World Boss ranking in the game once, with the capture plugin up to date (Settings › Setup)"}>

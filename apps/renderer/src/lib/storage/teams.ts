@@ -40,7 +40,7 @@ function readBuild(b: unknown): TeamBuild | null {
   const emptySlots = Array.isArray(b.emptySlots) && b.emptySlots.length > 0 && b.emptySlots.every((u) => typeof u === "string") ? [...b.emptySlots] : undefined;
   const reached = readRanked(b.ranked);
   const gaveUp: unknown[] = isRecord(b.ranked) && Array.isArray(b.ranked.loosened) ? b.ranked.loosened : [];
-  return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(b.noGems === true ? { noGems: true as const } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}), ...(reached ? { ranked: { ...reached, loosened: LOOSENED.filter((x) => gaveUp.includes(x)) } } : {}) };
+  return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(b.noGems === true ? { noGems: true as const } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}), ...(b.worn === true ? { worn: true as const } : {}), ...(reached ? { ranked: { ...reached, loosened: LOOSENED.filter((x) => gaveUp.includes(x)) } } : {}) };
 }
 
 function readMember(m: unknown): TeamMember | null {

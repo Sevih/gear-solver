@@ -522,7 +522,7 @@ function WorklistCard({
 function CardStatus({ entry, allApplied, remaining }: { entry: WorklistEntry; allApplied: boolean; remaining: number }) {
   return (
     <span className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums text-white/50">
-      <span className="uppercase tracking-wider">{entry.mode === "cp" ? "CP" : entry.mode === "preset" ? "Preset" : entry.mode === "lineup" ? "Saved lineup" : "Score"}</span>
+      <span className="uppercase tracking-wider">{entry.mode === "cp" ? "CP" : entry.mode === "preset" ? "Preset" : entry.mode === "lineup" ? "Saved lineup" : entry.mode === "worn" ? "Worn at import" : "Score"}</span>
       {!!entry.missingSlots && <span className="text-amber-200" title="The game's save has no piece for these slots: what the hero wears there stays">{`· ${entry.missingSlots} slot${entry.missingSlots === 1 ? "" : "s"} missing`}</span>}
       <span>·</span>
       <span>{allApplied ? "all applied" : `${remaining} of ${entry.changes.length} to do`}</span>

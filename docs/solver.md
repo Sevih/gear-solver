@@ -1141,6 +1141,13 @@ chaque import, argument `loose`), chacun pour un seul build ; stock illisible : 
 règle : une gemme qu'un autre build prend hors de ses pièces est couverte d'abord par un exemplaire libre, un serti ne sort du
 pool qu'ensuite (`reservedGemIds`) ; il ne propose toujours que des gemmes serties. Un build périmé reste affiché, marqué « Stale » avec sa raison, et ne part pas dans « + Worklist ».
 
+**Import d'une équipe du jeu** (sevih, 24/12, `teamOfGameTeam`, `wornBuildOf`). Le build de chaque héros est ce qu'il porte au
+moment du clic, pièces Chaos comprises (`TeamBuild.worn`, « Worn at import ») ; un emplacement vide est voulu (`emptySlots`), un
+héros nu n'a pas de build. Pas d'allocation de gemmes : le build compte celles que ses pièces portent, n'en prend nulle
+part ailleurs, et « + Worklist » n'en déplace aucune. Deux tenues importées avec la même main stat de Talisman ne se rendent pas
+périmées entre elles : c'est l'équipe telle qu'elle est en jeu. Un build calculé, placé avant, garde la règle.
+« Saved lineups » reste à part (`fromLineup`) : ses emplacements vides peuvent venir d'une sauvegarde incomplète.
+
 **Optimizer en contexte de team.** « Optimize → » d'un membre ouvre l'Optimizer sur ce héros (App :
 `builderTeam` → `teamContextOf`, qui recalcule l'exclusion à chaque changement des teams) : bannière « Team:
 ‹nom› · ‹héros› (2/4) » et « ← Back to Teams » ; les filtres chargés sont ceux du membre et chaque changement
@@ -1237,7 +1244,7 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   - **Relâche** (`solveRanked`), dans cet ordre : effets (arme, accessoire, Talisman), sets, CHC, EFF, stats principales, vitesse, ordre ; ce qui n'était pas en cause est redemandé ensuite, et une
     vitesse relâchée remonte aussi haut que possible (`SPEED_TRIES`). Le build garde la liste (`TeamBuild.ranked`) : « ! » et une ligne sur le héros.
 - **Import** : `parseWorldBossDeck` lit l'équipe de `/worldBoss/info` (places 0 à 3, 4 à 7, 8 à 11). Un
-  héros déjà dans le plan garde ses filtres, sa règle et sa crit d'équipe ; les builds partent.
+  héros déjà dans le plan garde ses filtres, sa règle et sa crit d'équipe ; son build devient ce qu'il porte, comme pour une équipe du jeu (ci-dessus). « Build all » refait tout.
 - **Dégâts de K au Break** : CP de chaque supporter, × (1 + rate / 1000) si sa classe ou son élément est celui de la
   position (`countedCp`), puis (somme + 500) × (1 + étoiles × starRate / 10000), en simple précision et tronqué, jamais
   sous `minDamage` (`kDamage`). Étoiles : transcendance de tous les héros 3★ de base possédés, placés ou non. Une ligue

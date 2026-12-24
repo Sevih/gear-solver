@@ -40,7 +40,7 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
       <section aria-label="In-game teams" className="flex flex-col gap-2 border-t border-white/7 pt-3">
         <h2 className="font-display text-[14px] font-semibold text-white">In-game teams</h2>
         <p className="max-w-3xl text-[11.5px] text-zinc-400">
-          The teams of the game's preparation screen, each hero at their position. Import one to build it here: its heroes come without a build, and the game's team doesn't change.
+          The teams of the game's preparation screen, each hero at their position. Import one to build it here: what each hero wears now comes as their build, Chaos pieces included. Nothing changes in the game.
         </p>
         {shown.length === 0 ? (
           <p className="text-[11.5px] italic text-zinc-400">No team read yet. They come with the game's login.</p>
@@ -52,7 +52,7 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <span className="max-w-full truncate text-[13px] font-semibold text-white" title={gameTeamName(t)}>{gameTeamName(t)}</span>
                   <span className="font-mono text-[11px] tabular-nums text-zinc-300">{t.cp > 0 ? `${num(t.cp)} CP` : "CP —"}</span>
-                  <button type="button" className={importButton} disabled={!inRoster(t.heroes)} onClick={() => onImportTeam(t)} title="Make a Gear Solver team of these heroes">Import</button>
+                  <button type="button" className={importButton} disabled={!inRoster(t.heroes)} onClick={() => onImportTeam(t)} title="Make a Gear Solver team of these heroes, with what they wear now">Import</button>
                 </div>
               </div>
             ))}

@@ -97,6 +97,25 @@ export function lineupBuildOf(hero: Pick<LineupHero, "gear">, at: number): TeamB
   };
 }
 
+/** Hero uid → the pieces they wear. */
+export function wornGear(gear: readonly GearPiece[]): Map<string, GearPiece[]> {
+  const out = new Map<string, GearPiece[]>();
+  for (const g of gear) if (g.equippedBy) out.set(g.equippedBy, [...(out.get(g.equippedBy) ?? []), g]);
+  return out;
+}
+
+const ALL_SLOTS: readonly string[] = [...ENGINE_SLOTS, "chaosReactor", "chaosModule"];
+
+/** What a hero wears as a retained build, a bare slot left empty on purpose;
+ *  null for a bare hero. No gem allocation: the gems stay on their pieces. */
+export function wornBuildOf(gear: readonly GearPiece[] | undefined, at: number): TeamBuild | null {
+  const base = lineupBuildOf({ gear: [...(gear ?? [])] }, at);
+  if (!base) return null;
+  const { fromLineup: _saved, ...build } = base;
+  const emptySlots = ALL_SLOTS.filter((s) => !gear!.some((g) => g.slot === s));
+  return { ...build, ...(emptySlots.length > 0 ? { emptySlots } : {}), worn: true };
+}
+
 /** What an import needs from the app. */
 export interface TeamImport {
   /** The roster's hero uids: a hero who left it is skipped. */
@@ -120,9 +139,10 @@ export function importTeam(name: string, heroes: ReadonlyArray<{ uid: string; bu
   return team && team.members.length > 0 ? team : null;
 }
 
-/** A preparation screen team as a Gear Solver one: its heroes, no build. */
-export function teamOfGameTeam(t: GameTeam, io: TeamImport): Team | null {
-  return importTeam(gameTeamName(t), t.heroes.flatMap((uid) => (uid ? [{ uid, build: null }] : [])), null, io);
+/** A preparation screen team as a Gear Solver one, its heroes' builds what they
+ *  wear (`wornGear`). */
+export function teamOfGameTeam(t: GameTeam, worn: ReadonlyMap<string, readonly GearPiece[]>, io: TeamImport): Team | null {
+  return importTeam(gameTeamName(t), t.heroes.flatMap((uid) => (uid ? [{ uid, build: wornBuildOf(worn.get(uid), io.now) }] : [])), null, io);
 }
 
 /** « Flex », or « In-game team 3 » without a name. */

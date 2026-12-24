@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏆 Teams : l'import d'une équipe du jeu garde l'équipement porté (demande du 24/12, 2026-12-24)
+
+- ✅ « In-game teams » et World Boss : le build de chaque héros est ce qu'il porte au moment du clic, pièces Chaos comprises, marqué « Worn at import ». Un emplacement vide est voulu, un héros nu n'a pas de build.
+- ✅ Rien n'est « Stale » juste après l'import, même avec deux Talismans de même main stat, et aucune gemme n'est déplacée.
+- ✅ World Boss : filtres, règle et crit d'équipe d'un héros déjà dans le plan sont gardés.
+
 ### 🏆 Teams : un build n'est plus « Stale » quand sa gemme est libre dans l'inventaire (2026-12-24)
 
 - ✅ Les gemmes libres comptent avec les gemmes serties, relues à chaque import. Un exemplaire ne sert qu'un build, dans une équipe comme dans tout un plan World Boss. Stock illisible : comme avant.

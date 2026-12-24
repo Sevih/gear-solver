@@ -15,7 +15,7 @@ let n = 0;
 const io = { newId: () => `t${n++}`, now: 1 };
 const filters = () => filterDefaults("classic", false);
 const DECK = { season: 27, league: "99", heroes: ["a", "b", null, "c", "d", "e", null, null, "s1", null, null, null] };
-const imported = () => importDeck([], "V", DECK, { roster: new Set(["a", "b", "c", "d", "e", "s1"]), filters, ...io });
+const imported = () => importDeck([], "V", DECK, { roster: new Set(["a", "b", "c", "d", "e", "s1"]), filters, worn: new Map(), ...io });
 const uids = (plan: Plan) => planOrder(plan).map((s) => s.member.heroUid).join(" ");
 const orderOf = (teams: Team[]) => uids(planOf(teams, "V"));
 const build = (...pieceUids: string[]) => ({ pieceUids, mode: "score", cp: 1, at: 0 }) as TeamBuild;
@@ -44,7 +44,7 @@ describe("one build order for the two teams", () => {
     const back = parseTeams(serializeTeams(teams));
     expect(orderOf(back)).toBe("d a b c e s1");
     expect(orderOf(addToPlan(back, "V", "team1", "z", filters(), io))).toBe("d a b c e z s1");
-    expect(orderOf(importDeck(back, "V", DECK, { roster: new Set(["a", "b", "c", "d", "e", "s1"]), filters, ...io }))).toBe("a b c d e s1");
+    expect(orderOf(importDeck(back, "V", DECK, { roster: new Set(["a", "b", "c", "d", "e", "s1"]), filters, worn: new Map(), ...io }))).toBe("a b c d e s1");
     const bad = JSON.parse(serializeTeams(teams)) as Array<{ members: Array<{ order: unknown }> }>;
     for (const t of bad) for (const m of t.members) m.order = "x";
     expect(planOrder(planOf(parseTeams(JSON.stringify(bad)), "V"))).toHaveLength(6);

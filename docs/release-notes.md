@@ -17,6 +17,8 @@
   ▲▼, to choose who picks among your gear first, whatever their team. Positions and turn order in the fight don't change.
 - **Builds no longer marked « Stale » by mistake**: when a gem of the build is loose in your inventory, it now counts,
   and building a team no longer holds back a socketed copy for it.
+- **Importing a team from the game keeps its gear**: what each hero wears now, Chaos pieces included, becomes their build, for
+  your in-game teams and for the World Boss plan. Your gems stay where they are.
 
 ## [2.8.0] — 2026-12-23
 
