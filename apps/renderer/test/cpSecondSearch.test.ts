@@ -5,7 +5,7 @@
 // the gear brings the crit rate.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveStat, type GearPiece, type Inventory, type RolledStat } from "@gear-solver/core";
-import { finalizeBuilds, mergeResults, reevaluateBuilds, solveChunk, withGemsForColumn } from "../src/lib/solver/engine.js";
+import { finalizeBuilds, mergeResults, prepareContext, reevaluateBuilds, solveChunk, withGemsForColumn } from "../src/lib/solver/engine.js";
 import type { SolveArgs } from "../src/lib/solver/orchestrator.js";
 import type { SolveBuild, SolveFilters, SolveRequest, SolveRequestMsg, WorkerOutput } from "../src/lib/solver/types.js";
 import { FILTERS, GAME, INV, SKILLS } from "./abfInventory.js";
@@ -134,6 +134,27 @@ describe("SOLVE CP's second search", () => {
     const rows = await solve(args({ options, topPct: ONE_PER_SLOT, statFilters }));
     expect(searches().map((m) => [m.minRescue ?? false, m.cpRef != null])).toEqual([[false, false], [true, false], [true, true]]);
     expect(rows.length).toBeGreaterThan(0);
+  });
+
+  /** The context of a second search on `cpRef`. */
+  const second = (cpRef: SolveRequest["cpRef"], topPct = 100) =>
+    prepareContext({ ...args({ topPct }), solveId: 1, cpRef } as unknown as SolveRequest);
+
+  it("keeps the pieces of its reference through the budget, whatever the hero wears", () => {
+    // One piece per slot by CP, never the F one: only its pin keeps it.
+    const slots = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const;
+    inventory = { ...POOL, gear: POOL.gear.map((g) => (g.uid.endsWith("-A") ? { ...g, equippedBy: "H" } : g)) };
+    const { pools } = second({ pieceUids: slots.map((s) => `${s}-F`), chaosUids: [], gemAllocation: { talisman: [], ee: [] } }, ONE_PER_SLOT);
+    for (const slot of slots) expect([slot, pools[slot].length, pools[slot].some((p) => p.uid === `${slot}-F`)]).toEqual([slot, 2, true]);
+  });
+
+  it("weighs the Chaos pieces with the gems of its reference on", () => {
+    inventory = { ...POOL, gear: POOL.gear.map((g) => (g.uid === "r-atk" ? reactor("r-atk", roll("atkPct", 18, true)) : g)) };
+    const pieceUids = INV.gear.filter((g) => g.uid.endsWith("-A") || g.slot === "ooparts").map((g) => g.uid);
+    const reactorWith = (id: number) => second({ pieceUids, chaosUids: ["r-atk"], gemAllocation: { talisman: Array<number>(5).fill(id), ee: [] } }).chaos.map((p) => p.uid);
+    // The game's CP jumps past 200 % CHD: 180 % here, 200 % with the gems, so the reactor passes it.
+    expect(reactorWith(ATK)).toEqual(["r-atk"]);
+    expect(reactorWith(CHD)).toEqual(["r-chd"]);
   });
 
   it("the rows scored again on the same inventory keep their gems, Chaos pieces and CP", async () => {
