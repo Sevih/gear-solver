@@ -19,7 +19,7 @@ import { clearBuild, retainBuild, setMemberFilters, updateTeam, type LooseGems, 
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { planHeroes, planOf, planOrder, planOutside, PART_NAME, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
-import { bestFour, shortlist, type Candidate } from "../../lib/teams/suggestSupporters.js";
+import { shortlist, suggestFour, supporterBuild, type Candidate, type SuggestStep } from "../../lib/teams/suggestSupporters.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import { composeSelected } from "../builder/composition.js";
 import { createSolveCountsStore, ZERO_SOLVE_COUNTS } from "../builder/solveCounts.js";
@@ -38,9 +38,8 @@ export interface TeamBuildState {
   since: number;
   /** « Suggest supporters »: the boss whose plan it is for. */
   suggestFor?: string;
-  /** Its last steps, `done` and `total` counting the tries: fours (`total` at
-   *  most), then the best one's orders. */
-  step?: "fours" | "orders";
+  /** Its step, `done` and `total` counting its tries (fours: `total` at most). */
+  step?: SuggestStep;
 }
 
 /** The supporters « Suggest supporters » found for the plan of a boss, with
@@ -202,39 +201,19 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       if (stopRef.current) solver.abort();
       const pieces = new Map(inventory.gear.map((g) => [g.uid, g]));
       const memberOf = (heroUid: string, slot: number): TeamMember => ({ heroUid, slot, filters: known.get(heroUid)?.filters ?? blank(), build: null });
-      let failed = 0;
-      /** `member` built on what the two teams and those `before` leave. */
-      const build = async (before: readonly TeamMember[], member: TeamMember, oneSearch = false): Promise<{ member: TeamMember; cp: number } | null> => {
-        const members = [...before, member];
-        let team: Team = { ...(plan.supporters ?? { id: "", name: PART_NAME.supporters, createdAt: 0, place: { mode: WORLD_BOSS_MODE, boss } }), plan: "supporters", members };
-        await runTeamBuild({
-          team, excludedPieces, pieces, loose, keep: new Set(before.map((m) => m.heroUid)), solve: (r) => solver.solve(oneSearch ? { ...r, oneSearch } : r), now: Date.now, shouldStop: () => stopRef.current,
-          outsideOf: (t, uid) => planOutside(teams, t, uid, pieces),
-          onMemberStart: (heroUid) => { progress.set(ZERO_SOLVE_COUNTS); setPass((p) => (p ? { ...p, heroUid, since: Date.now() } : p)); },
-          onMemberDone: (d) => {
-            if (d.build) team = retainBuild(team, d.heroUid, d.build);
-            else failed++;
-          },
-        });
-        const made = team.members.at(-1)!;
-        return made.build?.cp ? { member: made, cp: made.build.cp } : null;
-      };
       try {
-        const solved: Candidate[] = [];
-        for (const c of list) {
-          // One search is enough to rank them: the fours below are built with both.
-          const made = await build([], memberOf(c.uid, 0), true);
-          if (stopRef.current) return null;
-          if (made) solved.push({ ...c, cp: made.cp });
-          setPass((p) => (p ? { ...p, done: p.done + 1 } : p));
-        }
-        const without = failed;
-        const best = await bestFour<TeamMember>(solved, bonuses, {
-          build: (before, p) => build(before, memberOf(p.uid, p.slot)),
+        const found = await suggestFour(list, bonuses, {
+          build: supporterBuild({
+            team: { ...(plan.supporters ?? { id: "", name: PART_NAME.supporters, createdAt: 0, place: { mode: WORLD_BOSS_MODE, boss }, members: [] }), plan: "supporters" },
+            memberOf, solve: solver.solve, excludedPieces, pieces, loose, shouldStop: () => stopRef.current,
+            outsideOf: (t, uid) => planOutside(teams, t, uid, pieces),
+            onMemberStart: (heroUid) => { progress.set(ZERO_SOLVE_COUNTS); setPass((p) => (p ? { ...p, heroUid, since: Date.now() } : p)); },
+          }),
           shouldStop: () => stopRef.current,
           onTry: (step, n, max) => setPass((p) => (p ? { ...p, step, done: n - 1, total: max } : p)),
         });
-        if (stopRef.current) return null;
+        if (!found) return null;
+        const { best, without } = found;
         if (!best) throw new Error("no hero has a build on what the two teams leave");
         setProposal({ boss, members: [...best.members].sort((a, b) => a.slot! - b.slot!) });
         return `Suggest supporters: ${best.members.length === bonuses.length ? "the best four found" : `only ${best.members.length} found`} among ${list.length} heroes below${without > 0 ? `, ${without} had no build` : ""}. Nothing is placed yet`;

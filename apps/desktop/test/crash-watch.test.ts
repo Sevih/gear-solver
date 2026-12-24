@@ -48,6 +48,11 @@ describe("watchWindow", () => {
       expect(w.memory).not.toHaveBeenCalled();
     });
 
+    it("adds what the process committed where Windows tells it", () => {
+      expect(rendererGoneLine({ reason: "crashed", exitCode: -1073741819 }, [{ used: 100, committed: 250.6, free: 9000 }, { used: 110, committed: 900, free: 8000 }]))
+        .toBe("window renderer gone: crashed, exit code -1073741819 (0xC0000005, access violation); memory every 5 s, MB: 100 110; committed: 251 900; machine free: 8000");
+    });
+
     it("says nothing of it when it can't be read", () => {
       expect(rendererGoneLine({ reason: "killed", exitCode: 9 }, [])).toBe("window renderer gone: killed, exit code 9");
     });

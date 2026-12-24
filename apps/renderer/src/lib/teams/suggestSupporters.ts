@@ -4,7 +4,9 @@
  *
  * 1. Who is solved: every hero of base 3★ and, of the others, the best of each
  *    kind of position by Combat Power without gear, its bonus counted.
- * 2. Each one solved alone: what they reach with the whole gear for them.
+ * 2. Each one solved alone, in one search: enough to rank them. Then those the
+ *    fours are drawn from again, with SOLVE CP's two searches: what they reach
+ *    with the whole gear for them, measured as the fours are (R-439).
  * 3. Fours tried from the best sum down, each built one after the other, no
  *    piece shared, the raised ones first: a point of theirs counts for more.
  *    It ends when the next sum can't beat the best four found, or after
@@ -14,6 +16,8 @@
  */
 import { bonusMet, countedCp } from "./worldBossPlan.js";
 import type { WorldBossLeague } from "@gear-solver/core";
+import { runTeamBuild, type MemberSolver } from "./buildTeam.js";
+import { retainBuild, type Team, type TeamMember } from "./teams.js";
 
 type Bonuses = NonNullable<WorldBossLeague["supporters"]>;
 export interface Candidate { uid: string; cls: string | null; element: string | null; cp: number; /** The hero's own rarity, not their transcendence. */ star: number }
@@ -65,9 +69,13 @@ export const MAX_TRIES = 60;
 /** Heroes the fours are drawn from: the best of each kind of position. */
 const PER_KIND_TRIED = 8;
 
+/** The heroes the fours are drawn from. */
+export const drawnFrom = (solved: readonly Candidate[], bonuses: Bonuses): Candidate[] =>
+  [...new Set(bonuses.flatMap((b) => [...solved].sort((x, y) => counted(y, b) - counted(x, b)).slice(0, PER_KIND_TRIED)))];
+
 /** The fours to try, by the sum they would make if they shared nothing. */
 export function foursToTry(solved: readonly Candidate[], bonuses: Bonuses): Array<{ picks: Placed[]; sum: number }> {
-  const pool = [...new Set(bonuses.flatMap((b) => [...solved].sort((x, y) => counted(y, b) - counted(x, b)).slice(0, PER_KIND_TRIED)))];
+  const pool = drawnFrom(solved, bonuses);
   const out: Array<{ picks: Placed[]; sum: number }> = [];
   const walk = (from: number, four: Candidate[]) => {
     if (four.length === Math.min(bonuses.length, pool.length)) {
@@ -91,7 +99,8 @@ export interface FourIo<M> {
 export interface Four<M> { members: M[]; sum: number; picks: Placed[] }
 
 /** The best four once they share the pieces; null when stopped, or when nobody
- *  has a build. */
+ *  has a build. The Combat Power of `solved` caps what a four can make: it has
+ *  to come from the same search as `build`'s, or a winner is dropped untried. */
 export async function bestFour<M>(solved: readonly Candidate[], bonuses: Bonuses, io: FourIo<M>, max = MAX_TRIES): Promise<Four<M> | null> {
   const by = new Map(solved.map((c) => [c.uid, c]));
   // The same heroes in the same order leave the same pieces.
@@ -128,6 +137,55 @@ export async function bestFour<M>(solved: readonly Candidate[], bonuses: Bonuses
     if (!(await attempt(picks))) return null;
   }
   return best;
+}
+
+/** `heroUid` at `slot`, on what the two teams and those `before` leave. */
+export type SupporterBuild = (before: readonly TeamMember[], pick: { uid: string; slot: number }, oneSearch: boolean) => Promise<{ member: TeamMember; cp: number } | null>;
+
+/** `team`: the plan's supporters, whose members are replaced. */
+export function supporterBuild({ team, memberOf, solve, ...pass }: {
+  team: Team;
+  memberOf: (heroUid: string, slot: number) => TeamMember;
+  solve: MemberSolver;
+} & Pick<Parameters<typeof runTeamBuild>[0], "excludedPieces" | "pieces" | "loose" | "outsideOf" | "shouldStop" | "onMemberStart">): SupporterBuild {
+  return async (before, pick, oneSearch) => {
+    let built: Team = { ...team, members: [...before, memberOf(pick.uid, pick.slot)] };
+    await runTeamBuild({
+      ...pass, team: built, keep: new Set(before.map((m) => m.heroUid)), now: Date.now,
+      solve: (r) => solve({ ...r, oneSearch }),
+      onMemberDone: (d) => { if (d.build) built = retainBuild(built, d.heroUid, d.build); },
+    });
+    const member = built.members.at(-1)!;
+    return member.build?.cp ? { member, cp: member.build.cp } : null;
+  };
+}
+
+export type SuggestStep = "heroes" | "again" | "fours" | "orders";
+
+/** The whole search, over `list` (`shortlist`): the four found (null for none),
+ *  and how many of `list` had no build. Null when stopped. */
+export async function suggestFour(list: readonly Candidate[], bonuses: Bonuses, io: {
+  build: SupporterBuild;
+  shouldStop: () => boolean;
+  /** Before the `n`th of `max` tries of a step. */
+  onTry?: (step: SuggestStep, n: number, max: number) => void;
+}): Promise<{ best: Four<TeamMember> | null; without: number } | null> {
+  /** Each one alone; null when stopped. */
+  const alone = async (heroes: readonly Candidate[], step: SuggestStep, oneSearch: boolean): Promise<Candidate[] | null> => {
+    const out: Candidate[] = [];
+    for (const [i, c] of heroes.entries()) {
+      io.onTry?.(step, i + 1, heroes.length);
+      const made = await io.build([], { uid: c.uid, slot: 0 }, oneSearch);
+      if (io.shouldStop()) return null;
+      if (made) out.push({ ...c, cp: made.cp });
+    }
+    return out;
+  };
+  const ranked = await alone(list, "heroes", true);
+  const solved = ranked && await alone(drawnFrom(ranked, bonuses), "again", false);
+  if (!solved) return null;
+  const best = await bestFour<TeamMember>(solved, bonuses, { ...io, build: (before, p) => io.build(before, p, false) });
+  return io.shouldStop() ? null : { best, without: list.length - ranked.length };
 }
 
 /** Every order of `picks`, theirs first. */

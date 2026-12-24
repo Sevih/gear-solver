@@ -1,7 +1,8 @@
 // « Suggest supporters » (World Boss plan): who to solve, who goes where.
 import { describe, expect, it } from "vitest";
-import { bestFour, buildOrder, foursToTry, MAX_TRIES, placeBest, shortlist, type Candidate, type Placed } from "../src/lib/teams/suggestSupporters.js";
+import { bestFour, buildOrder, foursToTry, MAX_TRIES, placeBest, shortlist, suggestFour, supporterBuild, type Candidate, type Placed, type SupporterBuild } from "../src/lib/teams/suggestSupporters.js";
 import { placeSupporters, planOf } from "../src/lib/teams/worldBossPlan.js";
+import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import type { Team, TeamMember } from "../src/lib/teams/teams.js";
 
 const healer = { class: "CCT_PRIEST", rate: 800 };
@@ -74,6 +75,50 @@ describe("suggest supporters", () => {
       expect(fours).toBe(MAX_TRIES);
     });
   });
+  describe("suggestFour", () => {
+    const plain = [{}, {}, {}, {}];
+    const solo: Record<string, number> = { a: 100, b: 90, x: 80, y: 70, z: 69.5 };
+    const list = Object.entries(solo).map(([u, cp]) => c(u, cp));
+    /** a and y are after the same pieces; a second search brings 1 % more. */
+    const build = (log: string[]): SupporterBuild => async (before, p, oneSearch) => {
+      const uids = before.map((m) => m.heroUid);
+      log.push(`${[...uids, p.uid].join("")}${oneSearch ? " one" : ""}`);
+      const cp = (solo[p.uid]! - (p.uid === "y" && uids.includes("a") ? 3.5 : 0)) * (oneSearch ? 1 : 1.01);
+      return { member: { heroUid: p.uid, slot: p.slot } as TeamMember, cp };
+    };
+
+    it("finds the winner whose sum only the second search tells, and ranks in one search only (R-439)", async () => {
+      const log: string[] = [], steps = new Set<string>();
+      const found = await suggestFour(list, plain, { build: build(log), shouldStop: () => false, onTry: (step) => steps.add(step) });
+      expect(found!.best!.members.map((m) => m.heroUid).sort().join("")).toBe("abxz");
+      expect(log.filter((l) => l.endsWith(" one"))).toEqual(["a one", "b one", "x one", "y one", "z one"]);
+      expect(log.slice(5, 10)).toEqual(["a", "b", "x", "y", "z"]);
+      expect([...steps]).toEqual(["heroes", "again", "fours", "orders"]);
+    });
+    it("counts the heroes without a build, and says nothing when stopped", async () => {
+      const some: SupporterBuild = async (b, p, one) => (p.uid === "z" ? null : build([])(b, p, one));
+      expect((await suggestFour(list, plain, { build: some, shouldStop: () => false }))!.without).toBe(1);
+      for (const at of [2, 7, 12]) {
+        const log: string[] = [];
+        expect(await suggestFour(list, plain, { build: build(log), shouldStop: () => log.length >= at })).toBeNull();
+        expect(log).toHaveLength(at);
+      }
+    });
+  });
+
+  it("asks the solver for one search or two as told", async () => {
+    const asked: MemberSolveRequest[] = [];
+    const build = supporterBuild({
+      team: { id: "", name: "S", createdAt: 0, plan: "supporters", place: { mode: "world-boss", boss: "V" }, members: [] } as unknown as Team,
+      memberOf: (heroUid, slot) => ({ heroUid, slot, build: null, filters: {} }) as unknown as TeamMember,
+      solve: async (r) => { asked.push(r); return { build: null, reason: "none" }; },
+      excludedPieces: new Set(), pieces: new Map(), shouldStop: () => false,
+    });
+    expect(await build([], { uid: "a", slot: 2 }, true)).toBeNull();
+    await build([], { uid: "a", slot: 2 }, false);
+    expect(asked.map((r) => [r.heroUid, r.mode, r.oneSearch])).toEqual([["a", "cp", true], ["a", "cp", false]]);
+  });
+
   it("a hero who joined a team since isn't placed", () => {
     const m = (heroUid: string, slot?: number) => ({ heroUid, slot, build: null, filters: {} }) as unknown as TeamMember;
     const teams = [{ id: "1", name: "x", createdAt: 0, plan: "team1", place: { mode: "world-boss", boss: "V" }, members: [m("a")] }] as Team[];

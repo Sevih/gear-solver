@@ -539,7 +539,7 @@ function KDamage({ league, now, then, stars }: { league: WorldBossLeague; now: {
 /** K, the hero: the game shows the same face on the Break. */
 const K_CHAR_ID = "2000001";
 
-const STEP = { heroes: "Hero", fours: "Sharing the pieces, four", orders: "Best four, build order" };
+const STEP = { heroes: "Hero", again: "Best heroes, second search", fours: "Sharing the pieces, four", orders: "Best four, build order" };
 
 /** Where the pass is: the hero, the count, and the search moving. */
 function Progress({ pass, name, store }: { pass: TeamBuildState; name: string | null; store: SolveCountsStore | undefined }) {

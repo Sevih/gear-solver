@@ -27,8 +27,9 @@ export function rendererGoneDialog(reason: RenderProcessGoneDetails["reason"]): 
   };
 }
 
-/** Memory of the window's process and of the machine, in MB. */
-export interface MemorySample { used: number; free: number }
+/** Memory of the window's process and of the machine, in MB. `committed`: what
+ *  the process reserved, Windows only; it can run out while RAM is left. */
+export interface MemorySample { used: number; committed?: number; free: number }
 
 /** Time between two samples, and how many are kept: the last minute. */
 export const SAMPLE_MS = 5_000;
@@ -48,7 +49,7 @@ export function rendererGoneLine(d: Pick<RenderProcessGoneDetails, "reason" | "e
   const hex = (d.exitCode >>> 0).toString(16).toUpperCase();
   const code = d.exitCode < 0 ? ` (0x${hex}${EXIT_CODES[hex] ? `, ${EXIT_CODES[hex]}` : ""})` : "";
   const memory = samples.length > 0
-    ? `; memory every ${SAMPLE_MS / 1000} s, MB: ${samples.map((s) => Math.round(s.used)).join(" ")}; machine free: ${Math.round(samples.at(-1)!.free)}`
+    ? `; memory every ${SAMPLE_MS / 1000} s, MB: ${samples.map((s) => Math.round(s.used)).join(" ")}${samples.at(-1)!.committed != null ? `; committed: ${samples.map((s) => Math.round(s.committed ?? 0)).join(" ")}` : ""}; machine free: ${Math.round(samples.at(-1)!.free)}`
     : "";
   return `window renderer gone: ${d.reason}, exit code ${d.exitCode}${code}${memory}`;
 }

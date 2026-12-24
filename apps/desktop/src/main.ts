@@ -120,8 +120,9 @@ async function createWindow(): Promise<void> {
     memory: () => {
       if (win.isDestroyed()) return null;
       const pid = win.webContents.getOSProcessId();
-      const used = app.getAppMetrics().find((m) => m.pid === pid)?.memory.workingSetSize;
-      return used ? { used: used / 1024, free: freemem() / 1024 ** 2 } : null;
+      const memory = app.getAppMetrics().find((m) => m.pid === pid)?.memory;
+      if (!memory) return null;
+      return { used: memory.workingSetSize / 1024, ...(memory.privateBytes ? { committed: memory.privateBytes / 1024 } : {}), free: freemem() / 1024 ** 2 };
     },
     ask: (options) => dialog.showMessageBox(win, options).then((r) => r.response),
   });
