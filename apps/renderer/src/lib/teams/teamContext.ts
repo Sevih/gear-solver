@@ -23,7 +23,7 @@ import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
 import { planOutside } from "./worldBossPlan.js";
-import { memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, type Team, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
+import { memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, teamTalismanBuffs, type LooseGems, type Team, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 
 /** The member the Optimizer is open on, as App hands it to the Builder. */
 export interface TeamContext {
@@ -59,13 +59,14 @@ export interface TeamContext {
  *  there is no target or it no longer exists (team deleted, hero removed).
  *  `pieces`: the inventory's pieces by uid (the Talisman rule reads the
  *  retained Talismans' main stats there). `passivesOf`: the roster's team
- *  passives, none counted without it. */
+ *  passives, none counted without it. `loose`: the gems loose in the inventory. */
 export function teamContextOf(
   teams: readonly Team[],
   target: { teamId: string; heroUid: string } | null,
   excludedPieces: ReadonlySet<string>,
   pieces: TeamPieces,
   passivesOf?: TeamPassivesOf,
+  loose?: LooseGems,
 ): TeamContext | null {
   if (!target) return null;
   const team = teams.find((t) => t.id === target.teamId);
@@ -82,7 +83,7 @@ export function teamContextOf(
     ...(team.members[index]!.rule ? { rule: team.members[index]!.rule } : {}),
     exclusion: memberExclusion(team, target.heroUid, excludedPieces, outside),
     gemReserved: reservedGemPieces(team, target.heroUid, outside),
-    gemReservedIds: reservedGemIds(team, target.heroUid, pieces, outside),
+    gemReservedIds: reservedGemIds(team, target.heroUid, pieces, outside, loose),
     talismanMains: reservedTalismanMains(team, target.heroUid, pieces),
     talismanBuffs: teamTalismanBuffs(team, target.heroUid, pieces),
     ...(passivesOf ? { passives: passivesOf(team, target.heroUid) } : {}),

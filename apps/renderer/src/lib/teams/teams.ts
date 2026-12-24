@@ -343,16 +343,24 @@ function countOf(ids: Iterable<number>): Map<number, number> {
   return out;
 }
 
-/** The gems (OptionIDs, one per copy) a member's solve leaves out of its pool
- *  on top of `reservedGemPieces`: those the other members' builds take from a
- *  piece none of them wears. A gem serves once, like a piece. */
-export function reservedGemIds(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside): number[] {
-  return [...(outside?.gemIds ?? []), ...team.members.flatMap((m) => (m.heroUid === heroUid || !m.build ? [] : gemsFromElsewhere(m.build, pieces)))];
+/** The gems loose in the inventory: OptionID → copies (`looseGemsIn`). Absent
+ *  or null: not read, only the socketed gems count. */
+export type LooseGems = Readonly<Record<string, number>> | null;
+
+/** The gems among the account's stacks; a gem's item id is its OptionID. */
+export function looseGemsIn(items: Readonly<Record<string, number>> | undefined, gems: Readonly<Record<string, unknown>> | undefined): LooseGems {
+  return items && gems ? Object.fromEntries(Object.entries(items).filter(([id]) => gems[id])) : null;
 }
 
-/** The inventory's stacks by item id (`AccountStock.items`); a gem's item id is
- *  its OptionID. Absent or null: not read, only the socketed gems count. */
-export type LooseGems = Readonly<Record<string, number>> | null;
+/** The gems (OptionIDs, one per copy) a member's solve leaves out of its pool
+ *  on top of `reservedGemPieces`: those the other members' builds take from a
+ *  piece none of them wears. A gem serves once, like a piece. The
+ *  loose copies serve them first, as in `buildStaleness`: the pool holds none. */
+export function reservedGemIds(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside, loose?: LooseGems): number[] {
+  const taken = [...(outside?.gemIds ?? []), ...team.members.flatMap((m) => (m.heroUid === heroUid || !m.build ? [] : gemsFromElsewhere(m.build, pieces)))];
+  const left = new Map<number, number>();
+  return taken.filter((id) => { const n = left.get(id) ?? loose?.[id] ?? 0; left.set(id, n - 1); return n <= 0; });
+}
 
 const gemTotals = new WeakMap<TeamPieces, Map<number, number>>();
 

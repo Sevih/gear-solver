@@ -11,7 +11,8 @@
 ### 🏆 Teams : un build n'est plus « Stale » quand sa gemme est libre dans l'inventaire (2026-12-24)
 
 - ✅ Les gemmes libres comptent avec les gemmes serties, relues à chaque import. Un exemplaire ne sert qu'un build, dans une équipe comme dans tout un plan World Boss. Stock illisible : comme avant.
-- ✅ Cartes, ligne compacte, plan World Boss et « + Worklist » suivent la même règle. Le solveur ne change pas.
+- ✅ « Build team », « Build all », « Suggest supporters » et l'Optimizer d'un membre suivent la même règle (R-433) : un exemplaire libre couvre la gemme prise par un autre build, l'exemplaire serti reste disponible.
+- ✅ Cartes, ligne compacte, plan World Boss et « + Worklist » suivent la même règle.
 - ✅ Test : « Cancel » pendant qu'un héros plus lent est refait derrière le rapide ; les builds gardés restent ceux d'avant.
 
 ### 🏆 Teams › World Boss : un seul ordre de build pour les deux équipes (demande du 23/12, 2026-12-23)

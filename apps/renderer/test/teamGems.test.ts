@@ -2,9 +2,11 @@
 // from a hero outside the team are out for the others too.
 import { describe, expect, it } from "vitest";
 import type { Inventory } from "@gear-solver/core";
+import type { SolveBuild } from "../src/lib/solver/types.js";
 import { buildGemPool } from "../src/lib/solver/gems.js";
-import { buildStaleness, gemsFromElsewhere, gemsUsed, reservedGemIds, reservedGemPieces, teamWorklistPlan, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
-import { planOutside } from "../src/lib/teams/worldBossPlan.js";
+import { buildStaleness, gemsFromElsewhere, gemsUsed, reservedGemIds, looseGemsIn, reservedGemPieces, retainBuild, teamWorklistPlan, updateTeam, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
+import { runTeamBuild } from "../src/lib/teams/buildTeam.js";
+import { planOf, planOrder, planOutside } from "../src/lib/teams/worldBossPlan.js";
 
 // Gem 7 has two copies: on tA and on tX, worn by a hero outside the team.
 const GEAR = [["tA", [7, 1]], ["tB", [2, 0]], ["tX", [7, 3]]].map(([uid, gemSlots]) => ({ uid, slot: "ooparts", main: [], gemSlots, ...(uid === "tX" ? { equippedBy: "out" } : {}) }));
@@ -51,6 +53,69 @@ describe("a gem free in the inventory", () => {
   it("« + Worklist » follows", () => {
     expect(teamWorklistPlan(t, pieces).ready.map((m) => m.heroUid)).toEqual(["a"]);
     expect(teamWorklistPlan(t, pieces, undefined, { 7: 2 }).stale).not.toContain("b");
+  });
+});
+
+describe("a free gem covers what the others take, before a socketed one (R-433)", () => {
+  const t = team({}, ["a", build("tA", 7, 7)], ["b", null]);
+  const pool = (loose?: Record<string, number> | null) => buildGemPool({ gear: GEAR } as unknown as Inventory, {
+    heroUid: "b", equippedScope: "all", heroPriority: {}, excludedHeroes: new Set(), reservedPieceUids: reservedGemPieces(t, "b"), reservedIds: reservedGemIds(t, "b", pieces, undefined, loose),
+  });
+  it("the socketed copy stays in the others' pool; the free one never joins it", () => {
+    expect([pool({ 7: 1 }).get(7), pool({ 7: 9 }).get(7)]).toEqual([1, 1]);
+  });
+  it("another gem, none, or stock not read: as before", () => {
+    for (const loose of [{ 3: 5 }, {}, null, undefined] as Array<Record<string, number> | null | undefined>) expect([...pool(loose)].sort()).toEqual([[2, 1], [3, 1]]);
+  });
+  it("copy by copy, over the plan and the team together", () => {
+    const outside = { claims: new Map(), gems: new Set<string>(), gemIds: [7, 3], gemsBefore: [] };
+    expect([0, 1, 2].map((n) => reservedGemIds(t, "b", pieces, outside, { 7: n }))).toEqual([[7, 3, 7], [3, 7], [3]]);
+  });
+  it("only the gems of the stock count", () => {
+    expect(looseGemsIn({ 7: 2, 900: 5 }, { 7: {} })).toEqual({ 7: 2 });
+    expect([looseGemsIn(undefined, {}), looseGemsIn({ 7: 1 }, undefined)]).toEqual([null, null]);
+  });
+
+  /** A repeatable draw. */
+  const dice = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const count = (ids: number[], id: number) => ids.filter((x) => x === id).length;
+  it("200 accounts: a plan just built has no stale build, no gem is promised twice", async () => {
+    let helped = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const roll = dice(seed), pick = (n: number) => Math.floor(roll() * n);
+      const heroes = ["a", "b", "c", "d", "s1", "s2"];
+      const gear = Array.from({ length: 10 }, (_, i) => ({ uid: `p${i}`, slot: "ooparts", main: [], gemSlots: [pick(4), pick(4), pick(4)], ...(i < 6 && roll() < 0.5 ? { equippedBy: heroes[i] } : {}) }));
+      const have = new Map(gear.map((g) => [g.uid, g])) as unknown as TeamPieces;
+      const loose = { 1: pick(3), 2: pick(3), 3: pick(3) } as Record<string, number>;
+      const place = { mode: "world-boss", boss: "V" };
+      let teams = [team({ id: "1", plan: "team1", place }, ["a", null], ["b", null]), team({ id: "2", plan: "team2", place }, ["c", null], ["d", null]), team({ id: "s", plan: "supporters", place }, ["s1", null], ["s2", null])];
+      // All, then one part alone (« Suggest supporters » builds that way too), then all again.
+      for (const parts of [["team1", "team2", "supporters"], ["supporters"], ["team1"], ["team1", "team2", "supporters"]] as const) {
+        for (const { part, member } of planOrder(planOf(teams, "V")).filter((s) => (parts as readonly string[]).includes(s.part))) {
+          const now = planOf(teams, "V")[part]!;
+          await runTeamBuild({
+            team: now, keep: new Set(now.members.map((m) => m.heroUid).filter((u) => u !== member.heroUid)), excludedPieces: new Set(), pieces: have, loose, shouldStop: () => false, now: () => 1,
+            outsideOf: (x, uid) => planOutside(teams, x, uid, have, new Set(parts)),
+            solve: async (r) => {
+              const poolFor = (reservedIds: readonly number[]) => [...buildGemPool({ gear } as unknown as Inventory, { heroUid: r.heroUid, equippedScope: "all", heroPriority: {}, excludedHeroes: new Set(), reservedPieceUids: r.gemReserved, reservedIds })].flatMap(([id, n]) => Array<number>(n).fill(id));
+              const pool = poolFor(r.gemReservedIds ?? []);
+              if (pool.length > poolFor(reservedGemIds(now, r.heroUid, have, planOutside(teams, now, r.heroUid, have, new Set(parts)))).length) helped++;
+              const free = gear.filter((g) => !r.exclusion.has(g.uid));
+              // Wants the gems as they come: the worst case for a promise.
+              return { build: { pieceUids: [free[pick(free.length)]!.uid], gemAllocation: { talisman: pool.sort(() => roll() - 0.5).slice(0, 3), ee: [] } } as unknown as SolveBuild, reason: null };
+            },
+            onMemberDone: (d) => { teams = updateTeam(teams, now.id, (x) => retainBuild(x, d.heroUid, d.build!)); },
+          });
+        }
+        const states = teams.flatMap((x) => x.members.map((m) => buildStaleness(x, m.heroUid, have, planOutside(teams, x, m.heroUid, have), loose)));
+        const used = teams.flatMap((x) => x.members.flatMap((m) => (m.build ? gemsUsed(m.build, have) : [])));
+        const over = [1, 2, 3].some((id) => count(used, id) > count(gear.flatMap((g) => g.gemSlots), id) + loose[id]!);
+        // A part built alone may take a piece of a build placed after, stale from then on.
+        const lost = parts.length === 1 && states.some((s) => s?.taken.length);
+        expect([seed, parts.join(), lost ? over && !states.some((s) => s?.gemsTaken) : over || states.some((s) => s?.stale)]).toEqual([seed, parts.join(), false]);
+      }
+    }
+    expect(helped).toBeGreaterThan(100);
   });
 });
 

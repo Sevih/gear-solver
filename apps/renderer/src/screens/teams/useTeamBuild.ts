@@ -15,7 +15,7 @@ import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { recoPriorityOf } from "../../lib/reco/recoPriority.js";
 import { runTeamBuild, teamBuildNotice, type TeamBuildSummary } from "../../lib/teams/buildTeam.js";
 import { teamPassivesReader } from "../../lib/teams/teamPassives.js";
-import { clearBuild, retainBuild, setMemberFilters, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { clearBuild, retainBuild, setMemberFilters, updateTeam, type LooseGems, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { planHeroes, planOf, planOrder, planOutside, PART_NAME, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
@@ -55,12 +55,14 @@ interface TeamBuildInput {
   userGeasLevels: UserGeasLevels | null;
   userCodexLevel: number | null;
   excludedPieces: ReadonlySet<string>;
+  /** The gems loose in the inventory. */
+  loose: LooseGems;
   topN: number;
   topK: number;
   notify: (text: string) => void;
 }
 
-export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, topN, topK, notify }: TeamBuildInput) {
+export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, loose, topN, topK, notify }: TeamBuildInput) {
   const [pass, setPass] = useState<TeamBuildState | null>(null);
   /** teamId → heroUid → why the last pass found no build for that member. */
   const [reasons, setReasons] = useState<Record<string, Record<string, string>>>({});
@@ -72,15 +74,15 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
   // Out of React's state: a tick re-renders the line that shows it, not App.
   const [progress] = useState(createSolveCountsStore);
   // The pass reads the inputs as they are when it starts.
-  const inputs = useRef({ teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, topN, topK, notify });
-  useLayoutEffect(() => { inputs.current = { teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, topN, topK, notify }; });
+  const inputs = useRef({ teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, loose, topN, topK, notify });
+  useLayoutEffect(() => { inputs.current = { teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, loose, topN, topK, notify }; });
 
   useEffect(() => () => { stopRef.current = true; disposeRef.current?.(); }, []);
 
   /** Build one team, or teams of a plan in its build order, as `label`;
    *  `played`: the parts its league plays. */
   const start = useCallback((ids: string | readonly string[], label?: string, played?: readonly PlanPart[]) => {
-    const { teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, topN, topK, notify } = inputs.current;
+    const { teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, loose, topN, topK, notify } = inputs.current;
     const queue = (typeof ids === "string" ? [ids] : ids).filter((id) => (teams.find((t) => t.id === id)?.members.length ?? 0) > 0);
     const first = teams.find((t) => t.id === queue[0]);
     if (runningRef.current || !first || !inventory || !game) return;
@@ -120,6 +122,7 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
           keep: new Set(team.members.flatMap((m) => (m.heroUid === only ? [] : m.heroUid))),
           excludedPieces,
           pieces,
+          loose,
           outsideOf: (t, uid) => planOutside(work, t, uid, pieces, rebuilding, played),
           solve: solver.solve,
           passivesOf,
@@ -174,7 +177,7 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
 
   /** Look for the best four supporters of a plan (`suggestSupporters.ts`). */
   const suggest = useCallback((boss: string, league: WorldBossLeague, blank: () => SolverFilters) => {
-    const { teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, topN, topK, notify } = inputs.current;
+    const { teams, inventory, game, userGeasLevels, userCodexLevel, excludedPieces, loose, topN, topK, notify } = inputs.current;
     const bonuses = league.supporters;
     if (runningRef.current || !bonuses || !inventory || !game) return;
     runningRef.current = true;
@@ -205,7 +208,7 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
         const members = [...before, member];
         let team: Team = { ...(plan.supporters ?? { id: "", name: PART_NAME.supporters, createdAt: 0, place: { mode: WORLD_BOSS_MODE, boss } }), plan: "supporters", members };
         await runTeamBuild({
-          team, excludedPieces, pieces, keep: new Set(before.map((m) => m.heroUid)), solve: solver.solve, now: Date.now, shouldStop: () => stopRef.current,
+          team, excludedPieces, pieces, loose, keep: new Set(before.map((m) => m.heroUid)), solve: solver.solve, now: Date.now, shouldStop: () => stopRef.current,
           outsideOf: (t, uid) => planOutside(teams, t, uid, pieces),
           onMemberStart: (heroUid) => { progress.set(ZERO_SOLVE_COUNTS); setPass((p) => (p ? { ...p, heroUid, since: Date.now() } : p)); },
           onMemberDone: (d) => {

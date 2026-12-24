@@ -39,7 +39,7 @@ import { loadExcludedPieces, persistExcludedPieces, toggleExcludedPiece } from "
 import { onDataPruned, reconcileDataHash } from "./lib/storage/dataHash.js";
 import { cloneFilters, loadHeroFilters, persistHeroFilters, type HeroFiltersMap } from "./lib/storage/heroFilters.js";
 import { loadTeams, persistTeams } from "./lib/storage/teams.js";
-import { retainBuild, setMemberFilters, updateTeam, type Team, type TeamBuild } from "./lib/teams/teams.js";
+import { looseGemsIn, retainBuild, setMemberFilters, updateTeam, type LooseGems, type Team, type TeamBuild } from "./lib/teams/teams.js";
 import { teamContextOf } from "./lib/teams/teamContext.js";
 import { teamPassivesReader } from "./lib/teams/teamPassives.js";
 import { teamWorklistNotice, upsertWorklistEntries } from "./lib/teams/teamWorklist.js";
@@ -124,6 +124,8 @@ export function App() {
   const [userGeas, setUserGeas] = useState<UserGeasLevels | null>(null);
   const [userCodex, setUserCodex] = useState<number | null>(null);
   const [stock, setStock] = useState<AccountStock | null>(null);
+  // Apart from the stock: a gold gain must not renew what the teams read.
+  const [looseGems, setLooseGems] = useState<LooseGems>(null);
   // In-game presets' ranks — edited in Presets, read by the Builder
   // ("Optimize preset →" keeps out the pieces of the better-ranked presets).
   // They are the in-game order itself unless the player wants their own
@@ -321,7 +323,7 @@ export function App() {
   // The inventory's pieces by uid — the team rule reads the retained Talismans' main stats there.
   const pieceByUid = useMemo(() => new Map<string, GearPiece>(inv?.gear.map((g) => [g.uid, g]) ?? []), [inv]);
   const teamPassivesOf = useMemo(() => (inv ? teamPassivesReader(inv, game?.characters) : undefined), [inv, game]);
-  const builderTeamContext = useMemo(() => teamContextOf(teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf), [teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf]);
+  const builderTeamContext = useMemo(() => teamContextOf(teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf, looseGems), [teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf, looseGems]);
   const optimizeTeamMember = useCallback((teamId: string, heroUid: string) => {
     setBuilderHero(heroUid);
     setBuilderPatch(null);
@@ -340,7 +342,7 @@ export function App() {
   // "Build team": one pass at a time, never while the Optimizer solves (it
   // reports its solving state here).
   const [optimizerSolving, setOptimizerSolving] = useState(false);
-  const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, topN: solverTopN, topK: solverTopK, notify });
+  const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, loose: looseGems, topN: solverTopN, topK: solverTopK, notify });
   const reoptimize = useReoptimizePresets({
     inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
     heroFilters, presetFilters, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
@@ -398,6 +400,7 @@ export function App() {
     setUserGeas((prev) => keepIfSame(prev, r.userGeasLevels));
     setUserCodex(r.userCodexLevel);
     setStock(r.stock);
+    setLooseGems((prev) => keepIfSame(prev, looseGemsIn(r.stock?.items, r.game?.gems)));
     if (r.inventory) {
       // Silent on the initial auto-import — the loaded inventory is its
       // own visual signal (tab badges fill in, tiles render). Only chime
@@ -506,7 +509,9 @@ export function App() {
       // levels of whatever capture was loaded before (another account, maybe).
       setUserGeas(null);
       setUserCodex(null);
-      setStock(accountStock(userItem, null, game ?? undefined));
+      const items = accountStock(userItem, null, game ?? undefined);
+      setStock(items);
+      setLooseGems(looseGemsIn(items.items, game?.gems));
       announce(`Manual import OK, until the app closes: not saved, ${notKept}.`);
     } catch (err) {
       announce(`Manual import failed — ${err instanceof Error ? err.message : String(err)}`);
@@ -681,7 +686,7 @@ export function App() {
               <ScreenErrorBoundary>
                 <TeamsScreen
                   inventory={inv}
-                  loose={stock?.items}
+                  loose={looseGems}
                   game={game}
                   teams={teams}
                   onTeamsChange={setTeams}

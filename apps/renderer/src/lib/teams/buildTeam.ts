@@ -42,7 +42,7 @@ import { solveDecision } from "../reco/recoPriority.js";
 import { solverFiltersReducer, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
 import type { TeamPassives, TeamPassivesOf } from "./teamPassives.js";
-import { clearBuild, memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, moveMember, retainBuild, setMemberFilters, teamBuildOf, teamTalismanBuffs, type Team, type TeamBuild, type TeamMember, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
+import { clearBuild, memberExclusion, reservedGemIds, reservedGemPieces, reservedTalismanMains, moveMember, retainBuild, setMemberFilters, teamBuildOf, teamTalismanBuffs, type LooseGems, type Team, type TeamBuild, type TeamMember, type TeamOutside, type TeamPieces, type TeamTalismanBuff } from "./teams.js";
 import type { PickRule } from "../solver/pickRule.js";
 import { solveRanked, speedRange, type SpeedRange } from "./rankedTeam.js";
 import { hasScorePriority, scoreRecoPriority } from "../solver/noCrit.js";
@@ -124,6 +124,8 @@ export interface TeamBuildPass {
   excludedPieces: ReadonlySet<string>;
   /** The inventory's pieces by uid (the Talisman main stats are read there). */
   pieces: TeamPieces;
+  /** The gems loose in the inventory (`reservedGemIds`). */
+  loose?: LooseGems;
   solve: MemberSolver;
   /** The roster's team passives (`teamPassivesReader`). Absent: none counted. */
   passivesOf?: TeamPassivesOf;
@@ -169,7 +171,7 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     const outside = pass.outsideOf?.(from, heroUid);
     const exclusion = memberExclusion(from, heroUid, excludedPieces, outside);
     const gemReserved = reservedGemPieces(from, heroUid, outside);
-    const gemReservedIds = reservedGemIds(from, heroUid, pass.pieces, outside);
+    const gemReservedIds = reservedGemIds(from, heroUid, pass.pieces, outside, pass.loose);
     const talismanMains = reservedTalismanMains(from, heroUid, pass.pieces);
     const talismanBuffs = teamTalismanBuffs(from, heroUid, pass.pieces);
     const passives = pass.passivesOf?.(from, heroUid);
