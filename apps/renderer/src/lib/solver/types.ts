@@ -144,6 +144,20 @@ export interface ColumnRef {
   gemAllocation?: { talisman: number[]; ee: number[] };
 }
 
+/** The outfit SOLVE CP weighs the gems and the Chaos pieces on in its second
+ *  search: the best build of the first one, in place of the worn gear. */
+export interface CpRef {
+  pieceUids: string[];
+  chaosUids: string[];
+  gemAllocation: { talisman: number[]; ee: number[] };
+}
+
+/** The weights that steer a solve (pieces, reforge ticks, gems): none in SOLVE
+ *  CP, whatever the hero's priority — it still scores the rows. */
+export function steeringPriority(mode: SolveMode, priority: Record<string, number>): Record<string, number> {
+  return mode === "cp" ? {} : priority;
+}
+
 /** Solve request — main thread → worker. Each worker in the pool gets one
  *  of these, differing only in `chunkIndex` (its partition of the first slot). */
 export interface SolveRequest {
@@ -218,6 +232,9 @@ export interface SolveRequest {
    *  with that piece in its slot, instead of its priority score. The build is
    *  the best of that column the first search found, or the equipped one. */
   columnRef?: ColumnRef;
+  /** Set on SOLVE CP's second search, always run after the first
+   *  (`SolverOrchestrator`): see `CpRef`. */
+  cpRef?: CpRef;
   /** Set on the search run again after one that found nothing: every Min keeps
    *  its best pieces in each slot, and so do all the Mins together. */
   minRescue?: true;
@@ -342,6 +359,10 @@ export interface SolveBuild {
    *  outside `pieceUids` and `upg`. Filled in by `finalizeBuilds`; absent on
    *  builds saved before the field. */
   chaosUids?: string[];
+  /** What the build's gems and Chaos pieces were weighed on, when it comes from
+   *  SOLVE CP's second search: `reevaluateBuilds` weighs them there again.
+   *  Filled in by `finalizeBuilds`. */
+  cpRef?: CpRef;
   /** Piece uid → the uids of the pieces equivalent to it (same stats for the
    *  build, `equivalents.ts`) that the solve left out in its favor, only for
    *  the pieces that have some. Filled in by `finalizeBuilds`. */

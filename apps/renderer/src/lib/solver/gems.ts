@@ -7,7 +7,7 @@
  * axis — there's no inter-gem synergy or marginal-diminishing-returns within
  * a single build. So the per-build optimal is "the K highest-scoring gems"
  * where K = open slot count (4 or 5 per piece, gated by enhanceLevel).
- * SOLVE CP without a priority is the exception: CP is not linear in the
+ * SOLVE CP is the exception: CP is not linear in the
  * stats (ATK compounds, CHC caps), so there the gems are picked one at a
  * time by their marginal CP gain (`allocateGemsByCp`).
  *

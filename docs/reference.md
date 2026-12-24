@@ -671,13 +671,13 @@ appels `resolveStat` dans le hot loop.
   `allocateGems` retourne un delta `null` → `computeFinalStats` sans override →
   fallback sur les `subs` des pieces (= gems actuellement socketés).
   Préserve la stat in-game-équivalente quand le joueur n'a pas exprimé d'intention.
-- **SOLVE CP** + priority vide → l'engine passe à `scoreGemPool` le vecteur
+- **SOLVE CP** (la priorité du héros n'y joue pas) → l'engine passe à `scoreGemPool` le vecteur
   de poids CP `cpStatWeights(...)` (ΔCP pour un bump d'un ROLL_NORM de chaque
-  stat, évalué sur le build courant) en guise de priorité, qui ordonne le pool ;
+  stat, évalué sur le build courant, puis sur le meilleur de la première recherche) en guise de priorité, qui ordonne le pool ;
   l'allocation passe ensuite par `allocateGemsByCp` : gemme par gemme, celle
   qui monte le plus le CP du build équipé avec les gemmes déjà posées
   (réévalué à chaque pas, plafond CHC compris ; une gemme sans apport de CP
-  seulement une fois les utiles épuisées), une fois par variant et par solve. Nécessaire parce que "max CP"
+  seulement une fois les utiles épuisées), une fois par variant et par recherche. Nécessaire parce que "max CP"
   sous-entend "use the best gems available" — préserver les gems actuels désactiverait silencieusement
   l'optimisation gem pour le cas d'usage typique du mode CP.
 - **N'importe quel mode** + priority non-vide → `priority × value / norm`
@@ -695,11 +695,10 @@ court-circuite vers exhaustif.
 
 Le budget s'applique à **toutes** les branches ; seul le **classement par slot**
 diffère (un `scoreOf` passé à `keepTopN`) :
-1. **priorité explicite** (Score ou CP) → `priorityScoreOf` : `Σ priority × value /
+1. **Score avec priorité** → `priorityScoreOf` : `Σ priority × value /
    ROLL_NORMS` sur les rolls non combat-only (et hors mains en % d'un axe sans variante %,
    `isPctRollWithoutNorm` ; idem en 3).
-2. **CP sans priorité** → proxy CP (`cpEval` de la pièce dans le build courant). En SOLVE CP,
-   avec ou sans priorité (branches 1 et 2), **pin** de la pièce équipée (le solve ne peut
+2. **CP** → CP de la meilleure tenue avec la pièce (`cpRanking.ts`), priorité ou non, et **pin** de la pièce équipée (le solve ne peut
    jamais rendre un CP < l'équipé).
 3. **Score sans priorité** → `magnitudeScoreOf` (magnitude brute des rolls) : pas
    d'objectif, mais le produit doit rester borné.

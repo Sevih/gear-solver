@@ -1651,12 +1651,17 @@ describe("solveChunk — the gems serve a stat filter's minimum before the prior
     expect(withChaos.pieceUids).toEqual(without.pieceUids);
   });
 
-  it("SOLVE CP without a priority keeps its allocation, and falls back on the socketed gems", async () => {
-    const out = byWeapon((await solveChunk(ctxFor({ atk: { min: 1400 } }, "cp", {}), 0, 1, 100)).builds);
+  it("SOLVE CP keeps its allocation, else the served or the socketed gems, whichever is worth more CP", async () => {
+    const ctx = ctxFor({ atk: { min: 1400 } }, "cp", {});
+    const out = byWeapon((await solveChunk(ctx, 0, 1, 100)).builds);
     expect(out.size).toBe(2);
-    // Empty allocation = keep the Talisman's gems (five ATK%: 1300 + 200).
-    expect(out.get("w1")!.gemAllocation).toEqual({ talisman: [], ee: [] });
-    expect(out.get("w1")!.finalStats.atk).toBe(1500);
+    // Four ATK% gems and a CHD one beat the Talisman's five ATK%.
+    expect(out.get("w1")!.gemAllocation.talisman).toEqual([ATK_GEM, ATK_GEM, ATK_GEM, ATK_GEM, CHD_GEM]);
+    // Stronger gems in the Talisman (empty allocation = keep them).
+    const strong = [0, 1, 2, 3, 4].map(() => roll("atkPct", 9, true));
+    const kept = byWeapon((await solveChunk(ctxFor({ atk: { min: 1400 } }, "cp", {}, SCORED, strong), 0, 1, 100)).builds).get("w1")!;
+    expect(kept.gemAllocation).toEqual({ talisman: [], ee: [] });
+    expect(kept.cp!).toBeGreaterThan(out.get("w1")!.cp!);
     expect(out.get("w2")!.gemAllocation.talisman).toEqual([CHD_GEM, CHD_GEM, CHD_GEM, CHD_GEM, CHD_GEM]);
   });
 

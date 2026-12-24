@@ -8,6 +8,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧮 Optimizer : SOLVE CP trouve le meilleur CP (demande du 24/12, 2026-12-24)
+
+- ✅ Les gemmes et les pièces Chaos étaient choisies sur l'équipement porté avant la recherche. Une seconde recherche les choisit sur le meilleur build de la première ; le meilleur des deux résultats est gardé.
+- ✅ Les priorités de stats ne comptent plus en mode CP, ni pour les pièces, ni pour les gemmes. Filtres et réglages restent respectés ; le mode Score ne change pas.
+- ✅ Une borne « Min » manquée essaie aussi les gemmes qui la servent, et garde les meilleures pour le CP.
+- Mesuré sur 15 héros équipés : il manquait 1,1 % en médiane et 9,9 % au pire (27,3 % avec des priorités) ; il manque 0 et 0,9 %. Le calcul fait à peu près une recherche de plus.
+
+### 🔧 Dépendances (demande du 24/12, 2026-12-24)
+
+- ✅ React 19.3, Vite 8.4, vitest 5.1, Tailwind 4.3.5 et mises à jour mineures. Electron et electron-builder inchangés. Rien ne change à l'écran.
+
 ### 🧙 Capture : un héros recruté apparaît tout de suite (audit 9, demande du 24/12, 2026-12-24)
 
 - ✅ Tirage, sélection, boutique, courrier, coffre, mission… : le héros est ajouté avec les valeurs reçues, sans attendre la connexion suivante. Pas de nouvelle version du plugin.

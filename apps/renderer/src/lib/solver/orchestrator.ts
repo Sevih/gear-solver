@@ -18,6 +18,7 @@ import type { HeroPriority } from "../storage/heroPriority.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { heroCannotCrit, withScorePriority } from "./noCrit.js";
+import { compareBuilds } from "./topK.js";
 import { maxPartitionChunks, mergeResults, precomputeContext, reevaluateBuilds, type PrecomputedSolveContext, type ReforgeTickWeights } from "./engine.js";
 import { pickByRule } from "./pickRule.js";
 import type {
@@ -239,12 +240,14 @@ export class SolverOrchestrator {
   private columnBuf: SolveBuild[] = [];
   /** Σ of the finished workers' `brokenSetsRejected` (see `SolveEmptyCause`). */
   private brokenSetsRejected = 0;
-  /** What the second search (`SolveArgs.column`) needs, until it starts: null
-   *  on a solve without one. */
-  private second: { args: SolveArgs; column: ColumnRef["column"]; topK: number; pools: PrecomputedSolveContext["pools"] } | null = null;
+  /** What the second search (SOLVE CP's, else `SolveArgs.column`) needs, until
+   *  it starts: null on a solve without one. */
+  private second: { args: SolveArgs; column: ColumnRef["column"] | "cp"; topK: number; first: PrecomputedSolveContext } | null = null;
   /** What a search run again for the Mins (`SolveRequest.minRescue`) needs,
    *  until it starts: null when nothing was left out, or without a Min. */
-  private rescue: { args: SolveArgs; topK: number; pools: PrecomputedSolveContext["pools"] } | null = null;
+  private rescue: { args: SolveArgs; topK: number; first: PrecomputedSolveContext } | null = null;
+  /** That search ran: the second one keeps the same pieces for the Mins. */
+  private rescued = false;
   /** Totals of the searches already done, once another one runs. */
   private before = { permutations: 0, searched: 0 };
   private workersDone = 0;
@@ -364,6 +367,7 @@ export class SolverOrchestrator {
     this.brokenSetsRejected = 0;
     this.second = null;
     this.rescue = null;
+    this.rescued = false;
     this.before = { permutations: 0, searched: 0 };
     this.stats = [];
     this.poolSizes = undefined;
@@ -405,11 +409,13 @@ export class SolverOrchestrator {
     this.poolSizes = precomputed.poolSizes;
     this.reforgeTickWeights = precomputed.reforgeTickWeights;
     this.emitProgress();
-    if (args.mode === "score" && args.column && precomputed.pruned) {
-      this.second = { args, column: args.column, topK, pools: precomputed.pools };
+    if (args.mode === "cp") {
+      this.second = { args, column: "cp", topK, first: precomputed };
+    } else if (args.column && precomputed.pruned) {
+      this.second = { args, column: args.column, topK, first: precomputed };
     }
     if (precomputed.pruned && Object.values(args.filters.statFilters).some((b) => b?.min != null)) {
-      this.rescue = { args, topK, pools: precomputed.pools };
+      this.rescue = { args, topK, first: precomputed };
     }
     // Cap the worker count to the partition units. `solveChunk` splits the
     // flattened weapon × helmet (× armor × gloves × boots when that is too
@@ -464,20 +470,28 @@ export class SolverOrchestrator {
     }
   }
 
-  /** Start the second search once the first is done: its pieces picked on the
-   *  column, around the best build the first one found for it (the equipped
-   *  one without any). False when there is none to run, or when it would walk
-   *  no piece the first didn't. */
+  /** Start the second search once the first is done. SOLVE CP: the gems and the
+   *  Chaos pieces weighed on the best build the first one found, no longer on
+   *  the worn gear (sevih, 24/12); none without a build. SOLVE: its pieces
+   *  picked on the column, around the best build the first one found for it (the
+   *  equipped one without any). False when there is none to run, or when it
+   *  would try nothing the first didn't. */
   private startSecond(): boolean {
     const second = this.second;
     this.second = null;
     if (!second) return false;
-    const { args, column, topK, pools } = second;
+    const { args, column, topK, first } = second;
+    if (column === "cp") {
+      const top = this.buf.reduce<SolveBuild | null>((m, b) => (m && compareBuilds(m, b, "cp") <= 0 ? m : b), null);
+      if (!top) return false;
+      const cpRef = { pieceUids: top.pieceUids, chaosUids: top.chaosUids ?? [], gemAllocation: top.gemAllocation };
+      return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), cpRef, ...(this.rescued ? { minRescue: true as const } : {}) }, first);
+    }
     const best = pickByRule([...this.buf, ...this.columnBuf], column);
     const columnRef: ColumnRef = best
       ? { column, pieceUids: best.pieceUids, gemAllocation: best.gemAllocation }
       : { column, pieceUids: args.inventory.gear.filter((g) => g.equippedBy === args.heroUid).map((g) => g.uid) };
-    return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), columnRef }, pools);
+    return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), columnRef }, first);
   }
 
   /** The search found no build but the budget left pieces out: the Mins can be
@@ -487,13 +501,13 @@ export class SolverOrchestrator {
     const rescue = this.rescue;
     this.rescue = null;
     if (!rescue || this.buf.length > 0 || this.columnBuf.length > 0) return false;
-    const { args, topK, pools } = rescue;
-    return this.searchAgain("min rescue", args, { ...leanSeedOf(args, this.solveId, topK), minRescue: true }, pools);
+    const { args, topK, first } = rescue;
+    return this.rescued = this.searchAgain("min rescue", args, { ...leanSeedOf(args, this.solveId, topK), minRescue: true }, first);
   }
 
   /** One more search of the same solve; false when it would walk no piece the
-   *  first one (`pools`) didn't. */
-  private searchAgain(label: string, args: SolveArgs, seed: ReturnType<typeof leanSeedOf>, pools: PrecomputedSolveContext["pools"]): boolean {
+   *  `first` one didn't, with the same Chaos pieces and gems. */
+  private searchAgain(label: string, args: SolveArgs, seed: ReturnType<typeof leanSeedOf>, first: PrecomputedSolveContext): boolean {
     let precomputed: PrecomputedSolveContext;
     try {
       precomputed = precomputeContext({ ...seed, game: args.game, inventory: args.inventory, chunkIndex: 0, chunkCount: this.workers.length });
@@ -501,10 +515,11 @@ export class SolverOrchestrator {
       this.fail(err instanceof Error ? err.message : String(err));
       return true;
     }
-    const adds = (Object.keys(pools) as Array<keyof typeof pools>).some((slot) => {
-      const walked = new Set(pools[slot].map((p) => p.uid));
+    const extras = (c: PrecomputedSolveContext) => JSON.stringify([c.chaos.map((p) => p.uid), [...c.gemAllocByTalismanSlots]]);
+    const adds = (Object.keys(first.pools) as Array<keyof typeof first.pools>).some((slot) => {
+      const walked = new Set(first.pools[slot].map((p) => p.uid));
       return precomputed.pools[slot].some((p) => !walked.has(p.uid));
-    });
+    }) || (seed.mode === "cp" && extras(precomputed) !== extras(first));
     debug("solver", label, { runs: adds, poolSizes: precomputed.poolSizes });
     if (!adds) return false;
     this.before = { permutations: this.totalPerm(), searched: this.totalSearched() };

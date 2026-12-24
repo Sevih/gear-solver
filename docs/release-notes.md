@@ -12,6 +12,11 @@
 
 ## [Unreleased]
 
+### Optimizer
+- **CP mode finds higher Combat Power**: gems and Chaos pieces are now chosen for the build it found, not for the gear the hero
+  wears today. It searches twice, so a solve takes longer.
+- **CP mode ignores your substat priorities**, for pieces as well as gems. Your filters still apply.
+
 ### Heroes
 - **A new hero shows up right away**: recruited, bought, or received from a mail, a box or a mission, without logging in again.
   A hero obtained by trading pieces appears once you level it up, or at the next login.

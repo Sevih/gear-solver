@@ -132,8 +132,12 @@ describe("reforge projection without a priority — CP-weighted ticks", () => {
     });
   }
 
-  it("an explicit priority keeps steering the ticks (no weights computed)", () => {
-    const ctx = prepareContext(request(gear, "cp", { ...classic, priority: { hp: 1 } }));
+  it("an explicit priority steers the ticks of a SOLVE (no weights computed), not of SOLVE CP", () => {
+    const byCp = prepareContext(request(gear, "cp", { ...classic, priority: { hp: 1 } }));
+    const plain = prepareContext(request(gear, "cp", classic));
+    expect(byCp.reforgeTickWeights).toEqual(plain.reforgeTickWeights);
+    expect(byCp.pools.helmet).toEqual(plain.pools.helmet);
+    const ctx = prepareContext(request(gear, "score", { ...classic, priority: { hp: 1 } }));
     expect(ctx.reforgeTickWeights).toBeNull();
     expect(ctx.pools.helmet[0]!.subs.find((s) => s.stat === "hp")!.ticks).toBe(6);
   });
@@ -180,7 +184,7 @@ describe("Transistone potential — projected with the option on, never under 'M
     const total = (p: GearPiece) => p.subs.reduce((n, s) => n + (s.ticks ?? 0), 0);
     expect(total(withIt)).toBe(total(without) + 3);
     // In the engine, through the option.
-    const ctx = precomputeContext(request(gear, "cp", { priority, options: { reforgeMode: "classic", rerollPotential: true } as SolveFilters["options"] }));
+    const ctx = precomputeContext(request(gear, "score", { priority, options: { reforgeMode: "classic", rerollPotential: true } as SolveFilters["options"] }));
     expect(ctx.pools.helmet[0]!.subs).toEqual(withIt.subs);
   });
 });

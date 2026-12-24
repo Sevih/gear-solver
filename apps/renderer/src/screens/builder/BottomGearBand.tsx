@@ -75,12 +75,14 @@ export function BottomGearBand({
     const map = new Map<string, { piece: GearPiece; equippedBy: string | null; addedTicks: number[]; transistoneTicks: number[]; why: PieceDelta | null }>();
     for (const { slot, proposed: original, worn } of [...diff, ...chaosDiff]) {
       const reroll = reforge.rerollPotential ?? false;
-      const project = (p: GearPiece) => game ? projectPieceForReforge(p, game, reforge.reforgeMode, reforge.priority, reforge.tickWeights ?? undefined, reroll) : p;
+      // SOLVE CP projected its ticks without the priority.
+      const priority = reforge.byCp ? {} : reforge.priority;
+      const project = (p: GearPiece) => game ? projectPieceForReforge(p, game, reforge.reforgeMode, priority, reforge.tickWeights ?? undefined, reroll) : p;
       const piece = project(original);
       const reforged = piece !== original;
       // Ticks the Transistone potential added (projected first, on the captured
       // piece — the same `rerollPotential` call the projection made).
-      const pot = reforged && reroll ? rerollPotential(original, game, { priority: reforge.priority }) : null;
+      const pot = reforged && reroll ? rerollPotential(original, game, { priority }) : null;
       const transistoneTicks = pot ? original.subs.map((_, i) => (i === pot.index ? pot.ticks : 0)) : [];
       // Per-sub reforge procs the projection added (delta of total ticks vs the
       // captured piece, minus the Transistone ticks) — `simulateReforges` clones

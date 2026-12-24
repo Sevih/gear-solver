@@ -76,15 +76,16 @@ const gemPool = (critScore: number, atkScore: number): ScoredGem[] =>
 
 const FILTERS: SolveFilters = {
   options: { onlyMaxed: false, reforgeMode: "disable", equippedScope: "all", keepCurrent: false, allowBrokenSets: true },
-  excludedHeroes: [], statFilters: {}, ratingFilters: {}, priority: { critRate: 1, atk: 1 }, topPct: 100,
+  excludedHeroes: [], statFilters: {}, ratingFilters: { cp: { min: 0 } }, priority: { critRate: 1, atk: 1 }, topPct: 100,
   mainPicks: {}, setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
 };
 
-/** A CP solve whose default gem allocations (one per talisman slot count) are
+/** A SOLVE (SOLVE CP ignores the priority) with a CP bound, so the loop computes
+ *  each build's CP; its default gem allocations (one per talisman slot count) are
  *  the CHC-blind greedy, as `precomputeContext` builds them. */
 function makeCtx(scoredGems: ScoredGem[]): SolveContext {
   const req: SolveRequest = {
-    type: "solve", solveId: 1, mode: "cp", heroUid: "hero",
+    type: "solve", solveId: 1, mode: "score", heroUid: "hero",
     inventory: { gear: [], characters: [], presets: [] } as unknown as Inventory,
     game: GAME, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: SKILLS,
     filters: FILTERS, topK: 1000, chunkIndex: 0, chunkCount: 1,

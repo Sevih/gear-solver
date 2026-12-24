@@ -1,7 +1,6 @@
 /// <reference types="node" />
 // SOLVE CP keeps the hero's current gear reachable through the combo-budget
-// prune — with a priority as without one (the ranking differs, the pin
-// doesn't). Real contract (`data/derived/`) for the hero compose.
+// prune — with a priority as without one (it doesn't steer SOLVE CP). Real contract (`data/derived/`) for the hero compose.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, Inventory, RolledStat } from "@gear-solver/core";
@@ -59,7 +58,7 @@ function helmetPool(mode: SolveMode, priority: Record<string, number>): string[]
 }
 
 describe("SOLVE CP — the current gear survives the combo-budget prune", () => {
-  it("without a priority (CP-ranked prune)", () => {
+  it("without a priority", () => {
     const pool = helmetPool("cp", {});
     expect(pool.length).toBeLessThan(13); // the prune did cut
     expect(pool).toContain("worn");

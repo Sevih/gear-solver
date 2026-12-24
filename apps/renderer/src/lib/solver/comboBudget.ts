@@ -14,7 +14,7 @@ import { debug, debugEnabled } from "../log.js";
 import { buildGemPool, gemDeltaOf, gemSlotsOf } from "./gems.js";
 import { computeCheapRatings } from "./ratings.js";
 import type { DmgRate } from "../dmgRate.js";
-import type { SolveRequest } from "./types.js";
+import { steeringPriority, type SolveRequest } from "./types.js";
 import { planSetIds } from "./setPlans.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { priorityScoreOf, magnitudeScoreOf, keepTopUnion, type GemRoll, sheetUpperBound, allocateComboBudget, COMBO_BUDGET, togetherScorer } from "./poolPrune.js";
@@ -54,8 +54,8 @@ export type BudgetResult = Required<Pick<PrecomputedSolveContext, "pruned" | "de
 /**
  * Combo-budget per-slot prune (bounds ∏ poolSizes — see below). Needs a
  * ranking signal per slot:
- *   - explicit substat priority      → rank by it (SOLVE or SOLVE CP);
- *   - else SOLVE CP                   → rank by a CP-weighted proxy;
+ *   - SOLVE with a substat priority   → rank by it;
+ *   - SOLVE CP                        → rank by a CP-weighted proxy;
  *   - else SOLVE (Score) w/o priority → rank by raw roll magnitude (no
  *     objective, but the product still has to be bounded).
  *
@@ -69,7 +69,7 @@ export function pruneToBudget(req: SolveRequest, {
   pools, lockedSlots, emptySlots, gear, rowPins, composed, ee, chaos, gemPool, rules, target, launch, dmgStat, dmgSec, noCrit, starMeta, skills,
 }: BudgetInput): BudgetResult {
   const { game, filters, heroUid } = req;
-  const prioritized = hasPriority(filters.priority);
+  const priority = steeringPriority(req.mode, filters.priority);
   let debugKeeps: number[] | null = null;
   let debugRequiredSets: string[] | null = null;
   const requiredSetIds = planSetIds(filters.setPlans);
@@ -112,9 +112,10 @@ export function pruneToBudget(req: SolveRequest, {
   // SOLVE CP pins the currently-equipped piece of each slot so the current
   // build is always reachable → the solver can never return a lower CP than
   // the hero already has, even when the piece doesn't rank in the budget's
-  // top-K — with or without a priority (the ranking differs, not the
-  // guarantee).
-  const equipped = req.mode === "cp" ? gear.filter((g) => g.equippedBy === heroUid) : [];
+  // top-K. Its second search pins its own reference (`cpRef`) instead: the
+  // first one already had the worn gear.
+  const refUids = req.cpRef && new Set(req.cpRef.pieceUids);
+  const equipped = req.mode === "cp" ? gear.filter((g) => (refUids ? refUids.has(g.uid) : g.equippedBy === heroUid)) : [];
   // Plus, in any mode, the pieces of the result row a cell's "Min ≥ / Max ≤"
   // was set from (`pinPieceUids`, that gesture's solve only): its bound
   // re-splits the budget (a Min halves the objective's slice for its floor
@@ -152,12 +153,12 @@ export function pruneToBudget(req: SolveRequest, {
         return v;
       };
     });
-  } else if (prioritized) {
-    // Explicit substat priority (SOLVE or SOLVE CP) — rank each slot by the
+  } else if (hasPriority(priority)) {
+    // Explicit substat priority (SOLVE) — rank each slot by the
     // per-roll priority score. The build score is largely additive over
     // per-piece scores, so the highest-scoring pieces per slot make the best
     // builds; the budget just drops the long tail of weak combos.
-    const scoreOf = priorityScoreOf(filters.priority);
+    const scoreOf = priorityScoreOf(priority);
     objectives = capSlots.map(() => scoreOf);
   } else if (req.mode === "cp") {
     // CP-weighted auto-prune — makes "max CP" tractable without a hand-tuned

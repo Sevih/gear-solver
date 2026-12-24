@@ -14,6 +14,8 @@ import type { SingularityGrade } from "../singularityPassives.js";
 export interface ReforgeContext {
   reforgeMode: ReforgeMode;
   priority: Record<string, number>;
+  /** SOLVE CP: the ticks were projected without the priority (`steeringPriority`). */
+  byCp?: true;
   /** No-priority tick weights the engine projected with (`reforgeTickWeights`);
    *  absent on builds saved before them → per-roll-norm fallback. */
   tickWeights?: ReforgeTickWeights | null;
@@ -42,10 +44,11 @@ export function legacyReforgeMode(o: { reforgeMode?: ReforgeMode; useReforged?: 
 
 /** Migrate a persisted reforge context (saved builds) to the current shape
  *  (`legacyReforgeMode`). */
-export function migrateReforge(r: { reforgeMode?: ReforgeMode; useReforged?: boolean; priority: Record<string, number>; tickWeights?: ReforgeTickWeights | null; rerollPotential?: boolean; passivePicks?: PassivePicksContext; target?: TargetChoice; sortBy?: string } | undefined): ReforgeContext {
+export function migrateReforge(r: { reforgeMode?: ReforgeMode; useReforged?: boolean; priority: Record<string, number>; byCp?: true; tickWeights?: ReforgeTickWeights | null; rerollPotential?: boolean; passivePicks?: PassivePicksContext; target?: TargetChoice; sortBy?: string } | undefined): ReforgeContext {
   if (!r) return { reforgeMode: "disable", priority: {} };
   return {
     reforgeMode: legacyReforgeMode(r), priority: r.priority, tickWeights: r.tickWeights ?? null, rerollPotential: r.rerollPotential ?? false,
+    ...(r.byCp ? { byCp: true as const } : {}),
     ...(r.passivePicks ? { passivePicks: r.passivePicks } : {}),
     ...(r.target ? { target: r.target } : {}),
     ...(r.sortBy ? { sortBy: r.sortBy } : {}),

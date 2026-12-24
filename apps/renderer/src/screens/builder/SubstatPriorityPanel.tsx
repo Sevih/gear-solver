@@ -29,7 +29,7 @@ export function SubstatPriorityPanel({
   return (
     <Panel
       title="Substat priority"
-      hint="Score gear by Σ(max-rolls × priority). Top % scales an absolute combo budget (100 = exhaustive) and each slot keeps its best-ranked pieces. Heuristic — too low a Top % drops optimal builds."
+      hint="Score gear by Σ(max-rolls × priority). CP mode ignores the priorities, not Top %. Top % scales an absolute combo budget (100 = exhaustive) and each slot keeps its best-ranked pieces. Heuristic — too low a Top % drops optimal builds."
       action={
         <button
           type="button"

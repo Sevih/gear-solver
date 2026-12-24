@@ -45,13 +45,13 @@ import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
 import { passiveGroupOf, requiredFamiliesOf, withRequestedPassiveCounted } from "../singularityPassives.js";
-import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem, withoutGems } from "./gems.js";
+import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemDeltaOf, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem, withoutGems } from "./gems.js";
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { buildSig } from "./buildSlots.js";
 import { withColumnGems } from "./columnGems.js";
 import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
-import type { PoolSizes, SetPlan, SolveBuild, SolveMode, SolveRequest } from "./types.js";
+import { steeringPriority, type CpRef, type PoolSizes, type SetPlan, type SolveBuild, type SolveMode, type SolveRequest } from "./types.js";
 import { allSetsComplete, armorSetWhitelist, setsFeasible } from "./setPlans.js";
 import { gemMemoLimitOf, ServedGemMemo } from "./servedGemMemo.js";
 import { hasPriority } from "../heroPriority/weights.js";
@@ -147,7 +147,7 @@ export interface PrecomputedSolveContext {
    *  (`equivalents.ts`), dropped from the pools; `finalizeBuilds` puts each
    *  build's share on `SolveBuild.alternatives`. */
   alternatives?: Record<string, string[]>;
-  /** Per-tick CP weights the reforge projection used (no priority, projection
+  /** Per-tick CP weights the reforge projection used (nothing steers, projection
    *  on) — null otherwise. The Builder's gear band passes them back to
    *  `projectPieceForReforge` so its cards show the ticks the engine scored. */
   reforgeTickWeights: ReforgeTickWeights | null;
@@ -340,6 +340,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // keep-current lock is left alone.
   const equivalencePins = new Set(req.pinPieceUids ?? []);
   if (req.mode === "cp") for (const g of inv.gear) if (g.equippedBy === heroUid) equivalencePins.add(g.uid);
+  for (const uid of req.cpRef?.pieceUids ?? []) equivalencePins.add(uid);
   const alternatives: Record<string, string[]> = {};
   for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ooparts"] as const) {
     if (lockedSlots.has(slot)) continue;
@@ -367,42 +368,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     ultimate: req.userSkills.ultimate,
     chainPassive: req.userSkills.chainPassive,
   };
-  const prioritized = hasPriority(filters.priority);
-
-  // Chaos reactor / module (client 1.4.23): picked once per solve
-  // (`lib/chaos/chaosPick.ts`: the reco's lines and effects, else the
-  // objective on the equipped build and the best module level), then in every
-  // build like the EE. Candidates: `availableChaos` (the exclusions and the
-  // owner scope of `allow`, the module's class); no "Maxed only" floor (a Chaos
-  // piece has no enhancement). Keep-current keeps the worn ones.
-  const chaosCandidates = availableChaos(inv.gear, {
-    ...ownerScope, heroClass, excludedPieceUids: excludedPieces, presetHolds: req.presetHolds, targetPresetNum: req.targetPresetNum,
-  }).filter((g) => !emptySlots.has(g.slot!));
-  const wornNow = inv.gear.filter((g) => g.equippedBy === heroUid);
-  const withoutReactor = wornNow.filter((g) => g.slot !== "chaosReactor");
-  // Against a target, for a hero built for damage: the damage of the equipped
-  // build with the candidate on.
-  const dmgColumn = target && (req.column === "dmg" || req.column === "dmgs") ? req.column : null;
-  const chaosDmg = dmgColumn ? (pieces: GearPiece[]) => computeCheapRatings(
-    computeFinalStats(composed.noGearStats, composed.scaling, pieces.map((p) => withTargetCounted(p, target)), game),
-    meta.dmgStat ?? "atk", dmgSec, meta.noCrit ?? false, 1, 1, target, launch,
-  )[dmgColumn] : null;
-  const chaosCpEval = makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused });
-  const chaosTalisman = withoutReactor.find((g) => g.slot === "ooparts") ?? null;
-  const picked = pickChaos({
-    candidates: chaosCandidates,
-    heroUid,
-    prefs: filters.chaos,
-    ...(chaosDmg ? { moduleObjective: (m, r) => chaosDmg([...wornNow.filter((g) => !isChaosSlot(g.slot)), ...(r ? [r] : []), m]) } : {}),
-    reactorObjective: (r) => {
-      if (chaosDmg) return chaosDmg([...withoutReactor, r]);
-      const fs = computeFinalStats(composed.noGearStats, composed.scaling, [...withoutReactor, r], game);
-      return req.mode !== "cp" && prioritized ? computeScore(fs, filters.priority) : chaosCpEval(fs, chaosTalisman);
-    },
-  });
-  const chaos = (filters.options.keepCurrent
-    ? [...wornChaos, ...picked.filter((p) => !wornChaos.some((w) => w.slot === p.slot))]
-    : picked).filter((p) => !emptySlots.has(p.slot!)).map((p) => withTargetCounted(p, target));
+  const priority = steeringPriority(req.mode, filters.priority);
+  const prioritized = hasPriority(priority);
 
   // Reforge simulation — if the user toggled "Use reforged stats", clone
   // each piece with its remaining reforge attempts greedily allocated to
@@ -445,7 +412,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     }
     for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory"] as const) {
       if (emptySlots.has(slot)) continue;
-      pools[slot] = pools[slot].map((p) => projectPieceForReforge(p, game, reforgeMode, filters.priority, reforgeWeights ?? undefined, reroll));
+      pools[slot] = pools[slot].map((p) => projectPieceForReforge(p, game, reforgeMode, priority, reforgeWeights ?? undefined, reroll));
     }
   }
 
@@ -474,6 +441,50 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     ...(req.gemReservedPieceUids?.length ? { reservedPieceUids: new Set(req.gemReservedPieceUids) } : {}),
     ...(req.gemReservedIds?.length ? { reservedIds: req.gemReservedIds } : {}),
   });
+  // Chaos reactor / module (client 1.4.23): picked once per solve
+  // (`lib/chaos/chaosPick.ts`: the reco's lines and effects, else the
+  // objective on the equipped build and the best module level), then in every
+  // build like the EE. Candidates: `availableChaos` (the exclusions and the
+  // owner scope of `allow`, the module's class); no "Maxed only" floor (a Chaos
+  // piece has no enhancement). Keep-current keeps the worn ones.
+  const chaosCandidates = availableChaos(inv.gear, {
+    ...ownerScope, heroClass, excludedPieceUids: excludedPieces, presetHolds: req.presetHolds, targetPresetNum: req.targetPresetNum,
+  }).filter((g) => !emptySlots.has(g.slot!));
+  // The outfit they are weighed on: the worn one, else SOLVE CP's reference
+  // (`cpRef`) as the pools have it, with its gems.
+  const { cpRef } = req;
+  const refUids = cpRef && new Set([...cpRef.pieceUids, ...cpRef.chaosUids]);
+  const pooled = new Map(Object.values(pools).flatMap((pool) => pool.map((p) => [p.uid, p] as const)));
+  const refOutfit = refUids
+    ? inv.gear.filter((g) => refUids.has(g.uid)).map((g) => pooled.get(g.uid) ?? g)
+    : inv.gear.filter((g) => g.equippedBy === heroUid);
+  const refGemIds = cpRef ? [...cpRef.gemAllocation.talisman, ...cpRef.gemAllocation.ee].filter((id) => id) : [];
+  const refGems = refGemIds.length > 0 ? gemDeltaOf(refGemIds, game) : undefined;
+  const withoutReactor = refOutfit.filter((g) => g.slot !== "chaosReactor");
+  // Against a target, for a hero built for damage: the damage of the equipped
+  // build with the candidate on.
+  const dmgColumn = target && (req.column === "dmg" || req.column === "dmgs") ? req.column : null;
+  const chaosDmg = dmgColumn ? (pieces: GearPiece[]) => computeCheapRatings(
+    computeFinalStats(composed.noGearStats, composed.scaling, pieces.map((p) => withTargetCounted(p, target)), game),
+    meta.dmgStat ?? "atk", dmgSec, meta.noCrit ?? false, 1, 1, target, launch,
+  )[dmgColumn] : null;
+  const chaosCpEval = makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused });
+  const chaosTalisman = withoutReactor.find((g) => g.slot === "ooparts") ?? null;
+  const picked = pickChaos({
+    candidates: chaosCandidates,
+    heroUid,
+    prefs: filters.chaos,
+    ...(chaosDmg ? { moduleObjective: (m, r) => chaosDmg([...refOutfit.filter((g) => !isChaosSlot(g.slot)), ...(r ? [r] : []), m]) } : {}),
+    reactorObjective: (r) => {
+      if (chaosDmg) return chaosDmg([...withoutReactor, r]);
+      const fs = computeFinalStats(composed.noGearStats, composed.scaling, [...withoutReactor, r], game, refGems);
+      return prioritized ? computeScore(fs, priority) : chaosCpEval(fs, chaosTalisman);
+    },
+  });
+  const chaos = (filters.options.keepCurrent
+    ? [...wornChaos, ...picked.filter((p) => !wornChaos.some((w) => w.slot === p.slot))]
+    : picked).filter((p) => !emptySlots.has(p.slot!)).map((p) => withTargetCounted(p, target));
+
   const rowPins = new Set(req.pinPieceUids ?? []);
   const { pruned, debugKeeps, debugRequiredSets } = filters.topPct < 100
     ? pruneToBudget(req, {
@@ -571,7 +582,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // allocator yields `null` → solver falls back to the Talisman/EE's
   // own socketed subs (good for SOLVE mode without explicit intent).
   //
-  // SOLVE CP mode without a user priority scores gems by their CP WEIGHT
+  // SOLVE CP scores gems by their CP WEIGHT
   // (`cpStatWeights`), not raw magnitude. Ranking by `value / norm` made the
   // allocator grab high-magnitude dmg-reduce / flat gems that barely move CP,
   // so a CP solve could return LESS CP than the equipped build (its good gems
@@ -579,8 +590,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // hero's current build, so the picked gems actually maximize CP. The CP
   // weights are linear, though (one ROLL_NORM bump each, ATK% weighed on a flat
   // ATK bump), so the allocation itself then goes by marginal CP on that same
-  // equipped build (`allocateGemsByCp`, see below). An explicit user priority
-  // still wins; SOLVE Score without a priority keeps the old fallback (scores
+  // equipped build (`allocateGemsByCp`, see below), then, in the second search,
+  // on the best build of the first (`cpRef`). SOLVE Score without a priority keeps the old fallback (scores
   // collapse to 0 → socketed gems preserved).
   //
   // Gem pool eligibility mirrors `allow()` for pieces: gear on other heroes
@@ -599,23 +610,23 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // the equipped build), never a stat under a `max` bound — see `scoreGemPool`.
   // (`gemPool` itself is built before the combo-budget prune, which bounds the
   // gems a Min may get.)
-  const equipped = inv.gear.filter((g) => g.equippedBy === heroUid);
-  // SOLVE CP without a priority: the reference composition the gems are weighed
-  // on (the equipped build, its CP evaluator and Talisman).
-  const cpRef = !prioritized && req.mode === "cp"
+  const equipped = cpRef ? [...refOutfit.filter((g) => !isChaosSlot(g.slot)), ...chaos] : refOutfit;
+  // SOLVE CP: the reference composition the gems are weighed on (the equipped
+  // build or `cpRef`), its CP evaluator and Talisman.
+  const cpWeigh = req.mode === "cp"
     ? {
         cpEval: makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused }),
         talisman: equipped.find((g) => g.slot === "ooparts") ?? null,
       }
     : null;
-  const gemPriority = cpRef
-    ? cpStatWeights(computeFinalStats(composed.noGearStats, composed.scaling, equipped, game), cpRef.cpEval, cpRef.talisman)
-    : filters.priority;
+  const gemPriority = cpWeigh
+    ? cpStatWeights(computeFinalStats(composed.noGearStats, composed.scaling, equipped, game, refGems), cpWeigh.cpEval, cpWeigh.talisman)
+    : priority;
   const dmgStat = meta.dmgStat ?? "atk";
   const noCrit = meta.noCrit ?? false;
   const scoredGems = scoreGemPool(gemPool, gemPriority, game, {
     fillGain: gemDmgGains(
-      composed.noGearStats, composed.scaling, inv.gear.filter((g) => g.equippedBy === heroUid), game,
+      composed.noGearStats, composed.scaling, equipped, game,
       dmgStat, dmgSec, noCrit, target, launch,
     ),
     noFill: new Set(Object.entries(filters.statFilters).filter(([, b]) => b?.max != null).map(([k]) => k)),
@@ -626,9 +637,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // inventory. One allocator call gives
   // both the displayed split and the pre-aggregated delta. A `null` delta
   // signals "no positive-scoring gems for this variant" so the solver passes
-  // `undefined` to computeFinalStats (current subs path). SOLVE CP without a
-  // priority picks them by marginal CP on the equipped build — once per solve,
-  // not per combo.
+  // `undefined` to computeFinalStats (current subs path). SOLVE CP picks them
+  // by marginal CP on its reference build — once per search, not per combo.
   const gemDeltaByTalismanSlots = new Map<number, GemOverride | null>();
   const gemAllocByTalismanSlots = new Map<number, { talisman: number[]; ee: number[] }>();
   const talismanGemRule = rules.gemSlots.ooparts;
@@ -637,9 +647,9 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // An empty Talisman slot has no gem slot: the EE's gems only.
   if (emptySlots.has("ooparts")) talismanVariants.unshift(0);
   for (const ts of talismanVariants) {
-    const { alloc, delta } = cpRef
+    const { alloc, delta } = cpWeigh
       ? allocateGemsByCp(scoredGems, ts, eeSlotCount, (d) =>
-          cpRef.cpEval(computeFinalStats(composed.noGearStats, composed.scaling, equipped, game, d), cpRef.talisman))
+          cpWeigh.cpEval(computeFinalStats(composed.noGearStats, composed.scaling, equipped, game, d), cpWeigh.talisman))
       : allocateGems(scoredGems, ts, eeSlotCount);
     gemDeltaByTalismanSlots.set(ts, delta);
     gemAllocByTalismanSlots.set(ts, alloc);
@@ -834,7 +844,7 @@ export async function solveChunk(
   // builds never enter the slow path. `critRate` is the canonical priority key
   // (post stat-key unification — priority/FinalStats share the engine names).
   const hasCritGems = scoredGems.some((g) => g.stat === "critRate" && g.score > 0);
-  const wantCritCap = (filters.priority.critRate ?? 0) > 0 && hasCritGems;
+  const wantCritCap = (steeringPriority(mode, filters.priority).critRate ?? 0) > 0 && hasCritGems;
 
   // Memo for the per-combo cap-aware gem allocations. Both allocators are
   // pure in (scored pool, slot counts, preGemCrc); the pool and EE slot count
@@ -975,13 +985,8 @@ export async function solveChunk(
   // the gemless sheet first, then the usual rule), recomposed when that
   // allocation differs and retested; failing that, retested with the pieces'
   // socketed gems, kept with an empty allocation ("keep the piece's gems").
-  // SOLVE CP without a priority keeps its CP allocation and gets only the
-  // socketed fallback.
+  // SOLVE CP keeps whichever of the two is worth more CP.
   const hasMinSpec = statFilterSpecs.some((sp) => sp.min > -Infinity);
-  // SOLVE CP without a priority: the gems were allocated by marginal CP
-  // (`allocateGemsByCp`, see `precomputeContext`).
-  const cpGemAlloc = mode === "cp" && !hasPriority(filters.priority);
-  const serveMinsByAlloc = !cpGemAlloc;
   const gemGain = (g: ScoredGem): number => rollGainOnSheet(scaling, STAT_TO_PRIORITY[g.stat] ?? g.stat, g.value, g.percent);
   // `gemMemo` holds the serving allocations — a trie of integer keys: the variant and
   // pre-gem CHC (`capAllocCache`'s key), then one level per minimum missed on
@@ -1002,6 +1007,7 @@ export async function solveChunk(
     talismanSlots: number,
     preGemCrc: number,
     appliedDelta: GemOverride,
+    talisman: GearPiece,
   ): { fs: FinalStats; alloc: { talisman: number[]; ee: number[] }; delta: GemOverride | undefined } | null => {
     const fsRec = fs as unknown as Record<string, number>;
     // Only a `max` bound failed: the gems that serve it are out of scope.
@@ -1012,43 +1018,45 @@ export async function solveChunk(
       if (typeof v === "number" && v < sp.min) { missed = true; break; }
     }
     if (!missed) return null;
-    if (serveMinsByAlloc) {
-      // The serving allocation starts from no gem at all, so the shortfalls are
-      // measured on the sheet WITHOUT gems. Measured with the applied gems, a
-      // stat they already fed came out short by their worth (one ATK gem in
-      // the priority's allocation, a bound needing four: three placed, the
-      // bound still missed); a bound met only thanks to them is served too.
-      // Same sheet as `fs` when the applied delta touches no bound's axis.
-      const bare = touchesMinAxis(appliedDelta)
-        ? composeCombo(NO_GEMS) as unknown as Record<string, number>
-        : fsRec;
-      let node = gemMemo.root(talismanSlots * 1_000_000 + preGemCrc);
-      for (let i = 0; i < statFilterSpecs.length; i++) {
-        const sp = statFilterSpecs[i]!;
+    // The serving allocation starts from no gem at all, so the shortfalls are
+    // measured on the sheet WITHOUT gems. Measured with the applied gems, a
+    // stat they already fed came out short by their worth (one ATK gem in
+    // the priority's allocation, a bound needing four: three placed, the
+    // bound still missed); a bound met only thanks to them is served too.
+    // Same sheet as `fs` when the applied delta touches no bound's axis.
+    const bare = touchesMinAxis(appliedDelta)
+      ? composeCombo(NO_GEMS) as unknown as Record<string, number>
+      : fsRec;
+    let node = gemMemo.root(talismanSlots * 1_000_000 + preGemCrc);
+    for (let i = 0; i < statFilterSpecs.length; i++) {
+      const sp = statFilterSpecs[i]!;
+      const v = bare[sp.key];
+      if (typeof v !== "number" || !(v < sp.min)) continue;
+      node = gemMemo.child(node, i * SHORTFALL_KEY_STRIDE + shortfallSteps(sp.key, sp.min - v));
+    }
+    if (!node.alloc) {
+      // Largest shortfall in proportion of its bound first.
+      const mins: Array<GemMinNeed & { ratio: number }> = [];
+      for (const sp of statFilterSpecs) {
         const v = bare[sp.key];
         if (typeof v !== "number" || !(v < sp.min)) continue;
-        node = gemMemo.child(node, i * SHORTFALL_KEY_STRIDE + shortfallSteps(sp.key, sp.min - v));
+        const shortfall = shortfallSteps(sp.key, sp.min - v) * shortfallUnit(sp.key);
+        mins.push({ stat: sp.key, shortfall, gainOf: gemGain, ratio: shortfall / (Math.abs(sp.min) || 1) });
       }
-      if (!node.alloc) {
-        // Largest shortfall in proportion of its bound first.
-        const mins: Array<GemMinNeed & { ratio: number }> = [];
-        for (const sp of statFilterSpecs) {
-          const v = bare[sp.key];
-          if (typeof v !== "number" || !(v < sp.min)) continue;
-          const shortfall = shortfallSteps(sp.key, sp.min - v) * shortfallUnit(sp.key);
-          mins.push({ stat: sp.key, shortfall, gainOf: gemGain, ratio: shortfall / (Math.abs(sp.min) || 1) });
-        }
-        mins.sort((a, b) => b.ratio - a.ratio);
-        node.alloc = allocateGemsServingMins(scoredGems, talismanSlots, eeSlots, mins, preGemCrc, wantCritCap);
-      }
-      const served = node.alloc;
-      if (served.delta && !gemDeltaEquals(served.delta, appliedDelta)) {
-        const servedFs = composeCombo(served.delta);
-        if (passesSpecs(servedFs, statFilterSpecs)) return { fs: servedFs, alloc: served.alloc, delta: served.delta };
-      }
+      mins.sort((a, b) => b.ratio - a.ratio);
+      node.alloc = allocateGemsServingMins(scoredGems, talismanSlots, eeSlots, mins, preGemCrc, wantCritCap);
     }
+    const served = node.alloc;
+    let byAlloc: { fs: FinalStats; alloc: { talisman: number[]; ee: number[] }; delta: GemOverride } | null = null;
+    if (served.delta && !gemDeltaEquals(served.delta, appliedDelta)) {
+      const servedFs = composeCombo(served.delta);
+      if (passesSpecs(servedFs, statFilterSpecs)) byAlloc = { fs: servedFs, alloc: served.alloc, delta: served.delta };
+    }
+    if (byAlloc && mode !== "cp") return byAlloc;
     const socketed = composeCombo(undefined);
-    return passesSpecs(socketed, statFilterSpecs) ? { fs: socketed, alloc: { talisman: [], ee: [] }, delta: undefined } : null;
+    if (!passesSpecs(socketed, statFilterSpecs)) return byAlloc;
+    if (byAlloc && cpOf(byAlloc.fs, byAlloc.delta, talisman) >= cpOf(socketed, undefined, talisman)) return byAlloc;
+    return { fs: socketed, alloc: { talisman: [], ee: [] }, delta: undefined };
   };
   const ratingFilterSpecs = compileFilterSpecs(filters.ratingFilters);
   // CP filter is separate so we can skip it cheaply in SOLVE mode when no CP
@@ -1292,14 +1300,14 @@ export async function solveChunk(
                   // lands on the exact same delta as the default greedy, the
                   // recompose would be a bit-identical no-op — skip it.
                   if (!capped.isDefault) {
-                    // SOLVE CP without a priority: the default allocation is the
+                    // SOLVE CP: the default allocation is the
                     // marginal-CP one (`allocateGemsByCp`), the capped one walks
                     // the linear CP-weight order — it can lose CP (Astei: up to
                     // 14 324 on one build). Keep whichever composes to the
                     // higher CP (a tie keeps the default) — the only case that
                     // composes both sheets.
                     let keepDefault = false;
-                    if (cpGemAlloc) {
+                    if (mode === "cp") {
                       const defaultFs = finalStatsFromBucketArray(baseline, scaling, comboBuckets);
                       const cappedFs = composeCombo(capped.delta ?? undefined);
                       const defaultCp = cpOf(defaultFs, gemDelta, talisman);
@@ -1322,7 +1330,7 @@ export async function solveChunk(
                   // A missed minimum with gems applied: serve it (see
                   // `serveMinFilters`), else drop the combo as before.
                   if (!appliedDelta || !hasMinSpec) continue;
-                  const served = serveMinFilters(fs, talismanSlots, crcUncapped - defaultCrcGem, appliedDelta);
+                  const served = serveMinFilters(fs, talismanSlots, crcUncapped - defaultCrcGem, appliedDelta, talisman);
                   if (!served) continue;
                   fs = served.fs;
                   fsDelta = served.delta;
@@ -1451,7 +1459,7 @@ function filterCheck(ctx: SolveContext): (b: SolveBuild) => boolean {
 }
 
 /** The first build of each piece combination: a solve's two searches
- *  (`SolveArgs.column`) meet on the combinations their pools share. The one
+ *  (`SolveArgs.column`, `CpRef`) meet on the combinations their pools share. The one
  *  with its gems picked for a column counts apart (`gemsFor`). */
 function distinctBuilds(builds: readonly SolveBuild[], seen: Set<string>): SolveBuild[] {
   return builds.filter((b) => {
@@ -1469,7 +1477,8 @@ function distinctBuilds(builds: readonly SolveBuild[], seen: Set<string>): Solve
  *  the best few per 6-gear signature surfaces genuinely different builds. */
 export function mergeResults(allBuilds: readonly SolveBuild[], allColumnBuilds: readonly SolveBuild[], mode: SolveMode, topN: number): SolveBuild[] {
   const seen = new Set<string>();
-  const builds = distinctBuilds(allBuilds, seen);
+  // SOLVE CP's two searches give the same pieces other gems and Chaos pieces: the higher CP stays.
+  const builds = distinctBuilds(mode === "cp" ? [...allBuilds].sort((a, b) => compareBuilds(a, b, mode)) : allBuilds, seen);
   const columnBuilds = distinctBuilds(allColumnBuilds, seen);
   const out = new Set(collapseTalismanVariants([...builds].sort((a, b) => compareBuilds(a, b, mode)), TALISMAN_VARIANTS_KEPT).slice(0, topN));
   if (mode === "cp") return [...out];
@@ -1571,7 +1580,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
     const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, removeCost);
-    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
+    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
   }
   return out;
 }
@@ -1590,13 +1599,21 @@ const GEAR_SLOTS = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"]
  *  isn't in its pool any more (sold, dissolved, now claimed or filtered out),
  *  whose EE changed or that no longer meets the solve's bounds is dropped.
  *  A row with gems for a column that no longer gain anything is the row with
- *  the priority's gems: listed once. Returned sorted by `req.mode`. Throws as `prepareContext` does. */
+ *  the priority's gems: listed once. A build of SOLVE CP's second search is
+ *  weighed on that search's reference again (`SolveBuild.cpRef`). Returned sorted by `req.mode`. Throws as `prepareContext` does. */
 export async function reevaluateBuilds(req: SolveRequest, builds: readonly SolveBuild[]): Promise<SolveBuild[]> {
   const pins = new Set<string>(req.pinPieceUids ?? []);
   for (const b of builds) for (const u of b.pieceUids) if (u) pins.add(u);
-  const ctx = prepareContext({ ...req, pinPieceUids: [...pins] });
+  const contexts = new Map<string, SolveContext>();
+  const contextOf = (cpRef: CpRef | undefined): SolveContext => {
+    const key = cpRef ? JSON.stringify(cpRef) : "";
+    let ctx = contexts.get(key);
+    if (!ctx) contexts.set(key, ctx = prepareContext({ ...req, pinPieceUids: [...pins], ...(cpRef ? { cpRef } : {}) }));
+    return ctx;
+  };
   const out: SolveBuild[] = [];
   for (const b of builds) {
+    const ctx = contextOf(b.cpRef);
     if (b.pieceUids.length !== (ctx.ee ? 8 : 7) || (ctx.ee && b.pieceUids[6] !== ctx.ee.uid)) continue;
     const pools = { ...ctx.pools };
     const bySlot: Array<[keyof typeof pools, string]> = [
@@ -1612,9 +1629,9 @@ export async function reevaluateBuilds(req: SolveRequest, builds: readonly Solve
     if (!whole) continue;
     const { builds: found } = await solveChunk({ ...ctx, pools }, 0, 1, 1, { tickEvery: Number.MAX_SAFE_INTEGER });
     const best = [...found].sort((x, y) => compareBuilds(x, y, req.mode))[0];
-    if (best) out.push((b.gemsFor && withColumnGems(ctx, best, b.gemsFor, filterCheck(ctx))) || best);
+    if (best) out.push(...finalizeBuilds(ctx, [(b.gemsFor && withColumnGems(ctx, best, b.gemsFor, filterCheck(ctx))) || best], req.mode));
   }
-  return finalizeBuilds(ctx, distinctBuilds(out, new Set()), req.mode).sort((x, y) => compareBuilds(x, y, req.mode));
+  return distinctBuilds(out, new Set()).sort((x, y) => compareBuilds(x, y, req.mode));
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

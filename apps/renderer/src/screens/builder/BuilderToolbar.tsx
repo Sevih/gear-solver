@@ -280,7 +280,7 @@ export function BuilderToolbar({
  *  screen's `solveMode` state, Score at each launch) without solving. */
 const SOLVE_MODES: { value: SolveMode; label: string; desc: string }[] = [
   { value: "score", label: "Score", desc: "Maximize a priority-weighted Score" },
-  { value: "cp", label: "CP", desc: "Maximize in-game Combat Power" },
+  { value: "cp", label: "CP", desc: "Maximize in-game Combat Power. Substat priorities are ignored, filters still apply." },
 ];
 function SolveModeControl({ value, onChange, disabled }: { value: SolveMode; onChange: (m: SolveMode) => void; disabled: boolean }) {
   return (

@@ -253,6 +253,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       reforgeMode: filters.options.onlyMaxed ? "disable" : filters.options.reforgeMode,
       // A hero that can't crit: the crit weights out, as the solve reads them.
       priority: { ...scorePriority(filters.priority, heroCannotCrit(game, inventory?.characters, selectedUid)) },
+      ...(mode === "cp" ? { byCp: true as const } : {}),
       rerollPotential: !filters.options.onlyMaxed && (filters.options.rerollPotential ?? false),
       ...(serializedFilters.passivePicks ? { passivePicks: serializedFilters.passivePicks } : {}),
       ...(serializedFilters.target ? { target: serializedFilters.target, ...(mode === "score" && rule !== "score" ? { sortBy: rule } : {}) } : {}),

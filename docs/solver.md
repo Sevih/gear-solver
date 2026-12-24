@@ -142,7 +142,7 @@ comptés ; les buffs de team entiers) ; un
 Min sous cette borne engage son scorer, le slot est recoupé et les autres Min revérifiés, jusqu'à stabilité. Un Min que
 la tranche de l'objectif atteint laisse donc les pools tels que sans lui.
 
-**a) Priorité explicite (SOLVE ou SOLVE CP)** — `priorityScoreOf` :
+**a) Priorité explicite (SOLVE)** — `priorityScoreOf` :
 ```
 score(piece) = Σ_rolls priority[STAT_TO_PRIORITY[roll.stat]] × (value / ROLL_NORMS[roll.stat])
 ```
@@ -155,7 +155,8 @@ sont ignorées (pas sur la feuille de stats visée), comme un main en % sur un a
 variante % (le −30 % SPD de Phantasm : pas de norme de roll, `isPctRollWithoutNorm` de
 `statRegistry.ts`, au lieu d'être compté −1,5 jet comme −30 SPD plats). Même règle en (c).
 
-**b) SOLVE CP sans priorité** — `cpRankings` (`cpRanking.ts`) : chaque candidat vaut **le CP de la meilleure tenue dont
+**b) SOLVE CP** — les priorités de stats n'y jouent pas (sevih, 24/12 : `steeringPriority`), ni pour les pièces, ni pour les
+ticks de reforge, ni pour les gemmes ; elles ne servent qu'à la colonne Score. `cpRankings` (`cpRanking.ts`) : chaque candidat vaut **le CP de la meilleure tenue dont
 il peut faire partie**. Une tenue de référence est montée depuis ce que le héros porte (meilleure pièce de chaque slot tour
 à tour, puis meilleure disposition de sets : un 4 pièces ou deux paires) ; une pièce d'armure prend le meilleur de cette
 tenue et de la meilleure disposition qui contient son set. Une tenue au-delà d'un **max** de stat vaut moins, à
@@ -176,8 +177,20 @@ sur ce pour quoi le héros est bâti : la **règle** du membre d'équipe, du pre
 quand elle remplace celle de son slot dans le **meilleur build que la première recherche a trouvé pour la colonne**
 (sets, plafond CHC et gemmes comptés ; la tenue portée s'il n'y en a aucun). Sur un grand stock sans set imposé, les
 pièces des plus gros dégâts n'étaient pas essayées (Dahlia : 10 à 12 par slot sur 66 à 146, +35 % de dégâts trouvés).
-Sautée en SOLVE CP, à Top % 100, quand rien n'est coupé ou quand elle n'ajouterait aucune pièce. Coût : à peu près
+SOLVE CP a la sienne (d bis). Sautée à Top % 100, quand rien n'est coupé ou quand elle n'ajouterait aucune pièce. Coût : à peu près
 une recherche de plus ; les compteurs P / S s'additionnent.
+
+**d bis) Seconde recherche de SOLVE CP** (sevih, 24/12) — `SolveRequest.cpRef` : les gemmes (`allocateGemsByCp`) et les
+pièces Chaos (`pickChaos`) sont choisies une fois, avant la recherche, sur la tenue **portée** ; sur le résultat, bien
+différent, ce n'étaient plus les meilleures. L'orchestrateur relance donc une recherche dont la référence est le
+**meilleur build de la première** (ses pièces, son Chaos, ses gemmes), y compris pour classer et épingler les pièces, et
+fusionne les deux listes : à pièces égales, le plus haut CP (`mergeResults`). Une seule relance. `upg` et les droits sur
+les pièces restent ceux de la vraie tenue ; les poids des ticks de reforge aussi, pour que les cartes montrent ceux des
+deux recherches. Toujours tentée, sauf sans résultat ou quand pièces, Chaos et gemmes seraient les mêmes ; après une
+relance pour les Mins, elle garde les mêmes pièces (`minRescue`). Une annulation pendant la seconde rend la première. Un
+build de la seconde porte `cpRef` : relu après un import (`reevaluateBuilds`), il est repesé sur la même référence.
+Mesuré sur 15 héros équipés, l'écart au meilleur CP connu passe de 1,1 % à 0 (médiane) et de 9,9 % à 0,9 % (pire) ; avec
+des priorités posées, de 5,3 % à 0 et de 27,3 % à 0,9 %. Coût : à peu près une recherche de plus.
 
 **e) Gemmes de la colonne** (sevih, 20/12) — `SolveRequest.column`, `columnGems.ts` : la boucle pose les gemmes selon
 la priorité. Chaque processus reprend ensuite ses 20 meilleurs builds de la colonne (`COLUMN_GEMS_KEPT`) et échange
@@ -189,9 +202,8 @@ Protection des sets requis : pour chaque set requis (2pc / 4pc d'un plan) non re
 dans la slice budget, `keepTopN` ré-ajoute hors budget **son seul meilleur
 membre** (au score) — identique pour les trois clés et pour chaque tranche de `keepTopUnion`. Ré-ajouter *tous* les
 membres (ancien comportement) refaisait exploser le budget. Le **pin** de la
-pièce équipée vaut pour tout SOLVE CP, branche (a) avec priorité comme branche (b) :
-le classement change, pas la garantie « jamais sous le CP équipé ». SOLVE (Score)
-n'épingle rien.
+pièce équipée vaut pour tout SOLVE CP (« jamais sous le CP équipé » ; sa seconde recherche épingle sa référence).
+SOLVE (Score) n'épingle rien.
 
 **Prune de dominance CP** (`pruneDominatedForCp`, SOLVE CP seulement, après le budget — qu'il ait tourné ou
 non, Top % 100 compris — et toutes les autres étapes, sur les pools exacts que le cartésien itère) : le CP est monotone dans chaque stat de gear, donc une pièce
@@ -239,7 +251,7 @@ Pour chaque combo qui passe phase 4 :
    - `pieces` est un array hoisted (mutée en place) pour éviter 10M+ allocations.
    - `gemDelta` est pré-agrégé (cf. § Gems). Le CHC avant gemmes se lit sur les buckets remplis avec les gemmes
      par défaut (`critRateUncappedOf`, le CHC est additif) et la fiche n'est composée **qu'une fois**, avec
-     l'allocation retenue (cap crit, anti-dépassement) ; seuls SOLVE CP sans priorité (CP des deux allocations
+     l'allocation retenue (cap crit, anti-dépassement) ; seuls SOLVE CP (CP des deux allocations
      comparés) et le service des mins de stat composent une seconde fiche.
 2. **Stat filter** : si une `FinalStats[key]` est hors `[min, max]` user, `continue`.
 3. **Cheap ratings** : 8 produits simples (HpS, Ehp, EhpS, Dmg, DmgS, Mcd, McdS, DmgH).
@@ -387,7 +399,7 @@ bord gauche), puis :
   `unique`**, s'arrête à **+10**, à **son nombre de reforges** (`maxReforgesOf` : l'étoile sous 6★, 6 pour
   une 6★ — 9 seulement pour une 6★ `unique` dans un mode qui ascende), **sans passif**, quel que soit le
   mode. Une 5★ en +15R9 reste donc +10 R5. Les labels des modes sont le plafond d'une 6★ `unique`.
-  Ticks : par la priorité ; **sans priorité, par poids CP** (`reforgeTickWeights`, évalué sur le build
+  Ticks : par la priorité ; **sans priorité ou en SOLVE CP, par poids CP** (`reforgeTickWeights`, évalué sur le build
   équipé du héros) — renvoyés avec le contexte (`onResult`) et sauvés avec le build, pour que les gear
   cards reprojettent les mêmes ticks.
 
@@ -1268,19 +1280,19 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
 
 **Pool** : multiset des `gemSlots[]` non-nuls des Talismans + EE **éligibles** de l'inventaire (les gems sont swappables in-game). L'éligibilité (`buildGemPool`) reflète la règle des pools de pièces : gear du héros courant toujours inclus ; gear équipé sur un autre héros gated par `equippedScope` (`none`/`lower`/`all`) ; héros exclus jamais comptés. Les presets du jeu, eux, n'y jouent pas : les gemmes du Talisman d'un preset mieux classé restent dans le pool (un preset retient des pièces, pas des gemmes). Sans ce gate, le solver proposerait des gems qui exigent de déséquiper le Talisman/EE d'un héros hors périmètre.
 
-**Scoring** : pour chaque gem, `score = priority × (value / ROLL_NORMS)`. Normalisé pour la comparaison cross-stat. Triés desc. **En SOLVE CP sans priorité utilisateur**, la « priority » passée n'est pas vide mais les **poids CP** (`cpStatWeights` : ΔCP d'un bump ROLL_NORM de chaque stat, évalué au build courant). Sinon (rank par `value/norm` brut), l'allocateur préférait des gemmes dmg-reduce/flat (grosse magnitude, ~0 CP) aux gemmes atk/crit/pen → un solve CP pouvait rendre **moins** de CP que le build équipé. Une stat déjà à son cap CP (ex. CRC ~100 %) reçoit un poids ~0. Ces poids sont linéaires (un bump par stat, l'ATK % pesé sur un bump d'ATK plat) : ils ordonnent le pool, mais l'allocation SOLVE CP elle-même passe par le CP marginal (ci-dessous).
+**Scoring** : pour chaque gem, `score = priority × (value / ROLL_NORMS)`. Normalisé pour la comparaison cross-stat. Triés desc. **En SOLVE CP**, la « priority » passée n'est pas celle du héros mais les **poids CP** (`cpStatWeights` : ΔCP d'un bump ROLL_NORM de chaque stat, évalué au build courant). Sinon (rank par `value/norm` brut), l'allocateur préférait des gemmes dmg-reduce/flat (grosse magnitude, ~0 CP) aux gemmes atk/crit/pen → un solve CP pouvait rendre **moins** de CP que le build équipé. Une stat déjà à son cap CP (ex. CRC ~100 %) reçoit un poids ~0. Ces poids sont linéaires (un bump par stat, l'ATK % pesé sur un bump d'ATK plat) : ils ordonnent le pool, mais l'allocation SOLVE CP elle-même passe par le CP marginal (ci-dessous).
 
 **Allocation (défaut, fast path)** : greedy, K = `talismanSlots + eeSlots` (4 ou 5 selon `enhanceLevel`). On prend les K premiers gems avec `score > 0`, puis, s'il reste des emplacements, les **gemmes de remplissage**. Un seul allocateur, `allocateGems`, rend la répartition affichée **et** le delta composé. Pré-calculé **une fois par variant talismanSlots** (4 ou 5) dans `prepareContext` — pas de re-calcul dans la hot loop.
 
-**SOLVE CP sans priorité — par CP marginal** (`allocateGemsByCp`) : le CP n'est pas linéaire dans les stats (l'ATK compose, le CHC plafonne à 100 %), donc l'ordre des poids CP se trompait (cinq gemmes de réduction de dégâts, 34 643 CP, contre 3 ATK % + 2 réduction, 35 044, sur Ame). Les gemmes sont posées une à une : à chaque emplacement, celle qui monte le plus le CP du **build équipé** (la composition de référence de `cpStatWeights`) avec les gemmes déjà posées — réévalué après chaque gemme, plafonds crit compris. Candidates : celles de `pickOrder` (pas de priorité négative, pas de remplissage sous un `max`) ; les copies d'un même id ne sont pesées qu'une fois par étape ; à égalité, l'ordre de `pickOrder`. Une gemme sans apport de CP n'est posée qu'une fois les gemmes utiles épuisées, dans l'ordre de `pickOrder`. Coût : (emplacements × ids distincts) compositions, une fois par variant et par solve — pas par combo. Une priorité explicite en SOLVE CP garde l'allocation par priorité.
+**SOLVE CP — par CP marginal** (`allocateGemsByCp`) : le CP n'est pas linéaire dans les stats (l'ATK compose, le CHC plafonne à 100 %), donc l'ordre des poids CP se trompait (cinq gemmes de réduction de dégâts, 34 643 CP, contre 3 ATK % + 2 réduction, 35 044, sur Ame). Les gemmes sont posées une à une : à chaque emplacement, celle qui monte le plus le CP du **build équipé**, puis du meilleur build de la première recherche (la composition de référence de `cpStatWeights`, phase 3 d bis) avec les gemmes déjà posées — réévalué après chaque gemme, plafonds crit compris. Candidates : celles de `pickOrder` (pas de priorité négative, pas de remplissage sous un `max`) ; les copies d'un même id ne sont pesées qu'une fois par étape ; à égalité, l'ordre de `pickOrder`. Une gemme sans apport de CP n'est posée qu'une fois les gemmes utiles épuisées, dans l'ordre de `pickOrder`. Coût : (emplacements × ids distincts) compositions, une fois par variant et par recherche — pas par combo.
 
-**Remplissage par la stat utile du héros** : avec une priorité partielle (ex. `{ critDmg: 3 }`), les gemmes d'une stat sans priorité valent `score = 0` ; elles ne sont plus jetées mais complètent les emplacements libres — une gemme posée n'enlève rien à la fiche, un emplacement vide si. Seules les gemmes de score **exactement 0** remplissent (une stat à priorité négative n'est jamais posée, ni une stat qui porte un `max` dans `statFilters` : elle ferait sortir le build de la bande). Ordre : le gain relatif de `dmg` qu'apporte la gemme (`gemDmgGains`, modèle de `computeCheapRatings` avec `dmgStat` / `dmgSec` / `noCrit` — celui du panneau « DMG per 1 % »), **pesé une fois par solve sur le build équipé** ; à gain nul (stat hors du modèle, CHC au cap, CHC/CHD d'un héros `noCrit`), par magnitude brute `value / ROLL_NORMS`. Porté par `ScoredGem.fill`, posé par `scoreGemPool` et lu par les quatre allocateurs (`pickOrder` : les priorités dans leur ordre, puis les remplissages) — la répartition affichée et le delta composé ne divergent pas. Inchangé : SOLVE Score sans aucune priorité (fallback `null` ci-dessous) et le score du build (`computeScore` ne lit que la priorité) ; en SOLVE CP sans priorité, les gemmes à poids CP nul remplissent par la même règle.
+**Remplissage par la stat utile du héros** : avec une priorité partielle (ex. `{ critDmg: 3 }`), les gemmes d'une stat sans priorité valent `score = 0` ; elles ne sont plus jetées mais complètent les emplacements libres — une gemme posée n'enlève rien à la fiche, un emplacement vide si. Seules les gemmes de score **exactement 0** remplissent (une stat à priorité négative n'est jamais posée, ni une stat qui porte un `max` dans `statFilters` : elle ferait sortir le build de la bande). Ordre : le gain relatif de `dmg` qu'apporte la gemme (`gemDmgGains`, modèle de `computeCheapRatings` avec `dmgStat` / `dmgSec` / `noCrit` — celui du panneau « DMG per 1 % »), **pesé une fois par solve sur le build équipé** ; à gain nul (stat hors du modèle, CHC au cap, CHC/CHD d'un héros `noCrit`), par magnitude brute `value / ROLL_NORMS`. Porté par `ScoredGem.fill`, posé par `scoreGemPool` et lu par les quatre allocateurs (`pickOrder` : les priorités dans leur ordre, puis les remplissages) — la répartition affichée et le delta composé ne divergent pas. Inchangé : SOLVE Score sans aucune priorité (fallback `null` ci-dessous) et le score du build (`computeScore` ne lit que la priorité) ; en SOLVE CP, les gemmes à poids CP nul remplissent par la même règle.
 
 **Cap-reaching CHC (slow path, par combo)** : quand l'utilisateur priorise `critRate` **et** le pool a des gems crit (`wantCritCap`), l'allocation est **étagée** (`allocateGemsReachingCap`) :
 1. **Étage 1** — dépenser des gems crit pour **atteindre** le cap CHC à 100 % (en priorité, même si l'atk score plus haut), overshoot ≤ un gem 3 %.
 2. **Étage 2** — remplir le reste **par priorité puis par remplissage** (en sautant tout gem crit une fois le cap atteint, désormais gaspillé — une gemme crit de remplissage suit le même saut).
 
-Le pré-gem CHC du combo est `critRateUncapped − defaultCrcGem` (le crit rate est purement additif ; la somme non bornée, la CHC de la fiche étant bornée à 100), lu sur les buckets du combo remplis avec les gemmes par défaut (`critRateUncappedOf`, l'expression même de la fiche) sans composer la fiche. Celle-ci n'est composée qu'une fois, avec le delta cap-aware s'il diffère du greedy par défaut (`gemDeltaEquals`), sinon avec le défaut déjà en place — avec une priorité `critRate`, la quasi-totalité des combos composaient deux fois (100 %, 99,9 %, 94,7 % mesurés sur 2,65 M de combos). Le cas sans priorité `critRate` (ex. fallback SOLVE CP, ou des gemmes crit de remplissage) garde l'ancien anti-overshoot (`allocateGemsCapped`, déclenché seulement si `fs.critRateUncapped > 102`) — lui aussi gated par `gemDeltaEquals` avant recompose. En SOLVE CP sans priorité, l'allocation par défaut est celle du CP marginal (`allocateGemsByCp`) alors que `allocateGemsCapped` suit l'ordre linéaire des poids CP : la réallocation pouvait faire perdre du CP (Astei, jusqu'à 14 324 sur un build, 162 builds du top 1 000 sous leur CP avec les gemmes par défaut). Le CP des deux compositions est donc comparé et la plus haute gardée (à égalité, celle par défaut) ; ce CP sert ensuite de clé de tas sans être recalculé.
+Le pré-gem CHC du combo est `critRateUncapped − defaultCrcGem` (le crit rate est purement additif ; la somme non bornée, la CHC de la fiche étant bornée à 100), lu sur les buckets du combo remplis avec les gemmes par défaut (`critRateUncappedOf`, l'expression même de la fiche) sans composer la fiche. Celle-ci n'est composée qu'une fois, avec le delta cap-aware s'il diffère du greedy par défaut (`gemDeltaEquals`), sinon avec le défaut déjà en place — avec une priorité `critRate`, la quasi-totalité des combos composaient deux fois (100 %, 99,9 %, 94,7 % mesurés sur 2,65 M de combos). Le cas sans priorité `critRate` (ex. fallback SOLVE CP, ou des gemmes crit de remplissage) garde l'ancien anti-overshoot (`allocateGemsCapped`, déclenché seulement si `fs.critRateUncapped > 102`) — lui aussi gated par `gemDeltaEquals` avant recompose. En SOLVE CP, l'allocation par défaut est celle du CP marginal (`allocateGemsByCp`) alors que `allocateGemsCapped` suit l'ordre linéaire des poids CP : la réallocation pouvait faire perdre du CP (Astei, jusqu'à 14 324 sur un build, 162 builds du top 1 000 sous leur CP avec les gemmes par défaut). Le CP des deux compositions est donc comparé et la plus haute gardée (à égalité, celle par défaut) ; ce CP sert ensuite de clé de tas sans être recalculé.
 
 Les deux allocateurs sont **mémoïsés par `(talismanSlots, preGemCrc)`** (`capAllocCache`, par run
 `solveChunk`) : purs en (pool, slots, preGemCrc) avec pool + slots EE constants par solve, et le CHC
@@ -1304,8 +1316,8 @@ ou négatif, plus gros gain d'abord) jusqu'à couvrir le manque — gain estimé
 — puis le reste par la règle courante (cap CHC si `wantCritCap`, sinon `pickOrder` sans dépasser le cap) ;
 recompose si l'allocation diffère, reteste. Échec (ou allocation inchangée) : reteste avec les gemmes
 **serties** (compose sans `gemOverride`) ; si ça passe, le build est gardé avec une allocation vide
-(« garde les gemmes de la pièce », comme sans priorité), sinon écarté. SOLVE CP sans priorité garde son
-allocation par CP et n'a que ce repli. Mémo en trie de clés entières (`(talismanSlots, preGemCrc)` puis
+(« garde les gemmes de la pièce », comme sans priorité), sinon écarté. SOLVE CP essaie les deux
+(gemmes servies, gemmes serties) et garde celle du plus haut CP. Mémo en trie de clés entières (`(talismanSlots, preGemCrc)` puis
 `indice de spec × 2^21 + manque arrondi` par borne manquée sur la fiche sans gemmes) : une allocation par valeur distincte, pas par
 combo ; les combos qui passent du premier coup ne paient rien.
 

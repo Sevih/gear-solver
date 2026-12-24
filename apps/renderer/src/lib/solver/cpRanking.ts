@@ -1,5 +1,5 @@
 /**
- * How SOLVE CP without a priority ranks the pieces of each slot before the combo
+ * How SOLVE CP ranks the pieces of each slot before the combo
  * budget cuts them: the CP a piece gives in the best outfit it can be part of.
  * Judged in the outfit the hero wears, a piece that shines only once its set is
  * formed, or on a hero dressed for something else, ranked too low.
