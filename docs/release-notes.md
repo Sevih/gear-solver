@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+### Heroes
+- **A new hero shows up right away**: recruited, bought, or received from a mail, a box or a mission, without logging in again.
+  A hero obtained by trading pieces appears once you level it up, or at the next login.
+
 ### Teams
 - **World Boss plan: one build order for your two teams**: the heroes of Team 1 and Team 2 are in a single list. Drag them, or use
   ▲▼, to choose who picks among your gear first, whatever their team. Positions and turn order in the fight don't change.

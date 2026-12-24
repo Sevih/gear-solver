@@ -325,6 +325,20 @@ const isTotal = (v: unknown) => v === 0 || v === "RT_TOTAL";
 /** `REWARD_TYPE.RT_NORMAL`, the second member: 1 on the wire. */
 const isNormal = (v: unknown) => v === 1 || v === "RT_NORMAL";
 
+/** The reward entries of an event the client applies, in its order (`fieldsOf`:
+ *  the RT_TOTAL ones, a box's RT_NORMAL…); the others only say what was won. */
+export function appliedRewards(e: EquipEvent): Array<Record<string, unknown>> {
+  const reward = fieldsOf(e)?.reward;
+  if (!reward || !isRecord(e.res)) return [];
+  const list = rewardsOf(e.res);
+  if (reward === "first") return list.slice(0, 1).filter(isRecord);
+  const entries = list.filter(isRecord);
+  if (reward === "total") return entries.filter((r) => isTotal(r.RewardType));
+  // RewardList.Find: the first only.
+  if (reward === "normal") return entries.filter((r) => isNormal(r.RewardType) && Array.isArray(r.ItemList)).slice(0, 1);
+  return entries;
+}
+
 /** The raw entries of one event's `upsert` or `simple` fields — empty for the
  *  equip family. The upserts end with the pieces of the retained `RewardList`
  *  entries. A gain drops the entries at uid 0 (no piece). */
@@ -335,16 +349,8 @@ function entriesOf(e: EquipEvent, kind: "upsert" | "simple"): unknown[] {
   const out = fields[kind].flatMap((k) => (Array.isArray(r[k]) ? (r[k] as unknown[]) : r[k] != null ? [r[k]] : []));
   // One reward instead of a list (a Depth reward): applied whatever its type.
   if (kind === "upsert" && fields.reward && isRecord(r.RewardList) && Array.isArray(r.RewardList.ItemList)) out.push(...(r.RewardList.ItemList as unknown[]));
-  if (kind === "upsert" && fields.reward) {
-    const list = rewardsOf(r);
-    for (const v of fields.reward === "first" ? list.slice(0, 1) : list) {
-      const entry = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-      if (!entry || !Array.isArray(entry.ItemList)) continue;
-      if (fields.reward === "total" && !isTotal(entry.RewardType)) continue;
-      if (fields.reward === "normal" && !isNormal(entry.RewardType)) continue;
-      out.push(...(entry.ItemList as unknown[]));
-      if (fields.reward === "normal") break; // RewardList.Find: the first only
-    }
+  if (kind === "upsert") {
+    for (const entry of appliedRewards(e)) if (Array.isArray(entry.ItemList)) out.push(...(entry.ItemList as unknown[]));
   }
   if (!fields.gain) return out;
   return out.filter((v) => uid((v as { ItemUID?: unknown } | null)?.ItemUID) !== UNEQUIPPED);

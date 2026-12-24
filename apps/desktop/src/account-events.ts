@@ -11,6 +11,10 @@
  *    `levelExtend` the limit-break piece left (`CharBreakPieceInfo`) onto
  *    `CharBreakPieceList`;
  *    `character/fusion` and the affinity gestures the same in `CharData`;
+ *  - the heroes obtained: the `CharList` of the reward the client applies
+ *    (recruit, mail, box, mission…: `appliedRewards`) and the shop's
+ *    `GetCharacter`, added to `CharList` with the values received. A hero
+ *    already owned comes as pieces (`CharUID` 0, or none), never as a second one;
  *  - the currencies, on any journaled response: `Asset_<n>` (gold is 0, memory
  *    stars 8…) and the `AssetList` / `AssetData` / `UpdateAssetList` lists, and
  *    the `AssetList` of an `RT_TOTAL` reward, all totals (`CPlayer.SetAsset`),
@@ -27,16 +31,18 @@
  *    `user_character.json › DeckList` by `Num`.
  * Every value is absolute, so replaying the whole journal onto a snapshot
  * that already holds part of it lands on the same state, as for the gear. A
- * hero the snapshot lacks (recruited since) isn't invented. The plugin empties
- * the journal at a login's first snapshot (`/user/info`), before any of these
- * is rewritten.
+ * hero the snapshot lacks is added only when its values are all there
+ * (`newHeroOf`): the pieces traded for a hero (`character/summon`) aren't
+ * journaled, that hero comes with its first gesture. The plugin empties the
+ * journal at a login's first snapshot (`/user/info`), before any of these is
+ * rewritten.
  *
  * Electron-free (Vite's dev middleware loads it through api-handler.ts).
  */
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { writeAtomic } from "./atomic-write.js";
-import { EQUIP_JOURNAL, parseEquipJournal, rewardsOf, type EquipEvent } from "./equip-events.js";
+import { appliedRewards, EQUIP_JOURNAL, parseEquipJournal, rewardsOf, type EquipEvent } from "./equip-events.js";
 import { dlog, dwarn } from "./log.js";
 
 /** The snapshots this module folds into, by basename. */
@@ -95,6 +101,15 @@ function piecesOf(v: unknown): Array<{ CharID: number; Quantity: number }> {
   });
 }
 
+/** A hero the snapshot lacks, as it would list it, or null when a value the app
+ *  reads is missing (nothing is guessed: the next login brings it). */
+function newHeroOf(c: Json): Json | null {
+  const CharUID = uidOf(c.CharUID);
+  if (!CharUID || CharUID === "0" || !((intOf(c.CharID) ?? 0) > 0) || !((intOf(c.TransStar) ?? 0) > 0)) return null;
+  if (["Exp", "First", "Second", "Ultimate", "ChainPassive"].some((k) => (intOf(c[k]) ?? -1) < 0)) return null;
+  return { LevelMaxStep: 0, TrustExp: 0, ...c, CharUID };
+}
+
 /** The snapshots as read (null = absent or unreadable: left alone). */
 export type AccountSnapshots = Partial<Record<AccountSnapshot, Json | null>>;
 
@@ -126,6 +141,18 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
     if (!was && !create) return;
     map.set(key, { ...was, ...patch });
   };
+  const owned = new Set(chars ? [...chars.values()].map((c) => intOf(c.CharID)) : []);
+  /** A whole hero received: onto its entry, or a new one. One hero per
+   *  `CharID` in the game: another `CharUID` for one already there adds nothing. */
+  const setHero = (c: unknown) => {
+    const id = isRecord(c) ? uidOf(c.CharUID) : null;
+    if (!id || !chars || !isRecord(c)) return;
+    if (chars.has(id)) return set(chars, id, { ...c, CharUID: id }, false);
+    const hero = newHeroOf(c);
+    if (!hero || owned.has(intOf(hero.CharID))) return;
+    owned.add(intOf(hero.CharID));
+    chars.set(id, hero);
+  };
   /** The entries read, to weigh the end state against. */
   const before = new Map<Map<string, Json>, Map<string, Json>>();
   for (const m of [chars, pieces, breaks, decks, assets, gifts, personal]) if (m) before.set(m, new Map(m));
@@ -134,10 +161,10 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
     const res = isRecord(e.res) ? e.res : null;
     if (!res) continue;
     // `CharData`: a Core Fusion and the affinity gestures (plugin 0.7.0).
-    for (const c of [res.Character, res.CharData]) {
-      const id = isRecord(c) ? uidOf(c.CharUID) : null;
-      if (id) set(chars, id, { ...(c as Json), CharUID: id }, false);
-    }
+    for (const c of [res.Character, res.CharData]) setHero(c);
+    // Heroes obtained: `CreateCharacters` on the applied reward, `CreateCharacter` in the shop.
+    for (const r of appliedRewards(e)) for (const c of listOf(r.CharList)) setHero(c);
+    if (e.path === "/shop/buy") setHero(res.GetCharacter);
     for (const p of piecesOf(res.CharacterPiece)) set(pieces, String(p.CharID), p, true);
     for (const p of piecesOf(res.CharBreakPieceInfo)) set(breaks, String(p.CharID), p, true);
     for (const r of rewardsOf(res)) {
@@ -185,9 +212,15 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
 
   const next: AccountSnapshots = { ...snaps };
   if (touched.has("user_character") && isRecord(snaps.user_character)) {
+    const known = chars ? before.get(chars)! : null;
     next.user_character = {
       ...snaps.user_character,
-      CharList: (snaps.user_character.CharList as unknown[]).map((c) => (isRecord(c) && uidOf(c.CharUID) ? chars!.get(uidOf(c.CharUID)!) ?? c : c)),
+      ...(chars ? {
+        CharList: [
+          ...(snaps.user_character.CharList as unknown[]).map((c) => (isRecord(c) && uidOf(c.CharUID) ? chars.get(uidOf(c.CharUID)!) ?? c : c)),
+          ...[...chars].flatMap(([id, c]) => (known!.has(id) ? [] : [c])),
+        ],
+      } : {}),
       ...(pieces ? { CharPieceList: [...pieces.values()] } : {}),
       ...(breaks ? { CharBreakPieceList: [...breaks.values()] } : {}),
       ...(decks ? { DeckList: [...decks.values()] } : {}),

@@ -97,7 +97,73 @@ describe("foldAccountEvents", () => {
     expect(next.user_gift!.GiftList).toEqual([{ CharID: 0, GiftID: 1, Level: 11 }]);
   });
 
-  it("a hero the snapshot lacks isn't invented; an absent snapshot stays absent; idempotent", () => {
+  describe("a hero obtained", () => {
+    const won = (over: Record<string, unknown> = {}) => hero({ CharUID: "7000000001", CharID: 2000200, Exp: 0, TransStar: 3, TrustExp: 0, ...over });
+    const reward = (RewardType: number, CharList: unknown[], PieceList: unknown[] = []) => ({ RewardType, ItemList: [], CharList, PieceList, AssetList: [] });
+    const uids = (n: ReturnType<typeof foldAccountEvents>) => (n.next.user_character!.CharList as Array<{ CharUID: string }>).map((c) => c.CharUID);
+    const before = [HERO, "4050010905"];
+
+    it.each([
+      ["a recruit", "/recruit/recruit", { RewardList: [reward(11, [won({ CharUID: 0 })]), reward(0, [won()])] }],
+      ["a selection", "/recruit/selectionConfirm", { RewardList: [reward(11, [won({ CharUID: "0" })]), reward(0, [won()])] }],
+      ["a mail", "/mail/getItem", { RewardList: [reward(1, [won({ Exp: 9 })]), reward(0, [won()])] }],
+      ["a mission", "/mission/reward", { RewardList: [reward(0, [won()])] }],
+      ["a box (its RT_NORMAL)", "/item/useBox", { Item: null, RewardList: [reward(1, [won()])] }],
+      ["the shop", "/shop/buy", { RewardList: null, GetCharacter: won(), GetPiece: null }],
+    ])("%s: added at the end with the values received, once", (_, path, res) => {
+      const r = foldAccountEvents(snaps(), [ev(1, path, res)]);
+      expect(r.next.user_character!.CharList).toEqual([...snaps().user_character.CharList, won()]);
+      expect(r.applied).toBe(1);
+      expect(foldAccountEvents(r.next, [ev(1, path, res)]).applied).toBe(0);
+    });
+
+    it("then raised: the gestures after it are followed", () => {
+      const r = foldAccountEvents(snaps(), [
+        ev(1, "/recruit/recruit", { RewardList: [reward(0, [won()])] }),
+        ev(2, "/character/levelup", { Character: won({ Exp: 500 }) }),
+      ]);
+      expect((r.next.user_character!.CharList as unknown[]).at(-1)).toEqual(won({ Exp: 500 }));
+    });
+
+    it("traded for its pieces (not journaled): there at its first gesture", () => {
+      expect(uids(foldAccountEvents(snaps(), [ev(1, "/character/levelup", { Character: won({ Exp: 500 }) })]))).toEqual([...before, "7000000001"]);
+    });
+
+    it("already owned: the pieces only, no second hero", () => {
+      const r = foldAccountEvents(snaps(), [
+        ev(1, "/recruit/recruit", { RewardList: [reward(11, [won({ CharUID: 0, CharID: 2000123 })]), reward(0, [won({ CharUID: 0, CharID: 2000123 })], [{ CharID: 2000123, Quantity: 310 }])] }),
+        ev(2, "/recruit/recruit", { RewardList: [reward(0, [won({ CharID: 2000123 })])] }),
+      ]);
+      expect(uids(r)).toEqual(before);
+      expect(r.next.user_character!.CharPieceList).toEqual([{ CharID: 2000123, Quantity: 310 }]);
+    });
+
+    it("won twice in one pull: one hero", () => {
+      expect(uids(foldAccountEvents(snaps(), [ev(1, "/recruit/recruit", { RewardList: [reward(0, [won(), won({ CharUID: "7000000002" })])] })]))).toEqual([...before, "7000000001"]);
+    });
+
+    it("an answer of another shape, or a value missing: nothing", () => {
+      const noStar: Record<string, unknown> = won();
+      delete noStar.TransStar;
+      const read = snaps();
+      const r = foldAccountEvents(read, [
+        ev(1, "/recruit/recruit", { RewardList: [reward(0, [noStar, null, "x", won({ CharUID: "abc" }), won({ CharID: 0 })])] }),
+        ev(2, "/recruit/recruit", { RewardList: [reward(11, [won()])] }),
+        ev(3, "/recruit/recruit", { RewardList: { CharList: [won()] } }),
+        ev(4, "/pvp/start", { CharList: [won()] }),
+      ]);
+      expect(r.applied).toBe(0);
+      expect(r.next.user_character).toBe(read.user_character);
+    });
+
+    it("no hero list in the snapshot: the pieces followed, no list made up", () => {
+      const s = { user_character: { CharPieceList: [] } };
+      const r = foldAccountEvents(s, [ev(1, "/recruit/recruit", { RewardList: [reward(0, [won()], [{ CharID: 0, Quantity: 1 }])] })]);
+      expect(r.next.user_character).toEqual({ CharPieceList: [{ CharID: 0, Quantity: 1 }] });
+    });
+  });
+
+  it("a second CharUID for a hero already there isn't added; an absent snapshot stays absent; idempotent", () => {
     const events = [
       ev(1, "/character/levelup", { Character: hero({ CharUID: "999", Exp: 1 }) }),
       ev(2, "/character/levelup", { Character: hero({ Exp: 500 }), Asset_0: 900 }),

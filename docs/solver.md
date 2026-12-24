@@ -1260,7 +1260,7 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
   `MAX_TRIES`. Le gagnant est enfin essayé dans tous les ordres de build. Rien n'est placé avant « Use these » ; un passage annulé
   ne propose rien. Pas un optimum prouvé : les quatuors viennent des 8 meilleurs par genre de position. Compte de sevih (23/12, 1 534 objets,
   7 cœurs) : 86 héros, 109 à 142 s ; les autres quatuors n'ont rien gagné, les autres ordres 0,1 et 0,4 %.
-- Non traité : les couples de héros que le jeu refuse dans une même équipe.
+- Le jeu ne refuse qu'un couple de héros dans une même équipe, Ryu Lion et Delta : l'app ne le signale pas (sevih, 24/12).
 
 ---
 

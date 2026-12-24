@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧙 Capture : un héros recruté apparaît tout de suite (audit 9, demande du 24/12, 2026-12-24)
+
+- ✅ Tirage, sélection, boutique, courrier, coffre, mission… : le héros est ajouté avec les valeurs reçues, sans attendre la connexion suivante. Pas de nouvelle version du plugin.
+- ✅ Un héros déjà possédé ne donne que ses fragments ; une réponse incomplète ou inconnue ne change rien.
+- Limite : un héros obtenu contre ses fragments n'est pas dans le journal du plugin ; il apparaît à son premier geste (niveau, skill…) ou à la connexion.
+- D'après le code du client : pas encore vu sur un vrai tirage d'un nouveau héros.
+
 ### 🏆 Teams : l'import d'une équipe du jeu garde l'équipement porté (demande du 24/12, 2026-12-24)
 
 - ✅ « In-game teams » et World Boss : le build de chaque héros est ce qu'il porte au moment du clic, pièces Chaos comprises, marqué « Worn at import ». Un héros nu n'a pas de build ; une pièce mise depuis dans un emplacement alors vide reste en place (R-435).
