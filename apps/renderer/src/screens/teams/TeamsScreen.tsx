@@ -53,7 +53,7 @@ import { TEAM_MODES_KEY, parseTeamModes } from "../../lib/storage/teamModes.js";
 import {
   addMember, addTeam, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberRule, setMemberTeamCritRate,
   TEAM_NAME_MAX, validTeamName, type Team,
-  type PlanPart,
+  type LooseGems, type PlanPart,
 } from "../../lib/teams/teams.js";
 import {
   addCustomBoss, addCustomMode, bossLabel, modesOf, moveTargets, removeCustomBoss, removeCustomMode, resolvePlace, samePlace,
@@ -76,6 +76,8 @@ import { BossGrid, Breadcrumb, ModeHub, PlaceArt } from "./TeamsModes.js";
 import { newId, TeamCard, TeamLine, type HeroView } from "./TeamCard.js";
 
 interface TeamsScreenProps {
+  /** The inventory's stacks, its loose gems among them (`buildStaleness`). */
+  loose?: LooseGems;
   inventory: Inventory | null;
   game: GameData | null;
   teams: Team[];
@@ -135,7 +137,7 @@ const HUB: TeamsView = { mode: null, boss: null, unsorted: false, compact: false
 const stampNow = () => Date.now();
 const TEAM_MODES_CODEC = { deserialize: parseTeamModes };
 
-export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, teamBuildProgress, onSuggestSupporters, supporterProposal = null, onDismissProposal, lineups = [], worldBossDeck = null, ranked = null, userGeasLevels = null, userCodexLevel = null, rift = null, riftWins = null, now: nowProp }: TeamsScreenProps) {
+export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, heroPriority, defaultReforgeMode, defaultRerollPotential, onOptimizeMember, onAddToWorklist, teamBuild = null, teamBuildReasons = {}, optimizerSolving = false, presetsPassRunning = false, onBuildTeam, onCancelTeamBuild, teamBuildProgress, onSuggestSupporters, supporterProposal = null, onDismissProposal, lineups = [], worldBossDeck = null, ranked = null, userGeasLevels = null, userCodexLevel = null, rift = null, riftWins = null, now: nowProp }: TeamsScreenProps) {
   const [draftName, setDraftName] = useState("");
   // "Live now" is read at mount (a tab reopened reads it again).
   const [mountedAt] = useState(stampNow);
@@ -227,7 +229,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
       key={season.season}
       season={season} mode={mode} deck={worldBossDeck} ranked={ranked} teams={teams} onTeamsChange={onTeamsChange}
       inventory={inventory} game={game} userGeasLevels={userGeasLevels} userCodexLevel={userCodexLevel}
-      heroes={heroes} roster={pickerHeroes} pieceByUid={pieceByUid}
+      heroes={heroes} roster={pickerHeroes} pieceByUid={pieceByUid} loose={loose}
       blankFilters={() => filterDefaults(defaultReforgeMode, defaultRerollPotential)} now={now}
       teamBuild={teamBuild} progress={teamBuildProgress} reasons={teamBuildReasons} blockedOf={blockedOf}
       onBuild={onBuildTeam} onCancel={onCancelTeamBuild} onSuggest={onSuggestSupporters} proposal={supporterProposal} onDismiss={onDismissProposal} onOptimize={onOptimizeMember} onAddToWorklist={onAddToWorklist}
@@ -383,7 +385,7 @@ export function TeamsScreen({ inventory, game, teams, onTeamsChange, heroPriorit
             const common = {
               blocked,
               uses: team.place?.mode === CHAOS_RIFT_MODE ? uses : null,
-              team, game, inventory, heroes, pieceByUid,
+              team, game, inventory, heroes, pieceByUid, loose,
               building: teamBuild?.teamId === team.id ? teamBuild : null,
               buildBlocked: blocked ?? blockedOf(team),
               onAddToWorklist,

@@ -1135,7 +1135,10 @@ chemin, à la suite des Talismans (`teamBuffsOf`), mais s'ajoutent en entier (`s
 est **périmé** (`buildStaleness`) quand une de ses pièces n'est plus dans l'inventaire, qu'un membre placé
 avant lui (après un réordonnancement ou un nouveau build) a retenu une de ses pièces, ou que son Talisman a la
 main stat du Talisman d'un membre placé avant lui (« same talisman main stat as ‹héros› (member n) », le
-Talisman cerclé d'ambre) : il reste affiché, marqué « Stale » avec sa raison, et ne part pas dans « + Worklist ».
+Talisman cerclé d'ambre), ou qu'il ne reste pas assez d'exemplaires d'une de ses gemmes une fois servis les héros placés
+avant lui. Les exemplaires comptés sont ceux sertis et ceux **libres dans l'inventaire** (`stock.items` d'App, relu à
+chaque import, argument `loose`), chacun pour un seul build ; stock illisible : les sertis seuls. Le solveur, lui, ne
+prend toujours que des gemmes serties. Un build périmé reste affiché, marqué « Stale » avec sa raison, et ne part pas dans « + Worklist ».
 
 **Optimizer en contexte de team.** « Optimize → » d'un membre ouvre l'Optimizer sur ce héros (App :
 `builderTeam` → `teamContextOf`, qui recalcule l'exclusion à chaque changement des teams) : bannière « Team:

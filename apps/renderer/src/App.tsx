@@ -681,6 +681,7 @@ export function App() {
               <ScreenErrorBoundary>
                 <TeamsScreen
                   inventory={inv}
+                  loose={stock?.items}
                   game={game}
                   teams={teams}
                   onTeamsChange={setTeams}

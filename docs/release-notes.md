@@ -15,6 +15,7 @@
 ### Teams
 - **World Boss plan: one build order for your two teams**: the heroes of Team 1 and Team 2 are in a single list. Drag them, or use
   ▲▼, to choose who picks among your gear first, whatever their team. Positions and turn order in the fight don't change.
+- **Builds no longer marked « Stale » by mistake**: when a gem of the build is loose in your inventory, it now counts.
 
 ## [2.8.0] — 2026-12-23
 

@@ -350,10 +350,15 @@ export function reservedGemIds(team: Team, heroUid: string, pieces: TeamPieces, 
   return [...(outside?.gemIds ?? []), ...team.members.flatMap((m) => (m.heroUid === heroUid || !m.build ? [] : gemsFromElsewhere(m.build, pieces)))];
 }
 
+/** The inventory's stacks by item id (`AccountStock.items`); a gem's item id is
+ *  its OptionID. Absent or null: not read, only the socketed gems count. */
+export type LooseGems = Readonly<Record<string, number>> | null;
+
 const gemTotals = new WeakMap<TeamPieces, Map<number, number>>();
 
-/** The gems of `heroUid`'s build that the heroes before leave too few of. */
-function gemsTakenOf(team: Team, heroUid: string, build: TeamBuild, pieces: TeamPieces, outside?: TeamOutside): Array<{ gem: number; byHeroUid: string }> {
+/** The gems of `heroUid`'s build that the heroes before leave too few of, the
+ *  loose ones counted: one copy serves one build. */
+function gemsTakenOf(team: Team, heroUid: string, build: TeamBuild, pieces: TeamPieces, outside?: TeamOutside, loose?: LooseGems): Array<{ gem: number; byHeroUid: string }> {
   if (!build.gemAllocation) return [];
   const before: Array<{ heroUid: string; ids: readonly number[] }> = [...(outside?.gemsBefore ?? [])];
   for (const m of team.members) {
@@ -365,7 +370,7 @@ function gemsTakenOf(team: Team, heroUid: string, build: TeamBuild, pieces: Team
   if (!left) gemTotals.set(pieces, left = countOf(socketed(pieces.keys(), pieces)));
   const used = countOf(before.flatMap((b) => b.ids));
   return [...countOf(gemsUsed(build, pieces))].flatMap(([gem, n]) => {
-    const by = n > (left.get(gem) ?? 0) - (used.get(gem) ?? 0) ? before.filter((b) => b.ids.includes(gem)).at(-1) : undefined;
+    const by = n > (left.get(gem) ?? 0) + (loose?.[gem] ?? 0) - (used.get(gem) ?? 0) ? before.filter((b) => b.ids.includes(gem)).at(-1) : undefined;
     return by ? [{ gem, byHeroUid: by.heroUid }] : [];
   });
 }
@@ -459,7 +464,7 @@ export interface BuildStaleness {
  *  (`pieces`: a uid it doesn't hold is gone); null when the member has no
  *  build (or isn't in the team). A Talisman itself taken by an earlier member
  *  says so once, as a taken piece, not again by its main stat. */
-export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside): BuildStaleness | null {
+export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside, loose?: LooseGems): BuildStaleness | null {
   const member = team.members.find((m) => m.heroUid === heroUid);
   if (!member?.build) return null;
   const claims = earlierClaims(team, heroUid);
@@ -485,7 +490,7 @@ export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces, 
       if (by) talismanMainTaken.push({ stat, byHeroUid: by });
     }
   }
-  const gemsTaken = gemsTakenOf(team, heroUid, member.build, pieces, outside);
+  const gemsTaken = gemsTakenOf(team, heroUid, member.build, pieces, outside, loose);
   return {
     stale: missing.length > 0 || taken.length > 0 || talismanMainTaken.length > 0 || gemsTaken.length > 0,
     missing, taken, talismanMainTaken, ...(gemsTaken.length > 0 ? { gemsTaken } : {}),
@@ -500,10 +505,10 @@ export interface TeamWorklistPlan {
   stale: string[];
 }
 
-export function teamWorklistPlan(team: Team, pieces: TeamPieces, outsideOf?: (heroUid: string) => TeamOutside | undefined): TeamWorklistPlan {
+export function teamWorklistPlan(team: Team, pieces: TeamPieces, outsideOf?: (heroUid: string) => TeamOutside | undefined, loose?: LooseGems): TeamWorklistPlan {
   const plan: TeamWorklistPlan = { ready: [], noBuild: [], stale: [] };
   for (const m of team.members) {
-    const s = buildStaleness(team, m.heroUid, pieces, outsideOf?.(m.heroUid));
+    const s = buildStaleness(team, m.heroUid, pieces, outsideOf?.(m.heroUid), loose);
     if (!s) plan.noBuild.push(m.heroUid);
     else if (s.stale) plan.stale.push(m.heroUid);
     else plan.ready.push(m);

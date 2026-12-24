@@ -18,7 +18,7 @@ import { loosenedNote, placeRanked, rankedHeroes } from "../../lib/teams/rankedT
 import type { Ranked } from "../../hooks/useLineups.js";
 import { rankedPicks } from "./rankedPicks.js";
 import { RankedPanel } from "./RankedPanel.js";
-import { buildPieces, buildStaleness, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { buildPieces, buildStaleness, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type LooseGems, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import {
   addToPlan, placeSupporters, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveInOrder, moveToPosition, partsOf, planHeroes, planOf, planOrder, planOutside, positionsOf, starsOwned, type PlanStep,
@@ -53,6 +53,8 @@ export interface WorldBossPlanProps {
   heroes: ReadonlyMap<string, HeroView>;
   roster: Character[];
   pieceByUid: ReadonlyMap<string, GearPiece>;
+  /** The inventory's stacks, its loose gems among them (`buildStaleness`). */
+  loose?: LooseGems;
   blankFilters: () => SolverFilters;
   now: number;
   teamBuild: TeamBuildState | null;
@@ -71,7 +73,7 @@ export interface WorldBossPlanProps {
 }
 
 export function WorldBossPlan(props: WorldBossPlanProps) {
-  const { season, mode, deck, ranked = null, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onSuggest, proposal, onDismiss, onOptimize, onAddToWorklist } = props;
+  const { season, mode, deck, ranked = null, teams, onTeamsChange, inventory, game, userGeasLevels, userCodexLevel, heroes, roster, pieceByUid, loose, blankFilters, now, teamBuild, progress, reasons, blockedOf, onBuild, onCancel, onSuggest, proposal, onDismiss, onOptimize, onAddToWorklist } = props;
   const [picked, setPicked] = useState<string | null>(null);
   /** The place whose line is open. */
   const [open, setOpen] = useState<{ part: PlanPart; slot: number } | null>(null);
@@ -141,7 +143,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   };
   const order = planOrder(Object.fromEntries(parts.map((p) => [p, plan[p]])));
   const turnOf = (uid: string) => order.findIndex((s) => s.member.heroUid === uid);
-  const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t)).entries).sort((a, b) => turnOf(a.heroUid) - turnOf(b.heroUid));
+  const entries = built.flatMap((t) => teamWorklistFor(t, inventory, game, () => "", 0, outsideOf(t), loose).entries).sort((a, b) => turnOf(a.heroUid) - turnOf(b.heroUid));
   const lineup = order.filter((s) => s.part !== "supporters");
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
 
@@ -170,7 +172,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   /** Why a member needs a look: no build found, or a stale one. */
   const noteOf = (team: Team, m: TeamMember): string | null => {
     if (!m.build) return reasons[team.id]?.[m.heroUid] ? `No build: ${reasons[team.id]![m.heroUid]}` : null;
-    return buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))?.stale ? "Stale build, click to see why" : loosenedNote(m.build);
+    return buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid), loose)?.stale ? "Stale build, click to see why" : loosenedNote(m.build);
   };
   // The line under a portrait for the new Combat Power, only once there is one.
   const cellH = (faces: readonly Place[], bonus: boolean) => FACE + (bonus ? 23 : 16) + (faces.some((p) => p.then !== p.wears) ? 14 : 0);
@@ -254,7 +256,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
     return (
       <MemberRow
         member={m} index={index} count={lineup.length} hero={heroes.get(m.heroUid) ?? null}
-        staleness={buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid))}
+        staleness={buildStaleness(team, m.heroUid, pieceByUid, outsideOf(team)(m.heroUid), loose)}
         nameOf={nameOf} positionOf={(uid) => lineup.findIndex((s) => s.member.heroUid === uid) + 1} game={game} pieceByUid={pieceByUid}
         {...(support ? { lead: <span /> } : fighters.length > 1 ? { tag: <span className="shrink-0 rounded-full border border-white/12 bg-white/5 px-1.5 text-[10.5px] text-zinc-300">{TITLE[part]}</span> } : {})}
         idle={wears == null ? "No build yet" : `No build yet, wears ${num(wears)} CP`}

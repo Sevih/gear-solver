@@ -16,7 +16,7 @@ import { toEngineSlot } from "../../design/tokens.js";
 import { GearGrid } from "../../design/GearGrid.js";
 import { buildSlotUid } from "../../lib/solver/buildSlots.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
-import { buildStaleness, TEAM_MAX_MEMBERS, TEAM_NAME_MAX, validTeamName, type BuildStaleness, type Team, type TeamMember, type TeamOutside } from "../../lib/teams/teams.js";
+import { buildStaleness, TEAM_MAX_MEMBERS, TEAM_NAME_MAX, validTeamName, type BuildStaleness, type LooseGems, type Team, type TeamMember, type TeamOutside } from "../../lib/teams/teams.js";
 import { samePlace, type MoveTarget, type TeamPlace } from "../../lib/teams/teamModes.js";
 import { teamWorklistFor, type TeamWorklist } from "../../lib/teams/teamWorklist.js";
 import type { TeamBuildState } from "./useTeamBuild.js";
@@ -41,8 +41,8 @@ export const newId = () => crypto.randomUUID();
 export type OutsideOf = (heroUid: string) => TeamOutside | undefined;
 
 /** What "+ Worklist" would push now, and the members it leaves out. */
-export function worklistPlanOf(team: Team, inventory: Inventory, game: GameData | null, nameOf: (uid: string) => string): { plan: TeamWorklist; skipped: string[] } {
-  const plan = teamWorklistFor(team, inventory, game, () => "", 0);
+export function worklistPlanOf(team: Team, inventory: Inventory, game: GameData | null, nameOf: (uid: string) => string, loose?: LooseGems): { plan: TeamWorklist; skipped: string[] } {
+  const plan = teamWorklistFor(team, inventory, game, () => "", 0, undefined, loose);
   const skipped = [
     plan.stale.length > 0 && `${plan.stale.length} stale (${plan.stale.map(nameOf).join(", ")})`,
     plan.noBuild.length > 0 && `${plan.noBuild.length} without a build (${plan.noBuild.map(nameOf).join(", ")})`,
@@ -66,7 +66,9 @@ function PlayedBadge({ team }: { team: Team }) {
 
 /** "Build team" / Cancel and "+ Worklist" — the card's header and the
  *  compact line share them. */
-function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, showSkipped }: {
+function TeamActions({ loose, team, inventory, game, nameOf, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, showSkipped }: {
+  /** The inventory's stacks, its loose gems among them (`buildStaleness`). */
+  loose?: LooseGems;
   /** Why "+ Worklist" waits (a team not saved), null when it doesn't. */
   blocked?: string | null;
   team: Team;
@@ -82,10 +84,10 @@ function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, bl
    *  it in the tooltip). */
   showSkipped: boolean;
 }) {
-  const { plan, skipped } = useMemo(() => worklistPlanOf(team, inventory, game, nameOf), [team, inventory, game, nameOf]);
+  const { plan, skipped } = useMemo(() => worklistPlanOf(team, inventory, game, nameOf, loose), [team, inventory, game, nameOf, loose]);
   const queue = () => {
     if (!onAddToWorklist) return;
-    const fresh = teamWorklistFor(team, inventory, game, newId, Date.now());
+    const fresh = teamWorklistFor(team, inventory, game, newId, Date.now(), undefined, loose);
     if (fresh.entries.length > 0) onAddToWorklist(team.name, fresh.entries);
   };
   return (
@@ -121,7 +123,9 @@ function TeamActions({ team, inventory, game, nameOf, building, buildBlocked, bl
 
 /** A team on one line (Compact): name, members, how many are built / stale,
  *  Build team and + Worklist; a click on the name unfolds it. */
-export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, onUnfold, uses = null }: {
+export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, buildBlocked, blocked = null, onAddToWorklist, onBuild, onCancelBuild, onUnfold, uses = null, loose }: {
+  /** The inventory's stacks, its loose gems among them (`buildStaleness`). */
+  loose?: LooseGems;
   blocked?: string | null;
   team: Team;
   game: GameData | null;
@@ -138,7 +142,7 @@ export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, 
 }) {
   const nameOf = (uid: string) => heroes.get(uid)?.name ?? "Unknown hero";
   const built = team.members.filter((m) => m.build).length;
-  const stale = team.members.filter((m) => buildStaleness(team, m.heroUid, pieceByUid)?.stale).length;
+  const stale = team.members.filter((m) => buildStaleness(team, m.heroUid, pieceByUid, undefined, loose)?.stale).length;
   const incomplete = team.members.filter((m) => m.build && lineupBuildMissing(m.build) > 0).length;
   const solving = building ? team.members.findIndex((m) => m.heroUid === building.heroUid) : -1;
   const summary = [
@@ -165,7 +169,7 @@ export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, 
       </div>
       <span className={cx("text-[11px]", stale > 0 ? "text-amber-200" : solving >= 0 ? "text-cyan-200" : "text-zinc-400")}>{summary}</span>
       <div className="ml-auto flex items-center gap-1.5">
-        <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped={false} />
+        <TeamActions loose={loose} team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped={false} />
       </div>
     </div>
   );
@@ -202,8 +206,10 @@ function MoveToPicker({ team, targets, refusal, onMoveTo }: { team: Team; target
 
 export function TeamCard({
   team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onSetRule, onOptimize, onAddToWorklist,
-  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null, uses = null,
+  building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null, uses = null, loose,
 }: {
+  /** The inventory's stacks, its loose gems among them (`buildStaleness`). */
+  loose?: LooseGems;
   /** A Chaos Rift team: the waves each hero won in the Rift in progress. */
   uses?: HeroUses | null;
   /** Under the header: what the team waits for (a draft's bar). */
@@ -288,7 +294,7 @@ export function TeamCard({
         <span className="font-mono text-[11px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
         {onMoveTo && <MoveToPicker team={team} targets={targets} refusal={moveRefusal} onMoveTo={onMoveTo} />}
         <div className="ml-auto flex items-center gap-1.5">
-          <TeamActions team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped />
+          <TeamActions loose={loose} team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped />
           <button
             type="button"
             onClick={() => { if (confirmDelete) onDelete(); else setConfirmDelete(true); }}
@@ -312,7 +318,7 @@ export function TeamCard({
             index={i}
             count={team.members.length}
             hero={heroes.get(m.heroUid) ?? null}
-            staleness={buildStaleness(team, m.heroUid, pieceByUid)}
+            staleness={buildStaleness(team, m.heroUid, pieceByUid, undefined, loose)}
             nameOf={nameOf}
             positionOf={(uid) => team.members.findIndex((x) => x.heroUid === uid) + 1}
             game={game}

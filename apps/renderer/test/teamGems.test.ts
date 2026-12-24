@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Inventory } from "@gear-solver/core";
 import { buildGemPool } from "../src/lib/solver/gems.js";
-import { buildStaleness, gemsFromElsewhere, gemsUsed, reservedGemIds, reservedGemPieces, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
+import { buildStaleness, gemsFromElsewhere, gemsUsed, reservedGemIds, reservedGemPieces, teamWorklistPlan, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
 import { planOutside } from "../src/lib/teams/worldBossPlan.js";
 
 // Gem 7 has two copies: on tA and on tX, worn by a hero outside the team.
@@ -34,6 +34,26 @@ describe("a gem serves once", () => {
   });
 });
 
+describe("a gem free in the inventory", () => {
+  const t = team({}, ["a", build("tA", 7, 7)], ["b", build("tB", 7)], ["c", build("tB", 7)]);
+  const stale = (uid: string, loose?: Record<string, number> | null) => buildStaleness(t, uid, pieces, undefined, loose)?.gemsTaken ?? [];
+  it("serves the build short of it, once: the next one needs another copy", () => {
+    expect(stale("b", { 7: 1 })).toEqual([]);
+    expect(stale("c", { 7: 1 })).toEqual([{ gem: 7, byHeroUid: "b" }]);
+    expect(stale("c", { 7: 2 })).toEqual([]);
+  });
+  it("another gem is no help; stock not read: as before", () => {
+    for (const loose of [{ 3: 5 }, {}, null, undefined] as Array<Record<string, number> | null | undefined>) expect(stale("b", loose)).toEqual([{ gem: 7, byHeroUid: "a" }]);
+  });
+  it("a stock read again counts, on the same pieces", () => {
+    expect([stale("b", { 7: 1 }).length, stale("b", { 7: 0 }).length, stale("b", { 7: 1 }).length]).toEqual([0, 1, 0]);
+  });
+  it("« + Worklist » follows", () => {
+    expect(teamWorklistPlan(t, pieces).ready.map((m) => m.heroUid)).toEqual(["a"]);
+    expect(teamWorklistPlan(t, pieces, undefined, { 7: 2 }).stale).not.toContain("b");
+  });
+});
+
 describe("over a World Boss plan", () => {
   const place = { mode: "world-boss", boss: "V" };
   const one = team({ id: "1", plan: "team1", place }, ["a", null]);
@@ -47,6 +67,13 @@ describe("over a World Boss plan", () => {
   it("a supporter's build is stale once a fighter uses its gems", () => {
     const fighter = team({ id: "1", plan: "team1", place }, ["a", build("tB", 7)]);
     expect(buildStaleness(sup, "s1", pieces, planOutside([fighter, sup], sup, "s1", pieces))?.gemsTaken).toEqual([{ gem: 7, byHeroUid: "a" }]);
+  });
+  it("a free gem serves one build over the two teams and the supporters", () => {
+    const parts = [team({ id: "1", plan: "team1", place }, ["a", build("tB", 7)]), team({ id: "2", plan: "team2", place }, ["b", build("tX", 7)]), sup];
+    const short = (t: Team, uid: string, n: number) => buildStaleness(t, uid, pieces, planOutside(parts, t, uid, pieces), { 7: n })!.gemsTaken?.map((g) => g.byHeroUid) ?? [];
+    // Two copies on pieces, four used.
+    expect([0, 1, 2].map((n) => short(sup, "s1", n))).toEqual([["b"], ["b"], []]);
+    expect(short(parts[1]!, "b", 0)).toEqual([]);
   });
   it("a build solved without gems keeps its pieces and holds none of their gems, its own team included", () => {
     const bare = { ...build("tA", 0, 0), noGems: true } as TeamBuild;

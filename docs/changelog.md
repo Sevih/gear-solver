@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🏆 Teams : un build n'est plus « Stale » quand sa gemme est libre dans l'inventaire (2026-12-24)
+
+- ✅ Les gemmes libres comptent avec les gemmes serties, relues à chaque import. Un exemplaire ne sert qu'un build, dans une équipe comme dans tout un plan World Boss. Stock illisible : comme avant.
+- ✅ Cartes, ligne compacte, plan World Boss et « + Worklist » suivent la même règle. Le solveur ne change pas.
+
 ### 🏆 Teams › World Boss : un seul ordre de build pour les deux équipes (demande du 23/12, 2026-12-23)
 
 - ✅ « Build order » : les héros de Team 1 et Team 2 dans une seule liste, glisser-déposer et ▲▼, avec les réglages des équipes ordinaires. Un héros de Team 2 peut passer avant un de Team 1.
