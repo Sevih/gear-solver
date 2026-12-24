@@ -36,7 +36,7 @@ export interface CpuCoresStatus {
   /** Logical cores of each choice. */
   efficiencyCores: number;
   totalCores: number;
-  /** Why the choice is not in force, null when it is. */
+  /** Why the choice is not in force, in our words (Windows' are in the log), null when it is. */
   error: string | null;
 }
 
@@ -101,13 +101,19 @@ export interface CpuCoresDeps {
 }
 
 export interface CpuCores {
+  /** Cores that could not be read are read again. */
   status(): Promise<CpuCoresStatus>;
   choose(choice: CoreChoice): Promise<CpuCoresStatus>;
   /** The window's process, at each navigation. */
   window(pid: number): void;
+  /** The window's process died: the next one may get the same number. */
+  windowGone(): void;
   /** The setting exists here and is off: worth a word after a crash. */
   canOffer(): boolean;
 }
+
+const UNREAD = "Windows did not say which cores are which.";
+const REFUSED = "Windows did not accept the change.";
 
 function readChoice(file: string): CoreChoice {
   try {
@@ -134,9 +140,11 @@ export function createCpuCores({ file, log, warn, platform = process.platform, r
     probing ??= platform !== "win32" ? Promise.resolve() : run(PROBE, {}).then((out) => {
       layout = parseCpuSets(Buffer.from(out, "base64"));
       log(layout ? `processor cores: ${layout.efficiencyCount} efficiency of ${layout.totalCount}` : "processor cores: one kind only");
+      error = null;
     }).catch((err: unknown) => {
-      error = messageOf(err);
-      warn(`processor cores not read: ${error}`);
+      error = UNREAD;
+      probing = null; // the next call tries again
+      warn(`processor cores not read: ${messageOf(err)}`);
     });
     return probing;
   }
@@ -154,13 +162,14 @@ export function createCpuCores({ file, log, warn, platform = process.platform, r
     try {
       const got = await run(APPLY, { GS_PID: String(target), GS_MASK: mask });
       if (got !== mask) throw new Error(`Windows kept another set of cores (${got})`);
+      if (pid !== target) return; // the window died or moved on meanwhile
       held = wanted === "efficiency" ? target : null;
       error = null;
       log(`window process ${target}: ${wanted === "efficiency" ? "efficiency cores only" : "all cores"}`);
     } catch (err) {
-      if (pid !== target) return; // the window died or moved on meanwhile
-      error = messageOf(err);
-      warn(`processor cores not set (${wanted}, process ${target}): ${error}`);
+      if (pid !== target) return;
+      error = REFUSED;
+      warn(`processor cores not set (${wanted}, process ${target}): ${messageOf(err)}`);
     }
   }
 
@@ -170,7 +179,9 @@ export function createCpuCores({ file, log, warn, platform = process.platform, r
   }
 
   async function status(): Promise<CpuCoresStatus> {
+    const known = layout !== null;
     await probe();
+    if (!known && layout) void enqueue(); // read at last: the choice may wait for it
     await queue;
     return {
       // Cores that can't be read hide the setting, unless it is on: then why it does nothing.
@@ -197,6 +208,10 @@ export function createCpuCores({ file, log, warn, platform = process.platform, r
     window(next) {
       pid = next;
       void enqueue();
+    },
+    windowGone() {
+      pid = null;
+      held = null;
     },
     canOffer: () => layout !== null && choice === "all",
   };

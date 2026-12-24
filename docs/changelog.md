@@ -11,7 +11,7 @@
 ### 🌡️ Settings › Solver : « Processor cores » (demande du 24/12, 2026-12-24)
 
 - ✅ Windows, processeur à deux types de cœurs : « Efficiency cores only » garde le processus de la fenêtre, workers compris, sur les cœurs E. « All » par défaut ; caché ailleurs. Le choix reste sur ce PC (`cpu-cores.json`), hors sauvegarde et synchro.
-- ✅ Posé par l'app, sans droits administrateur, d'après la liste des cœurs que donne Windows. Reposé au lancement et après un plantage. Un refus est écrit dans les réglages et dans `main.log`, l'app continue.
+- ✅ Posé par l'app, sans droits administrateur, d'après la liste des cœurs que donne Windows. Reposé au lancement et après un plantage. Un refus est dit dans les réglages, le détail est dans `main.log`, l'app continue. Des cœurs illisibles au lancement sont relus à l'ouverture de Settings › Solver (R-440 à R-442).
 - ✅ Le nombre de workers automatique suit les cœurs permis (11 sur 12 au lieu de 27).
 - ✅ Après un plantage pendant un calcul, la boîte « The window stopped working » propose ce réglage s'il existe et n'est pas mis.
 - Le jeu lancé depuis l'app garde tous les cœurs : seul le processus de la fenêtre est limité.

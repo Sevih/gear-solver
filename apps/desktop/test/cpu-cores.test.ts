@@ -99,11 +99,12 @@ describe("createCpuCores", () => {
     let no: Error | string | null = new Error("Access is denied");
     const p = pc(HYBRID, { refuse: () => no }), cores = p.make();
     cores.window(100);
-    expect(await cores.choose("efficiency")).toMatchObject({ available: true, choice: "efficiency", error: "Access is denied" });
+    expect(await cores.choose("efficiency")).toMatchObject({ available: true, choice: "efficiency", error: "Windows did not accept the change." });
     expect(p.warn).toHaveBeenCalledWith("processor cores not set (efficiency, process 100): Access is denied");
     no = ALL_MASK;
     cores.window(100);
-    expect((await cores.status()).error).toContain("kept another set of cores");
+    expect((await cores.status()).error).toBe("Windows did not accept the change.");
+    expect(p.warn).toHaveBeenLastCalledWith(expect.stringContaining("kept another set of cores"));
     no = null;
     cores.window(100);
     expect((await cores.status()).error).toBeNull();
@@ -135,7 +136,31 @@ describe("createCpuCores", () => {
     const p = pc(new Error("blocked")), cores = p.make();
     expect(await cores.status()).toMatchObject({ available: false });
     expect(p.warn).toHaveBeenCalledWith("processor cores not read: blocked");
-    expect(await cores.choose("efficiency")).toMatchObject({ available: true, error: "blocked" });
+    expect(await cores.choose("efficiency")).toMatchObject({ available: true, error: "Windows did not say which cores are which." });
+  });
+
+  it("cores read at a later try: shown, and the choice applied (R-440)", async () => {
+    let blocked = true;
+    const p = pc(HYBRID);
+    writeFileSync(p.file, JSON.stringify({ choice: "efficiency" }));
+    const cores = createCpuCores({ file: p.file, log: p.log, warn: p.warn, platform: "win32", run: (c, env) => (blocked ? Promise.reject(new Error("blocked")) : p.run(c, env)) });
+    cores.window(100);
+    expect((await cores.status()).error).not.toBeNull();
+    blocked = false;
+    expect(await cores.status()).toMatchObject({ available: true, efficiencyCores: 12, error: null });
+    expect(p.masks).toEqual([["100", E_MASK]]);
+    await cores.status();
+    expect(p.run).toHaveBeenCalledTimes(2);
+  });
+
+  it("a new window with the dead one's process number is held too (R-441)", async () => {
+    const p = pc(HYBRID), cores = p.make();
+    cores.window(100);
+    await cores.choose("efficiency");
+    cores.windowGone();
+    cores.window(100);
+    await cores.status();
+    expect(p.masks).toEqual([["100", E_MASK], ["100", E_MASK]]);
   });
 
   it("a broken file counts as All", async () => {

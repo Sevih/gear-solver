@@ -128,6 +128,7 @@ async function createWindow(): Promise<void> {
     ask: (options) => dialog.showMessageBox(win, options).then((r) => r.response),
     offerCores: () => cpuCores.canOffer(),
   });
+  win.webContents.on("render-process-gone", () => cpuCores.windowGone());
   // At each navigation, so a window reloaded after a crash, in a new process,
   // is held on the chosen cores again.
   win.webContents.on("did-navigate", () => cpuCores.window(win.webContents.getOSProcessId()));

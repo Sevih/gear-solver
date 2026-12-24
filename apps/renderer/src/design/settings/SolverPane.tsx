@@ -7,7 +7,7 @@
  * defaults, bounds and texts come from `lib/settings.ts`; the settings applied
  * at once live in Settings › Display (`DisplayPane.tsx`).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cx } from "../cx.js";
 import type { CpuCoresStatus } from "../../lib/cpuCores.js";
 import { resolveWorkerCount } from "../../lib/solver/orchestrator.js";
@@ -70,7 +70,7 @@ function ProcessorCores({ status, choose }: { status: CpuCoresStatus; choose: Cp
             {efficiency ? `Efficiency · ${status.efficiencyCores} of ${status.totalCores} cores` : `All · ${status.totalCores} cores`}
           </span>
         ) : (
-          <span role="alert" className="mt-0.5 text-[11.5px] leading-snug text-amber-300">Not applied, the app runs as before: {status.error}</span>
+          <span role="alert" className="mt-0.5 text-[11.5px] leading-snug text-amber-300">Not applied: {status.error}</span>
         )}
       </div>
       <div className="flex shrink-0 overflow-hidden rounded-md border border-white/12">
@@ -88,6 +88,11 @@ export function SolverPane({
   showAdvanced: boolean;
   onToggleAdvanced: () => void;
 }) {
+  // Not shown at launch: the cores may not have been read, ask once more.
+  const { cpuCores } = solver;
+  const missing = cpuCores != null && !cpuCores.status?.available;
+  const refresh = cpuCores?.refresh;
+  useEffect(() => { if (missing) refresh?.(); }, [missing, refresh]);
   const cores = availableCores();
   const autoEffective = resolveWorkerCount(null);
   const isAuto = solver.workerCount == null;

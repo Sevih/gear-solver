@@ -52,7 +52,7 @@ describe("Settings › Solver › Processor cores", () => {
     expect(pane(status({ choice: "efficiency" }))).toContain("Efficiency · 12 of 28 cores");
   });
   it("says why it is not applied", () => {
-    expect(pane(status({ choice: "efficiency", error: "Access is denied" }))).toContain("Not applied, the app runs as before: Access is denied");
+    expect(pane(status({ choice: "efficiency", error: "Windows did not accept the change." }))).toContain("Not applied: Windows did not accept the change.");
   });
   it("the pane's reset puts All back", () => {
     const choose = vi.fn();
