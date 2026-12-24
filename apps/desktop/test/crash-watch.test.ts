@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MessageBoxOptions } from "electron";
-import { childGoneLine, rendererGoneDialog, watchWindow } from "../src/crash-watch.js";
+import { childGoneLine, rendererGoneDialog, rendererGoneLine, SAMPLE_MS, watchWindow, type MemorySample } from "../src/crash-watch.js";
 
 type Gone = (e: unknown, d: { reason: string; exitCode: number }) => void;
 
@@ -8,22 +8,49 @@ function setup(answer: number | Error, destroyed: { value: boolean } = { value: 
   let gone: Gone | null = null;
   const reload = vi.fn(), close = vi.fn(), warn = vi.fn();
   const ask = vi.fn((_o: MessageBoxOptions) => answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer));
+  const memory = vi.fn((): MemorySample | null => null);
+  let closed: () => void = () => {};
   const win = {
+    once: (_name: string, cb: () => void) => { closed = cb; },
     isDestroyed: () => destroyed.value, close,
     webContents: { on: (name: string, cb: Gone) => { if (name === "render-process-gone") gone = cb; }, reload },
   };
-  watchWindow(win as unknown as Parameters<typeof watchWindow>[0], { warn, ask });
-  return { die: async (reason: string, exitCode = 5) => { gone!({}, { reason, exitCode }); await new Promise((r) => setTimeout(r, 0)); }, reload, close, warn, ask };
+  watchWindow(win as unknown as Parameters<typeof watchWindow>[0], { warn, memory, ask });
+  return { memory, closeWindow: () => closed(), die: async (reason: string, exitCode = 5) => { gone!({}, { reason, exitCode }); await new Promise((r) => setTimeout(r, 0)); }, reload, close, warn, ask };
 }
 
 describe("watchWindow", () => {
   it("logs the reason, asks, and reloads on Reload", async () => {
     const w = setup(0);
     await w.die("oom", -536870904);
-    expect(w.warn).toHaveBeenCalledWith("window renderer gone: oom, exit code -536870904");
+    expect(w.warn).toHaveBeenCalledWith("window renderer gone: oom, exit code -536870904 (0xE0000008, out of memory)");
     expect(w.ask.mock.calls[0]![0].message).toBe("The window ran out of memory.");
     expect(w.reload).toHaveBeenCalledTimes(1);
     expect(w.close).not.toHaveBeenCalled();
+  });
+
+  describe("the memory before the crash", () => {
+    afterEach(() => { vi.useRealTimers(); });
+
+    it("writes the last minute, starts over after it, and stops with the window", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const w = setup(0);
+      let used = 0;
+      w.memory.mockImplementation(() => ({ used: (used += 100), free: 9000.4 }));
+      vi.advanceTimersByTime(14 * SAMPLE_MS);
+      await w.die("crashed", -1073741819);
+      expect(w.warn).toHaveBeenLastCalledWith("window renderer gone: crashed, exit code -1073741819 (0xC0000005, access violation); memory every 5 s, MB: 300 400 500 600 700 800 900 1000 1100 1200 1300 1400; machine free: 9000");
+      await w.die("crashed", -36861);
+      expect(w.warn).toHaveBeenLastCalledWith("window renderer gone: crashed, exit code -36861 (0xFFFF7003)");
+      w.closeWindow();
+      w.memory.mockClear();
+      vi.advanceTimersByTime(3 * SAMPLE_MS);
+      expect(w.memory).not.toHaveBeenCalled();
+    });
+
+    it("says nothing of it when it can't be read", () => {
+      expect(rendererGoneLine({ reason: "killed", exitCode: 9 }, [])).toBe("window renderer gone: killed, exit code 9");
+    });
   });
 
   it("closes the window on Close", async () => {

@@ -16,6 +16,7 @@
 import { app, BrowserWindow, dialog, Menu, shell } from "electron";
 import type { Server } from "node:http";
 import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { freemem } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeAtomic } from "./atomic-write.js";
@@ -116,6 +117,12 @@ async function createWindow(): Promise<void> {
   // `loadURL` first: the startup catch below reports it and quits the app.
   watchWindow(win, {
     warn: (line) => dwarn("server", line),
+    memory: () => {
+      if (win.isDestroyed()) return null;
+      const pid = win.webContents.getOSProcessId();
+      const used = app.getAppMetrics().find((m) => m.pid === pid)?.memory.workingSetSize;
+      return used ? { used: used / 1024, free: freemem() / 1024 ** 2 } : null;
+    },
     ask: (options) => dialog.showMessageBox(win, options).then((r) => r.response),
   });
 

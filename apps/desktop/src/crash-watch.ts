@@ -27,21 +27,57 @@ export function rendererGoneDialog(reason: RenderProcessGoneDetails["reason"]): 
   };
 }
 
+/** Memory of the window's process and of the machine, in MB. */
+export interface MemorySample { used: number; free: number }
+
+/** Time between two samples, and how many are kept: the last minute. */
+export const SAMPLE_MS = 5_000;
+const KEPT = 12;
+
+/** The Windows codes that tell something on their own. */
+const EXIT_CODES: Record<string, string> = {
+  C0000005: "access violation",
+  80000003: "abort",
+  C0000409: "abort",
+  E0000008: "out of memory",
+};
+
+/** Log line of the window's death: the code as Windows writes it, and the
+ *  memory over the last minute (the process is gone, it can't be asked). */
+export function rendererGoneLine(d: Pick<RenderProcessGoneDetails, "reason" | "exitCode">, samples: readonly MemorySample[]): string {
+  const hex = (d.exitCode >>> 0).toString(16).toUpperCase();
+  const code = d.exitCode < 0 ? ` (0x${hex}${EXIT_CODES[hex] ? `, ${EXIT_CODES[hex]}` : ""})` : "";
+  const memory = samples.length > 0
+    ? `; memory every ${SAMPLE_MS / 1000} s, MB: ${samples.map((s) => Math.round(s.used)).join(" ")}; machine free: ${Math.round(samples.at(-1)!.free)}`
+    : "";
+  return `window renderer gone: ${d.reason}, exit code ${d.exitCode}${code}${memory}`;
+}
+
 export interface WindowWatchDeps {
   warn: (line: string) => void;
+  /** The window's process now, null when it can't be read. */
+  memory: () => MemorySample | null;
   /** Shows the dialog over the window, resolves to the button's index. */
   ask: (options: MessageBoxOptions) => Promise<number>;
 }
 
-type WatchedWindow = Pick<BrowserWindow, "isDestroyed" | "close"> & {
+type WatchedWindow = Pick<BrowserWindow, "isDestroyed" | "close" | "once"> & {
   webContents: Pick<BrowserWindow["webContents"], "on" | "reload">;
 };
 
 /** Log the death of the window's renderer and offer to reload it. */
 export function watchWindow(win: WatchedWindow, deps: WindowWatchDeps): void {
+  let samples: MemorySample[] = [];
+  const timer = setInterval(() => {
+    const now = deps.memory();
+    if (now) samples = [...samples, now].slice(-KEPT);
+  }, SAMPLE_MS);
+  timer.unref();
+  win.once("closed", () => clearInterval(timer));
   win.webContents.on("render-process-gone", (_e, details) => {
     if (details.reason === "clean-exit") return;
-    deps.warn(`window renderer gone: ${details.reason}, exit code ${details.exitCode}`);
+    deps.warn(rendererGoneLine(details, samples));
+    samples = [];
     if (win.isDestroyed()) return;
     deps.ask(rendererGoneDialog(details.reason)).then((button) => {
       if (win.isDestroyed()) return;

@@ -20,6 +20,10 @@
 - ✅ Une seule recherche par héros pour les classer ; les quatuors et les ordres gardent les deux recherches de SOLVE CP. Environ un quart de temps en moins, mêmes quatre héros proposés sur le compte d'essai.
 - Ne corrige pas le plantage de la fenêtre pendant ce calcul, cause encore cherchée.
 
+### 🩺 Un plantage de la fenêtre laisse plus de traces (demande du 24/12, 2026-12-24)
+
+- ✅ `main.log` donne le code de sortie comme Windows l'écrit (« 0xC0000005, access violation »), la mémoire de la fenêtre sur la dernière minute et celle qui restait libre sur le poste.
+
 ### 🔧 Dépendances (demande du 24/12, 2026-12-24)
 
 - ✅ React 19.3, Vite 8.4, vitest 5.1, Tailwind 4.3.5 et mises à jour mineures. Electron et electron-builder inchangés. Rien ne change à l'écran.
