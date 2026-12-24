@@ -60,7 +60,7 @@ function run(file: string, args: string[], timeout: number): Promise<string> {
  *  from a PowerShell 7 terminal, the app inherits that one's `PSModulePath`:
  *  Windows PowerShell would load its `Expand-Archive`, which calls a .NET
  *  method it doesn't have, and every extraction would fail. */
-function powershellEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
+export function powershellEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
   const inherited = Object.entries(process.env).filter(([k]) => k.toLowerCase() !== "psmodulepath");
   const modules = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "Modules");
   return { ...Object.fromEntries(inherited), PSModulePath: modules, ...extra };

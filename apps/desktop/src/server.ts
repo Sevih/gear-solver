@@ -21,6 +21,7 @@ import { join } from "node:path";
 import {
   BUNDLED_IMG,
   CAPTURE_OUT,
+  CPU_CORES_FILE,
   DERIVED,
   IMG_CACHE_DIR,
   REPO_ROOT,
@@ -33,6 +34,7 @@ import {
   findOuterpediaImagesDev,
 } from "./paths.js";
 import { createApiHandler, serveStatic } from "./api-handler.js";
+import { createCpuCores } from "./cpu-cores.js";
 import { resolveInside } from "./safe-path.js";
 import { dlog, dwarn } from "./log.js";
 import { getStatus as getUpdateStatus, triggerCheck as triggerUpdateCheck, installUpdate } from "./updater.js";
@@ -63,6 +65,13 @@ const CSP = [
   "form-action 'none'",
 ].join("; ");
 
+/** The cores the window's process may use; main.ts gives it that process. */
+export const cpuCores = createCpuCores({
+  file: CPU_CORES_FILE,
+  log: (line) => dlog("server", line),
+  warn: (line) => dwarn("server", line),
+});
+
 /** The shared API (api-handler.ts) wired to the packaged paths and
  *  electron-updater. */
 const api = createApiHandler({
@@ -78,6 +87,7 @@ const api = createApiHandler({
     bundledDir: BUNDLED_IMG,
     localCheckoutDir: IS_DEV ? findOuterpediaImagesDev() : null,
   },
+  cpuCores,
   update: { status: getUpdateStatus, check: triggerUpdateCheck, install: installUpdate },
 });
 

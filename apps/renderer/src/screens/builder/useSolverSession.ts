@@ -307,8 +307,9 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
   const selectBuildAt = useCallback((i: number | null) => setSelectedBuild(i != null ? displayedResults[i] ?? null : null), [displayedResults]);
   // Resolved solver worker-pool size — surfaced in the footer so the user can
   // confirm the search uses the whole machine. Recomputes when the override
-  // setting changes (Settings → Solver) so the read-out stays live.
-  const resolvedWorkers = useMemo(() => resolveWorkerCount(workerCount), [workerCount]);
+  // setting or the cores the app may use change (Settings → Solver) so the
+  // read-out stays live.
+  const resolvedWorkers = resolveWorkerCount(workerCount);
   // Apply the current stat/rating bands to the stored results without
   // re-solving. Re-anchors the selection to the new top row.
   const applyClientFilter = () => {

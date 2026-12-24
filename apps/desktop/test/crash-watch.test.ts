@@ -4,7 +4,7 @@ import { childGoneLine, rendererGoneDialog, rendererGoneLine, SAMPLE_MS, watchWi
 
 type Gone = (e: unknown, d: { reason: string; exitCode: number }) => void;
 
-function setup(answer: number | Error, destroyed: { value: boolean } = { value: false }) {
+function setup(answer: number | Error, destroyed: { value: boolean } = { value: false }, offer = false) {
   let gone: Gone | null = null;
   const reload = vi.fn(), close = vi.fn(), warn = vi.fn();
   const ask = vi.fn((_o: MessageBoxOptions) => answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer));
@@ -15,7 +15,7 @@ function setup(answer: number | Error, destroyed: { value: boolean } = { value: 
     isDestroyed: () => destroyed.value, close,
     webContents: { on: (name: string, cb: Gone) => { if (name === "render-process-gone") gone = cb; }, reload },
   };
-  watchWindow(win as unknown as Parameters<typeof watchWindow>[0], { warn, memory, ask });
+  watchWindow(win as unknown as Parameters<typeof watchWindow>[0], { warn, memory, ask, offerCores: () => offer });
   return { memory, closeWindow: () => closed(), die: async (reason: string, exitCode = 5) => { gone!({}, { reason, exitCode }); await new Promise((r) => setTimeout(r, 0)); }, reload, close, warn, ask };
 }
 
@@ -55,6 +55,29 @@ describe("watchWindow", () => {
 
     it("says nothing of it when it can't be read", () => {
       expect(rendererGoneLine({ reason: "killed", exitCode: 9 }, [])).toBe("window renderer gone: killed, exit code 9");
+    });
+  });
+
+  describe("the efficiency cores, after a crash", () => {
+    afterEach(() => { vi.useRealTimers(); });
+    /** The dialog's text after a crash, the window using `perSecond` cores. */
+    async function detail(perSecond: number, offer: boolean, reason = "crashed") {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const w = setup(0, { value: false }, offer);
+      let cpu = 0;
+      w.memory.mockImplementation(() => ({ used: 1, free: 1, cpu: (cpu += perSecond * SAMPLE_MS / 1000) }));
+      vi.advanceTimersByTime(2 * SAMPLE_MS);
+      await w.die(reason);
+      return w.ask.mock.calls[0]![0].detail;
+    }
+    const HINT = "Settings › Solver › Processor cores › Efficiency cores only";
+    it("proposed when a solve was running and the setting is off", async () => {
+      expect(await detail(20, true)).toContain(HINT);
+    });
+    it("not proposed otherwise", async () => {
+      expect(await detail(0.5, true)).not.toContain(HINT);
+      expect(await detail(20, false)).not.toContain(HINT);
+      expect(await detail(20, true, "oom")).not.toContain(HINT);
     });
   });
 

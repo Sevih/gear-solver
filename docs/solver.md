@@ -16,7 +16,7 @@ BuilderScreen.tsx (React, main thread)
   │
   ├─ useReducer(SolverFilters)   ← 21 actions, 10 panneaux + sidebar/footer contrôlés
   │
-  ├─ SolverOrchestrator           ← pool de Web Workers (hardwareConcurrency-1, override gs.solver.workerCount)
+  ├─ SolverOrchestrator           ← pool de Web Workers (hardwareConcurrency-1, ou les cœurs E moins un avec « Processor cores » ; override gs.solver.workerCount)
   │     │
   │     │  phases 1-3 : precomputeContext (main thread, 1×)
   │     │               précompute héros + pools + prune budget

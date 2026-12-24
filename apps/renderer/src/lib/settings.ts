@@ -25,9 +25,18 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number];
  *  thousands of workers. */
 export const WORKER_COUNT_CEILING = 64;
 
-/** Logical core count, 4 when the browser does not say. */
+/** Logical cores the app may use when « Processor cores » holds it on some of
+ *  them (`lib/cpuCores.ts`), null when it may use them all. */
+let allowedCores: number | null = null;
+export function setAllowedCores(n: number | null): void {
+  allowedCores = n;
+}
+
+/** Logical core count, 4 when the browser does not say; at most the cores the
+ *  app is held on. */
 export function availableCores(): number {
-  return (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 4;
+  const cores = (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 4;
+  return allowedCores === null ? cores : Math.min(cores, allowedCores);
 }
 
 /** Value type of each setting. */

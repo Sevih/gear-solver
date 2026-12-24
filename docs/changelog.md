@@ -8,6 +8,14 @@
 
 ## Items de backlog clôturés (index)
 
+### 🌡️ Settings › Solver : « Processor cores » (demande du 24/12, 2026-12-24)
+
+- ✅ Windows, processeur à deux types de cœurs : « Efficiency cores only » garde le processus de la fenêtre, workers compris, sur les cœurs E. « All » par défaut ; caché ailleurs. Le choix reste sur ce PC (`cpu-cores.json`), hors sauvegarde et synchro.
+- ✅ Posé par l'app, sans droits administrateur, d'après la liste des cœurs que donne Windows. Reposé au lancement et après un plantage. Un refus est écrit dans les réglages et dans `main.log`, l'app continue.
+- ✅ Le nombre de workers automatique suit les cœurs permis (11 sur 12 au lieu de 27).
+- ✅ Après un plantage pendant un calcul, la boîte « The window stopped working » propose ce réglage s'il existe et n'est pas mis.
+- Le jeu lancé depuis l'app garde tous les cœurs : seul le processus de la fenêtre est limité.
+
 ### 🧮 Optimizer : SOLVE CP trouve le meilleur CP (demande du 24/12, 2026-12-24)
 
 - ✅ Les gemmes et les pièces Chaos étaient choisies sur l'équipement porté avant la recherche. Une seconde recherche les choisit sur le meilleur build de la première ; le meilleur des deux résultats est gardé.

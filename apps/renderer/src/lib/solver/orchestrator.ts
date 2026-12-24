@@ -312,13 +312,16 @@ export class SolverOrchestrator {
    *  = 25% CPU); the per-solve postMessage/clone overhead is amortized over a
    *  multi-second solve, so scaling with the machine is the right default. */
   private ensurePool(): void {
-    if (this.workers.length > 0) return;
+    const n = resolveWorkerCount();
+    if (this.workers.length === n) return;
+    // The cores the app may use changed since (« Processor cores »): new pool.
+    for (const w of this.workers) w.terminate();
+    this.workers = [];
     // Fresh workers hold no cached data — force an `init` re-broadcast on the
     // upcoming solve (the identity check below would otherwise skip it if the
     // game/inventory refs happen to match a previous pool's).
     this.initedGame = null;
     this.initedInventory = null;
-    const n = resolveWorkerCount();
     debug("solver", "pool", { workers: n, hardwareConcurrency: navigator.hardwareConcurrency });
     for (let i = 0; i < n; i++) {
       const w = new SolverWorker();

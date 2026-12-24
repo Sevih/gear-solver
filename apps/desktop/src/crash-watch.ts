@@ -13,13 +13,14 @@ export function childGoneLine(d: Details): string | null {
   return `child process gone: ${d.type}${d.name ? ` (${d.name})` : ""}, ${d.reason}, exit code ${d.exitCode}`;
 }
 
-/** The question asked over the blank window. Button 0 reloads. */
-export function rendererGoneDialog(reason: RenderProcessGoneDetails["reason"]): MessageBoxOptions {
+/** The question asked over the blank window. Button 0 reloads. `offerCores`:
+ *  a word on the « Processor cores » setting (cpu-cores.ts). */
+export function rendererGoneDialog(reason: RenderProcessGoneDetails["reason"], offerCores = false): MessageBoxOptions {
   return {
     type: "error",
     title: "Outerpedia Gear Solver",
     message: reason === "oom" ? "The window ran out of memory." : "The window stopped working.",
-    detail: `Reload it to continue. A solve that was running is lost and has to be started again.\n\nReason: ${reason}`,
+    detail: `Reload it to continue. A solve that was running is lost and has to be started again.${offerCores ? "\n\nIf it happens again during long solves, try Settings › Solver › Processor cores › Efficiency cores only." : ""}\n\nReason: ${reason}`,
     buttons: ["Reload", "Close"],
     defaultId: 0,
     cancelId: 1,
@@ -29,7 +30,7 @@ export function rendererGoneDialog(reason: RenderProcessGoneDetails["reason"]): 
 
 /** Memory of the window's process and of the machine, in MB. `committed`: what
  *  the process reserved, Windows only; it can run out while RAM is left. */
-export interface MemorySample { used: number; committed?: number; free: number }
+export interface MemorySample { used: number; committed?: number; free: number; /** Processor time used since its start, in seconds. */ cpu?: number }
 
 /** Time between two samples, and how many are kept: the last minute. */
 export const SAMPLE_MS = 5_000;
@@ -54,12 +55,21 @@ export function rendererGoneLine(d: Pick<RenderProcessGoneDetails, "reason" | "e
   return `window renderer gone: ${d.reason}, exit code ${d.exitCode}${code}${memory}`;
 }
 
+/** A solve was running at the last sample: more than two cores' worth of work
+ *  since the one before. */
+export function wasSolving(samples: readonly MemorySample[]): boolean {
+  const last = samples.at(-1)?.cpu, before = samples.at(-2)?.cpu;
+  return last != null && before != null && last - before > 2 * (SAMPLE_MS / 1000);
+}
+
 export interface WindowWatchDeps {
   warn: (line: string) => void;
   /** The window's process now, null when it can't be read. */
   memory: () => MemorySample | null;
   /** Shows the dialog over the window, resolves to the button's index. */
   ask: (options: MessageBoxOptions) => Promise<number>;
+  /** The « Processor cores » setting can be proposed. */
+  offerCores?: () => boolean;
 }
 
 type WatchedWindow = Pick<BrowserWindow, "isDestroyed" | "close" | "once"> & {
@@ -78,9 +88,10 @@ export function watchWindow(win: WatchedWindow, deps: WindowWatchDeps): void {
   win.webContents.on("render-process-gone", (_e, details) => {
     if (details.reason === "clean-exit") return;
     deps.warn(rendererGoneLine(details, samples));
+    const offerCores = details.reason !== "oom" && wasSolving(samples) && (deps.offerCores?.() ?? false);
     samples = [];
     if (win.isDestroyed()) return;
-    deps.ask(rendererGoneDialog(details.reason)).then((button) => {
+    deps.ask(rendererGoneDialog(details.reason, offerCores)).then((button) => {
       if (win.isDestroyed()) return;
       if (button === 0) win.webContents.reload();
       else win.close();

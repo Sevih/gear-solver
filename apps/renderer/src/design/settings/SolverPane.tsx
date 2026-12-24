@@ -9,12 +9,14 @@
  */
 import { useState } from "react";
 import { cx } from "../cx.js";
+import type { CpuCoresStatus } from "../../lib/cpuCores.js";
 import { resolveWorkerCount } from "../../lib/solver/orchestrator.js";
 import { REFORGE_MODES } from "../../lib/solver/reforge.js";
 import {
   SETTINGS, SOLVER_PANE_SETTINGS, availableCores, clampSetting, resetSettings,
   type SettingValues, type SolverPaneSetting,
 } from "../../lib/settings.js";
+import type { CpuCoresSetting } from "../../hooks/useCpuCores.js";
 import { SectionStrip, Divider, SegButton, Stepper, Switch, HelpText, stepBy, type Setter } from "./SettingsControls.js";
 
 /** Solver tuning settings — owned by App (persisted), edited here. Value
@@ -30,6 +32,8 @@ export interface SolverSettings {
   setReforgeMode: Setter<"reforgeMode">;
   rerollPotential: boolean;
   setRerollPotential: Setter<"rerollPotential">;
+  /** « Processor cores », kept by the desktop app; shown where it exists. */
+  cpuCores?: CpuCoresSetting;
 }
 
 /** Each setting of the pane → its setter, for the registry-driven Reset. */
@@ -48,6 +52,33 @@ function settersOf(solver: SolverSettings): { [N in SolverPaneSetting]: Setter<N
 export function resetSolverSettings(solver: SolverSettings): void {
   const setters = settersOf(solver);
   resetSettings(SOLVER_PANE_SETTINGS, (name, value) => (setters[name] as (v: typeof value) => void)(value));
+  if (solver.cpuCores?.status?.choice === "efficiency") solver.cpuCores.choose("all");
+}
+
+/** « Processor cores »: only on a PC with two kinds of cores. */
+function ProcessorCores({ status, choose }: { status: CpuCoresStatus; choose: CpuCoresSetting["choose"] }) {
+  const efficiency = status.choice === "efficiency";
+  return (
+    <div className="flex items-start justify-between gap-4.5">
+      <div className="flex max-w-82.5 flex-col gap-0.5">
+        <span className="text-[13px] font-medium text-white">Processor cores</span>
+        <span className="text-[11.5px] leading-snug text-zinc-400">
+          Efficiency cores only: solves take longer, but the processor runs cooler and quieter. Try it if the app crashes during long solves.
+        </span>
+        {status.error === null ? (
+          <span className="mt-0.5 font-mono text-[11px] text-cyan-300">
+            {efficiency ? `Efficiency · ${status.efficiencyCores} of ${status.totalCores} cores` : `All · ${status.totalCores} cores`}
+          </span>
+        ) : (
+          <span role="alert" className="mt-0.5 text-[11.5px] leading-snug text-amber-300">Not applied, the app runs as before: {status.error}</span>
+        )}
+      </div>
+      <div className="flex shrink-0 overflow-hidden rounded-md border border-white/12">
+        <SegButton label="All" on={!efficiency} onClick={() => choose("all")} />
+        <SegButton label="Efficiency cores only" on={efficiency} onClick={() => choose("efficiency")} divided />
+      </div>
+    </div>
+  );
 }
 
 export function SolverPane({
@@ -63,7 +94,8 @@ export function SolverPane({
   // Local buffer so toggling Auto→Manual→Auto preserves the last manual count
   // within the modal session. Seeded from the persisted value or the auto count.
   const [manualBuf, setManualBuf] = useState(() => solver.workerCount ?? autoEffective);
-  const manualVal = solver.workerCount ?? manualBuf;
+  // At most the cores the app may use, as the solver counts it.
+  const manualVal = Math.min(solver.workerCount ?? manualBuf, cores);
   const setManualWorkers = (v: number) => {
     const clamped = clampSetting("workerCount", v) ?? autoEffective;
     setManualBuf(clamped);
@@ -98,6 +130,13 @@ export function SolverPane({
           />
         </div>
       </div>
+
+      {solver.cpuCores?.status?.available && (
+        <>
+          <Divider />
+          <ProcessorCores status={solver.cpuCores.status} choose={solver.cpuCores.choose} />
+        </>
+      )}
 
       <Divider />
 

@@ -10,6 +10,7 @@
  *  - `/img/*`       → bundled sprites / local checkout / disk cache / R2
  *  - `/api/capture/{status,wipe}` → capture folder state / wipe
  *  - `/api/steam/{status,install,uninstall,launch}` → Steam capture plugin
+ *  - `/api/cpu-cores` → the cores the window may use (cpu-cores.ts)
  *  - `/api/data/sync`, `/api/data/startup-sync`, `/api/reco/:id`, `/api/stat-locks`,
  *    `/api/captured/user-item`, `/api/update/*` — any other `/api/*` is a JSON 404
  *
@@ -25,6 +26,7 @@ import { wipeCaptureFolder } from "./capture-wipe.js";
 import { dlog, dwarn } from "./log.js";
 import { installSteamPlugin, launchGame, steamPluginCapturing, steamPluginLive, steamStatus, uninstallSteamPlugin } from "./steam-capture.js";
 import { proxyReco } from "./reco-proxy.js";
+import { CORE_CHOICES, type CoreChoice, type CpuCores } from "./cpu-cores.js";
 import { syncGameData } from "./data-sync.js";
 import { getStartupSyncState } from "./startup.js";
 import { serveImg, type ImgCacheOptions } from "./img-cache.js";
@@ -55,6 +57,8 @@ export interface ApiConfig {
     /** False when nothing is downloaded yet (→ 409). */
     install: () => boolean;
   };
+  /** `/api/cpu-cores` — absent under Vite, whose window is not ours. */
+  cpuCores?: Pick<CpuCores, "status" | "choose">;
 }
 
 const MIME: Record<string, string> = {
@@ -343,6 +347,27 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
       // but guard against a stale client racing the state).
       res.statusCode = cfg.update.install() ? 204 : 409;
       res.end();
+      return true;
+    }
+    // Settings › Solver › « Processor cores ».
+    const { cpuCores } = cfg;
+    if (cpuCores && url === "/api/cpu-cores" && (req.method === "GET" || req.method === "POST")) {
+      res.setHeader("Content-Type", "application/json");
+      const answer = (status: Promise<unknown>) => void status.then(
+        (s) => res.end(JSON.stringify(s)),
+        (err: unknown) => { res.statusCode = 500; res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) })); },
+      );
+      if (req.method === "GET") { answer(cpuCores.status()); return true; }
+      readBody(req, res, 10_000, (raw) => {
+        let choice: unknown;
+        try { choice = (JSON.parse(raw) as { choice?: unknown } | null)?.choice; } catch { choice = null; }
+        if (!(CORE_CHOICES as readonly unknown[]).includes(choice)) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: "unknown choice" }));
+          return;
+        }
+        answer(cpuCores.choose(choice as CoreChoice));
+      });
       return true;
     }
     // Live game version from outerpedia's game-version.json (header subtitle) —

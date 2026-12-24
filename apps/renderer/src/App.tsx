@@ -31,6 +31,7 @@ import { heroRanksOf } from "./lib/presets/heroRankFromPresets.js";
 import { effectivePresetRank } from "./lib/presets/reoptimizeOrder.js";
 import { PRESET_RANK_FOLLOWS_KEY, PRESET_RULES_KEY, PRESET_RANK_KEY, type PresetRank } from "./lib/storage/presetPriority.js";
 import { presetHolds } from "./lib/presets/presetHolds.js";
+import { useCpuCores } from "./hooks/useCpuCores.js";
 import { useSetting } from "./hooks/useSetting.js";
 import { useRankDefaults } from "./hooks/useRankDefaults.js";
 import { appliedNotice, equippedByHero, goneNotice, loadWorklist, persistWorklist, reconcileWorklist, remainingChangeCount, upsertWorklistEntry, withLocalLines, worklistClaims, type WorklistEntry } from "./lib/storage/worklist.js";
@@ -230,6 +231,8 @@ export function App() {
   // workerCount: null = auto (hardwareConcurrency − 1); a number pins the pool
   // size. Shares `gs.solver.workerCount` with the non-React `resolveWorkerCount`.
   const [workerCount, setWorkerCount] = useSetting("workerCount");
+  // The cores the desktop app may use, kept by its main process.
+  const cpuCores = useCpuCores();
   // topN = ranked builds returned to the table; topK = per-worker heap depth
   // before merge (advanced — too low drops good builds).
   const [solverTopN, setSolverTopN] = useSetting("topN");
@@ -606,6 +609,7 @@ export function App() {
         onToggleDebugSolver={() => setDebugSolver((v) => !v)}
         solver={{
           workerCount, setWorkerCount,
+          cpuCores,
           topN: solverTopN, setTopN: setSolverTopN,
           topK: solverTopK, setTopK: setSolverTopK,
           reforgeMode: defaultReforgeMode, setReforgeMode: setDefaultReforgeMode,

@@ -77,6 +77,9 @@ export const STEAM_PLUGIN_DLL = IS_DEV
  *  zip). Dev uses the gitignored cache, prod userData. */
 export const SCRATCH_DIR = IS_DEV ? join(REPO_ROOT, ".cache", "scratch") : join(app.getPath("userData"), "scratch");
 
+/** The « Processor cores » choice (cpu-cores.ts), this PC's own. */
+export const CPU_CORES_FILE = IS_DEV ? join(REPO_ROOT, ".cache", "cpu-cores.json") : join(app.getPath("userData"), "cpu-cores.json");
+
 /** Bundled UI sprites served under `/img/*` before any network source — the
  *  few `ui/inven/*` sprites the R2 bucket doesn't carry. They live in
  *  `apps/renderer/public/img/` (dev) which Vite copies into `dist/img/` (prod). */

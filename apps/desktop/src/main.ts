@@ -20,7 +20,7 @@ import { freemem } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeAtomic } from "./atomic-write.js";
-import { APP_PORT, startServer } from "./server.js";
+import { APP_PORT, cpuCores, startServer } from "./server.js";
 import { startOnPort } from "./port-conflict.js";
 import { setupAutoUpdate } from "./updater.js";
 import { dlog, dwarn, logToFile } from "./log.js";
@@ -120,12 +120,17 @@ async function createWindow(): Promise<void> {
     memory: () => {
       if (win.isDestroyed()) return null;
       const pid = win.webContents.getOSProcessId();
-      const memory = app.getAppMetrics().find((m) => m.pid === pid)?.memory;
-      if (!memory) return null;
-      return { used: memory.workingSetSize / 1024, ...(memory.privateBytes ? { committed: memory.privateBytes / 1024 } : {}), free: freemem() / 1024 ** 2 };
+      const metric = app.getAppMetrics().find((m) => m.pid === pid);
+      if (!metric) return null;
+      const { memory } = metric;
+      return { used: memory.workingSetSize / 1024, ...(metric.cpu.cumulativeCPUUsage != null ? { cpu: metric.cpu.cumulativeCPUUsage } : {}), ...(memory.privateBytes ? { committed: memory.privateBytes / 1024 } : {}), free: freemem() / 1024 ** 2 };
     },
     ask: (options) => dialog.showMessageBox(win, options).then((r) => r.response),
+    offerCores: () => cpuCores.canOffer(),
   });
+  // At each navigation, so a window reloaded after a crash, in a new process,
+  // is held on the chosen cores again.
+  win.webContents.on("did-navigate", () => cpuCores.window(win.webContents.getOSProcessId()));
 
   if (IS_DEV) {
     await win.loadURL(DEV_URL);

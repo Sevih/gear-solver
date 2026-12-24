@@ -5,6 +5,7 @@
 // The worker pool is a fake driven by the test; the precompute is stubbed.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameData, Inventory } from "@gear-solver/core";
+import { setAllowedCores } from "../src/lib/settings.js";
 import type { PoolSizes, SolveBuild, SolveEmptyCause, SolveFilters, WorkerOutput } from "../src/lib/solver/types.js";
 
 type Sent = { type: string; solveId?: number; estimateId?: number; chunkIndex?: number; chunkCount?: number };
@@ -16,7 +17,8 @@ class FakeWorker {
   sent: Sent[] = [];
   constructor() { FakeWorker.all.push(this); }
   postMessage(msg: Sent): void { this.sent.push(msg); }
-  terminate(): void {}
+  terminated = false;
+  terminate(): void { this.terminated = true; }
   /** Messages of one type, in arrival order. */
   of(type: string): Sent[] { return this.sent.filter((m) => m.type === type); }
   emit(ev: WorkerOutput): void { this.onmessage?.({ data: ev } as MessageEvent<WorkerOutput>); }
@@ -77,7 +79,7 @@ beforeEach(() => {
   vi.stubGlobal("navigator", { hardwareConcurrency: 3 }); // → 2 workers
   vi.stubGlobal("localStorage", { getItem: () => null });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); setAllowedCores(null); });
 
 describe("SolverOrchestrator — one result per solve", () => {
   it("every dispatched worker answers → one onResult with the merged builds, nothing after", () => {
@@ -112,6 +114,25 @@ describe("SolverOrchestrator — one result per solve", () => {
     ws[1]!.emit(result(ws[1]!, [build("b")]));
     expect(onResult).toHaveBeenCalledTimes(1);
     expect(uidsOf(onResult)).toEqual(["a", "b"]);
+  });
+});
+
+describe("SolverOrchestrator — the cores the app may use change", () => {
+  it("the next solve gets a pool of the new size, its workers given the data", () => {
+    vi.stubGlobal("navigator", { hardwareConcurrency: 5 }); // → 4 workers
+    const { orch, onResult } = setup();
+    orch.solve(ARGS);
+    const old = [...FakeWorker.all];
+    expect(old).toHaveLength(4);
+    setAllowedCores(3); // → 2 workers
+    orch.solve(ARGS);
+    expect(old.every((w) => w.terminated)).toBe(true);
+    const fresh = FakeWorker.all.slice(4);
+    expect(fresh.map((w) => [w.of("init").length, w.of("solve").length])).toEqual([[1, 1], [1, 1]]);
+    for (const w of fresh) w.emit(result(w, [build("a")]));
+    expect(onResult).toHaveBeenCalledTimes(1);
+    orch.solve(ARGS);
+    expect(FakeWorker.all).toHaveLength(6);
   });
 });
 
