@@ -1142,8 +1142,9 @@ règle : une gemme qu'un autre build prend hors de ses pièces est couverte d'ab
 pool qu'ensuite (`reservedGemIds`) ; il ne propose toujours que des gemmes serties. Un build périmé reste affiché, marqué « Stale » avec sa raison, et ne part pas dans « + Worklist ».
 
 **Import d'une équipe du jeu** (sevih, 24/12, `teamOfGameTeam`, `wornBuildOf`). Le build de chaque héros est ce qu'il porte au
-moment du clic, pièces Chaos comprises (`TeamBuild.worn`, « Worn at import ») ; un emplacement vide est voulu (`emptySlots`), un
-héros nu n'a pas de build. Pas d'allocation de gemmes : le build compte celles que ses pièces portent, n'en prend nulle
+moment du clic, pièces Chaos comprises (`TeamBuild.worn`, « Worn at import ») ; un héros nu n'a pas de
+build. Un emplacement vide à l'import n'est pas touché (R-435) : ce que le héros y met depuis reste en place, à l'inverse d'un build
+calculé avec « Empty slots », qui le retire (`emptySlots`). Pas d'allocation de gemmes : le build compte celles que ses pièces portent, n'en prend nulle
 part ailleurs, et « + Worklist » n'en déplace aucune. Deux tenues importées avec la même main stat de Talisman ne se rendent pas
 périmées entre elles : c'est l'équipe telle qu'elle est en jeu. Un build calculé, placé avant, garde la règle.
 « Saved lineups » reste à part (`fromLineup`) : ses emplacements vides peuvent venir d'une sauvegarde incomplète.

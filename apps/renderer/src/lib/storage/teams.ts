@@ -36,8 +36,9 @@ function readBuild(b: unknown): TeamBuild | null {
     : undefined;
   // The Chaos reactor / module came later: absent or malformed, none.
   const chaosUids = Array.isArray(b.chaosUids) && b.chaosUids.every((u) => typeof u === "string") ? [...b.chaosUids] : undefined;
-  // The empty slots came later too: absent or malformed, none.
-  const emptySlots = Array.isArray(b.emptySlots) && b.emptySlots.length > 0 && b.emptySlots.every((u) => typeof u === "string") ? [...b.emptySlots] : undefined;
+  // The empty slots came later too: absent or malformed, none. An imported
+  // outfit empties nothing, though the first ones kept (24/12) said so.
+  const emptySlots = b.worn !== true && Array.isArray(b.emptySlots) && b.emptySlots.length > 0 && b.emptySlots.every((u) => typeof u === "string") ? [...b.emptySlots] : undefined;
   const reached = readRanked(b.ranked);
   const gaveUp: unknown[] = isRecord(b.ranked) && Array.isArray(b.ranked.loosened) ? b.ranked.loosened : [];
   return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(b.noGems === true ? { noGems: true as const } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}), ...(b.worn === true ? { worn: true as const } : {}), ...(reached ? { ranked: { ...reached, loosened: LOOSENED.filter((x) => gaveUp.includes(x)) } } : {}) };

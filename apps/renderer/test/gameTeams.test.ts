@@ -96,9 +96,9 @@ describe("what a hero wears as a build", () => {
   const invOf = (gear: GearPiece[]) => ({ gear, characters: ["ak", "ma", "ro"].map((uid) => ({ uid, charId: 1, fusionCharId: 0, name: uid })) }) as unknown as Inventory;
   const byUid = (gear: GearPiece[]) => new Map(gear.map((g) => [g.uid, g]));
 
-  it("every slot, Chaos included; a bare slot is meant empty; a bare hero has no build", () => {
+  it("every slot, Chaos included; a bare hero has no build", () => {
     expect(wornBuildOf(full("ak"), 5)).toEqual({ pieceUids: SLOTS.slice(0, 8).map((s) => `${s}-ak`), chaosUids: ["chaosReactor-ak", "chaosModule-ak"], mode: "score", cp: null, at: 5, worn: true });
-    expect(wornBuildOf(full("ak").filter((g) => g.slot !== "exclusive" && g.slot !== "chaosModule"), 5)?.emptySlots).toEqual(["exclusive", "chaosModule"]);
+    expect(wornBuildOf(full("ak").filter((g) => g.slot !== "exclusive" && g.slot !== "chaosModule"), 5)).toEqual({ pieceUids: SLOTS.slice(0, 8).map((s) => (s === "exclusive" ? "" : `${s}-ak`)), chaosUids: ["chaosReactor-ak"], mode: "score", cp: null, at: 5, worn: true });
     expect([wornBuildOf([], 5), wornBuildOf(undefined, 5)]).toEqual([null, null]);
     expect(teamOf(full("ak")).members.map((m) => !!m.build)).toEqual([true, false, false]);
   });
@@ -129,6 +129,18 @@ describe("what a hero wears as a build", () => {
     expect(e!.changes.map((c) => c.toUid)).toEqual(["weapon-ak"]);
     // The build holds the gems its pieces carry now.
     expect(gemsUsed(t.members[0]!.build!, byUid(later)).sort()).toEqual([1, 2, 3, 3]);
+  });
+  it("a slot bare at the import, filled since: the piece stays, a solve's « Empty slots » still takes it off (R-435)", () => {
+    const all = full("ak"), bare = (g: GearPiece) => g.slot === "helmet" || g.slot === "chaosModule";
+    const t = teamOf(all.filter((g) => !bare(g)), ["ak"]);
+    const queued = (x: Team) => { const w = teamWorklistFor(x, invOf(all), game, () => "e", 0); return [w.entries.flatMap((e) => e.changes.map((c) => (c.kind === "gem" ? "gem" : c.fromUid))), w.unchanged]; };
+    expect(queued(t)).toEqual([[], ["ak"]]);
+    const { worn: _w, ...solved } = { ...t.members[0]!.build!, emptySlots: ["helmet"] };
+    expect(queued(retainBuild(t, "ak", solved))).toEqual([["helmet-ak"], []]);
+    // One kept by the first version, with its empty slots.
+    const kept = parseTeams(serializeTeams([retainBuild(t, "ak", { ...solved, worn: true })]))[0]!;
+    expect([kept.members[0]!.build?.worn, queued(kept)]).toEqual([true, [[], ["ak"]]]);
+    expect(parseTeams(serializeTeams([retainBuild(t, "ak", solved)]))[0]!.members[0]!.build?.emptySlots).toEqual(["helmet"]);
   });
   it("kept by the storage", () => {
     const t = teamOf(full("ak").slice(0, 3), ["ak"]);

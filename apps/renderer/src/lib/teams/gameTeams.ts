@@ -104,16 +104,13 @@ export function wornGear(gear: readonly GearPiece[]): Map<string, GearPiece[]> {
   return out;
 }
 
-const ALL_SLOTS: readonly string[] = [...ENGINE_SLOTS, "chaosReactor", "chaosModule"];
-
-/** What a hero wears as a retained build, a bare slot left empty on purpose;
- *  null for a bare hero. No gem allocation: the gems stay on their pieces. */
+/** What a hero wears as a retained build, null for a bare hero. A bare
+ *  slot is left alone, not emptied (R-435): what the hero gets there later stays. No gem allocation: the gems stay on their pieces. */
 export function wornBuildOf(gear: readonly GearPiece[] | undefined, at: number): TeamBuild | null {
   const base = lineupBuildOf({ gear: [...(gear ?? [])] }, at);
   if (!base) return null;
   const { fromLineup: _saved, ...build } = base;
-  const emptySlots = ALL_SLOTS.filter((s) => !gear!.some((g) => g.slot === s));
-  return { ...build, ...(emptySlots.length > 0 ? { emptySlots } : {}), worn: true };
+  return { ...build, worn: true };
 }
 
 /** What an import needs from the app. */
