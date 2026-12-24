@@ -111,6 +111,32 @@ describe("the ranked player's turn order, whatever the build order", () => {
   });
 });
 
+describe("« Cancel » while a slower hero is built again", () => {
+  it("the pass stops there: the fast one isn't retained, everyone keeps their build", async () => {
+    const ranked = (spd: number) => ({ spd, critRate: 0, eff: 0, stars: 6 as const });
+    const member = (heroUid: string, spd: number) => ({ heroUid, build: null, filters: { ...filters(), priority: { atk: 3 }, statFilters: { spd: { min: spd } } }, ranked: ranked(spd) });
+    const t: Team = { id: "t", name: "T", createdAt: 0, members: [member("slow", 200), member("fast", 240), member("last", 180)] };
+    let live = t, stop = false;
+    const landed: string[] = [], started: string[] = [];
+    const s = await runTeamBuild({
+      team: t, excludedPieces: new Set(), pieces: new Map(), shouldStop: () => stop, now: () => 1,
+      solve: async (r) => {
+        // Cancel aborts the solve in progress.
+        if (r.heroUid === "slow" && landed.length > 0) { stop = true; return { build: null, reason: null, cancelled: true }; }
+        const { min = 0, max = Infinity } = (r.filters.statFilters.spd ?? {}) as { min?: number; max?: number };
+        const spd = Math.min(r.heroUid === "fast" ? 190 : 300, max);
+        return spd < min ? { build: null, reason: "none" } : { build: { pieceUids: [`${r.heroUid}-${spd}`], finalStats: { spd, critRate: 0, eff: 0 } } as unknown as SolveBuild, reason: null };
+      },
+      onMemberStart: (uid) => started.push(uid),
+      onMemberDone: (d) => { landed.push(d.heroUid); live = d.build ? retainBuild(live, d.heroUid, d.build) : live; },
+    });
+    expect(started).toEqual(["slow", "fast", "slow"]);
+    expect(landed).toEqual(["slow"]);
+    expect([s.built, s.noBuild, s.notReached]).toEqual([["slow"], [], ["fast", "last"]]);
+    expect(live.members.map((m) => m.build?.pieceUids ?? null)).toEqual([["slow-239"], null, null]);
+  });
+});
+
 describe("on screen", () => {
   const league = (teams: number): WorldBossLeague => ({ id: "99", level: 99, dungeon: "1", name: "L", teams, starRate: 0, minDamage: 1, ...(teams > 1 ? { supporters: [{}, {}, {}, {}] } : {}) });
   const html = (teams: Team[], count = 2) => renderToStaticMarkup(createElement(WorldBossPlan, {

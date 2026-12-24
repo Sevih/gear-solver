@@ -12,6 +12,7 @@
 
 - ✅ Les gemmes libres comptent avec les gemmes serties, relues à chaque import. Un exemplaire ne sert qu'un build, dans une équipe comme dans tout un plan World Boss. Stock illisible : comme avant.
 - ✅ Cartes, ligne compacte, plan World Boss et « + Worklist » suivent la même règle. Le solveur ne change pas.
+- ✅ Test : « Cancel » pendant qu'un héros plus lent est refait derrière le rapide ; les builds gardés restent ceux d'avant.
 
 ### 🏆 Teams › World Boss : un seul ordre de build pour les deux équipes (demande du 23/12, 2026-12-23)
 
