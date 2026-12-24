@@ -120,8 +120,8 @@ consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/pr
 `presetDelete`, request only). The app folds the items and presets into `user_item.json`
 (equip-events.ts) and the heroes, hero pieces, currencies and gift levels into `user_character.json`,
 `user_asset.json` and `user_gift.json` (account-events.ts). A hero obtained (the applied `RewardList` entry's `CharList`,
-the shop's `GetCharacter`) is added to `user_character.json`; `/character/summon` (a hero for its pieces) isn't
-journaled: that hero comes with its first gesture, or at the next login. Interaction gifts carry no affinity and aren't journaled.
+the shop's `GetCharacter`, and since 0.10.3 the `Character` of `/character/summon`, a hero for its pieces) is added to
+`user_character.json`; with an older plugin the hero traded for its pieces comes with its first gesture, or at the next login. Interaction gifts carry no affinity and aren't journaled.
 
 Since 0.10.2 a ranking or a team is dropped when a second one comes before the first is applied: nothing would say which
 player each belongs to (`RankedFiles.Answers`). Opening the player again reads it.

@@ -12,8 +12,9 @@
  *    `CharBreakPieceList`;
  *    `character/fusion` and the affinity gestures the same in `CharData`;
  *  - the heroes obtained: the `CharList` of the reward the client applies
- *    (recruit, mail, box, mission…: `appliedRewards`) and the shop's
- *    `GetCharacter`, added to `CharList` with the values received. A hero
+ *    (recruit, mail, box, mission…: `appliedRewards`), the shop's
+ *    `GetCharacter` and the `Character` of `character/summon` (a hero for its
+ *    pieces, plugin 0.10.3; older: with its first gesture), added to `CharList` with the values received. A hero
  *    already owned comes as pieces (`CharUID` 0, or none), never as a second one;
  *  - the currencies, on any journaled response: `Asset_<n>` (gold is 0, memory
  *    stars 8…) and the `AssetList` / `AssetData` / `UpdateAssetList` lists, and
@@ -32,8 +33,7 @@
  * Every value is absolute, so replaying the whole journal onto a snapshot
  * that already holds part of it lands on the same state, as for the gear. A
  * hero the snapshot lacks is added only when its values are all there
- * (`newHeroOf`): the pieces traded for a hero (`character/summon`) aren't
- * journaled, that hero comes with its first gesture. The plugin empties the
+ * (`newHeroOf`). The plugin empties the
  * journal at a login's first snapshot (`/user/info`), before any of these is
  * rewritten.
  *

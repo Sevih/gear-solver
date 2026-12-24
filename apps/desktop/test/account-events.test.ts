@@ -125,7 +125,17 @@ describe("foldAccountEvents", () => {
       expect((r.next.user_character!.CharList as unknown[]).at(-1)).toEqual(won({ Exp: 500 }));
     });
 
-    it("traded for its pieces (not journaled): there at its first gesture", () => {
+    it("traded for its pieces: the hero and the pieces left (plugin 0.10.3)", () => {
+      const summon = ev(1, "/character/summon", { Character: won(), CharacterPiece: { CharID: 2000200, Quantity: 20 } });
+      const r = foldAccountEvents(snaps(), [summon, ev(2, "/character/levelup", { Character: won({ Exp: 500 }) })]);
+      expect((r.next.user_character!.CharList as unknown[]).slice(2)).toEqual([won({ Exp: 500 })]);
+      expect(r.next.user_character!.CharPieceList).toContainEqual({ CharID: 2000200, Quantity: 20 });
+      expect(foldAccountEvents(r.next, [summon, ev(2, "/character/levelup", { Character: won({ Exp: 500 }) })]).applied).toBe(0);
+      // No hero in the answer: the pieces alone.
+      expect(uids(foldAccountEvents(snaps(), [ev(1, "/character/summon", { Character: null, CharacterPiece: { CharID: 2000200, Quantity: 20 } })]))).toEqual(before);
+    });
+
+    it("traded for its pieces with an older plugin (not journaled): there at its first gesture", () => {
       expect(uids(foldAccountEvents(snaps(), [ev(1, "/character/levelup", { Character: won({ Exp: 500 }) })]))).toEqual([...before, "7000000001"]);
     });
 

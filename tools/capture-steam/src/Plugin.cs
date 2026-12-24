@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.10.2";
+        public const string Version = "0.10.3";
 
         internal static ManualLogSource Log;
 
@@ -659,6 +659,8 @@ namespace GearSolverCapture
             "/character/transcendent",
             "/character/trustEnchant",
             "/character/pieceTransform",
+            // 0.10.3: a hero obtained for its pieces, whole, and the pieces left.
+            "/character/summon",
             // 0.7.0: an affinity gift (the hero, in CharData).
             "/character/interactionGift",
             // Geas reset: the response alone (CWebREQ_GiftRestore has no field).

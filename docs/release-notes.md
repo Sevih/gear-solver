@@ -18,8 +18,8 @@
 - **CP mode ignores your substat priorities**, for pieces as well as gems. Your filters still apply.
 
 ### Heroes
-- **A new hero shows up right away**: recruited, bought, or received from a mail, a box or a mission, without logging in again.
-  A hero obtained by trading pieces appears once you level it up, or at the next login.
+- **A new hero shows up right away**: recruited, bought, traded for its pieces, or received from a mail, a box or a mission,
+  without logging in again. For a hero traded for its pieces, update the plugin: Settings › Setup › **Update plugin**, game closed.
 
 ### Teams
 - **World Boss plan: one build order for your two teams**: the heroes of Team 1 and Team 2 are in a single list. Drag them, or use
