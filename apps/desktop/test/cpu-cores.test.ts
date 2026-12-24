@@ -163,6 +163,24 @@ describe("createCpuCores", () => {
     expect(p.masks).toEqual([["100", E_MASK], ["100", E_MASK]]);
   });
 
+  it("the window dies while its cores are being set: the next one with its number is held (R-444)", async () => {
+    const p = pc(HYBRID);
+    let finish: (() => void) | null = null;
+    const cores = createCpuCores({ file: p.file, log: p.log, warn: p.warn, platform: "win32", run: async (c, env) => {
+      if (env.GS_PID && p.masks.length === 0) await new Promise<void>((r) => { finish = r; });
+      return p.run(c, env);
+    } });
+    cores.window(100);
+    const chosen = cores.choose("efficiency");
+    await vi.waitFor(() => expect(finish).not.toBeNull());
+    cores.windowGone();
+    finish!();
+    await chosen;
+    cores.window(100);
+    await cores.status();
+    expect(p.masks).toEqual([["100", E_MASK], ["100", E_MASK]]);
+  });
+
   it("a broken file counts as All", async () => {
     const p = pc(HYBRID);
     writeFileSync(p.file, "{");
