@@ -446,7 +446,7 @@ describe("InventoryScreen — selection kept for the session", () => {
 const unavailableNotice = (tree: unknown): string | null => {
   for (const el of walk(tree)) {
     if (el.type !== "p") continue;
-    const text = [el.props.children].flat().join("");
+    const text = [(el.props as { children?: unknown }).children].flat().join("");
     if (text.includes("without an available piece")) return text;
   }
   return null;

@@ -43,7 +43,7 @@ export function placePopover(
  *  style: hidden until measured (same frame), then placed, following scroll,
  *  resize and its own size (an image loading in it) while `open`. */
 export function usePopoverPlace(open: boolean, maxWidth: number, gap: number, placement: "top" | "right" = "top"): {
-  triggerRef: RefObject<HTMLSpanElement>; popRef: RefObject<HTMLDivElement>; style: CSSProperties;
+  triggerRef: RefObject<HTMLSpanElement | null>; popRef: RefObject<HTMLDivElement | null>; style: CSSProperties;
 } {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const popRef = useRef<HTMLDivElement>(null);

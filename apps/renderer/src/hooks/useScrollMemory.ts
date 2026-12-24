@@ -14,7 +14,7 @@ export const rememberedScroll = (key: string): number => positions.get(key) ?? 0
 /** Spread on the scrolling element: `<div {...useScrollMemory("name")}>`. Its
  *  content must be rendered with it (not after a fetch), or there is nothing to
  *  scroll to yet. */
-export function useScrollMemory(key: string): { ref: RefObject<HTMLDivElement>; onScroll: (e: UIEvent<HTMLDivElement>) => void } {
+export function useScrollMemory(key: string): { ref: RefObject<HTMLDivElement | null>; onScroll: (e: UIEvent<HTMLDivElement>) => void } {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = rememberedScroll(key);
