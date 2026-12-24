@@ -138,6 +138,31 @@ describe("foldAccountEvents", () => {
       expect(r.next.user_character!.CharPieceList).toEqual([{ CharID: 2000123, Quantity: 310 }]);
     });
 
+    it.each(["/dungeon/useSweepTicket", "/character/trustEnchant"])("%s: a hero already owned keeps its values, a new one is added (R-436)", (path) => {
+      const gesture = path === "/character/trustEnchant" ? { Character: hero({ TrustExp: 900 }) } : {};
+      const r = foldAccountEvents(snaps(), [ev(1, path, { ...gesture, RewardList: [reward(0, [hero({ Exp: 0, TransStar: 3 }), won()])] })]);
+      const [first, , added] = r.next.user_character!.CharList as unknown[];
+      expect(first).toEqual(hero(path === "/character/trustEnchant" ? { TrustExp: 900 } : {}));
+      expect(added).toEqual(won());
+    });
+
+    it("a mail, a mission: a hero already owned takes the values received", () => {
+      for (const path of ["/mail/getItem", "/mission/reward"]) {
+        const r = foldAccountEvents(snaps(), [ev(1, path, { RewardList: [reward(0, [hero({ Exp: 5000, TransStar: 7 })])] })]);
+        expect((r.next.user_character!.CharList as unknown[])[0]).toEqual(hero({ Exp: 5000, TransStar: 7 }));
+      }
+    });
+
+    it.each(["Exp", "TransStar", "First", "Second", "Ultimate", "ChainPassive", "CharID"])("without its %s: not added", (key) => {
+      const c: Record<string, unknown> = won();
+      delete c[key];
+      expect(uids(foldAccountEvents(snaps(), [ev(1, "/recruit/recruit", { RewardList: [reward(0, [c])] })]))).toEqual(before);
+    });
+
+    it("a GetCharacter outside the shop isn't read", () => {
+      expect(uids(foldAccountEvents(snaps(), [ev(1, "/event/other", { GetCharacter: won() })]))).toEqual(before);
+    });
+
     it("won twice in one pull: one hero", () => {
       expect(uids(foldAccountEvents(snaps(), [ev(1, "/recruit/recruit", { RewardList: [reward(0, [won(), won({ CharUID: "7000000002" })])] })]))).toEqual([...before, "7000000001"]);
     });

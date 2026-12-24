@@ -101,6 +101,11 @@ function piecesOf(v: unknown): Array<{ CharID: number; Quantity: number }> {
   });
 }
 
+/** Rewards whose `CharList` only adds heroes: the client skips one it already
+ *  has there (`CWebRES_DungeonUseSweepTicket`, `CWebRES_CharacterTrustEnchant`),
+ *  where the others set the values received on it (`CreateCharacters`). */
+const NEW_HEROES_ONLY: ReadonlySet<string> = new Set(["/dungeon/useSweepTicket", "/character/trustEnchant"]);
+
 /** A hero the snapshot lacks, as it would list it, or null when a value the app
  *  reads is missing (nothing is guessed: the next login brings it). */
 function newHeroOf(c: Json): Json | null {
@@ -143,11 +148,12 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
   };
   const owned = new Set(chars ? [...chars.values()].map((c) => intOf(c.CharID)) : []);
   /** A whole hero received: onto its entry, or a new one. One hero per
-   *  `CharID` in the game: another `CharUID` for one already there adds nothing. */
-  const setHero = (c: unknown) => {
+   *  `CharID` in the game: another `CharUID` for one already there adds nothing.
+   *  `newOnly`: a hero already there keeps its values. */
+  const setHero = (c: unknown, newOnly = false) => {
     const id = isRecord(c) ? uidOf(c.CharUID) : null;
     if (!id || !chars || !isRecord(c)) return;
-    if (chars.has(id)) return set(chars, id, { ...c, CharUID: id }, false);
+    if (chars.has(id)) return newOnly ? undefined : set(chars, id, { ...c, CharUID: id }, false);
     const hero = newHeroOf(c);
     if (!hero || owned.has(intOf(hero.CharID))) return;
     owned.add(intOf(hero.CharID));
@@ -163,7 +169,7 @@ export function foldAccountEvents(snaps: AccountSnapshots, events: readonly Equi
     // `CharData`: a Core Fusion and the affinity gestures (plugin 0.7.0).
     for (const c of [res.Character, res.CharData]) setHero(c);
     // Heroes obtained: `CreateCharacters` on the applied reward, `CreateCharacter` in the shop.
-    for (const r of appliedRewards(e)) for (const c of listOf(r.CharList)) setHero(c);
+    for (const r of appliedRewards(e)) for (const c of listOf(r.CharList)) setHero(c, NEW_HEROES_ONLY.has(e.path));
     if (e.path === "/shop/buy") setHero(res.GetCharacter);
     for (const p of piecesOf(res.CharacterPiece)) set(pieces, String(p.CharID), p, true);
     for (const p of piecesOf(res.CharBreakPieceInfo)) set(breaks, String(p.CharID), p, true);
