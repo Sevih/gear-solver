@@ -26,7 +26,7 @@ import { wipeCaptureFolder } from "./capture-wipe.js";
 import { dlog, dwarn } from "./log.js";
 import { installSteamPlugin, launchGame, steamPluginCapturing, steamPluginLive, steamStatus, uninstallSteamPlugin } from "./steam-capture.js";
 import { proxyReco } from "./reco-proxy.js";
-import { CORE_CHOICES, type CoreChoice, type CpuCores } from "./cpu-cores.js";
+import { CORE_CHOICES, isCore, type CoreChoice, type CpuCores } from "./cpu-cores.js";
 import { syncGameData } from "./data-sync.js";
 import { getStartupSyncState } from "./startup.js";
 import { serveImg, type ImgCacheOptions } from "./img-cache.js";
@@ -359,14 +359,15 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
       );
       if (req.method === "GET") { answer(cpuCores.status()); return true; }
       readBody(req, res, 10_000, (raw) => {
-        let choice: unknown;
-        try { choice = (JSON.parse(raw) as { choice?: unknown } | null)?.choice; } catch { choice = null; }
-        if (!(CORE_CHOICES as readonly unknown[]).includes(choice)) {
+        let asked: { choice?: unknown; core?: unknown } | null = null;
+        try { asked = JSON.parse(raw) as { choice?: unknown; core?: unknown } | null; } catch { /* refused below */ }
+        const choice = asked?.choice, core = isCore(asked?.core) ? asked.core : null;
+        if (!(CORE_CHOICES as readonly unknown[]).includes(choice) || (choice === "avoid" && core === null)) {
           res.statusCode = 400;
           res.end(JSON.stringify({ error: "unknown choice" }));
           return;
         }
-        answer(cpuCores.choose(choice as CoreChoice));
+        answer(cpuCores.choose(choice as CoreChoice, core));
       });
       return true;
     }

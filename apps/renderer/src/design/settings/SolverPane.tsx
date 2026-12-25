@@ -9,7 +9,7 @@
  */
 import { useEffect, useState } from "react";
 import { cx } from "../cx.js";
-import type { CpuCoresStatus } from "../../lib/cpuCores.js";
+import type { Core, CpuCoresStatus } from "../../lib/cpuCores.js";
 import { resolveWorkerCount } from "../../lib/solver/orchestrator.js";
 import { REFORGE_MODES } from "../../lib/solver/reforge.js";
 import {
@@ -52,31 +52,67 @@ function settersOf(solver: SolverSettings): { [N in SolverPaneSetting]: Setter<N
 export function resetSolverSettings(solver: SolverSettings): void {
   const setters = settersOf(solver);
   resetSettings(SOLVER_PANE_SETTINGS, (name, value) => (setters[name] as (v: typeof value) => void)(value));
-  if (solver.cpuCores?.status?.choice === "efficiency") solver.cpuCores.choose("all");
+  const cores = solver.cpuCores;
+  if (cores?.status && cores.status.choice !== "all") cores.choose("all");
 }
 
-/** « Processor cores »: only on a PC with two kinds of cores. */
+/** « Core 2 (performance, CPU 4 and 5) »: the kind where there are two, and the
+ *  numbers of the Task Manager. */
+function coreLabel(cores: readonly Core[], n: number): string {
+  const core = cores[n];
+  if (!core) return `Core ${n}`;
+  const kind = cores.some((c) => c.efficiency) ? `${core.efficiency ? "efficiency" : "performance"}, ` : "";
+  return `Core ${n} (${kind}CPU ${core.threads.join(" and ")})`;
+}
+
+/** « Processor cores »: only where the desktop app can hold the window. */
 function ProcessorCores({ status, choose }: { status: CpuCoresStatus; choose: CpuCoresSetting["choose"] }) {
-  const efficiency = status.choice === "efficiency";
+  // « All but one » clicked (null), then the core picked, until the desktop app
+  // has answered: nothing changes before a core is picked.
+  const [picked, setPicked] = useState<number | null | undefined>(undefined);
+  const { choice, cores } = status;
+  const avoid = picked !== undefined || choice === "avoid";
+  const pick = (next: "all" | "efficiency") => { setPicked(undefined); choose(next); };
+  const total = cores.reduce((n, c) => n + c.threads.length, 0);
+  const hasEfficiency = choice === "efficiency" || cores.some((c) => c.efficiency);
+  // The saved core stays listed when Windows did not say which cores there are.
+  const listed = cores.length > 0 ? cores.map((_, n) => n) : status.core !== null ? [status.core] : [];
   return (
-    <div className="flex items-start justify-between gap-4.5">
-      <div className="flex max-w-82.5 flex-col gap-0.5">
-        <span className="text-[13px] font-medium text-white">Processor cores</span>
-        <span className="text-[11.5px] leading-snug text-zinc-400">
-          Efficiency cores only: solves take longer, but the processor runs cooler and quieter. Try it if the app crashes during long solves.
-        </span>
-        {status.error === null ? (
-          <span className="mt-0.5 font-mono text-[11px] text-cyan-300">
-            {efficiency ? `Efficiency · ${status.efficiencyCores} of ${status.totalCores} cores` : `All · ${status.totalCores} cores`}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-4.5">
+        <div className="flex max-w-82.5 flex-col gap-0.5">
+          <span className="text-[13px] font-medium text-white">Processor cores</span>
+          <span className="text-[11.5px] leading-snug text-zinc-400">
+            {hasEfficiency && "Efficiency cores only: solves take longer, but the processor runs cooler and quieter. "}
+            All but one: leaves out a core that makes mistakes. Try {hasEfficiency ? "either" : "it"} if the app crashes during long solves.
           </span>
-        ) : (
-          <span role="alert" className="mt-0.5 text-[11.5px] leading-snug text-amber-300">Not applied: {status.error}</span>
-        )}
+          {status.error !== null ? (
+            <span role="alert" className="mt-0.5 text-[11.5px] leading-snug text-amber-300">Not applied: {status.error}</span>
+          ) : (
+            <span className="mt-0.5 font-mono text-[11px] text-cyan-300">
+              {choice === "all" ? `All · ${total} threads` : `${choice === "efficiency" ? "Efficiency" : `Without core ${status.core}`} · ${status.allowed} of ${total} threads`}
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 overflow-hidden rounded-md border border-white/12">
+          <SegButton label="All" on={!avoid && choice === "all"} onClick={() => pick("all")} />
+          <SegButton label="All but one" on={avoid} onClick={() => { if (!avoid) setPicked(null); }} divided />
+          {hasEfficiency && <SegButton label="Efficiency cores only" on={!avoid && choice === "efficiency"} onClick={() => pick("efficiency")} divided />}
+        </div>
       </div>
-      <div className="flex shrink-0 overflow-hidden rounded-md border border-white/12">
-        <SegButton label="All" on={!efficiency} onClick={() => choose("all")} />
-        <SegButton label="Efficiency cores only" on={efficiency} onClick={() => choose("efficiency")} divided />
-      </div>
+      {avoid && (
+        <label className="flex items-center justify-end gap-2 text-[11.5px] text-zinc-400">
+          Core to leave out
+          <select
+            value={picked ?? status.core ?? ""}
+            onChange={(e) => { const n = Number(e.target.value); setPicked(n); choose("avoid", n); }}
+            className="h-7 rounded-md border border-white/12 bg-bg-elev-2 px-1.5 text-[11.5px] text-white"
+          >
+            {picked == null && status.core === null && <option value="" disabled>Choose a core</option>}
+            {listed.map((n) => <option key={n} value={n}>{coreLabel(cores, n)}</option>)}
+          </select>
+        </label>
+      )}
     </div>
   );
 }
@@ -139,7 +175,8 @@ export function SolverPane({
       {solver.cpuCores?.status?.available && (
         <>
           <Divider />
-          <ProcessorCores status={solver.cpuCores.status} choose={solver.cpuCores.choose} />
+          {/* Keyed: a new state of the desktop app ends the pick in progress. */}
+          <ProcessorCores key={`${solver.cpuCores.status.choice} ${solver.cpuCores.status.core} ${solver.cpuCores.status.error}`} status={solver.cpuCores.status} choose={solver.cpuCores.choose} />
         </>
       )}
 

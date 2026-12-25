@@ -5,7 +5,8 @@ import { cpuCores, type CoreChoice, type CpuCoresStatus } from "../lib/cpuCores.
 export interface CpuCoresSetting {
   /** Null until read, or where the setting doesn't exist. */
   status: CpuCoresStatus | null;
-  choose: (choice: CoreChoice) => void;
+  /** `core`: the one to leave out, with « avoid ». */
+  choose: (choice: CoreChoice, core?: number) => void;
   /** Ask again: the desktop app retries cores it could not read. */
   refresh: () => void;
 }
@@ -17,8 +18,8 @@ export function useCpuCores(): CpuCoresSetting {
     void cpuCores().then((s) => { if (live) setStatus(s); });
     return () => { live = false; };
   }, []);
-  const choose = useCallback((choice: CoreChoice) => {
-    void cpuCores(choice).then((s) => { if (s) setStatus(s); });
+  const choose = useCallback((choice: CoreChoice, core?: number) => {
+    void cpuCores(choice, core).then((s) => { if (s) setStatus(s); });
   }, []);
   const refresh = useCallback(() => {
     void cpuCores().then((s) => { if (s) setStatus(s); });

@@ -8,12 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
-### 🌡️ Settings › Solver : « Processor cores » (demande du 24/12, 2026-12-24)
+### 🌡️ Settings › Solver : « Processor cores » (demandes du 24/12 et du 25/12, 2026-12-25)
 
-- ✅ Windows, processeur à deux types de cœurs : « Efficiency cores only » garde le processus de la fenêtre, workers compris, sur les cœurs E. « All » par défaut ; caché ailleurs. Le choix reste sur ce PC (`cpu-cores.json`), hors sauvegarde et synchro.
+- ✅ Windows, processeur à deux types de cœurs : « Efficiency cores only » garde le processus de la fenêtre, workers compris, sur les cœurs E. « All » par défaut. Le choix reste sur ce PC (`cpu-cores.json`), hors sauvegarde et synchro.
+- ✅ « All but one » : tous les cœurs sauf un, choisi dans une liste, pour un processeur dont un seul cœur se trompe. Ses deux processeurs logiques sont retirés ensemble. Numéros de Windows (« Core 2 (performance, CPU 4 and 5) »). Proposé aussi sur un processeur à un seul type de cœurs. Un cœur que le poste n'a pas compte comme « All ».
 - ✅ Posé par l'app, sans droits administrateur, d'après la liste des cœurs que donne Windows. Reposé au lancement et après un plantage. Un refus est dit dans les réglages, le détail est dans `main.log`, l'app continue. Des cœurs illisibles au lancement sont relus à l'ouverture de Settings › Solver (R-440 à R-442).
-- ✅ Le nombre de workers automatique suit les cœurs permis (11 sur 12 au lieu de 27).
-- ✅ Après un plantage pendant un calcul, la boîte « The window stopped working » propose ce réglage s'il existe et n'est pas mis.
+- ✅ Le nombre de workers automatique suit les cœurs permis (11 sur 12 au lieu de 27 ; 25 sur 26 sans un cœur à deux fils).
+- ✅ Après un plantage pendant un calcul, la boîte « The window stopped working » propose « Efficiency cores only » s'il existe et n'est pas mis.
 - Le jeu lancé depuis l'app garde tous les cœurs : seul le processus de la fenêtre est limité.
 
 ### 🧮 Optimizer : SOLVE CP trouve le meilleur CP (demande du 24/12, 2026-12-24)

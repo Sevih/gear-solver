@@ -13,8 +13,9 @@
 ## [Unreleased]
 
 ### Settings
-- **Processor cores, in Settings › Solver**: on Windows, with a processor that has performance and efficiency cores, keep the app
-  on the efficiency cores only. Solves take longer, but the processor runs cooler. Try it if the app crashes during long solves.
+- **Processor cores, in Settings › Solver** (Windows): try it if the app crashes during long solves. **Efficiency cores only**, on a
+  processor that has them: solves take longer, but the processor runs cooler. **All but one** leaves out the core you choose, for a
+  processor with one faulty core.
 
 ### Optimizer
 - **CP mode finds higher Combat Power**: gems and Chaos pieces are now chosen for the build it found, not for the gear the hero
