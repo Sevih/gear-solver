@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧪 Premier lancement hors ligne sous Windows (reste de G126, 2026-12-26)
+
+- ✅ App empaquetée (`--dir`, 2.9.0), dossier de données vide, réseau coupé pour elle seule : elle démarre sur les tables embarquées, sans plantage ni erreur dans la page. Même résultat au deuxième lancement, et avec un réseau qui ne répond pas (fenêtre ouverte tout de suite, synchronisation abandonnée après 5 s).
+- Ce qui se voit : Settings › Data & updates dit « Offline? Couldn’t reach GitHub » ; le bouton Sync répond « Game data: offline — using cached game data ». Au lancement, rien ne le signale, comme sous Linux.
+- Banc : copie de l'app avec un module qui refuse et note les connexions sortantes de Node, `--host-resolver-rules` et `--log-net-log` pour Chromium. `--dir` n'écrit pas `app-update.yml` : l'ajouter, sinon le contrôle des mises à jour échoue pour une autre raison. Pas essayé : l'installeur.
+
 ### 🌡️ Settings › Solver : « Processor cores » (demandes du 24/12 et du 25/12, 2026-12-25)
 
 - ✅ Windows, processeur à deux types de cœurs : « Efficiency cores only » garde le processus de la fenêtre, workers compris, sur les cœurs E. « All » par défaut. Le choix reste sur ce PC (`cpu-cores.json`), hors sauvegarde et synchro.
