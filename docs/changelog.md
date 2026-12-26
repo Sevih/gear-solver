@@ -9533,6 +9533,10 @@
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
 
+## [2.9.0] — 2026-12-26
+
+_(rien en attente — les nouvelles entrées de session se mettent ici)_
+
 ## [2.8.0] — 2026-12-23
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_

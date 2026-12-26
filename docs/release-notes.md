@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.9.0] — 2026-12-26
+
 ### Settings
 - **Processor cores, in Settings › Solver** (Windows): try it if the app crashes during long solves. **Efficiency cores only**, on a
   processor that has them: solves take longer, but the processor runs cooler. **All but one** leaves out the core you choose, for a
