@@ -11,12 +11,12 @@
  *
  * Pipeline (each step quits on failure — re-run safe once you fixed the
  * blocker: a failure before the step-6 upload succeeds reverts the version
- * bump and both journal stamps):
+ * bump, the lockfile's and both journal stamps):
  *   1. Pre-checks (clean git tree, up to date with origin, release token
  *      there, gh CLI present, .NET SDK `dotnet` on the PATH)
  *   2. Bump apps/desktop/package.json (this version drives the tag + the
  *      installer filename + the electron-updater compare) and stamp
- *      docs/release-notes.md + docs/changelog.md
+ *      docs/release-notes.md + docs/changelog.md; package-lock.json follows
  *   3. Regenerate data/derived/* (passives, gems, multi-tier, EE labels…)
  *   4. Checks: typecheck, tests, lint (after the data refresh, so the tests
  *      run against the tables the installer will ship)
@@ -51,11 +51,12 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { behindOrigin, RELEASE_FILES, rescueCommands, unpushedWorkflowCommits } from "./release-git.mjs";
+import { behindOrigin, lockfileWithVersion, RELEASE_FILES, rescueCommands, unpushedWorkflowCommits } from "./release-git.mjs";
 import { findReleaseToken, GIT_TOKEN_OPTIONS, TOKEN_HINT, withoutToken, withToken } from "./release-token.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const DESKTOP_PKG = join(ROOT, "apps", "desktop", "package.json");
+const LOCKFILE = join(ROOT, "package-lock.json");
 // electron-builder drops the installer and the AppImage here
 // (directories.output in the desktop package.json). We hash them post-build so
 // the release notes can publish a verifiable SHA-256 — the app isn't
@@ -157,11 +158,11 @@ function restoreVersion(pkgPath, pristineVersion) {
   }
 }
 
-/** Rewrite the journals stamped in step 2 with their pre-stamp text when a
+/** Rewrite the lockfile and the journals changed in step 2 with their old text when a
  *  later step blows up before anything reached GitHub — same contract as
  *  restoreVersion. `snapshots` maps each path to its pristine text (null when
- *  the file couldn't be read, i.e. nothing was stamped). */
-function restoreJournals(snapshots) {
+ *  the file couldn't be read, i.e. nothing was written). */
+function restoreFiles(snapshots) {
   for (const [path, pristine] of snapshots) {
     if (pristine === null) continue;
     const name = relative(ROOT, path).replace(/\\/g, "/");
@@ -368,18 +369,21 @@ try {
 // BOTH journals so the release commit carries them version-anchored.
 const dateStr = new Date().toISOString().slice(0, 10);
 const unreleasedBody = readUnreleasedNotes(RELEASE_NOTES);
-// Pre-stamp text of both journals, rewritten by the catch below on a failure
-// before publication (the stamp is otherwise left behind in the tree).
-const journalSnapshots = [RELEASE_NOTES, CHANGELOG].map((path) => {
+// Made before anything is written: it throws on a lockfile it can't read.
+const lockfile = lockfileWithVersion(readFileSync(LOCKFILE, "utf-8"), toVersion);
+// Text of the lockfile and both journals before the release, rewritten by the
+// catch below on a failure before publication (otherwise left in the tree).
+const snapshots = [LOCKFILE, RELEASE_NOTES, CHANGELOG].map((path) => {
   try { return [path, readFileSync(path, "utf-8")]; } catch { return [path, null]; }
 });
 if (!DRY_RUN) {
   pkgJson.version = toVersion;
   writeFileSync(DESKTOP_PKG, JSON.stringify(pkgJson, null, 2) + "\n");
+  writeFileSync(LOCKFILE, lockfile);
   stampUnreleased(RELEASE_NOTES, toVersion, dateStr, NOTES_PLACEHOLDER);
   stampUnreleased(CHANGELOG, toVersion, dateStr, CHANGELOG_PLACEHOLDER);
 }
-ok(`apps/desktop/package.json updated`);
+ok(`apps/desktop/package.json and package-lock.json updated`);
 ok(unreleasedBody
   ? `release-notes [Unreleased] → [${toVersion}] (will be the release notes)`
   : `release-notes has no [Unreleased] entries — notes fall back to the commit log`);
@@ -525,7 +529,7 @@ try {
       for (const cmd of rescueCommands({ tag, branch, committed })) console.error(`  \x1b[90m    ${cmd}\x1b[0m`);
     } else {
       restoreVersion(DESKTOP_PKG, fromVersion);
-      restoreJournals(journalSnapshots);
+      restoreFiles(snapshots);
     }
   }
   process.exit(1);

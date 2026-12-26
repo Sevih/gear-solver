@@ -5,13 +5,13 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, expect, it, vi } from "vitest";
-import { behindOrigin, rescueCommands, unpushedWorkflowCommits } from "../../../scripts/release-git.mjs";
+import { behindOrigin, lockfileWithVersion, RELEASE_FILES, rescueCommands, unpushedWorkflowCommits } from "../../../scripts/release-git.mjs";
 
 // Real git commands, up to a dozen a test: a second when the PC is free, several
 // times that when it is busy (R-366). This file only.
 vi.setConfig({ testTimeout: 20_000 });
 
-const RELEASED = ["apps/desktop/package.json", "apps/desktop/src/game-client.json", "data/derived/a.json", "docs/release-notes.md", "docs/changelog.md"];
+const RELEASED = ["apps/desktop/package.json", "package-lock.json", "apps/desktop/src/game-client.json", "data/derived/a.json", "docs/release-notes.md", "docs/changelog.md"];
 
 const sh = (cwd: string, cmd: string) => execSync(cmd, { cwd, stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
 const tempRoot = () => mkdtempSync(join(tmpdir(), "gs-release-"));
@@ -100,4 +100,20 @@ it("reads origin without the terminal's GitHub token (R-342)", () => {
   const seen = readFileSync(join(pc, "../seen-env"), "utf-8");
   expect(seen).toContain("PATH=");
   expect(seen).not.toContain("terminal-token");
+});
+
+it("moves the app's version in the lockfile, that line only (R-504)", () => {
+  const root = join(import.meta.dirname, "../../..");
+  const before = readFileSync(join(root, "package-lock.json"), "utf-8");
+  const app = JSON.parse(readFileSync(join(root, "apps/desktop/package.json"), "utf-8"));
+  expect(JSON.parse(before).packages["apps/desktop"].version).toBe(app.version);
+
+  const after = lockfileWithVersion(before, "99.1.2");
+  expect(JSON.parse(after).packages["apps/desktop"].version).toBe("99.1.2");
+  const old = before.split("\n");
+  expect(after.split("\n").filter((line, i) => line !== old[i])).toEqual([expect.stringContaining('"version": "99.1.2"')]);
+  expect(lockfileWithVersion(after, app.version)).toBe(before);
+
+  expect(RELEASE_FILES).toContain("package-lock.json");
+  expect(() => lockfileWithVersion('{ "packages": {} }', "99.1.2")).toThrow(/apps\/desktop/);
 });

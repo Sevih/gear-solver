@@ -26,9 +26,18 @@ export function unpushedWorkflowCommits(cwd) {
   return gitRead(cwd, "log", "--format=%h", "HEAD", "--not", "--remotes=origin", "--", ".github/workflows").split("\n").filter(Boolean);
 }
 
-/** What a release commits: the version, both journals and all that
+/** What a release commits: the version (lockfile too), both journals and all that
  *  `data/sync.mjs` rewrites. */
-export const RELEASE_FILES = ["apps/desktop/package.json", "apps/desktop/src/game-client.json", "data/derived", "docs/release-notes.md", "docs/changelog.md"];
+export const RELEASE_FILES = ["apps/desktop/package.json", "package-lock.json", "apps/desktop/src/game-client.json", "data/derived", "docs/release-notes.md", "docs/changelog.md"];
+
+/** package-lock.json's text with the desktop app at `version`, that one line
+ *  changed. Left behind, the next `npm install` rewrites it and the release
+ *  after that refuses the dirty tree (R-504). */
+export function lockfileWithVersion(text, version) {
+  const line = /("apps\/desktop": \{\s*"name": "[^"]*",\s*"version": ")[^"]*(?=")/;
+  if (!line.test(text)) throw new Error("package-lock.json has no version for apps/desktop");
+  return text.replace(line, (_, before) => before + version);
+}
 
 /** What to type to finish a release whose files are already on GitHub.
  *  `committed`: the release commit was made before the failure. The rebase
