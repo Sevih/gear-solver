@@ -12,7 +12,9 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Launch
+- **The app tells you when it starts offline**: a short notice says it uses the game data already on your PC, which may be older
+  than the latest patch.
 
 ## [2.9.0] — 2026-12-26
 

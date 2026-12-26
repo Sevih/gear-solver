@@ -50,7 +50,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findOuterpediaCheckout } from "./outerpedia-checkout.js";
-import { fetchRepoFile, readShaState, resolveLatestSha, writeShaState } from "./repo-source.js";
+import { askLatestSha, fetchRepoFile, readShaState, writeShaState } from "./repo-source.js";
 // The one list of solver artifacts, also imported by `data/sync.mjs` (the
 // committed-tree refresh) — a table added or dropped changes both.
 import solverFiles from "./solver-files.json" with { type: "json" };
@@ -226,6 +226,8 @@ export interface SyncResult {
   message: string;
   /** Number of artifact files copied/downloaded (synced only). */
   copied?: number;
+  /** `offline` because nothing answered, not because GitHub refused (rate limit). */
+  noNetwork?: true;
 }
 
 export interface SyncOptions {
@@ -327,7 +329,7 @@ async function runSync(opts: SyncOptions): Promise<SyncResult> {
   }
 
   // ── REPO mode ─────────────────────────────────────────────────────────────
-  const latest = await resolveLatestSha();
+  const { sha: latest, answered } = await askLatestSha();
   const state = readShaState(shaStateFile);
   const cached = state?.sha ?? null;
   // Optional tables the cache lacks that no sync at this SHA asked for yet.
@@ -336,7 +338,7 @@ async function runSync(opts: SyncOptions): Promise<SyncResult> {
   if (latest == null) {
     // Offline or rate-limited — fall back to whatever's already cached.
     return derivedReady
-      ? { status: "offline", message: "offline — using cached game data" }
+      ? { status: "offline", message: "offline — using cached game data", ...(answered ? {} : { noNetwork: true as const }) }
       : { status: "unavailable", message: "offline and no cached game data" };
   }
   if (!force && latest === cached && derivedReady && unasked.length === 0) {

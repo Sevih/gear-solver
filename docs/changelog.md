@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 📴 Un message au lancement hors ligne (demande du 26/12, 2026-12-26)
+
+- ✅ « Offline: using the game data already on this PC », en bas à droite, quelques secondes, une fois par lancement (un rechargement de la fenêtre ne le répète pas).
+- ✅ Seulement si rien ne répond, réseau muet compris (abandon après 5 s). GitHub qui refuse (limite de requêtes) n'est pas « hors ligne » : rien n'est dit. Rien non plus si le joueur a cliqué Sync entre-temps, qui a son propre message.
+
 ### 🧪 Premier lancement hors ligne sous Windows (reste de G126, 2026-12-26)
 
 - ✅ App empaquetée (`--dir`, 2.9.0), dossier de données vide, réseau coupé pour elle seule : elle démarre sur les tables embarquées, sans plantage ni erreur dans la page. Même résultat au deuxième lancement, et avec un réseau qui ne répond pas (fenêtre ouverte tout de suite, synchronisation abandonnée après 5 s).

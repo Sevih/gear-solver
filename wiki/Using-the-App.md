@@ -912,7 +912,8 @@ passed).
   manual → the reason) and **Check again**; app updates come from the GitHub releases, checked in the
   background whatever the tab (no native pop-ups). Then the current **game-data version** (game
   version of the tables, hash and date — so you can see which snapshot is loaded), **Sync game data**
-  (download the latest game tables published by outerpedia after a patch) and **Wipe captured data**
+  (download the latest game tables published by outerpedia after a patch; also done at launch, and
+  without a network a short notice says the tables already on this PC are used) and **Wipe captured data**
   (with the game closed).
 - **Solver** — what the next solve reads (*Solver tuning · applies next solve*): worker count
   (Auto = use your CPU; or pin a number), how many results to return and, under *Show advanced*, the

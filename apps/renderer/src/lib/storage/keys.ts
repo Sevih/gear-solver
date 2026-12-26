@@ -224,6 +224,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   appState("gs.teams.rankedHidden", "Ranked players hidden", "screens/teams/RankedPanel.tsx"),
   appState("gs.teams.rankedNormal", "Ranked players shown normally", "screens/teams/RankedPanel.tsx"),
   // ── Session view state ─────────────────────────────────────────────────
+  session("gs.offlineSaid", "Offline notice shown", "lib/startupSync.ts"),
   session(FILTERS_STORAGE_KEY, "Gear filters", "screens/inventory/filters.ts"),
   session("gs.inv.tab", "Gear tab", "screens/inventory/InventoryScreen.tsx"),
   session("gs.inv.sort", "Gear sort", "screens/inventory/InventoryScreen.tsx"),

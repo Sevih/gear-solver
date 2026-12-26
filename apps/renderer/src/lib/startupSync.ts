@@ -7,6 +7,24 @@
 export interface StartupSyncResult {
   status: "synced" | "fresh" | "offline" | "unavailable" | "error";
   message: string;
+  /** `offline` because nothing answered, not because GitHub refused. */
+  noNetwork?: boolean;
+}
+
+/** Set once the offline notice was shown: kept through a window reload (after
+ *  a crash), gone at the next launch. */
+const OFFLINE_SAID = "gs.offlineSaid";
+
+/** What to say when the launch started without a network, once per launch;
+ *  null when there is nothing to say. `asked`: the user pressed Sync
+ *  meanwhile, which has its own message. */
+export function offlineNotice(r: StartupSyncResult, asked: boolean, storage: Pick<Storage, "getItem" | "setItem"> = sessionStorage): string | null {
+  if (r.status !== "offline" || !r.noNetwork || asked) return null;
+  try {
+    if (storage.getItem(OFFLINE_SAID)) return null;
+    storage.setItem(OFFLINE_SAID, "1");
+  } catch { /* said again after a reload, no more */ }
+  return "Offline: using the game data already on this PC";
 }
 
 interface StartupSyncState {

@@ -86,16 +86,22 @@ export async function fetchRepoFile(ref: string, relPath: string, timeoutMs = 10
  * makes the API return the bare 40-char SHA as text (cheapest response).
  */
 export async function resolveLatestSha(timeoutMs = 5_000): Promise<string | null> {
+  return (await askLatestSha(timeoutMs)).sha;
+}
+
+/** The same question, telling a GitHub that refused (`answered`, no SHA) from
+ *  one that couldn't be reached or didn't answer in time: no network. */
+export async function askLatestSha(timeoutMs = 5_000): Promise<{ sha: string | null; answered: boolean }> {
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits/${REPO_REF}`, {
       headers: { accept: "application/vnd.github.sha", "user-agent": "gear-solver" },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!r.ok) return null;
+    if (!r.ok) return { sha: null, answered: true };
     const sha = (await r.text()).trim();
-    return /^[0-9a-f]{40}$/i.test(sha) ? sha : null;
+    return { sha: /^[0-9a-f]{40}$/i.test(sha) ? sha : null, answered: true };
   } catch {
-    return null;
+    return { sha: null, answered: false };
   }
 }
 

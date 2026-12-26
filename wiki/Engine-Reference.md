@@ -861,7 +861,8 @@ the 22 derived artifacts, one of them optional (`items.json`, see below). Refres
   commit (`api.github.com/.../commits/main`). Allows following patches
   **without publishing a new build**. Every downloaded artifact must parse as
   JSON, else nothing is written. Degrades gracefully offline (uses the
-  already-cached `data/derived`, when complete).
+  already-cached `data/derived`, when complete); with no network at launch, the app
+  says so once (« Offline: using the game data already on this PC »).
 
 In both modes a cache counts only if all 21 required files are there; writes go in two
 steps (every `.tmp`, then the renames, version.json last) and a write failure

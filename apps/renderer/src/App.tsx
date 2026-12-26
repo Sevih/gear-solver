@@ -8,7 +8,7 @@ import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.j
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
 import { applyBlockedReason } from "./equip.js";
 import { getGameVersion } from "./game-version.js";
-import { waitForStartupSync } from "./lib/startupSync.js";
+import { offlineNotice, waitForStartupSync } from "./lib/startupSync.js";
 import { describeDataSync, requestDataSync, type DataSyncResult } from "./lib/dataSync.js";
 import { createSnapshotFollower, keepIfSame } from "./lib/snapshotFollower.js";
 import { GsHeader, PageBackground, parseTab, type Tab } from "./design/Shell.js";
@@ -423,7 +423,9 @@ export function App() {
   // then re-imports so the renderer picks them up (no window reload: a solve
   // may be running in the kept-mounted Builder). Behind Settings › Data &
   // updates' Sync button.
+  const syncAsked = useRef(false);
   async function syncGameData(): Promise<DataSyncResult> {
+    syncAsked.current = true;
     report("Syncing game data…");
     const r = await requestDataSync();
     if (r.status === "synced") {
@@ -466,7 +468,8 @@ export function App() {
 
   useEffect(() => { void follower.init(); }, [follower]);
   // The packaged app opens before its launch-time data sync finishes: once it
-  // settles, re-import if it brought new tables, and say so if it couldn't.
+  // settles, re-import if it brought new tables, and say so if it couldn't or
+  // if there was no network.
   useEffect(() => {
     let alive = true;
     void waitForStartupSync().then((r) => {
@@ -476,6 +479,10 @@ export function App() {
         void refreshRef.current("Game data updated").then(notify);
       }
       else if (r.status === "unavailable" || r.status === "error") announce(`Game data: ${r.message}`);
+      else {
+        const offline = offlineNotice(r, syncAsked.current);
+        if (offline) notify(offline);
+      }
     });
     return () => { alive = false; };
   }, [announce, notify]);

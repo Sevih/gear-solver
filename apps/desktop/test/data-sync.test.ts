@@ -51,6 +51,24 @@ beforeEach(() => { vi.stubEnv("OUTERPEDIA_NO_CHECKOUT", "1"); });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); fsFault.failWrite = null; });
 
 describe("syncGameData — REPO mode", () => {
+  it("says there is no network when nothing answers, not when GitHub refuses", async () => {
+    const { derivedDir, shaStateFile } = cache("h1");
+    const offline = { status: "offline", message: "offline — using cached game data" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("rate limited", { status: 403 })));
+    expect(await syncGameData({ derivedDir, shaStateFile, force: false })).toEqual(offline);
+
+    // A network that never answers: the request ends on its own timeout.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const c = new AbortController();
+      setTimeout(() => c.abort(new DOMException("timed out", "TimeoutError")), 5);
+      return c.signal;
+    });
+    vi.stubGlobal("fetch", vi.fn((_url: string, { signal }: { signal: AbortSignal }) =>
+      new Promise((_, reject) => { signal.addEventListener("abort", () => reject(signal.reason as Error)); })));
+    try { expect(await syncGameData({ derivedDir, shaStateFile, force: false })).toEqual({ ...offline, noNetwork: true }); }
+    finally { vi.restoreAllMocks(); }
+  });
+
   it("a site-only commit (same data hash) downloads version.json only", async () => {
     const { derivedDir, shaStateFile } = cache("h1");
     const urls = stubRemote("h1");
@@ -176,7 +194,7 @@ describe("syncGameData — items.json is optional (REPO mode)", () => {
     const { derivedDir, shaStateFile } = cache("h1");
     rmSync(join(derivedDir, "items.json"));
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
-    expect(await syncGameData({ derivedDir, shaStateFile, force: false })).toEqual({ status: "offline", message: "offline — using cached game data" });
+    expect(await syncGameData({ derivedDir, shaStateFile, force: false })).toEqual({ status: "offline", message: "offline — using cached game data", noNetwork: true });
   });
 });
 
