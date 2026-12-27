@@ -130,6 +130,8 @@ export interface UiPiece {
   stars: number;
   /** Effective enhance level (0..15). */
   enhance: number;
+  /** At +0 with some enhancement experience (`GearPiece.fed`). */
+  fed?: true;
   bt: number;
   singularity: boolean;
   name: string;
@@ -356,6 +358,7 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
     searchText: searchTextOf({ name, slot, rarity, main: realMain, subs, passive, multiTierPassive, chaosLines: chaos ? chaos.lines : null }),
     status: g.equippedBy ? "equipped" : "free",
     locked: g.locked,
+    ...(g.fed ? { fed: true as const } : {}),
     equippedBy: g.equippedBy,
     image, effectIcon, setIcon, class: cls,
     iconPiece: {

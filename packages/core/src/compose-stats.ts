@@ -162,7 +162,9 @@ function resolveGeasTotal(
       effectiveLevel = max;
     }
     if (effectiveLevel <= 0) continue;
-    const block = levels[String(effectiveLevel)];
+    // A level newer than the tables: the highest one they know.
+    let block = levels[String(effectiveLevel)];
+    for (let l = effectiveLevel - 1; !block && l > 0; l--) block = levels[String(l)];
     if (!block) continue;
     for (const k of Object.keys(all) as (keyof StatBlock)[]) {
       all[k] += block[k];

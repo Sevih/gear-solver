@@ -808,6 +808,13 @@ describe("composeCharStats — ATK / DEF / HP flats: IOT_STAT geas in awakValue,
     expect(bad).toEqual([]);
   });
 
+  it("a Geas level newer than the tables counts as the highest known one", () => {
+    const [, real] = allIngredients[0]!;
+    const ing: CharacterIngredients = { ...real, geasByNode: { n: { source: "stat", levels: { "1": block({ atk: 100 }), "2": block({ atk: 250 }) } } } };
+    const at = (n: number) => composeCharStats(ing, codexCurve, { userGeasLevels: { n } }).scaling.atk.awakValue;
+    expect([at(0), at(1), at(2), at(4)]).toEqual([0, 100, 250, 250]);
+  });
+
   it("a class passive / Skill_8 / IOT_BUFF geas flat lands in buffValue, an IOT_STAT geas flat in awakValue", () => {
     const [, real] = allIngredients[0]!;
     const ing: CharacterIngredients = {

@@ -6,7 +6,7 @@
 //    `/gamedata/*` tables is fetched again and the reference is the same.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameData } from "@gear-solver/core";
-import { autoImport, keptGameData } from "../src/data.js";
+import { unknownGearNotice, autoImport, keptGameData } from "../src/data.js";
 import { SOLVER_STATS, statColumnsOfKey, visibleStatKey } from "../src/screens/builder/statColumns.js";
 
 describe("visibleStatKey — the stat columns, stable while only the bounds change", () => {
@@ -74,6 +74,18 @@ describe("autoImport — a captured file held by another program", () => {
     expect((await autoImport(game)).source).toBe("unreadable");
     capture((name) => (name === "user_character" ? busy() : Response.json(name === "user_item" ? { ItemList: [] } : null)));
     expect((await autoImport(game)).source).toBe("unreadable");
+  });
+
+  it("readable but without its list of items: unreadable too", async () => {
+    capture((name) => Response.json(name === "user_item" ? {} : null));
+    expect((await autoImport(game)).source).toBe("unreadable");
+  });
+
+  it("pieces the data doesn't know are told, once counted", () => {
+    const inv = { gear: [], characters: [], presets: [] };
+    expect(unknownGearNotice(inv)).toBe("");
+    expect(unknownGearNotice({ ...inv, unknownGear: 1 })).toMatch(/^1 piece is too new/);
+    expect(unknownGearNotice({ ...inv, unknownGear: 3 })).toMatch(/^3 pieces are too new/);
   });
 
   it("an optional file alone doesn't hold the account back", async () => {

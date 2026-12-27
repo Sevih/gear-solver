@@ -126,6 +126,8 @@ export interface GearPiece {
   /** True once Singularity has been activated in-game (SingularityStep > 0). */
   ascended: boolean;
   locked: boolean;
+  /** At +0 with some enhancement experience: the game doesn't sell it. */
+  fed?: true;
   equippedBy: string | null;
   main: RolledStat[];
   subs: RolledStat[];
@@ -276,4 +278,7 @@ export interface Inventory {
   /** The snapshot was edited in the app since the last capture: the pieces may
    *  not be where the game has them. */
   editedInApp?: boolean;
+  /** Items left out because the game data doesn't know them at all, though they
+   *  carry stats: gear newer than the data. */
+  unknownGear?: number;
 }

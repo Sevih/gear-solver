@@ -190,6 +190,13 @@ export interface KeptGameData {
   game: GameData;
 }
 
+/** What to say of the pieces the game data doesn't know yet; "" without any. */
+export function unknownGearNotice(inventory: Inventory): string {
+  const n = inventory.unknownGear ?? 0;
+  if (n === 0) return "";
+  return `${n} piece${n === 1 ? " is" : "s are"} too new for the game data and ${n === 1 ? "isn't" : "aren't"} shown. Sync the game data in Settings; if ${n === 1 ? "it stays" : "they stay"} missing, the data isn't published yet.`;
+}
+
 /** The kept game data when the tables on disk still carry its hash (same
  *  content: nothing to fetch, and the same reference keeps every memo on
  *  `game`); undefined = load them. No stamp on disk = no proof: load. */
@@ -212,7 +219,8 @@ export async function autoImport(keptGame?: GameData): Promise<LoadResult> {
   ]);
   const userGeasLevels = toUserGeasLevels(userGift);
   const userCodexLevel = toUserCodexLevel(userArchive, game);
-  if (userItem === "unreadable" || userChar === "unreadable") {
+  // Readable JSON without its list of items is no more an inventory.
+  if (userItem === "unreadable" || userChar === "unreadable" || (userItem && !Array.isArray(userItem.ItemList))) {
     return { game, inventory: null, userGeasLevels, userCodexLevel, stock: null, source: "unreadable" };
   }
   if (!userItem) return { game, inventory: null, userGeasLevels, userCodexLevel, stock: null, source: "none" };

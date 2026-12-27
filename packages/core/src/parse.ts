@@ -50,6 +50,13 @@ export function isGear(item: RawItem, game?: GameData): boolean {
   return Array.isArray(item.SubOptionList) && item.SubOptionList.length > 0;
 }
 
+/** An item with stats that no table knows: gear newer than the game data. */
+function isUnknownGear(item: RawItem, game: GameData | undefined): boolean {
+  const id = String(item.ItemID);
+  return !!game?.items && !isGear(item, game) && !game.equipment[id] && !game.items[id]
+    && [...(item.SubOptionList ?? []).map((s) => s.OptionID), ...(item.OptionList ?? [])].some((o) => o !== 0);
+}
+
 /** `IG_UNIQUE` → `unique`; null for a grade outside the four rarities. */
 function rarityOfGrade(grade: string | undefined): Rarity | null {
   const r = grade?.replace(/^IG_/, "").toLowerCase();
@@ -551,6 +558,7 @@ export function parseGearPiece(item: RawItem, game?: GameData): GearPiece {
     singularityLevel: item.SingularityLevel,
     ascended,
     locked: item.IsLock === 1,
+    ...(enhanceLevel === 0 && Number(item.Exp) > 0 ? { fed: true as const } : {}),
     equippedBy: item.CharUID === "0" ? null : item.CharUID,
     main,
     subs,
@@ -576,6 +584,7 @@ export function parseInventory(
   game?: GameData,
 ): Inventory {
   const gear = userItem.ItemList.filter((i) => isGear(i, game)).map((i) => parseGearPiece(i, game));
+  const unknownGear = userItem.ItemList.filter((i) => isUnknownGear(i, game)).length;
   const characters: Character[] = (userCharacter?.CharList ?? []).map((c) => ({
     uid: c.CharUID,
     charId: c.CharID,
@@ -605,7 +614,7 @@ export function parseInventory(
     sortOrder: sortOrderOf(p.Num),
   }));
   const gameTeams = parseGameTeams(userCharacter?.DeckList);
-  return { gear, characters, presets, ...(Array.isArray(userItem.PresetList) ? {} : { presetsUnread: true }), ...(gameTeams.length > 0 ? { gameTeams } : {}), ...(userItem.EditedInApp ? { editedInApp: true } : {}) };
+  return { gear, characters, presets, ...(Array.isArray(userItem.PresetList) ? {} : { presetsUnread: true }), ...(gameTeams.length > 0 ? { gameTeams } : {}), ...(userItem.EditedInApp ? { editedInApp: true } : {}), ...(unknownGear > 0 ? { unknownGear } : {}) };
 }
 
 /** A uid as the inventory spells it; null for an empty one (0, "0", ""). */

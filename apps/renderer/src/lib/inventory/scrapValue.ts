@@ -19,9 +19,9 @@ import type { ChaosEquipmentData, EquipmentTable, ItemsTable, ScrapFields } from
 import type { UiPiece } from "../../design/adapter.js";
 import { itemLabel } from "../../data.js";
 
-/** The slice of a piece the scrap rules read. `enhance` stands in for
- *  `EnchantExp`: the captured piece carries its level, not its raw Exp. */
-export type ScrapPiece = Pick<UiPiece, "itemId" | "locked" | "equippedBy" | "enhance">;
+/** The slice of a piece the scrap rules read. `enhance` and
+ *  `fed` (some experience at +0) stand in for `EnchantExp`. */
+export type ScrapPiece = Pick<UiPiece, "itemId" | "locked" | "equippedBy" | "enhance" | "fed">;
 
 export interface ScrapRange {
   min: number;
@@ -97,7 +97,7 @@ export function scrapValue(
     }
     const free = !p.equippedBy && !p.locked;
     if (!free) continue;
-    if (def.canSell && p.enhance === 0) {
+    if (def.canSell && p.enhance === 0 && !p.fed) {
       sell.count++;
       sell.gold += def.sellPrice ?? 0;
     }

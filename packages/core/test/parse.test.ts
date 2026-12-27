@@ -498,3 +498,24 @@ describe("a fused hero's skill levels", () => {
     expect(skills({}).ownSkills).toBeUndefined();
   });
 });
+
+describe("gear the tables don't know, and gear fed at +0", () => {
+  const raw = (over: object) => ({
+    ItemUID: "1", CharUID: "0", ItemID: 754, Exp: 0, BreakLimitLevel: 0, Quantity: 1, SmeltingCount: 0, IsLock: 0,
+    SelectSubOptionNum: 0, SingularityOptionID: 0, SingularityStep: 0, SingularityLevel: 0, OptionList: [24], SubOptionList: [], ...over,
+  });
+  const parse = (...items: object[]) => parseInventory({ ItemList: items } as unknown as RawUserItem, undefined, game);
+
+  it("counts the unknown pieces with stats, not a stackable nor a known item", () => {
+    const inv = parse(raw({}), raw({ ItemID: 999999 }), raw({ ItemID: 999998, OptionList: [0] }));
+    expect(inv.gear).toHaveLength(1);
+    expect(inv.unknownGear).toBe(1);
+    expect(parse(raw({}))).not.toHaveProperty("unknownGear");
+  });
+
+  it("marks a +0 piece holding some experience", () => {
+    expect(parse(raw({ Exp: 100 })).gear[0]).toMatchObject({ enhanceLevel: 0, fed: true });
+    expect(parse(raw({ Exp: 450 })).gear[0]).not.toHaveProperty("fed");
+    expect(parse(raw({})).gear[0]).not.toHaveProperty("fed");
+  });
+});

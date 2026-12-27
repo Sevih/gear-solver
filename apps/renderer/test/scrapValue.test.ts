@@ -37,6 +37,12 @@ describe("scrapValue", () => {
     expect(v.unknown).toBe(0);
   });
 
+  it("a +0 piece fed some experience: dissolved, not sold", () => {
+    const v = scrapValue([piece(1, { fed: true }), piece(2)], EQUIPMENT, ITEMS);
+    expect(v.sell).toEqual({ count: 1, gold: 300 });
+    expect(v.dissolve.count).toBe(2);
+  });
+
   it("equipped or locked: neither sold nor dissolved", () => {
     const v = scrapValue([piece(1, { equippedBy: "42" }), piece(1, { locked: true })], EQUIPMENT, ITEMS);
     expect(v.sell).toEqual({ count: 0, gold: 0 });
