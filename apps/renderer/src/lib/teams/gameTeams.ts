@@ -21,6 +21,10 @@ export const LINEUP_CONTENTS: ReadonlyArray<{ id: LineupContent; file: LineupFil
   { id: "worldBoss", file: "lineups_world_boss", name: "World Boss", mode: "world-boss", open: "the World Boss screen" },
   { id: "guildRaid", file: "lineups_guild_raid", name: "Guild Raid", mode: "guild-raid", open: "the Guild Raid's team screen" },
 ];
+/** The modes whose lineups the plugin never wrote: their screen wasn't opened in
+ *  the game since it is there. [] while the status (`mtimes`) is unknown. */
+export const lineupsNeverRead = (mtimes: Partial<Record<LineupFile, number | null>> | undefined): string[] =>
+  (mtimes ? LINEUP_CONTENTS.filter((c) => mtimes[c.file] == null).map((c) => c.name) : []);
 export type LineupFile = "lineups_singularity" | "lineups_pursuit" | "lineups_world_boss" | "lineups_guild_raid" | "lineups_world_boss_ranking" | "lineups_world_boss_ranked";
 
 /** A lineup's boss as the tab shows it. */

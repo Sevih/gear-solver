@@ -84,6 +84,31 @@ describe("GearScreen", () => {
   });
 });
 
+describe("Scrap: the lineups never read (R-512)", () => {
+  const files = { lineups_singularity: 1, lineups_pursuit: 1, lineups_world_boss: null, lineups_guild_raid: null, lineups_world_boss_ranking: null, lineups_world_boss_ranked: null };
+  const html = (view: string, present: boolean, lineups: typeof files | undefined = files, local: Record<string, string> = {}) => {
+    stubStorage({ "gs.gear.view": JSON.stringify(view), ...local });
+    return renderToStaticMarkup(createElement(GearScreen, {
+      inventory: { ...inventory, presets: [] }, game: null, lineups: [], capStatus: { lineups } as never, steam: { plugin: { present } } as never, onOpenSetup: noop,
+    }));
+  };
+  const line = "Lineups not read yet: World Boss, Guild Raid.";
+
+  it("names their modes on Scrap, with the plugin only", () => {
+    expect(html("scrap", true)).toContain(line);
+    expect(html("scrap", false)).not.toContain("Lineups not read yet");
+    expect(html("pieces", true)).not.toContain("Lineups not read yet");
+    expect(html("scrap", true, { ...files, lineups_world_boss: 1, lineups_guild_raid: 1 } as never)).not.toContain("Lineups not read yet");
+  });
+
+  it("says nothing before the capture status is known", () => {
+    stubStorage({ "gs.gear.view": JSON.stringify("scrap") });
+    expect(renderToStaticMarkup(createElement(GearScreen, {
+      inventory: { ...inventory, presets: [] }, game: null, lineups: null, capStatus: null, steam: { plugin: { present: true } } as never, onOpenSetup: noop,
+    }))).not.toContain("Lineups not read yet");
+  });
+});
+
 describe("Scrap filters", () => {
   it("default to the three built-ins, one rule each", () => {
     expect(defaultRules("gear")).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);

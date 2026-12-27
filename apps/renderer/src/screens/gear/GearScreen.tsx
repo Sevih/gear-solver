@@ -13,6 +13,7 @@ import type { SteamStatus } from "../../steam.js";
 import { cx } from "../../design/cx.js";
 import { jsonOneOf, useSessionState } from "../../hooks/usePersistedState.js";
 import { InventoryScreen, type InventoryScreenProps } from "../inventory/InventoryScreen.js";
+import { lineupsNeverRead } from "../../lib/teams/gameTeams.js";
 import { FirstCapture } from "../FirstCapture.js";
 import { OverviewView, type OverviewViewProps } from "./OverviewView.js";
 
@@ -24,7 +25,7 @@ const GEAR_VIEWS: { id: GearView; label: string }[] = [
 ];
 const GEAR_VIEW_CODEC = jsonOneOf<GearView>(GEAR_VIEWS.map((v) => v.id));
 
-export interface GearScreenProps extends Omit<InventoryScreenProps, "mode"> {
+export interface GearScreenProps extends Omit<InventoryScreenProps, "mode" | "lineupsNeverRead"> {
   capStatus: CaptureStatus | null;
   /** An Overview click: App turns it into the pending `drill`. */
   onDrill?: OverviewViewProps["onDrill"];
@@ -78,7 +79,7 @@ export function GearScreen({ inventory, game, capStatus, steam, onOpenSetup, dri
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <InventoryScreen {...pieces} inventory={inventory} game={game} mode={view} drill={view === "pieces" ? drill : null} />
+          <InventoryScreen {...pieces} inventory={inventory} game={game} lineupsNeverRead={steam?.plugin.present ? lineupsNeverRead(capStatus?.lineups) : []} mode={view} drill={view === "pieces" ? drill : null} />
         </div>
       )}
     </div>

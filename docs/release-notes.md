@@ -15,7 +15,8 @@
 ### Gear
 - **Scrap keeps the pieces of your saved lineups**: a piece used by a lineup saved in the game (Dimensional Singularity, Pursuit
   Operation, World Boss, Guild Raid) is no longer offered, even when nobody wears it. **Not in a preset** in the filters does the
-  same. The app knows a mode's lineups once you have opened its screen in the game with the capture plugin on.
+  same. The app knows a mode's lineups once you have opened its screen in the game with the capture plugin on: Scrap names the
+  modes still to open.
 
 ### Capture plugin
 - **Other players' names stay out of your capture files**: the end of an arena fight could leave your next opponents' names and ids in

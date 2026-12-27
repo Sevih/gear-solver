@@ -61,6 +61,9 @@ export interface InventoryScreenProps {
   /** The lineups saved in the game, whose pieces "Not in a preset" keeps;
    *  null while they aren't all read. */
   lineups: readonly Lineup[] | null;
+  /** The modes whose lineups the plugin never read (`lineupsNeverRead`): Scrap
+   *  can offer their pieces, and says so. */
+  lineupsNeverRead?: readonly string[];
   /** Pending drill from Gear › Overview — consumed once on change (filters replaced with
    *  the facet, tab reset to "all"), then `onDrillConsumed` clears it so a
    *  later plain visit doesn't re-apply a stale filter. */
@@ -84,7 +87,7 @@ export interface InventoryScreenProps {
   mode?: "pieces" | "scrap";
 }
 
-export function InventoryScreen({ inventory, game, lineups, drill = null, onDrillConsumed, excludedPieces, onToggleExclude, onOptimizeWearer, mode = "pieces" }: InventoryScreenProps) {
+export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [], drill = null, onDrillConsumed, excludedPieces, onToggleExclude, onOptimizeWearer, mode = "pieces" }: InventoryScreenProps) {
   const scrapMode = mode === "scrap";
   // Session-scoped view state — filters / sort / sub-tab survive remounting on
   // a tab swap (sessionStorage) but reset to their defaults on the next app
@@ -714,6 +717,11 @@ export function InventoryScreen({ inventory, game, lineups, drill = null, onDril
         {scrapMode && inventory && !uses && (
           <p role="alert" className="pb-2 text-[11.5px] text-amber-200">
             Your presets, lineups, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.
+          </p>
+        )}
+        {scrapMode && uses && lineupsNeverRead.length > 0 && [...gearRules, ...specialRules].some((r) => r.notInPreset) && (
+          <p className="pb-2 text-[11px] text-zinc-400">
+            Lineups not read yet: {lineupsNeverRead.join(", ")}. Their pieces can be offered here until you open the mode&apos;s team screen in the game.
           </p>
         )}
         {scrapMode && !scrapReady && (

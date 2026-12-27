@@ -11,7 +11,7 @@
 ### 🧹 Scrap garde les pièces des lineups du jeu (GS-1 de l'audit, 2026-12-27)
 
 - ✅ Une pièce tenue par une lineup sauvegardée dans le jeu (Dimensional Singularity, Pursuit Operation, World Boss, Guild Raid) n'est plus proposée par Scrap, ni montrée par « Not in a preset ». L'infobulle de la tuile nomme le mode, pas chaque lineup.
-- ✅ Un fichier de lineups illisible, ou pas encore lu : rien n'est proposé, comme pour les presets. Un fichier absent (mode jamais ouvert en jeu) ne bloque rien.
+- ✅ Un fichier de lineups illisible, ou pas encore lu : rien n'est proposé, comme pour les presets. Un fichier absent (mode jamais ouvert en jeu) ne bloque rien ; Scrap nomme ces modes, seulement si le plugin est installé (R-512).
 
 ### 🔒 Le journal du plugin sans les autres joueurs (GS-2 de l'audit, 2026-12-27)
 
