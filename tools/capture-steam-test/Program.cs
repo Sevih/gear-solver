@@ -94,6 +94,13 @@ namespace GearSolverCapture
                 Equal("{\"RankingList\":[]}", a.Take("other"));
             });
 
+            Case("a gain is journaled without the other players of its response", dir =>
+            {
+                var res = "{\n  \"PVPRanking\": {\"UserUID\":\"555001\"}, \"PVPMatchInfo\": {\"MatchList\":[{\"UserUID\":\"555002\",\"HeroName\":\"Someone\"}]},"
+                    + "\"Asset_0\": 12345678901, \"UseItemList\": null, \"RewardList\": [{\"RewardType\":0,\"ItemList\":[{\"ItemUID\":\"6124885095\",\"At\":\"2026-12-27T10:00:00.000Z\",\"Rate\":0.10}]}]}";
+                Equal("{\"Asset_0\":12345678901,\"UseItemList\":null,\"RewardList\":[{\"RewardType\":0,\"ItemList\":[{\"ItemUID\":\"6124885095\",\"At\":\"2026-12-27T10:00:00.000Z\",\"Rate\":0.10}]}]}", JournalFields.Keep(res));
+            });
+
             Case("a journal held for a moment is emptied once it is free", dir =>
             {
                 var journal = Path.Combine(dir, "equip-events.ndjson");

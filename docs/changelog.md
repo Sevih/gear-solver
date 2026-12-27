@@ -13,6 +13,12 @@
 - ✅ Une pièce tenue par une lineup sauvegardée dans le jeu (Dimensional Singularity, Pursuit Operation, World Boss, Guild Raid) n'est plus proposée par Scrap, ni montrée par « Not in a preset ». L'infobulle de la tuile nomme le mode, pas chaque lineup.
 - ✅ Un fichier de lineups illisible, ou pas encore lu : rien n'est proposé, comme pour les presets. Un fichier absent (mode jamais ouvert en jeu) ne bloque rien.
 
+### 🔒 Le journal du plugin sans les autres joueurs (GS-2 de l'audit, 2026-12-27)
+
+- ✅ Plugin 0.10.4 : une réponse journalisée seulement parce qu'elle donne un gain (arène, Pursuit Operation, missions, fin de Rift…) n'est plus écrite en entier dans `equip-events.ndjson`, mais avec les champs que l'app lit (`JournalFields.cs`). La fin d'un combat d'arène y mettait la liste des adversaires, noms et identifiants compris, jusqu'à la connexion suivante. Rien n'était envoyé.
+- ✅ Un test lit la liste du plugin et la compare aux champs que l'app lit vraiment : un nouveau champ lu sans y être ajouté le fait échouer.
+- Les gestes suivis nommément (équipement, enchantement, boutique…) restent entiers. Pas rejoué en jeu.
+
 ### ⚛️ Le réacteur Chaos ne vide plus une recherche sous des Mins (GS-4 de l'audit, 2026-12-27)
 
 - ✅ Le réacteur est choisi avant la recherche, au CP, au Score ou aux dégâts, sans regarder les Mins. Sans aucun build, l'orchestrateur relance avec le réacteur porté, puis avec celui qui laisse le moins de Mins manquants, chacun seulement s'il donne plus d'une des stats demandées (`minReactor`). La seconde recherche et la relecture après un import gardent ce réacteur.

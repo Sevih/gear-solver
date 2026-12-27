@@ -14,6 +14,6 @@ it("unused responses are off by default, under a key old configs don't hold", ()
 });
 
 it("the rewards they carry are journaled whatever the setting", () => {
-  expect(src).toContain("if (HasReward(json)) AppendJournal(p2, json);");
+  expect(src).toContain("if (HasReward(json)) AppendJournal(p2, JournalFields.Keep(json));");
   expect(src).not.toMatch(/if \(!_keepUnknown\) return/);
 });

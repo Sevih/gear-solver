@@ -17,6 +17,11 @@
   Operation, World Boss, Guild Raid) is no longer offered, even when nobody wears it. **Not in a preset** in the filters does the
   same. The app knows a mode's lineups once you have opened its screen in the game with the capture plugin on.
 
+### Capture plugin
+- **Other players' names stay out of your capture files**: the end of an arena fight could leave your next opponents' names and ids in
+  a file on your PC until your next login. The plugin now writes only what the app reads. Nothing was ever sent anywhere. Update the
+  plugin from Settings › Setup.
+
 ### Optimizer
 - **Fewer empty results under several minimums**: the Reactor is picked before the search, on Combat Power or your priority. When that
   leaves no build above your minimums, the search now runs again with the Reactor your hero wears, then with the one that helps the

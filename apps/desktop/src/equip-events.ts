@@ -203,7 +203,8 @@ const ITEM_FIELDS: ReadonlyMap<string, ItemFields> = new Map<string, ItemFields>
  *  client's `RemoveItem` on each), the response naming none of them. */
 const REMOVED_BY_REQUEST: ReadonlySet<string> = new Set(["/item/sell", "/item/dissolve"]);
 
-/** Any other response with a `RewardList` (plugin 0.7.0 journals them all:
+/** Any other response with a `RewardList` (plugin 0.7.0 journals them all, since
+ *  0.10.4 with the fields read here and in account-events.ts only: `JournalFields.cs`;
  *  missions, passes, Pursuit Operation, the end of a Chaos Rift…). The client's
  *  handlers hand its RT_TOTAL entry to `CPlayer.SetRewardList`; the ones that
  *  spend stacks (`item/craftConsume`, `item/craftRecycle`, `recruit/recruit`,

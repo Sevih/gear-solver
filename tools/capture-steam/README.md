@@ -70,6 +70,10 @@ app writes, removing the entry at 0, as the client's `CItemInventory.UpdateItem`
 | `/shop/buy` | `GetItem` (when its uid > 0) | `UseItem` (when its uid > 0) |
 | any other response with a `RewardList` (0.7.0) | `RewardList[RT_TOTAL].ItemList`, or `RewardList.ItemList` when it is one reward | `MaterialItemList`, `UseItemList`, `UpdateItemList` |
 
+Since 0.10.4 a response of that last kind is journaled with the fields the app reads only (`src/JournalFields.cs`), not
+whole: the end of an arena fight, for one, lists other players. A field the app starts to read there has to be added to
+that list, or `apps/desktop/test/journal-fields.test.ts` fails.
+
 Since 0.5.3 a piece obtained follows too: a stage drop (`/dungeon/complete`), a sweep
 (`/dungeon/useSweepTicket`), a gear recruit (`/recruit/equip/recruit`), a mail (`/mail/getItem`),
 a shop purchase (`/shop/buy`), an event boss (`/event/boss/reward`) or a Monad Gate route
@@ -219,7 +223,7 @@ Needs the **.NET SDK** (8+) and the game installed: references (`BepInEx.dll`, `
 exactly what it loads. `GameDir` is auto-detected; override with `-p:GameDir=…`. BepInEx must
 already be in the game for the build (the app installs it; or unzip the release by hand).
 
-`npm run capture-steam:test` runs the file writes (`src/CaptureFiles.cs`: retries, atomic swap, journal emptied at login)
+`npm run capture-steam:test` runs the file writes (`src/CaptureFiles.cs`: retries, atomic swap, journal emptied at login; `JournalFields.cs`, `RankedFiles.cs`: what is written)
 for real, against a file held open; it needs the SDK only, not the game, so the CI runs it too.
 
 Packaging: `apps/desktop/scripts/fetch-binaries.mjs` builds the plugin and stages it under

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Runs the plugin's file writes (src/CaptureFiles.cs, RankedFiles.cs) for real,
+  <!-- Runs the plugin's file writes (src/CaptureFiles.cs, JournalFields.cs, RankedFiles.cs) for real,
        without the game: `npm run capture-steam:test`. Newtonsoft.Json from NuGet, as in
        capture-steam-check. -->
   <PropertyGroup>
@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Compile Include="../capture-steam/src/CaptureFiles.cs" />
+    <Compile Include="../capture-steam/src/JournalFields.cs" />
     <Compile Include="../capture-steam/src/RankedFiles.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>

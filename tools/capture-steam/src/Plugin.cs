@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.10.3";
+        public const string Version = "0.10.4";
 
         internal static ManualLogSource Log;
 
@@ -783,7 +783,7 @@ namespace GearSolverCapture
                         NoteSeen(rift);
                         AppendRift(rift, json);
                         // The end of a Rift and a Depth reward give Chaos gear.
-                        if (HasReward(json)) AppendJournal(rift, json);
+                        if (HasReward(json)) AppendJournal(rift, JournalFields.Keep(json));
                     }
                     catch (Exception e)
                     {
@@ -827,7 +827,7 @@ namespace GearSolverCapture
                     if (name != null) { WriteKnown(name, json, p2); return; }
                     // Whatever the setting, and first: an unknown file that
                     // can't be written loses no gain.
-                    if (HasReward(json)) AppendJournal(p2, json);
+                    if (HasReward(json)) AppendJournal(p2, JournalFields.Keep(json));
                     if (_keepUnknown) WriteUnknown(p2, json);
                 }
                 catch (Exception e)
@@ -1058,8 +1058,8 @@ namespace GearSolverCapture
         /// <summary>Whether a response outside <see cref="Journal"/> gives
         /// something (missions, passes, Pursuit Operation, Terminus Isle, the end
         /// of a Chaos Rift…): some sixty of the client's responses hand their
-        /// <c>RewardList</c> to <c>CPlayer.SetRewardList</c>. Journaled for it, so
-        /// the pieces and materials reach the app before the next login.</summary>
+        /// <c>RewardList</c> to <c>CPlayer.SetRewardList</c>. Journaled for it, with
+        /// the fields the app reads only (<see cref="JournalFields"/>), so the pieces and materials reach the app before the next login.</summary>
         private static bool HasReward(string json)
         {
             return json.IndexOf("\"RewardList\"", StringComparison.Ordinal) >= 0 && TopLevelKeys(json, 64).Contains("RewardList");
