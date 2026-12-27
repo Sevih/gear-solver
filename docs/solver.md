@@ -197,6 +197,7 @@ regarder les Mins. Sans aucun build sous un Min de stat, après la relance des p
 **porté**, puis celui qui laisse le moins de Mins manquants sur la tenue de référence (`reactorForMins`) ; un réacteur déjà essayé, ou qui
 ne donne plus d'aucune des stats demandées, est sauté. La seconde recherche garde le réacteur trouvé et le build le porte (`minReactor`),
 pour `reevaluateBuilds`. Une recherche qui trouve quelque chose n'est jamais relancée pour ça : ses résultats ne changent pas.
+Pendant ces relances (`minRescue` comprise), `onProgress` porte `retry` et l'écran le dit (R-528).
 
 **e) Gemmes de la colonne** (sevih, 20/12) — `SolveRequest.column`, `columnGems.ts` : la boucle pose les gemmes selon
 la priorité. Chaque processus reprend ensuite ses 20 meilleurs builds de la colonne (`COLUMN_GEMS_KEPT`) et échange

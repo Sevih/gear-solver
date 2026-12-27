@@ -110,7 +110,9 @@ export function resolveWorkerCount(override?: number | null): number {
 }
 
 export interface OrchestratorCallbacks {
-  onProgress(p: { permutations: number; searched: number; poolSizes?: PoolSizes }): void;
+  /** `retry`: no build under the Mins so far, another search is running for
+   *  them (`startRescue`): a solve can take several times as long (R-528). */
+  onProgress(p: { permutations: number; searched: number; poolSizes?: PoolSizes; retry?: boolean }): void;
   /** `durationMs` = FULL wall-clock from solve() entry to this flush (whole
    *  milliseconds, incl. precompute), so the footer ⏱ reflects what the user
    *  actually waited — not just the worker search. `debug` is the per-solve
@@ -257,6 +259,8 @@ export class SolverOrchestrator {
   private rescued: Pick<SolveRequest, "minRescue" | "minReactor"> = {};
   /** Totals of the searches already done, once another one runs. */
   private before = { permutations: 0, searched: 0 };
+  /** A search of `startRescue` is running. */
+  private retrying = false;
   private workersDone = 0;
   /** Number of workers actually dispatched this solve. Can be < the pool size
    *  when the partitioned pool has fewer items than workers — posting to more
@@ -379,6 +383,7 @@ export class SolverOrchestrator {
     this.rescue = null;
     this.rescued = {};
     this.before = { permutations: 0, searched: 0 };
+    this.retrying = false;
     this.stats = [];
     this.poolSizes = undefined;
     this.reforgeTickWeights = null;
@@ -521,6 +526,7 @@ export class SolverOrchestrator {
       if (by === "pieces") {
         if (!this.searchAgain("min rescue", args, seed, first)) continue;
         this.rescued = { minRescue: true };
+        this.sayRetrying();
         return true;
       }
       if (noLoadout) break;
@@ -534,10 +540,19 @@ export class SolverOrchestrator {
       if (this.second) this.second.first = precomputed;
       debug("solver", "min rescue", { reactor: by, uid, poolSizes: precomputed.poolSizes });
       this.runAgain({ ...seed, minReactor: { uid } }, precomputed);
+      this.sayRetrying();
       return true;
     }
     this.rescue = null;
+    this.retrying = false;
     return false;
+  }
+
+  /** Told at once, not at the next worker's tick. */
+  private sayRetrying(): void {
+    if (!this.active) return;
+    this.retrying = true;
+    this.emitProgress();
   }
 
   /** The precompute of one more search of the same solve; null when it failed
@@ -738,6 +753,7 @@ export class SolverOrchestrator {
       permutations: this.totalPerm(),
       searched: this.totalSearched(),
       poolSizes: this.poolSizes,
+      ...(this.retrying ? { retry: true } : {}),
     });
   }
 

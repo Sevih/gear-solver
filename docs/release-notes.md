@@ -26,7 +26,8 @@
 ### Optimizer
 - **Fewer empty results under several minimums**: the Reactor is picked before the search, on Combat Power or your priority. When that
   leaves no build above your minimums, the search now runs again with the Reactor your hero wears, then with the one that helps the
-  most. Searches that already found builds give the same ones, in the same time.
+  most. Searches that already found builds give the same ones, in the same time. A search that finds nothing can take longer: the
+  bottom bar says when it is trying again, and **Cancel** stops it.
 
 ### Teams
 - **Build team keeps the filters you set while it runs**: a priority or a limit set on a member waiting for their turn is no longer

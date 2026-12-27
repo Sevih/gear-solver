@@ -3,8 +3,10 @@
  */
 
 
-/** P / S counts of the running solve. */
-interface SolveCounts { permutations: number; searched: number }
+/** P / S counts of the running solve; `retry`: no build under the Mins yet,
+ *  it searches again for them. */
+interface SolveCounts { permutations: number; searched: number; retry?: boolean }
+export const RETRY_TEXT = "No build under your Mins yet, trying more pieces and Chaos reactors…";
 export const ZERO_SOLVE_COUNTS: SolveCounts = { permutations: 0, searched: 0 };
 export interface SolveCountsStore {
   get(): SolveCounts;
@@ -20,7 +22,7 @@ export function createSolveCountsStore(): SolveCountsStore {
   return {
     get: () => value,
     set: (next) => {
-      if (next.permutations === value.permutations && next.searched === value.searched) return;
+      if (next.permutations === value.permutations && next.searched === value.searched && !next.retry === !value.retry) return;
       value = next;
       for (const l of listeners) l();
     },

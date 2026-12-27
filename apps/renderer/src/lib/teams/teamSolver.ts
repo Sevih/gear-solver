@@ -33,7 +33,7 @@ export interface TeamSolverContext {
   userCodexLevel: number | null;
   topN: number;
   topK: number;
-  onProgress?: (p: { permutations: number; searched: number }) => void;
+  onProgress?: (p: { permutations: number; searched: number; retry?: boolean }) => void;
 }
 
 export interface TeamSolver {
@@ -57,7 +57,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
     onProgress: (p) => {
       if (!pending) return;
       if (p.poolSizes) pending.poolSizes = p.poolSizes;
-      ctx.onProgress?.({ permutations: p.permutations, searched: p.searched });
+      ctx.onProgress?.({ permutations: p.permutations, searched: p.searched, ...(p.retry ? { retry: true } : {}) });
     },
     onResult: (builds, _ms, _debug, _tick, cause) => {
       // The member's rule picks among the results kept (Score: the first),

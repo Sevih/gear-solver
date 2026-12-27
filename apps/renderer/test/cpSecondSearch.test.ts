@@ -241,4 +241,15 @@ describe("Mins the picked reactor puts out of reach (GS-4)", () => {
     expect(reactorsTried()).toEqual(["r-atk", "r-eff"]);
     expect(results).toBe(1);
   });
+
+  it("says it searches again for the Mins, and only then (R-528)", async () => {
+    withReactors(worn(reactor("r-eff", EFF)));
+    progress.length = 0;
+    await solve(args({ statFilters: { eff: { min: 0 } }, priority: { atk: 1 } }, { mode: "score" }));
+    expect(progress.some((p) => (p as { retry?: boolean }).retry)).toBe(false);
+    progress.length = 0;
+    await solve(args({ statFilters: { eff: { min: 1e6 } }, priority: { atk: 1 } }, { mode: "score" }));
+    expect(progress.some((p) => (p as { retry?: boolean }).retry)).toBe(true);
+    expect((progress.at(-1) as { retry?: boolean }).retry).toBeUndefined();
+  });
 });

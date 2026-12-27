@@ -205,7 +205,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
   const getOrchestrator = (): SolverOrchestrator => {
     if (!orchestratorRef.current) {
       orchestratorRef.current = new SolverOrchestrator({
-        onProgress: (p) => { progressStore.set({ permutations: p.permutations, searched: p.searched }); setLivePoolSizes(p.poolSizes ?? null); },
+        onProgress: (p) => { progressStore.set(p); setLivePoolSizes(p.poolSizes ?? null); },
         onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(pickByRule(builds, (solveReforgeRef.current.sortBy ?? "score") as PickRule)); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); onSolveEndRef.current?.(solveEndText({ builds: builds.length })); },
         // A failed solve never shows builds: the orchestrator drops what the
         // finished workers returned (a partial search), the table stays empty.

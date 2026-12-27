@@ -23,6 +23,8 @@
 
 - ✅ Le réacteur est choisi avant la recherche, au CP, au Score ou aux dégâts, sans regarder les Mins. Sans aucun build, l'orchestrateur relance avec le réacteur porté, puis avec celui qui laisse le moins de Mins manquants, chacun seulement s'il donne plus d'une des stats demandées (`minReactor`). La seconde recherche et la relecture après un import gardent ce réacteur.
 - Mesuré sur 200 recherches (vraies pièces, stock réduit au hasard, Mins égaux aux stats portées) : 168 donnaient des builds, tous identiques après, même temps (4,2 s en tout avant et après). 32 étaient vides : 15 trouvent un build ; les 17 autres avaient des Mins doublés exprès, hors d'atteinte. Coût d'une recherche vide : à peu près doublé en moyenne, deux recherches de plus au pire.
+- Sur le stock entier (1 290 pièces, 12 fils dans un seul processus, jeu lancé, quatre Mins à 1,6 fois les stats portées), trois recherches vides, avant → après : 50,5 → 66,3 s et 77,7 → 118,1 s au CP (une et deux recherches de plus), 70,6 → 67,1 s au Score (aucune de plus). L'essentiel de l'attente existait déjà.
+- ✅ Tant qu'une relance tourne, l'Optimizer (pied de page) et la passe du plan World Boss disent « No build under your Mins yet, trying more pieces and Chaos reactors… » (R-528). « Cancel » l'arrête comme avant.
 
 ### 🧱 « Build team » n'écrase plus les filtres réglés pendant la passe (GS-3 de l'audit, 2026-12-27)
 

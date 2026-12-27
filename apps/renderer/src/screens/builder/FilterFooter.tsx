@@ -7,7 +7,7 @@ import { HoverHint } from "../../design/HoverHint.js";
 import type { SlotId } from "../../design/tokens.js";
 import type { SolveDebugInfo } from "../../lib/solver/orchestrator.js";
 import type { PoolSizes } from "../../lib/solver/types.js";
-import type { SolveCountsStore } from "./solveCounts.js";
+import { RETRY_TEXT, type SolveCountsStore } from "./solveCounts.js";
 import { num } from "../../lib/format.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -34,7 +34,7 @@ export function FilterFooter({
    *  is on; drives the "Copy Debug Info" button. */
   debugInfo: SolveDebugInfo | null;
 }) {
-  const { permutations, searched } = useSyncExternalStore(progress.subscribe, progress.get);
+  const { permutations, searched, retry } = useSyncExternalStore(progress.subscribe, progress.get, progress.get);
   // Slots rendered in the same order the inventory tab uses so the user's
   // eye-flow is identical across tabs.
   const slots: SlotId[] = ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "talisman"];
@@ -57,6 +57,7 @@ export function FilterFooter({
       <FilterBig label="Results" value={resultCount} title="Builds returned to the table (top-N by Score or CP)." />
       <span className="ml-auto inline-flex items-center gap-3">
         {debugInfo && !solving && <CopyDebugButton info={debugInfo} />}
+        {solving && retry && <span role="status" className="text-[10.5px] text-amber-200">{RETRY_TEXT}</span>}
         {solving && (
           <span className="text-[10px] uppercase tracking-wider text-cyan-300/80 animate-pulse">solving…</span>
         )}

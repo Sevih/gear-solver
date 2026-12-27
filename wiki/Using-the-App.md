@@ -421,7 +421,7 @@ the build leaves empty says so on its card (« No weapon in this build »).
 
 Pinned at the bottom: per slot, how many pieces survive the filters out of how many you own;
 **P** (combinations explored), **S** (combinations that passed the filters and got scored),
-**Results**; while solving, **solving…**, then the last solve's duration; and the number of
+**Results**; while solving, **solving…** (and a line in amber when nothing passes your Mins yet and it tries again), then the last solve's duration; and the number of
 **workers** searching in parallel (**Settings › Solver**).
 
 ---

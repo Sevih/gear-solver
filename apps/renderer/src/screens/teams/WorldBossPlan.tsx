@@ -25,7 +25,7 @@ import {
 } from "../../lib/teams/worldBossPlan.js";
 import { teamWorklistFor } from "../../lib/teams/teamWorklist.js";
 import { composeSelected } from "../builder/composition.js";
-import type { SolveCountsStore } from "../builder/solveCounts.js";
+import { RETRY_TEXT, type SolveCountsStore } from "../builder/solveCounts.js";
 import { MemberRow, newId, type HeroView, type OutsideOf } from "./TeamCard.js";
 import { wornGear } from "../../lib/teams/gameTeams.js";
 import { POSITION_NAMES, Positions } from "./GameTeams.js";
@@ -549,6 +549,7 @@ function Progress({ pass, name, store }: { pass: TeamBuildState; name: string | 
       <span className="text-[11.5px] text-cyan-100">
         {name ? `${STEP[pass.step ?? "heroes"]} ${Math.min(pass.done + 1, pass.total)} of ${pass.total}${pass.step === "fours" ? " at most" : ""}: ${name}` : "Starting…"}
         {counts.permutations > 0 && <span className="font-mono tabular-nums text-zinc-400">{` · ${num(counts.permutations)} combinations tried`}</span>}
+        {counts.retry && <span className="text-amber-200">{` · ${RETRY_TEXT}`}</span>}
       </span>
       <div className="h-1 overflow-hidden rounded bg-white/8"><div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${(100 * pass.done) / Math.max(1, pass.total)}%` }} /></div>
     </div>
