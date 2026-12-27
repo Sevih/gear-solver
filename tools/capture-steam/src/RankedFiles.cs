@@ -64,15 +64,16 @@ namespace GearSolverCapture
         }
 
         /// <summary>The game's own numbers for this player's heroes and pieces
-        /// become 1, 2, 3…, the same one everywhere in the team, and the server
-        /// group goes: two shared files can't be matched by them. 0 (nobody
+        /// become 1, 2, 3…, the same one everywhere in the team; the server group
+        /// and the moment each hero was obtained go (to the millisecond, it is
+        /// as good as a number): two shared files can't be matched by them. 0 (nobody
         /// wears it) stays 0. Doing it twice changes nothing.</summary>
         private static void Renumber(JObject deck)
         {
             var seen = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var p in deck.Descendants().OfType<JProperty>().ToList())
             {
-                if (p.Name == "ServerGroupUID") { p.Remove(); continue; }
+                if (p.Name == "ServerGroupUID" || p.Name == "CreateTime") { p.Remove(); continue; }
                 if ((p.Name != "CharUID" && p.Name != "ItemUID") || !(p.Value is JValue v)) continue;
                 var id = Convert.ToString(v.Value, System.Globalization.CultureInfo.InvariantCulture);
                 if (string.IsNullOrEmpty(id) || id == "0") continue;

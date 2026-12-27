@@ -36,7 +36,7 @@
 - ✅ Tables livrées plus récentes que le cache, ou cache abîmé : l'app repart des tables livrées. Une mise à jour des tables coupée en route revient en arrière.
 - ✅ Un geste arrivé pendant l'écriture du snapshot n'est plus perdu.
 - ✅ « Remove plugin » laisse BepInEx si un autre mod s'en sert.
-- ✅ Les équipes du classement World Boss ne gardent plus les numéros du jeu : héros et pièces sont renumérotés, celles déjà sur le disque au prochain ajout. Essayé hors jeu.
+- ✅ Les équipes du classement World Boss ne gardent plus les numéros du jeu : héros et pièces sont renumérotés, et l'heure d'obtention de chaque héros est retirée ; celles déjà sur le disque au prochain ajout. Essayé hors jeu.
 - ✅ Release : tag annoté, notes écrites avant l'envoi.
 
 **Code et docs**

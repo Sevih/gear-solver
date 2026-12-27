@@ -68,7 +68,7 @@ namespace GearSolverCapture
             Case("the teams opened: newest first, one per player and league, the old ones gone", dir =>
             {
                 var now = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
-                Func<string, string> of = d => "{\"RankingUserDeckData\":{\"Damage\":" + d + ",\"CreateTime\":\"2026-01-02T03:04:05\"}}";
+                Func<string, string> of = d => "{\"RankingUserDeckData\":{\"Damage\":" + d + ",\"SomeTime\":\"2026-01-02T03:04:05\"}}";
                 var f = RankedFiles.Decks(null, of("1"), "9", "a", now.AddDays(-20));
                 f = RankedFiles.Decks(f, of("2"), "9", "b", now.AddDays(-2));
                 f = RankedFiles.Decks(f, of("3"), "9", "c", now.AddDays(-1));
@@ -83,10 +83,10 @@ namespace GearSolverCapture
                 Equal("40", shown(f).Split(',').Length.ToString());
             });
 
-            Case("an opened team keeps no number of the game: heroes and pieces renumbered, still linked", dir =>
+            Case("an opened team keeps no number of the game nor the time a hero was obtained: heroes and pieces renumbered, still linked", dir =>
             {
                 var now = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
-                var deck = "{\"RankingUserDeckData\":{\"CharAndItemList\":[{\"CharData\":{\"CharUID\":\"9000001\",\"CharID\":7},\"ItemList\":[{\"ItemUID\":\"9000001\",\"CharUID\":\"9000001\"},{\"ItemUID\":\"8000002\",\"CharUID\":\"0\"}]}],\"ServerGroupUID\":5}}";
+                var deck = "{\"RankingUserDeckData\":{\"CharAndItemList\":[{\"CharData\":{\"CharUID\":\"9000001\",\"CharID\":7,\"CreateTime\":\"2026-01-02T03:04:05.678Z\"},\"ItemList\":[{\"ItemUID\":\"9000001\",\"CharUID\":\"9000001\"},{\"ItemUID\":\"8000002\",\"CharUID\":\"0\"}]}],\"ServerGroupUID\":5}}";
                 var f = RankedFiles.Decks(null, deck, "9", "a", now);
                 var want = "{\"CharAndItemList\":[{\"CharData\":{\"CharUID\":\"1\",\"CharID\":7},\"ItemList\":[{\"ItemUID\":\"2\",\"CharUID\":\"1\"},{\"ItemUID\":\"3\",\"CharUID\":\"0\"}]}]}";
                 Equal("True", f.Contains(want).ToString());
