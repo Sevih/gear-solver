@@ -532,9 +532,14 @@ export function FilterModal({
   game?: Pick<GameData, "singularityOptions" | "chaosModuleOptions"> | null;
 }) {
   const [draft, setDraft] = useState<FilterState>(current);
-  // Re-seed draft from current whenever the modal transitions to open —
-  // ensures Cancel + reopen shows the persisted state, not a stale draft.
-  useEffect(() => { if (open) setDraft(current); }, [open, current]);
+  // Re-seed draft from current when the modal opens — ensures Cancel + reopen
+  // shows the persisted state, not a stale draft. At the opening only: an
+  // import that prunes `current` meanwhile must not drop the choices in progress.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(current);
+  }
   // Close on Escape — matches the Esc behavior of the comboboxes (commit
   // a40932c). The modal already closes on backdrop click + the X button.
   useEffect(() => {

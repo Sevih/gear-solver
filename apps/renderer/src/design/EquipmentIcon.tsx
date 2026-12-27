@@ -1,6 +1,12 @@
-import { memo } from "react";
+import { memo, type ComponentProps } from "react";
 import { cx } from "./cx.js";
 import { isChaosDesignSlot, SLOT_BY, STAT, type DesignRarity, type SlotId } from "./tokens.js";
+
+/** An image that hides itself when its file is missing. A new `src` starts from
+ *  a new element: the one before may have been hidden. */
+function ArtImg({ alt, ...props }: Omit<ComponentProps<"img">, "onError" | "key">) {
+  return <img key={props.src} alt={alt} {...props} onError={(e) => { e.currentTarget.style.display = "none"; }} />;
+}
 
 /** Renders the in-game stat icon (CM_Stat_Icon_*). Falls back to the textual
  *  label when no icon is registered for the key. Use `aria-label` (tooltip) so
@@ -24,7 +30,7 @@ export function StatIcon({
     );
   }
   return (
-    <img
+    <ArtImg
       src={`/img/ui/stat/${meta.icon}.webp`}
       alt={meta.label}
       title={tip}
@@ -32,7 +38,6 @@ export function StatIcon({
       style={{ width: size, height: size }}
       loading="lazy"
       draggable={false}
-      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
     />
   );
 }
@@ -46,14 +51,13 @@ export function SlotIcon({
   const meta = SLOT_BY[slot];
   if (!meta) return null;
   return (
-    <img
+    <ArtImg
       src={`/img/ui/inven/${meta.icon}.webp`}
       alt=""
       className={cx("shrink-0 object-contain", className)}
       style={{ width: size, height: size }}
       loading="lazy"
       draggable={false}
-      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
     />
   );
 }
@@ -196,19 +200,18 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: Equ
     >
       <div className="relative h-full w-full overflow-hidden rounded">
         {/* rarity slot bg */}
-        <img
+        <ArtImg
           src={`/img/ui/bg/${bgKey}.webp`}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
           draggable={false}
-          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
         />
         {/* item art (centered, small padding) — EEs use the per-character art
              from /img/characters/ee/<charId>.webp instead of the generic
              TI_Equipment_EX_<charId> that doesn't ship with the asset set. */}
         {piece.image ? (
-          <img
+          <ArtImg
             src={(() => {
               // A Chaos reactor / module's art is an item icon (`items.json`).
               if (isChaosDesignSlot(String(piece.slot))) return `/img/items/${piece.image}.webp`;
@@ -219,7 +222,6 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: Equ
             className="absolute inset-0 h-full w-full object-contain p-0.5"
             loading="lazy"
             draggable={false}
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
           />
         ) : (
           <div className="absolute inset-0">
@@ -237,13 +239,12 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: Equ
           className="absolute right-0.5 top-0.5"
           style={{ width: overlaySize, height: overlaySize }}
         >
-          <img
+          <ArtImg
             src={`/img/ui/effect/${piece.effectIcon ?? piece.setIcon}.webp`}
             alt=""
             className="h-full w-full object-contain"
             loading="lazy"
             draggable={false}
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
           />
         </div>
       )}
@@ -254,13 +255,12 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: Equ
           className="absolute right-0.5"
           style={{ width: overlaySize, height: overlaySize, top: (piece.effectIcon || piece.setIcon) ? overlaySize + 4 : 2 }}
         >
-          <img
+          <ArtImg
             src={`/img/ui/class/IG_Turn_Class_${piece.class}.webp`}
             alt=""
             className="h-full w-full object-contain"
             loading="lazy"
             draggable={false}
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
           />
         </div>
       )}
@@ -390,6 +390,7 @@ function CharFaceImpl({
   const ownRadius = /(^|\s)rounded(-|\s|$)/.test(className ?? "");
   return (
     <img
+      key={charId}
       src={`/img/characters/faceicon/FI_${charId}.webp`}
       alt={name ?? ""}
       title={title ?? name ?? ""}
@@ -505,14 +506,13 @@ function CharacterPortraitImpl({
   const starColors = showStars ? starRowForLevel(transcendLevelKey(basicStar, transStar)) : null;
   return (
     <div className={cx("relative shrink-0", className)} style={{ width: size, height: size }}>
-      <img
+      <ArtImg
         src={`/img/characters/faceicon/FI_${charId}.webp`}
         alt={name ?? ""}
         title={name ?? ""}
         className="h-full w-full rounded-lg border border-zinc-700 bg-zinc-900 object-cover"
         loading="lazy"
         draggable={false}
-        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
       />
       {showOverlays && elementFile && (
         <img
