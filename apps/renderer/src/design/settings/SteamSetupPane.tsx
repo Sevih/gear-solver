@@ -165,7 +165,7 @@ function SteamRemoveSection({ steam, busy, onDone, onStatus }: { steam: SteamSta
       {open && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-white/8 bg-black/20 px-3 py-2.5">
           <p className="text-[11.5px] leading-relaxed text-zinc-400">
-            Deletes <span className="font-mono text-zinc-300">BepInEx/plugins/GearSolverCapture</span> and its config from the game folder. Your captured snapshots stay in the app. Close the game first.
+            Deletes <span className="font-mono text-zinc-300">BepInEx/plugins/GearSolverCapture</span> and its config from the game folder, and BepInEx too when no other mod has files in it. Your captured snapshots stay in the app. Close the game first.
           </p>
           <button
             type="button" onClick={() => confirmClick(() => void remove())} disabled={busy || working || steam.gameRunning}

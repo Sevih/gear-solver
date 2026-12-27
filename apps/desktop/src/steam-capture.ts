@@ -22,7 +22,7 @@
  * can import it too for parity between dev and packaged builds.
  */
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
+import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
 import { dirname, join, normalize, resolve } from "node:path";
 import { writeAtomic } from "./atomic-write.js";
 import { downloadVerified } from "./download.js";
@@ -209,7 +209,11 @@ function readBepinexVersion(gameDir: string): string | null {
   try {
     const log = join(gameDir, "BepInEx", "LogOutput.log");
     if (existsSync(log)) {
-      const head = readFileSync(log, "utf-8").slice(0, 400);
+      // The status polls every few seconds and the log grows all session long.
+      const buf = Buffer.alloc(400);
+      const fd = openSync(log, "r");
+      let head: string;
+      try { head = buf.toString("utf-8", 0, readSync(fd, buf, 0, buf.length, 0)); } finally { closeSync(fd); }
       const m = /BepInEx (\d+\.\d+\.\d+(?:\.\d+)?)/.exec(head);
       if (m) return m[1]!;
     }
@@ -344,9 +348,11 @@ export function protonLaunchOptionsOk(steamRoot: string): boolean | null {
   return seen ? false : null;
 }
 
-function sameDir(a: string | null, b: string): boolean {
+/** Case matters on Linux: two folders there can differ by it alone. */
+export function sameDir(a: string | null, b: string, foldCase = process.platform === "win32"): boolean {
   if (!a) return false;
-  try { return resolve(a).toLowerCase() === resolve(b).toLowerCase(); } catch { return false; }
+  const norm = (p: string) => (foldCase ? resolve(p).toLowerCase() : resolve(p));
+  try { return norm(a) === norm(b); } catch { return false; }
 }
 
 export function readHeartbeat(captureOut: string): SteamPluginHeartbeat | null {
@@ -533,9 +539,23 @@ export async function installSteamPlugin(opts: InstallOpts): Promise<SteamStatus
   return steamStatus(captureOut, bundledDll);
 }
 
+/** What another mod left in BepInEx: a plugin (a disabled one too), a patcher,
+ *  a config file, or a folder BepInEx doesn't make. Paths under BepInEx/. */
+function otherModFiles(gameDir: string): string[] {
+  const root = join(gameDir, "BepInEx");
+  const list = (dir: string) => { try { return readdirSync(join(root, dir)); } catch { return []; } };
+  const own = /^(?:core|cache|config|patchers|plugins|LogOutput\.log(?:\.\d+)?|preloader_.*\.log)$/i;
+  return [
+    ...list("plugins").map((f) => `plugins/${f}`),
+    ...list("patchers").map((f) => `patchers/${f}`),
+    ...list("config").filter((f) => f.toLowerCase() !== "bepinex.cfg").map((f) => `config/${f}`),
+    ...list(".").filter((f) => !own.test(f)),
+  ];
+}
+
 /** Remove the plugin DLL + its config. BepInEx itself is left in place (other
- *  plugins may rely on it); pass `removeBepinex` to strip it too — only the
- *  files the official zip ships, nothing the user added. */
+ *  plugins may rely on it); pass `removeBepinex` to strip it too — only
+ *  when nothing in it comes from another mod (`otherModFiles`). */
 export async function uninstallSteamPlugin(opts: { captureOut: string; bundledDll: string; log: (line: string) => void; removeBepinex?: boolean }): Promise<SteamStatus> {
   const game = await findOuterplane();
   if (!game) throw new Error("OUTERPLANE (Steam) not found.");
@@ -545,10 +565,9 @@ export async function uninstallSteamPlugin(opts: { captureOut: string; bundledDl
   rmSync(p.cfg, { force: true });
   opts.log("v  Plugin removed.");
   if (opts.removeBepinex) {
-    const pluginsDir = join(game.gameDir, "BepInEx", "plugins");
-    const others = existsSync(pluginsDir) ? readdirSync(pluginsDir).filter((f) => statSync(join(pluginsDir, f)).isDirectory() || f.endsWith(".dll")) : [];
+    const others = otherModFiles(game.gameDir);
     if (others.length > 0) {
-      opts.log(`!  BepInEx kept: other plugins are installed (${others.join(", ")}).`);
+      opts.log(`!  BepInEx kept: other mods have files there (${others.join(", ")}).`);
     } else {
       for (const f of ["winhttp.dll", "doorstop_config.ini", ".doorstop_version", "changelog.txt"]) rmSync(join(game.gameDir, f), { force: true });
       rmSync(join(game.gameDir, "BepInEx"), { recursive: true, force: true });

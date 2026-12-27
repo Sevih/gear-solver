@@ -3,10 +3,10 @@
 // wrong checksum never reaches the game folder.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { linuxPlatform, setPlatform } from "../src/platform.js";
-import { installSteamPlugin, resetSteamCaches, uninstallSteamPlugin } from "../src/steam-capture.js";
+import { installSteamPlugin, resetSteamCaches, sameDir, uninstallSteamPlugin } from "../src/steam-capture.js";
 
 const LOADER = ["winhttp.dll", "doorstop_config.ini", ".doorstop_version", "changelog.txt"];
 
@@ -60,9 +60,21 @@ describe("uninstallSteamPlugin", () => {
     expect(readdirSync(t.game).sort()).toEqual(["OUTERPLANE.exe", "OUTERPLANE_Data"]);
   });
 
-  it.each([["a folder", "OtherMod/Other.dll"], ["a lone dll", "Other.dll"]])("keeps BepInEx when another mod is there (%s)", async (_n, file) => {
+  it("removes it with what BepInEx writes itself", async () => {
     const t = setup();
-    mkdirSync(join(t.plugins, "OtherMod"), { recursive: true });
+    const bep = join(t.game, "BepInEx");
+    for (const d of ["cache", "patchers"]) mkdirSync(join(bep, d));
+    for (const f of ["LogOutput.log", "config/BepInEx.cfg"]) writeFileSync(join(bep, f), "");
+    await uninstallSteamPlugin({ ...t.opts, removeBepinex: true });
+    expect(existsSync(bep)).toBe(false);
+  });
+
+  it.each([
+    ["a folder", "OtherMod/Other.dll"], ["a lone dll", "Other.dll"], ["a disabled one", "Other.dll.disabled"],
+    ["a patcher", "../patchers/Patch.dll"], ["its config", "../config/other.mod.cfg"], ["a folder of its own", "../Translation/en.txt"],
+  ])("keeps BepInEx when another mod is there (%s)", async (_n, file) => {
+    const t = setup();
+    mkdirSync(dirname(join(t.plugins, file)), { recursive: true });
     writeFileSync(join(t.plugins, file), "OTHER");
     await uninstallSteamPlugin({ ...t.opts, removeBepinex: true });
     expect(existsSync(join(t.plugins, file))).toBe(true);
@@ -96,4 +108,11 @@ describe("installSteamPlugin without BepInEx", () => {
     await expect(installSteamPlugin(t.opts)).rejects.toThrow(/close the game, then retry/);
     expect(fetch).not.toHaveBeenCalled();
   });
+});
+
+it("the capture folder: two folders apart by case alone are one on Windows, two on Linux", () => {
+  expect(sameDir("/tmp/Out", "/tmp/out", true)).toBe(true);
+  expect(sameDir("/tmp/Out", "/tmp/out", false)).toBe(false);
+  expect(sameDir("/tmp/out/", "/tmp/out", false)).toBe(true);
+  expect(sameDir(null, "/tmp/out")).toBe(false);
 });
