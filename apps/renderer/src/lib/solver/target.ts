@@ -34,7 +34,8 @@ import {
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
-import { gearEffectLines } from "./gearEffects.js";
+import { gearEffectLines, gearKeys } from "./gearEffects.js";
+import { givenBuffsOf, type GivenBuffs } from "./givenBuffs.js";
 import { ownTeamBonus, talismanTwice, type FightBonus } from "./infusedTeamBonus.js";
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
@@ -88,6 +89,10 @@ export interface DamageTarget {
   buffs?: number;
   /** What it is immune to (`BossTarget.immune`). */
   immune?: readonly string[];
+  /** The stats no debuff lowers on it (`BossTarget.statImmune`). */
+  statImmune?: readonly string[];
+  /** The buffs the player says are there whatever the build (`givenBuffs.ts`). */
+  given?: GivenBuffs;
   /** The buffs the hero's Geas put on when an attack starts: always, and those
    *  with the element advantage the hero lacks against this boss (they count
    *  on an attack that always has it). */
@@ -443,6 +448,7 @@ export function resolveTarget(
   const broken = list.some((p) => p.state?.en === BROKEN && (choice.on?.[p.id] ?? 0) > 0);
   const counts = { boss: true, advantage: element > 1, break: broken };
   const nodes = (hero.nodes ?? []).reduce((n, x) => n + (!x.when || counts[x.when] ? x.value : 0), 0);
+  const buffs = givenBuffsOf(choice.on, boss);
   const final = element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000);
   return {
     mode: choice.mode,
@@ -454,6 +460,8 @@ export function resolveTarget(
     ...(boss.enemies != null ? { enemies: boss.enemies } : {}),
     ...(boss.buffs ? { buffs: boss.buffs } : {}),
     ...(boss.immune?.length ? { immune: boss.immune } : {}),
+    ...(boss.statImmune?.length ? { statImmune: boss.statImmune } : {}),
+    ...(buffs ? { given: buffs } : {}),
     rate: ((ex && isOf(hero, ex) ? ex.value : 0) - tier.dmgRed + sum.dmg + nodes + (giftCounted(choice, hero) ? hero.infusion!.value : 0)) / 1000,
     ...(effShort ? { effShort: effShort / 1000 } : {}),
     critDmg: sum.crit_dmg / 1000,
@@ -481,7 +489,7 @@ export function resolveTarget(
 /** `scaling` for a build composed against `target`: its `FinalStats` then carry
  *  the fight's stats. */
 export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined): ScalingMap =>
-  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice || target.bonus ? { bonus: addBonus(target.twice, target.bonus) } : {}) } } : scaling;
+  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice || target.bonus ? { bonus: addBonus(target.twice, target.bonus) } : {}), ...(target.given ? { given: target.given } : {}) } } : scaling;
 
 function addBonus(a: FightBonus = {}, b: FightBonus = {}): FightBonus {
   const out = { ...a };
@@ -536,7 +544,7 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
     const stat = p.content && p.content === PRISM_CONTENT[target.mode] ? PRISM_STAT[p.stat] : undefined;
     return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
   });
-  const gear = target.gear ? gearEffectLines(piece, { table: target.gear.table, on: target.on, kit: target.kit, broken: target.broken, hp: target.hp, atk: target.atk, eff: target.eff }) : [];
+  const gear = target.gear ? gearEffectLines(piece, { table: target.gear.table, on: target.on, kit: target.kit, broken: target.broken, hp: target.hp, atk: target.atk, eff: target.eff, immunity: target }) : [];
   const more = [...moduleLines(piece, target.kit), ...(target.twice ? talismanTwice(piece) : []), ...gear, ...launchBuffLines(piece, target)]
     .map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
   if (prisms.length === 0 && more.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;
@@ -632,9 +640,13 @@ export function withCount(choice: TargetChoice, id: string, n: number): TargetCh
   return Object.keys(on).length > 0 ? { ...rest, on } : rest;
 }
 
+/** What the player said of the gear and of the buffs in force: kept from one
+ *  boss to the next, the lines the filters hide included. */
+const ofHero = (key: string): boolean => /^(gear|buff):/.test(key) || key === gearKeys.heroBuffs;
+
 /** `choice` against another boss, or another fight of it (`to`): what concerns the hero stays (the states and
- *  counts `ids`, the Quirk Infusion, the form), what concerned the boss goes. */
+ *  counts `ids`, the gear's, the buffs in force, the Quirk Infusion, the form), what concerned the boss goes. */
 export function againstBoss(choice: TargetChoice | null | undefined, boss: string, ids: readonly string[], to: Partial<Pick<TargetChoice, "mode" | "fight">> = {}): TargetChoice {
   const next: TargetChoice = { mode: to.mode ?? choice?.mode ?? SINGULARITY_MODE, boss, ...(to.fight ? { fight: to.fight } : {}), ...(choice?.gift !== undefined ? { gift: choice.gift } : {}), ...(choice?.form ? { form: true } : {}) };
-  return ids.reduce((c, id) => withCount(c, id, choice?.on?.[id] ?? 0), next);
+  return [...new Set([...ids, ...Object.keys(choice?.on ?? {}).filter(ofHero)])].reduce((c, id) => withCount(c, id, choice?.on?.[id] ?? 0), next);
 }

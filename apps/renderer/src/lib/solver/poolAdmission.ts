@@ -21,6 +21,20 @@ function engineToDesign(slot: string): string {
   return slot === "ooparts" ? "talisman" : slot;
 }
 
+/** What the admission reads of a solve: its estimate says as much. */
+export type AdmissionRequest = Pick<SolveRequest, "game" | "inventory" | "filters" | "heroUid" | "heroPriority" | "excludedPieceUids" | "worklistClaims" | "presetHolds" | "targetPresetNum" | "reservedTalismanMains">;
+
+/** The pieces of `gear` that open a slot's pool. `locked`: the player settled
+ *  the slot, no prune touches it. « Keep current » holds the piece worn there
+ *  (the solver then only fills the empty slots, Talisman and gems aside); a slot
+ *  left empty (`options.emptySlots`) has none. */
+export function openPoolOf(req: Pick<AdmissionRequest, "filters" | "heroUid">, allow: PoolAdmission["allow"], gear: readonly GearPiece[], slot: string): { pool: GearPiece[]; locked: boolean } {
+  const { emptySlots, keepCurrent } = req.filters.options;
+  if ((emptySlots as readonly string[] | undefined)?.includes(slot)) return { pool: [], locked: true };
+  const worn = keepCurrent ? gear.find((g) => g.slot === slot && g.equippedBy === req.heroUid) : undefined;
+  return worn ? { pool: [worn], locked: true } : { pool: gear.filter((g) => allow(g, slot)), locked: false };
+}
+
 export interface PoolAdmission {
   /** The piece may stand in this slot. Counts the drops below as it goes. */
   allow: (g: GearPiece, slot: string) => boolean;
@@ -34,7 +48,7 @@ export interface PoolAdmission {
   passiveExcludedDrops: Readonly<Record<string, number>>;
 }
 
-export function poolAdmission(req: SolveRequest, heroClass: string | null, rules: GameRules): PoolAdmission {
+export function poolAdmission(req: AdmissionRequest, heroClass: string | null, rules: GameRules): PoolAdmission {
   const { game, filters, heroUid } = req;
   // Effect picks → split into required (filter pool) vs excluded (filter
   // pool too — they shouldn't appear at all). `required` is OR-list at the

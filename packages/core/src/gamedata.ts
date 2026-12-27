@@ -995,6 +995,9 @@ export interface BossTarget {
   buffs?: number;
   /** The types of buffs and debuffs it is immune to. */
   immune?: string[];
+  /** The stats no debuff lowers on it (`ST_DEF`…); absent = none, or a table
+   *  older than the field. */
+  statImmune?: string[];
 }
 
 export interface BossTargetMode {

@@ -511,11 +511,25 @@ Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; 
     un déclencheur (`gear:<setId>`, jusqu'à `stacks`), les PV perdus (`gear:lostHp`, %), les buffs du héros (`gear:heroBuffs`),
     un effet nommé du jeu (`gear:tt<tooltipId>` : Increased Attack / Defense / Effectiveness / Speed / CHC / CHD / PEN, Marked
     ×1,15, Decreased Defense du boss). Un effet nommé ne se cumule pas : l'arme et l'accessoire ont chacun leur seau
-    (`namedSlotOf`, `<seau>Acc`), le compositeur garde le plus fort des deux (deux pièces à 20 % et 10 % : 20 %).
+    (`namedSlotOf`, `<seau>Acc`), le compositeur garde le plus fort des deux (deux pièces à 20 % et 10 % : 20 %) ou celui de
+    « Buffs in force » (ci-dessous). Ne compte que dans les builds qui portent la pièce.
   - jamais : contre un boss Irregular, sur la stat du porteur (`scale.of: "wearer"`), ce qui va aux seuls alliés (`to: "others"`,
     dit dans le panneau). Champ ou valeur inconnus : l'entrée est écartée.
-  - le panneau pose les questions des armes et accessoires de l'inventaire que la classe du héros peut porter
-    (`gearConditionsOf`), une ligne par clé.
+  - le panneau pose les questions des armes et accessoires que la recherche peut prendre sous les filtres (`targetGearOf` :
+    `poolAdmission` et `openPoolOf`, ceux du moteur, avant les coupes), une ligne par clé (`gearConditionsOf`). Une ligne masquée
+    garde sa coche dans `TargetChoice.on`, aussi en changeant de boss : aucune pièce de la recherche ne la lit.
+- **Buffs in force** (`lib/solver/givenBuffs.ts`, sevih 27/12) : les effets nommés que le joueur dit présents, clés `buff:…` de
+  `TargetChoice.on`, comptés dans **tous** les builds, d'où qu'ils viennent (allié, compétence du héros). Valeurs standard des tables
+  du jeu : ATK, PEN, SPD +30 %, CHC, CHD, DEF +50 %, EFF +100 %, DEF du boss −50 %, Marked ×1,15 ; un test les compare à
+  `gear-effects.json`. DEF et EFF ne s'affichent que si les dégâts du héros les lisent (stat de dégâts, `dmgSec`, module de sa
+  classe ou boss qui compare l'EFF), ou si elles sont cochées.
+  - Portés par `DamageTarget.given`, puis `ScalingMap.fight.given` : le compositeur garde le plus fort de l'arme, de l'accessoire
+    et de celui-ci. L'Increased Penetration que l'attaque porte elle-même (`shared`, sept kits) ne s'y ajoute pas non plus, ni à
+    celle d'une pièce (`FinalStats.vsSharedPen`, `Launch.sharedPen`) : avant le 27/12, celle d'une pièce s'y ajoutait.
+  - Boss immunisé (`BossTarget.statImmune` contient `ST_DEF`, `immune` contient `BT_MARKING`) : case grisée, rien de compté, l'effet
+    d'une pièce compris. `statImmune` absent = compté.
+  - Pas compté : les renforts de buffs (`STAT_BUFF_ENHANCE`). Les nombres « per buff on the hero / team / boss » restent
+    à saisir, buffs cochés compris (l'infobulle le dit).
 - **Forme transformée** (`CharacterDef.form`, Saeran et Luna) : `TargetChoice.form` note le héros avec le kit de la forme
   (`lib/heroKit.ts`), sinon avec le sien ; jamais un mélange. La forme notée est écrite sur les colonnes de dégâts.
 - **World Boss et Guild Raid** (22/12) : un boss de l'onglet Teams y est plusieurs combats (`fightsOf`, par `BossTarget.place` :

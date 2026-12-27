@@ -186,7 +186,9 @@ describe("the Target panel", () => {
     expect(rows.map((r) => [r.key, r.max])).toEqual([
       [gearKeys.stacks("2001"), 7], [gearKeys.named(7), 1], [gearKeys.lostHp, 100],
     ]);
-    expect(rows[1]!.effects).toEqual(["Spirit of Unification", "Clever Frost Talisman"]);
+    expect(rows[1]!.gives).toEqual([{ what: "+30% ATK", names: ["Spirit of Unification", "Clever Frost Talisman"] }]);
+    // Each piece with its own value.
+    expect(rows[2]!.gives).toEqual([{ what: "up to +60% DMG", names: ["Violent Sledgehammer"] }, { what: "up to +50% CHD", names: ["Dancer's Necklace"] }]);
     expect(gearForOthers(T, ids)).toEqual(["Absolute Music"]);
   });
   it("shows them, and says what isn't counted", () => {
@@ -197,7 +199,7 @@ describe("the Target panel", () => {
     } as unknown as GameData;
     const html = renderToStaticMarkup(createElement(TargetPanel, { picked: { mode: DS, boss: "b" }, hero: { element: "CET_DARK", cls: "CCT_MAGE" } as TargetHeroDef, gear: ids, team: null, game, dispatch: () => {} }));
     expect(html).toContain("Weapon and accessory effects");
-    expect(html).toContain("Hero has Increased Attack");
-    expect(html).toContain("Absolute Music gives the other members only");
+    expect(html).toMatch(/Spirit of Unification, Clever Frost Talisman \(\+30% ATK\).*?: its Increased Attack is active/);
+    expect(html).toContain("Absolute Music: its effect goes to the allies, not to the hero wearing it");
   });
 });

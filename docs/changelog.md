@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Target : les buffs en place, et l'équipement que la recherche peut prendre (demande du 27/12, 2026-12-27)
+
+- ✅ Section « Buffs in force » : ATK, PEN, CHC, CHD, SPD du héros, DEF du boss en baisse et Marked, comptés dans tous les builds ; DEF et EFF si les dégâts du héros les lisent. Le même effet donné par une pièce ne s'ajoute pas, le plus fort compte. Rien de coché : calcul inchangé.
+- ✅ Les lignes d'armes et d'accessoires nomment d'abord la pièce (« Adventurer's Sword (+30% PEN): its Increased Penetration is active »), chacune avec sa propre valeur, et ne montrent que les pièces que la recherche peut prendre sous les filtres (même code que le moteur). Une coche masquée est gardée.
+- ✅ Corrigé : l'Increased Penetration d'une pièce s'ajoutait à celle que portent les attaques de sept héros (Stella, Dianne, Ember, Fortuna, Iota, Skadi, Rin). Le jeu n'en garde qu'une.
+- ✅ Un boss immunisé à la baisse de DEF le dit et ne la compte plus, dès que `boss-targets.json` porte `statImmune` (demandé à datagen : tous les combats de World Boss).
+
 ### 👥 Les équipes du jeu suivent aussi ce qu'il n'envoie pas (demande du 27/12, 2026-12-27)
 
 - ✅ Plugin 0.10.5 : le jeu n'envoie que ce qui diffère d'une copie prise à l'ouverture de l'écran d'équipe, et la reprend au retour d'une fiche de héros. Un changement fait avant ce détour était joué sans jamais être envoyé. Le plugin lit maintenant les équipes du client une fois par seconde et journalise un changement tenu 3 s (`TeamFollow.cs`), sans requête au serveur.

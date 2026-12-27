@@ -231,7 +231,7 @@ that can be taken. A passive may also have `effect` `chc_rate` (‰ of the hero'
 `advantage`, `each { class | element, max }` (once per member, for all), `skills`, `range` `all` / `single`, `when`
 `advantage` / `equal` / `disadvantage`, `needs { class }`, `turns` (of the state), `per: "target_debuffs"`. `uncounted`
 `[{ element?, class?, what: { en } }]` on a boss: shown to the player for these heroes, never counted. A passive with a field or a value the app
-doesn't know is left out.
+doesn't know is left out. `statImmune` (`ST_DEF`…, all modes) lists the stats no debuff lowers on the boss; absent, none.
 
 **Chaos Rift (`chaos-rift.json`, optional).** `heroUses` (waves a hero can play in one Rift), `depthsGauge`, `entries { daily,
 buy, price }`, `tiers[tier]` (rewards, ‰), `effects[id] { desc: { en }, icon }`, `bosses[id] { needs: [{ element, count }] }`

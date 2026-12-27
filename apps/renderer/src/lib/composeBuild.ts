@@ -12,6 +12,7 @@
  */
 import type { NamedBucket } from "./solver/gearEffects.js";
 import type { FightBonus } from "./solver/infusedTeamBonus.js";
+import type { GivenBuffs } from "./solver/givenBuffs.js";
 import { applySpdRate, calcFinalStat, wornSetRows, type GameData, type GearPiece, type RolledStat, type SetCombatEffect, type SetLevel, type SpeedScaling, type StatScaling } from "@gear-solver/core";
 
 export interface FinalStats {
@@ -52,6 +53,9 @@ export interface FinalStats {
   /** The target Marked (% more damage) and its Decreased Defense (% off). */
   vsMarked?: number;
   vsTargetDef?: number;
+  /** The part of `vsPen` that is the game's Increased Penetration: the one an
+   *  attack carries (`Launch.sharedPen`) doesn't add to it. */
+  vsSharedPen?: number;
   /** The buffs the weapon and the accessory put on when an attack starts, and
    *  when the Ultimate does (`target.ts` `launchBuffLines`). */
   vsSelfBuffs?: number;
@@ -71,9 +75,9 @@ export type ScalingAxis = "atk" | "def" | "hp" | "eff" | "res";
  *  what `composeCharStats` always emits; it is optional only so a hand-built
  *  map (tests) can leave it out — speed then reads `baseline.spd`, rate 0. */
 /** `fight`: the affinity flats of a hero facing a target (`DamageTarget.affinity`),
- *  `{}` for none, with the stats the fight adds (`bonus`) — its presence asks for `FinalStats.fight`. */
+ *  `{}` for none, with the stats the fight adds (`bonus`) and the named effects in force whatever the build (`given`) — its presence asks for `FinalStats.fight`. */
 export type ScalingMap = Record<ScalingAxis, StatScaling> & { spd?: SpeedScaling; fight?: FightFlats };
-export type FightFlats = Partial<Record<"atk" | "def" | "hp", number>> & { bonus?: FightBonus };
+export type FightFlats = Partial<Record<"atk" | "def" | "hp", number>> & { bonus?: FightBonus; given?: GivenBuffs };
 
 /** Minimal subset of NoGearStats needed by `computeFinalStats`. Re-typed
  *  here to keep this lib decoupled from the composer's heavier
@@ -683,7 +687,7 @@ const BP_NOCRIT = (["vsNoCritHit", "vsNoCritTurn"] as const).map((k) => [k, slot
 const BP_TARGET = (["vsMarked", "vsTargetDef"] as const).map((k) => [k, slot(CAT_BUFF_PCT, k)] as const);
 const BP_SELF = { all: slot(CAT_BUFF_PCT, "vsSelfBuffs"), ult: slot(CAT_BUFF_PCT, "vsSelfUltBuffs") };
 const BP_VSEFF = slot(CAT_BUFF_PCT, "vsEffPct"), BP_VSSPDRATE = slot(CAT_BUFF_PCT, "vsSpdRate");
-const BP_NAMED = { atk: slot(CAT_BUFF_PCT, "vsNamedAtk"), def: slot(CAT_BUFF_PCT, "vsNamedDef"), eff: slot(CAT_BUFF_PCT, "vsNamedEff"), spd: slot(CAT_BUFF_PCT, "vsNamedSpd") };
+const BP_NAMED = { atk: slot(CAT_BUFF_PCT, "vsNamedAtk"), def: slot(CAT_BUFF_PCT, "vsNamedDef"), eff: slot(CAT_BUFF_PCT, "vsNamedEff"), spd: slot(CAT_BUFF_PCT, "vsNamedSpd"), pen: slot(CAT_BUFF_PCT, "vsNamedPen") };
 const BP_MODULE = (["vsHitDmg", "vsTurnDmg", "vsAtkDmg", "vsEffDmg"] as const).map((k) => [k, slot(CAT_BUFF_PCT, k)] as const);
 const BP_VSATK = slot(CAT_BUFF_PCT, "vsAtkPct"), BP_VSDEF = slot(CAT_BUFF_PCT, "vsDefPct"), BP_VSHP = slot(CAT_BUFF_PCT, "vsHpPct"), BP_VSSPD = slot(CAT_BUFF_PCT, "vsSpd");
 const BF_SPD = slot(CAT_BUFF_FLAT, "spd"), BF_EFF = slot(CAT_BUFF_FLAT, "eff"), BF_RES = slot(CAT_BUFF_FLAT, "effRes");
@@ -734,10 +738,14 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
   // Most solves have no target: nothing below adds anything then.
   if (!b[HAS_FIGHT] && !scaling.fight) return out;
   const plus = scaling.fight?.bonus ?? NO_BONUS;
+  const given = scaling.fight?.given;
   // A named effect of the game doesn't add up with itself: the strongest of the
-  // weapon's and the accessory's (`gearEffects.ts`).
-  const named = (_k: NamedBucket, i: number) => Math.max(b[i]!, b[i + NAMED_ACC]!);
+  // weapon's, the accessory's (`gearEffects.ts`) and the one the player says is
+  // there anyway (`givenBuffs.ts`).
+  const named = (k: NamedBucket, i: number) => Math.max(b[i]!, b[i + NAMED_ACC]!, given?.[k] ?? 0);
   for (const [k, i, n, j] of BP_FIGHT) { const v = b[i]! + (plus[k] ?? 0) + (n ? named(n, j) : 0); if (v) out[k] = round1(v); }
+  const sharedPen = named("vsNamedPen", BP_NAMED.pen);
+  if (sharedPen) out.vsSharedPen = sharedPen;
   for (const [k, i] of BP_NOCRIT) if (b[i]) out[k] = b[i]!;
   for (const [k, i] of BP_TARGET) { const v = named(k, i); if (v) out[k] = v; }
   if (b[BP_SELF.all]) out.vsSelfBuffs = b[BP_SELF.all]!;

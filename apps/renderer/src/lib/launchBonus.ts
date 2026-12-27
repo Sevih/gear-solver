@@ -30,6 +30,9 @@ import { SINGULARITY_MODE, hasAdvantage, type DamageTarget, type TargetHero } fr
 interface Bonus {
   /** PEN points, as the sheet shows them. */
   pen: number;
+  /** The part of `pen` that is the game's Increased Penetration (`shared`), which
+   *  doesn't add up with another one on the hero (`FinalStats.vsSharedPen`). */
+  sharedPen?: number;
   /** Added to the damage rate, 1 = +100 %. */
   dmg: number;
   /** Multiplies the hit: 1 but for an advantage the hero's element lacks. */
@@ -237,8 +240,10 @@ export function launchOf(
       const room = b.cap != null ? Math.max(0, b.cap - b.value * timesOf(b, target, skill, buffs.ownDebuffs, forced)) / 1000 : Infinity;
       if (b.value > (team.get(b.id)?.[0] ?? -Infinity) * 1000) team.set(b.id, [b.value / 1000, room]);
     }
+    const sharedPen = target ? sum(buffs.pen.filter((b) => b.shared)) / 10 : 0;
     return {
       pen: sum(buffs.pen) / 10,
+      ...(sharedPen ? { sharedPen } : {}),
       dmg: sum(buffs.dmg.filter((b) => !missing(b))) / 1000 + (forced ? target!.forced!.rate : 0),
       mult: forced ? target!.forced!.mult : 1,
       ...(late ? { late } : {}),

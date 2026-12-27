@@ -10,7 +10,7 @@
  *   builds up: what the Target says (`TargetChoice.on`, keys of `gearKeys`). A
  *   named effect doesn't add up with itself: the weapon's and the accessory's
  *   land in buckets of their own (`namedSlotOf`), the composer keeps the
- *   strongest of the two.
+ *   strongest, the one the player says is there anyway included (`givenBuffs.ts`).
  * - Given to the allies but the wearer (`to: others`): not counted.
  * - A field or a value this version doesn't know: the entry is left out.
  *
@@ -18,6 +18,7 @@
  */
 import type { CharacterDef, GameData, GearEffect, GearPiece } from "@gear-solver/core";
 import { moduleShareOf } from "../dmgRate.js";
+import { refuses, type Immunity } from "./givenBuffs.js";
 
 /** What a fight against the target hands the composer, by bucket. */
 export type GearLine = { stat: string; value: number };
@@ -87,6 +88,8 @@ export interface GearFight {
   kit: Pick<CharacterDef, "bestSkill" | "rotation" | "attackRange">;
   broken: boolean;
   hp?: number; atk?: number; eff?: number;
+  /** The boss's. */
+  immunity?: Immunity;
 }
 
 /** How many times `e` counts in `fight`: 0 when it doesn't. */
@@ -115,6 +118,7 @@ export function gearEffectLines(piece: Pick<GearPiece, "slot" | "setId" | "break
     if (!v) continue;
     const named = namedBucketOf(e);
     if (named) {
+      if (refuses(fight.immunity ?? {}, named)) continue;
       // Twice on one piece: the strongest.
       const stat = namedSlotOf(named, piece.slot), value = namedValue(e, v), had = out.find((l) => l.stat === stat);
       if (!had) out.push({ stat, value }); else had.value = Math.max(had.value, value);
@@ -144,41 +148,41 @@ export interface GearCondition {
   key: string;
   /** 1: a box; more: a count up to it. */
   max: number;
-  /** What it gives, display units, per count. */
-  what: string;
-  /** When, or per what. */
+  /** What each effect that asks it gives, display units, with the pieces' names. */
+  gives: Array<{ what: string; names: string[] }>;
+  /** What the player is asked. */
   when: string;
-  /** The effects that ask it. */
-  effects: string[];
+  /** The named effect it is about, if any. */
+  bucket?: NamedBucket;
 }
 
 const EFFECT_LABEL: Readonly<Record<string, string>> = { dmg: "DMG", atk: "ATK", def: "DEF", eff: "EFF", spd: "SPD", chc: "CHC", crit_dmg: "CHD", pen: "PEN" };
 const NAMED_TEXT: Readonly<Record<NamedBucket, string>> = {
-  vsNamedAtk: "Hero has Increased Attack", vsNamedDef: "Hero has Increased Defense", vsNamedEff: "Hero has Increased Effectiveness",
-  vsNamedSpd: "Hero has Increased Speed", vsNamedChc: "Hero has Increased Critical Hit Chance", vsNamedChd: "Hero has Increased Critical Damage",
-  vsNamedPen: "Hero has Increased Penetration", vsMarked: "Target is Marked", vsTargetDef: "Target has Decreased Defense",
+  vsNamedAtk: "its Increased Attack is active", vsNamedDef: "its Increased Defense is active", vsNamedEff: "its Increased Effectiveness is active",
+  vsNamedSpd: "its Increased Speed is active", vsNamedChc: "its Increased Critical Hit Chance is active", vsNamedChd: "its Increased Critical Damage is active",
+  vsNamedPen: "its Increased Penetration is active", vsMarked: "the boss is Marked by it", vsTargetDef: "its Decreased Defense is on the boss",
 };
 
 /** The questions the effects `ids` (setIds, with a name each) ask, in order. */
 export function gearConditionsOf(table: GameData["gearEffects"], ids: ReadonlyMap<string, string>): GearCondition[] {
   const rows = new Map<string, GearCondition>();
-  const add = (key: string, max: number, what: string, when: string, name: string) => {
-    const row = rows.get(key) ?? { key, max, what, when, effects: [] };
-    if (!row.effects.includes(name)) row.effects.push(name);
+  const add = (key: string, max: number, what: string, when: string, name: string, bucket?: NamedBucket) => {
+    const row = rows.get(key) ?? { key, max, gives: [], when, ...(bucket ? { bucket } : {}) };
+    const same = row.gives.find((g) => g.what === what);
+    if (!same) row.gives.push({ what, names: [name] }); else if (!same.names.includes(name)) same.names.push(name);
     rows.set(key, row);
   };
   for (const [id, name] of ids) for (const e of table?.[id] ?? []) {
     if (!knownGearEffect(e) || !forWearer(e)) continue;
     const top = e.values[e.values.length - 1] ?? 0;
     const named = namedBucketOf(e);
-    const what = e.effect === "marked" ? `+${namedValue(e, top)}% damage` : e.effect === "def" && e.to === "target" ? `${top / 10}% boss DEF`
-      : `${top > 0 ? "+" : ""}${top / 10}${e.apply === "add" && e.effect !== "dmg" ? "" : "%"} ${EFFECT_LABEL[e.effect] ?? e.effect}`;
+    const what = `${top > 0 ? "+" : ""}${top / 10}% ${EFFECT_LABEL[e.effect] ?? e.effect}`;
     if (e.state) add(gearKeys.state(e.state.en), 1, what, e.state.en, name);
-    else if (named && e.tooltipId !== undefined) add(gearKeys.named(e.tooltipId), 1, `${namedValue(e, top)}${e.effect === "marked" ? "% damage" : `% ${EFFECT_LABEL[e.effect] ?? ""}`}`.replace(/^(\d)/, "+$1"), NAMED_TEXT[named], name);
-    else if (e.stacks) add(gearKeys.stacks(id), e.stacks, what, "per stack", name);
-    else if (e.trigger) add(gearKeys.stacks(id), 1, what, "set off in this fight", name);
-    else if (e.per === "lost_hp") add(gearKeys.lostHp, 100, `up to ${what}`, "% of Health missing", name);
-    else if (e.per === "hero_buffs") add(gearKeys.heroBuffs, MOST_BUFFS, what, "per buff on the hero", name);
+    else if (named && e.tooltipId !== undefined) add(gearKeys.named(e.tooltipId), 1, `${named === "vsTargetDef" ? "−" : "+"}${namedValue(e, top)}% ${named === "vsMarked" ? "damage" : named === "vsTargetDef" ? "boss DEF" : EFFECT_LABEL[e.effect] ?? ""}`, NAMED_TEXT[named], name, named);
+    else if (e.stacks) add(gearKeys.stacks(id), e.stacks, `${what} each`, "its stacks", name);
+    else if (e.trigger) add(gearKeys.stacks(id), 1, what, "its effect is active", name);
+    else if (e.per === "lost_hp") add(gearKeys.lostHp, 100, `up to ${what}`, "% of Health the hero is missing", name);
+    else if (e.per === "hero_buffs") add(gearKeys.heroBuffs, MOST_BUFFS, `${what} each`, "buffs on the hero", name);
   }
   return [...rows.values()];
 }

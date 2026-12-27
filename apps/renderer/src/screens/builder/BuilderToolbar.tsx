@@ -49,7 +49,7 @@ export function BuilderToolbar({
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
   solving, canSolve, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
   priorityBanner, onLoadReco, onUseCp,
-  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam, teamTarget, teamMembers = null, targetHero, targetKit, targetGear,
+  canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam, teamTarget, teamMembers = null, targetHero, targetKit, targetGear, targetReads,
 }: {
   heroes: Inventory["characters"];
   game: GameData | null;
@@ -113,8 +113,10 @@ export function BuilderToolbar({
   /** What the target reads of the selected hero, absent: the game data alone. */
   targetHero?: TargetHeroDef | null;
   targetKit?: LaunchBuffs;
-  /** The unique effects the hero's weapons and accessories could bring (`gearConditionsOf`). */
+  /** The unique effects of the weapons and accessories the search can take (`targetGearOf`). */
   targetGear?: ReadonlyMap<string, string>;
+  /** The stats the hero's damage is drawn from. */
+  targetReads?: readonly string[];
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const close = () => setOpenKey(null);
@@ -261,7 +263,7 @@ export function BuilderToolbar({
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} noGems={filters.options.noGems ?? false} dispatch={dispatch} />
         </PopoverButton>
         {TARGET_MODES.some((m) => targetMode(game, m)) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
-          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} gear={targetGear} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
+          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} gear={targetGear} reads={targetReads} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
         </PopoverButton>}
         {target && <span className="text-[11px] text-cyan-200/90" data-target-label="">{target}</span>}
         <button

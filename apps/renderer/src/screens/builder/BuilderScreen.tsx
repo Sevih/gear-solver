@@ -27,6 +27,7 @@ import { storedPresetRule, type PresetRules } from "../../lib/presets/reoptimize
 import { presetHoldersOf, type PresetHolds } from "../../lib/presets/presetHolds.js";
 import {
   filterDefaults, solverFiltersReducer, type SolverFilters,
+  buildSolveFilters,
 } from "../../lib/solver/builderFilters.js";
 import { equipPieces, type EquipOutcome } from "../../equip.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -74,6 +75,8 @@ import { PromptDialog } from "./PromptDialog.js";
 import { useHeroLibrary } from "./useHeroLibrary.js";
 import { useRecoLoad, useRecoSolve } from "./useReco.js";
 import { useSolverSession } from "./useSolverSession.js";
+import { estimateArgsOf } from "../../lib/solver/solveArgs.js";
+import { targetGearOf } from "../../lib/solver/targetGear.js";
 import { clampSetting, settingDefault } from "../../lib/settings.js";
 import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
 
@@ -327,19 +330,6 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     if (!inventory) return null;
     return selectedUid ? inventory.characters.find((c) => c.uid === selectedUid) ?? null : null;
   }, [inventory, selectedUid]);
-
-  // The unique effects the hero's weapons and accessories could bring, by
-  // effect id, with a piece's name: what the Target asks about.
-  const targetGear = useMemo(() => {
-    const out = new Map<string, string>();
-    const cls = selected && game ? effectiveCharacter(selected, game.characters).def?.cls ?? null : null;
-    if (!inventory || !game?.gearEffects || !cls) return out;
-    for (const g of inventory.gear) {
-      if ((g.slot !== "weapon" && g.slot !== "accessory") || !g.setId || !game.gearEffects[g.setId] || (g.classLimit && g.classLimit !== cls)) continue;
-      if (!out.has(g.setId)) out.set(g.setId, (g.name ?? g.setId).trim());
-    }
-    return new Map([...out].sort((a, b) => a[1].localeCompare(b[1])));
-  }, [inventory, game, selected]);
 
   // Solver session — orchestrator, solves, pre-solve estimate, progress and
   // results (`useSolverSession`).
@@ -698,6 +688,13 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     () => composeSelected({ inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, targetChoice: filters.target, team: teamActive }),
     [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive],
   );
+  // The unique effects of the weapons and accessories the search can take under
+  // the filters: what the Target asks about.
+  const targetGear = useMemo(
+    () => (inventory && game && selected ? targetGearOf(estimateArgsOf({ ...solveScope, mode: "score", hero: selected, inventory, game, userGeasLevels, userCodexLevel, filters: buildSolveFilters(solveScope.filters) })) : undefined),
+    [inventory, game, selected, userGeasLevels, userCodexLevel, solveScope],
+  );
+  const targetReads = useMemo(() => (composition ? [composition.dmgStat, ...(composition.dmgSec ?? []).map((r) => r.stat)] : undefined), [composition]);
 
   const compareSides = useMemo(
     () => compareSidesOf({
@@ -883,6 +880,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         targetHero={composition?.profile}
         targetKit={composition?.launchBuffs}
         targetGear={targetGear}
+        targetReads={targetReads}
         onFilter={applyClientFilter}
         onClearFilter={() => setDisplayFilter(null)}
         dmgSkill={composition?.dmgSkill ?? null}

@@ -57,7 +57,7 @@ import { gemMemoLimitOf, ServedGemMemo } from "./servedGemMemo.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { projectPieceForReforge, type ReforgeTickWeights, reforgeTickWeights } from "./reforgeProjection.js";
 import { pruneToBudget } from "./comboBudget.js";
-import { poolAdmission } from "./poolAdmission.js";
+import { openPoolOf, poolAdmission } from "./poolAdmission.js";
 import { RATING_COLUMNS, COLUMN_KEPT, compareBuilds, TALISMAN_VARIANTS_KEPT, TopKHeap, variantSignature, columnHeaps } from "./topK.js";
 import { armorSetKeyOf, pruneDominatedForCp } from "./poolPrune.js";
 export { priorityScoreOf, magnitudeScoreOf, keepTopN, keepTopUnion, type GemRoll, sheetUpperBound, allocateComboBudget, armorSetKeyOf, pruneDominatedForCp } from "./poolPrune.js";
@@ -269,29 +269,23 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const { equippedScope, heroPriority, excludedHeroes, worklistClaims } = ownerScope;
   const reforgeMode = filters.options.reforgeMode ?? "disable";
 
-  const grab = (slot: string): GearPiece[] => inv.gear.filter((g) => allow(g, slot));
-
-  // Keep-current short-circuit: if the toggle is on AND the hero already
-  // has a piece equipped in this slot, lock the pool to that single piece
-  // (solver effectively just optimizes empty slots + Talisman + gems).
-  // Locked slots are recorded so the set-prune below can't drop a forced
+  // Locked slots (`openPoolOf`: kept as worn, or left empty) are recorded so the set-prune below can't drop a forced
   // piece (the user explicitly pinned it; that pin wins over the set whitelist).
   const lockedSlots = new Set<string>();
-  const grabRespectingKeep = (slot: string): GearPiece[] => {
-    if (!filters.options.keepCurrent) return grab(slot);
-    const cur = inv.gear.find((g) => g.slot === slot && g.equippedBy === heroUid);
-    if (cur) { lockedSlots.add(slot); return [cur]; }
-    return grab(slot);
+  const grab = (slot: string): GearPiece[] => {
+    const { pool, locked } = openPoolOf(req, allow, inv.gear, slot);
+    if (locked) lockedSlots.add(slot);
+    return pool;
   };
 
   const pools = {
-    weapon: grabRespectingKeep("weapon"),
-    helmet: grabRespectingKeep("helmet"),
-    armor: grabRespectingKeep("armor"),
-    gloves: grabRespectingKeep("gloves"),
-    boots: grabRespectingKeep("boots"),
-    accessory: grabRespectingKeep("accessory"),
-    ooparts: grabRespectingKeep("ooparts"),
+    weapon: grab("weapon"),
+    helmet: grab("helmet"),
+    armor: grab("armor"),
+    gloves: grab("gloves"),
+    boots: grab("boots"),
+    accessory: grab("accessory"),
+    ooparts: grab("ooparts"),
   };
 
   // Preferred talismans (a recommendation's advice): narrow the talisman pool
@@ -310,7 +304,6 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   for (const slot of ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "ooparts"] as const) {
     if (!emptySlots.has(slot)) continue;
     pools[slot] = [emptyPieceOf(slot)];
-    lockedSlots.add(slot);
   }
 
   // Set-based pool prune. When the set requirements fully constrain the armor

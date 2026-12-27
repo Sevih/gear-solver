@@ -16,6 +16,7 @@ import {
 } from "../../lib/solver/target.js";
 import { countsOf, launchOf, statesOf, type FightCount, type LaunchBuffs } from "../../lib/launchBonus.js";
 import { gearConditionsOf, gearForOthers, type GearCondition } from "../../lib/solver/gearEffects.js";
+import { GIVEN_BUFFS, refuses, type Immunity } from "../../lib/solver/givenBuffs.js";
 import { bossLabel, modesOf, type ModeView } from "../../lib/teams/teamModes.js";
 import { Panel } from "./Panel.js";
 import { SOLVER_RATINGS } from "./statColumns.js";
@@ -92,7 +93,7 @@ const tierWord = (mode: TargetModeId): string => (mode === GUILD_RAID_MODE ? "st
 
 const NO_GEAR: ReadonlyMap<string, string> = new Map();
 
-export function TargetPanel({ picked, ofTeam: placed, hero, kit, gear = NO_GEAR, team, game, ratingFilters = {}, dispatch }: {
+export function TargetPanel({ picked, ofTeam: placed, hero, kit, gear = NO_GEAR, reads = [], team, game, ratingFilters = {}, dispatch }: {
   /** `SolverFilters.target`. */
   picked: TargetChoice | null | undefined;
   /** The target of the team's place, if any. */
@@ -100,8 +101,10 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, gear = NO_GEAR,
   hero: TargetHeroDef | null;
   /** What the hero's attacks carry, for the states of the fight it asks for. */
   kit?: LaunchBuffs | null;
-  /** The unique effects the hero's weapons and accessories could bring: id → a piece's name. */
+  /** The unique effects of the weapons and accessories the search can take: id → a piece's name. */
   gear?: ReadonlyMap<string, string>;
+  /** The stats the hero's damage is drawn from. */
+  reads?: readonly string[];
   /** The team's members, null outside one. */
   team: readonly TargetHero[] | null;
   game?: Targets | null;
@@ -127,7 +130,7 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, gear = NO_GEAR,
   const forOthers = gearForOthers(game?.gearEffects, gear);
   const set = (target: TargetChoice | null | undefined) => dispatch({ type: "setTarget", target });
   // What concerns the hero, kept from one boss to the next.
-  const kept = [...states.flatMap((s) => s.ids), ...own.map((c) => c.id), ...gearRows.map((r) => r.key)];
+  const kept = [...states.flatMap((s) => s.ids), ...own.map((c) => c.id)];
   const fights = choice ? fightsOf(table, choice.boss) : [];
   const tiers = boss && choice && choice.mode !== SINGULARITY_MODE ? Object.keys(boss.tiers) : [];
   const ex = table && choice ? exOf(table, choice) : null;
@@ -234,14 +237,17 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, gear = NO_GEAR,
                 </Section>
               )}
               {hero && <Conditions table={table} choice={choice} hero={hero} states={states} counts={counts} bossBuffs={numbers?.buffs ?? 0} team={team} set={set} />}
-              {gearRows.length > 0 && <GearConditions rows={gearRows} choice={choice} set={set} />}
+              <BuffsInForce choice={choice} boss={boss} reads={[...reads, ...(numbers?.effShort || comparesEff(game, hero) ? ["eff"] : [])]} set={set} />
+              {gearRows.length > 0 && <GearConditions rows={gearRows} choice={choice} boss={boss} set={set} />}
               {!game?.gearEffects ? (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
                   The unique effects of weapons and accessories aren&apos;t counted: they come with the game data.
                 </div>
               ) : forOthers.length > 0 && (
                 <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
-                  {`What ${forOthers.join(", ")} give${forOthers.length > 1 ? "" : "s"} the other members only isn't counted.`}
+                  {forOthers.length > 1
+                    ? `${forOthers.join(", ")}: their effects go to the allies, not to the hero wearing them, so they aren't counted here.`
+                    : `${forOthers[0]}: its effect goes to the allies, not to the hero wearing it, so it isn't counted here.`}
                 </div>
               )}
               {hero && (boss.uncounted ?? []).filter((u) => (!u.element || u.element === hero.element) && (!u.class || u.class === hero.cls)).map((u) => (
@@ -285,7 +291,7 @@ const COUNT_TEXT: Readonly<Record<FightCount["per"], string>> = {
   target_buffs: "per buff on the boss",
   target_debuffs: "per debuff on the boss",
 };
-const BUFFS_TITLE = "Count the game's buffs and debuffs, not the icons: some have no icon, some icons aren't one.";
+const BUFFS_TITLE = "Count the game's buffs and debuffs, not the icons: some have no icon, some icons aren't one. Include those you tick under Buffs in force.";
 const COUNT_TITLE: Readonly<Record<FightCount["per"], string>> = {
   missing_ally: "A place left empty in the team counts as an ally lost.",
   own_stack: "The stacks this hero has when the attack starts.",
@@ -375,19 +381,48 @@ function Conditions({ table, choice, hero, states, counts, bossBuffs, team, set 
   );
 }
 
+/** Whether a Chaos Module of the hero's class compares their Effectiveness with the boss's. */
+const comparesEff = (game: Targets | null | undefined, hero: TargetHeroDef | null): boolean =>
+  Object.values(game?.chaosModuleOptions ?? {}).some((o) => o.classLimit === hero?.cls && o.combatEffects.some((e) => e.condStat === "ST_BUFF_CHANCE"));
+
+const IMMUNE = " — this boss is immune";
+
+/** The buffs on the hero and on the boss that every build gets. */
+function BuffsInForce({ choice, boss, reads, set }: { choice: TargetChoice; boss: Immunity; reads: readonly string[]; set: (t: TargetChoice) => void }) {
+  return (
+    <Section title="Buffs in force">
+      <div className="mb-1 text-[10.5px] leading-snug text-white/65">Counted for every build, whoever puts them on: an ally or the hero. The same buff from a weapon or an accessory doesn&apos;t add up.</div>
+      <div className="grid grid-cols-2 gap-x-2 gap-y-1" data-target-buffs="">
+        {GIVEN_BUFFS.map((b) => {
+          const on = (choice.on?.[b.key] ?? 0) > 0, no = refuses(boss, b.bucket);
+          if (b.reads && !on && !reads.includes(b.reads)) return null;
+          return (
+            <label key={b.key} className={cx("flex items-center gap-2 text-[11px]", no ? "opacity-50" : "cursor-pointer")}>
+              <input type="checkbox" checked={on && !no} disabled={no} onChange={(e) => set(withCount(choice, b.key, e.target.checked ? 1 : 0))} className="shrink-0 accent-cyan-400" />
+              <span className="min-w-0"><span className="text-white">{b.what}</span> <span className="text-white/65">{b.name}{no && IMMUNE}</span></span>
+            </label>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
 /** The unique effects of the weapons and accessories that wait for the player:
  *  a box, or a count. Counted for whichever piece the build wears. */
-function GearConditions({ rows, choice, set }: { rows: readonly GearCondition[]; choice: TargetChoice; set: (t: TargetChoice) => void }) {
+function GearConditions({ rows, choice, boss, set }: { rows: readonly GearCondition[]; choice: TargetChoice; boss: Immunity; set: (t: TargetChoice) => void }) {
   return (
     <Section title="Weapon and accessory effects">
+      <div className="mb-1 text-[10.5px] leading-snug text-white/65">Counted only in the builds that wear the piece.</div>
       <div className="space-y-1" data-target-gear="">
         {rows.map((r) => {
-          const n = choice.on?.[r.key] ?? 0;
+          const no = refuses(boss, r.bucket ?? null);
+          const n = no ? 0 : choice.on?.[r.key] ?? 0;
           return (
-            <label key={r.key} className="flex cursor-pointer items-center gap-2 text-[11px]" title={r.effects.join(", ")}>
+            <label key={r.key} className={cx("flex items-center gap-2 text-[11px]", no ? "opacity-50" : "cursor-pointer")}>
               <span className="flex w-12 justify-center">
                 {r.max === 1
-                  ? <input type="checkbox" checked={n > 0} onChange={(e) => set(withCount(choice, r.key, e.target.checked ? 1 : 0))} className="accent-cyan-400" />
+                  ? <input type="checkbox" checked={n > 0} disabled={no} onChange={(e) => set(withCount(choice, r.key, e.target.checked ? 1 : 0))} className="accent-cyan-400" />
                   : <input
                       type="number" min={0} max={r.max} value={n}
                       onChange={(e) => set(withCount(choice, r.key, Math.max(0, Math.min(r.max, Math.floor(Number(e.target.value) || 0)))))}
@@ -395,9 +430,9 @@ function GearConditions({ rows, choice, set }: { rows: readonly GearCondition[];
                     />}
               </span>
               <span className="min-w-0">
-                <span className="text-white">{r.what}</span> <span className="text-white/65">{r.when}</span>
+                <span className="text-white">{r.gives.map((g) => `${g.names.join(", ")} (${g.what})`).join("; ")}</span>
+                <span className="text-white/65">: {r.when}{no && IMMUNE}</span>
                 {r.max > 1 && <span className="text-white/45"> (max {r.max})</span>}
-                <span className="text-white/45"> · {r.effects.join(", ")}</span>
               </span>
             </label>
           );

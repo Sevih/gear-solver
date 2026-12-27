@@ -12,6 +12,15 @@
 
 ## [Unreleased]
 
+### Optimizer
+- **Tell the Target which buffs are up**: a new **Buffs in force** section (ATK, PEN, CHC, CHD, SPD, the boss's Decreased Defense or
+  Marked). They count for every build, whether an ally or the hero puts them on. The same buff from a weapon or an accessory
+  doesn't add up.
+- **Clearer weapon and accessory lines** in the Target: each one names the piece first, and only the pieces your filters let the
+  search use are listed.
+- **Fixed damage a little too high** for Stella, Dianne, Ember, Fortuna, Iota, Skadi and Rin: the Increased Penetration of a weapon
+  or an accessory was added to the one their own attacks give. The game keeps only one.
+
 ### Teams
 - **Your in-game teams follow every change**: swapping a hero, opening a hero's page from the team screen, then fighting could leave
   the old team in the app until your next login. The team now updates a few seconds after you change it. The same goes for a
