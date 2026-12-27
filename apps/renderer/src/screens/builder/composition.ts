@@ -13,7 +13,8 @@ import { heroFightOf, inFight, ratedDef, resolveTarget, targetInForce, withTarge
 import { givenBuffsOf, sheetBuffsOf, type DeclaredBuffs } from "../../lib/solver/givenBuffs.js";
 import type { TeamContext } from "../../lib/teams/teamContext.js";
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
+import { effectiveCharacter } from "@gear-solver/core";
+import { composeHero } from "../../lib/composeHero.js";
 import { computeFinalStats, computeFinalStatsInTeam, type TeamBuff } from "../../lib/composeBuild.js";
 import { calcBattlePower } from "../../lib/solver/cp.js";
 
@@ -79,22 +80,8 @@ export function composeSelected({ inventory, game, selected, userGeasLevels, use
 }): SelectedComposition | null {
   if (!inventory || !game || !selected) return null;
   const meta = effectiveCharacter(selected, game.characters).def;
-  if (!meta?.ingredients || !game.codexCurve) return null;
-  const level = expToLevel(game.expCharacter, selected.exp);
-  const lbKey = meta.star != null && selected.levelMaxStep > 0 ? `${meta.star}|${selected.levelMaxStep}` : null;
-  const levelMaxModifier = lbKey ? (game.charLevelMax[lbKey]?.statModifierAfter100 ?? 0) : 0;
-  const composed = composeCharStats(meta.ingredients, game.codexCurve, {
-    transStar: selected.stars,
-    fusionLevel: selected.fusionLevel,
-    level,
-    levelMaxModifier,
-    levelMaxStep: selected.levelMaxStep,
-    evoUnlockLevel: gameRulesOf(game).evoUnlockLevel,
-    userGeasLevels,
-    personalGift: personalGiftOf(game, selected),
-    userSkillLevels: { first: selected.skills.first, second: selected.skills.second, ultimate: selected.skills.ultimate },
-    ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
-  });
+  const composed = composeHero(selected, meta, game, userGeasLevels, userCodexLevel);
+  if (!meta?.ingredients || !composed) return null;
   const choice = targetInForce(targetChoice, team?.target);
   const fight = heroFightOf(game, selected, meta, userGeasLevels);
   const profile = { ...ratedDef(meta, choice), ...fight };

@@ -205,7 +205,7 @@ export function keptGameData(version: DataVersion | null, kept: KeptGameData | n
 }
 
 /** Try to auto-load everything. Returns nulls if the captured files aren't
- *  present. `keptGame` (see `keptGameData`) skips the 19 `/gamedata/*` tables:
+ *  present. `keptGame` (see `keptGameData`) skips the `/gamedata/*` tables:
  *  only the captured account is read again. */
 export async function autoImport(keptGame?: GameData): Promise<LoadResult> {
   const [game, userItem, userChar, userGift, userArchive, userAsset, userInfo] = await Promise.all([

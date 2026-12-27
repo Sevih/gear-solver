@@ -21,7 +21,8 @@ import { launchOf, type Launch, type LaunchBuffs } from "../launchBonus.js";
 import { sheetBuffsOf, type DeclaredBuffs } from "../solver/givenBuffs.js";
 import { heroFightOf, inFight, SINGULARITY_MODE, withTargetCounted, type DamageTarget, type HeroFight, type TargetHeroDef } from "../solver/target.js";
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
+import { effectiveCharacter, isChaosSlot, resolveStat } from "@gear-solver/core";
+import { composeHero } from "../composeHero.js";
 import { computeFinalStats, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap } from "../composeBuild.js";
 import { computeCheapRatings, computeScore, type CheapRatings } from "../solver/ratings.js";
 import type { DmgRate } from "../dmgRate.js";
@@ -380,21 +381,8 @@ export function heroBases(
 function heroBase(c: Character, ee: GearPiece | null, game: GameData, userGeasLevels: UserGeasLevels | null, userCodexLevel: number | null): Omit<HeroBase, "priority"> | null {
   const meta = effectiveCharacter(c, game.characters).def;
   if (!meta?.ingredients) return null;
-  const level = expToLevel(game.expCharacter, c.exp);
-  const lbKey = meta.star != null && c.levelMaxStep > 0 ? `${meta.star}|${c.levelMaxStep}` : null;
-  const levelMaxModifier = lbKey ? (game.charLevelMax[lbKey]?.statModifierAfter100 ?? 0) : 0;
-  const composed = composeCharStats(meta.ingredients, game.codexCurve, {
-    transStar: c.stars,
-    fusionLevel: c.fusionLevel,
-    level,
-    levelMaxModifier,
-    levelMaxStep: c.levelMaxStep,
-    evoUnlockLevel: gameRulesOf(game).evoUnlockLevel,
-    userGeasLevels,
-    personalGift: personalGiftOf(game, c),
-    userSkillLevels: { first: c.skills.first, second: c.skills.second, ultimate: c.skills.ultimate },
-    ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
-  });
+  const composed = composeHero(c, meta, game, userGeasLevels, userCodexLevel);
+  if (!composed) return null;
   const fight = heroFightOf(game, c, meta, userGeasLevels);
   return {
     uid: c.uid,

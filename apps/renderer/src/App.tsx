@@ -375,7 +375,7 @@ export function App() {
   }));
 
   // Game data of the last import, with its `version.json` hash: a re-import
-  // whose tables carry the same hash keeps it (no fetch of the 19 tables, and
+  // whose tables carry the same hash keeps it (no fetch of the tables, and
   // the same `game` reference keeps every memo built on it). A data sync that
   // wrote tables drops it: the hash doesn't cover an optional table added
   // later to a cache.

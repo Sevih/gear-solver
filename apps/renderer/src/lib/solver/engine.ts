@@ -15,7 +15,8 @@
  */
 import { launchOf, launchBuffsOf, type Launch } from "../launchBonus.js";
 import type { GameData, GearPiece } from "@gear-solver/core";
-import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot } from "@gear-solver/core";
+import { effectiveCharacter, gameRulesOf, isChaosSlot } from "@gear-solver/core";
+import { composeHero } from "../composeHero.js";
 import {
   applyBucketAdds,
   BUCKET_ARRAY_LENGTH,
@@ -233,21 +234,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // the gem pool is empty and no fallback finds a gem on a piece.
   const inv = filters.options.noGems ? { ...counted, gear: counted.gear.map(withoutGems) } : counted;
 
-  const level = expToLevel(game.expCharacter, hero.exp);
-  const lbKey = meta.star != null && hero.levelMaxStep > 0 ? `${meta.star}|${hero.levelMaxStep}` : null;
-  const levelMaxModifier = lbKey ? (game.charLevelMax[lbKey]?.statModifierAfter100 ?? 0) : 0;
-  const sheet = composeCharStats(meta.ingredients, game.codexCurve, {
-    transStar: hero.stars,
-    fusionLevel: hero.fusionLevel,
-    level,
-    levelMaxModifier,
-    levelMaxStep: hero.levelMaxStep,
-    evoUnlockLevel: rules.evoUnlockLevel,
-    userGeasLevels: req.userGeasLevels,
-    personalGift: personalGiftOf(game, hero),
-    userSkillLevels: req.userSkills,
-    ...(req.userCodexLevel != null ? { codexLevel: req.userCodexLevel } : {}),
-  });
+  const sheet = composeHero(hero, meta, game, req.userGeasLevels, req.userCodexLevel, req.userSkills)!;
   const composed = { ...sheet, scaling: inFight(sheet.scaling, target, filters.buffs) };
   // The sheet the damage and the Score of a pick are weighed on, before the
   // combos (which count the team's buffs): with the CHC declared.

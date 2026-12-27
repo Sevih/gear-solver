@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, NoGearStats, UserGeasLevels } from "@gear-solver/core";
 import type { HeroPriority } from "../lib/storage/heroPriority.js";
-import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
+import { effectiveCharacter, expToLevel } from "@gear-solver/core";
+import { composeHero } from "../lib/composeHero.js";
 import { aggregateGearBuckets, computeFinalStats, round1, type FinalStats, type ScalingMap, type SheetStatKey } from "../lib/composeBuild.js";
 import { calcBattlePower } from "../lib/solver/cp.js";
 import { computeAdvice, type AdviceItem } from "../lib/buildAdvice.js";
@@ -937,25 +938,8 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
       const displayName = displayNameOf(c, meta);
       const equipped = gearByChar.get(c.uid) ?? new Map();
       const raws = rawByChar.get(c.uid) ?? [];
-      // CharacterMaxLevelTemplet row is keyed by `${BasicStar}|${LevelMaxStep}`
-      // — only present once the user has broken the lv 100 cap.
       const level = game?.expCharacter ? expToLevel(game.expCharacter, c.exp) : 100;
-      const lbKey = meta?.star != null && c.levelMaxStep > 0 ? `${meta.star}|${c.levelMaxStep}` : null;
-      const levelMaxModifier = lbKey ? (game?.charLevelMax[lbKey]?.statModifierAfter100 ?? 0) : 0;
-      const composed = (meta?.ingredients && game?.codexCurve)
-        ? composeCharStats(meta.ingredients, game.codexCurve, {
-            transStar: c.stars,
-            fusionLevel: c.fusionLevel,
-            level,
-            levelMaxModifier,
-            levelMaxStep: c.levelMaxStep,
-            evoUnlockLevel: gameRulesOf(game).evoUnlockLevel,
-            userGeasLevels,
-            personalGift: personalGiftOf(game, c),
-            userSkillLevels: { first: c.skills.first, second: c.skills.second, ultimate: c.skills.ultimate },
-            ...(userCodexLevel != null ? { codexLevel: userCodexLevel } : {}),
-          })
-        : null;
+      const composed = composeHero(c, meta, game, userGeasLevels, userCodexLevel);
       const stats = composed
         ? computeFinalStats(composed.noGearStats, composed.scaling, raws, game)
         : null;
@@ -996,6 +980,8 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
   const locksDep = (debug && filters.locks !== "all") ? lockedStats : null;
   // Cheap filter/sort pass — runs on every filter or lock-state change but
   // never re-touches the compose pipeline above.
+  // Same for the ranks: read only when they order the list.
+  const rankDep = filters.byRank ? heroPriority : null;
   const roster = useMemo<ComposedEntry[]>(() => {
     if (composedRoster.length === 0) return [];
     const shown = composedRoster.filter((entry) => {
@@ -1018,13 +1004,13 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
     // (missing game data / TransStar row) sink — then capture order.
     const byUid = new Map(shown.map((e) => [e.char.uid, e] as const));
     return heroListOrder(shown.map((e) => e.char), {
-      rank: filters.byRank ? heroPriority : null,
+      rank: rankDep,
       cp: (uid) => byUid.get(uid)?.bp,
     }).map((c) => byUid.get(c.uid)!);
     // `lockedStats` is read in the filter but intentionally gated via `locksDep`
     // so an "all"-filter lock toggle doesn't recompute — see locksDep above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [composedRoster, filters, locksDep, debug, heroPriority, game]);
+  }, [composedRoster, filters, locksDep, debug, rankDep, game]);
 
   // Heroes in the current (filtered) view with at least one piece equipped —
   // matches the tab badge's semantics (App counts distinct equipped chars).
