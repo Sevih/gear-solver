@@ -129,6 +129,9 @@ export interface OrchestratorCallbacks {
    *  No `onResult` follows: the other workers' builds are dropped, never shown
    *  as if they were the whole search. */
   onError(message: string): void;
+  /** A further search of the solve failed: `onResult` just gave the builds of
+   *  those before it. */
+  onPartial?(message: string): void;
 }
 
 /** Args for the pre-solve pool-size estimate — a solve minus the result-set
@@ -313,6 +316,10 @@ export class SolverOrchestrator {
    *  are dropped by id), and a solve() clears it. */
   private pendingEstimate: { id: number; cb: (poolSizes: PoolSizes | null) => void } | null = null;
   private estimateId = 0;
+  /** A worker of the pool crashed: the next solve makes a new pool. */
+  private crashed = false;
+  /** What the searches finished so far found, kept if a later one fails. */
+  private settled: { buf: SolveBuild[]; columnBuf: SolveBuild[] } | null = null;
 
   constructor(cb: OrchestratorCallbacks) {
     this.cb = cb;
@@ -326,8 +333,10 @@ export class SolverOrchestrator {
    *  multi-second solve, so scaling with the machine is the right default. */
   private ensurePool(): void {
     const n = resolveWorkerCount();
-    if (this.workers.length === n) return;
-    // The cores the app may use changed since (« Processor cores »): new pool.
+    if (this.workers.length === n && !this.crashed) return;
+    this.crashed = false;
+    // The cores the app may use changed since (« Processor cores »), or a
+    // worker crashed and may never answer again: new pool.
     for (const w of this.workers) w.terminate();
     this.workers = [];
     // Fresh workers hold no cached data — force an `init` re-broadcast on the
@@ -347,6 +356,7 @@ export class SolverOrchestrator {
       // worker never posts its `result`, so `workersDone` would never reach
       // `activeChunks` and the UI would wait forever.
       w.onerror = (e: ErrorEvent) => {
+        this.crashed = true;
         if (!this.active) return;
         this.fail(`worker ${idx}: ${e.message}`);
       };
@@ -385,6 +395,7 @@ export class SolverOrchestrator {
     this.columnBuf = [];
     this.brokenSetsRejected = 0;
     this.second = null;
+    this.settled = null;
     this.rescue = null;
     this.rescued = {};
     this.before = { permutations: 0, searched: 0 };
@@ -629,10 +640,17 @@ export class SolverOrchestrator {
   /** A failed solve: bail every worker and drop whatever the finished ones
    *  merged. Unlike `cancel()` nothing is flushed — the builds of the workers
    *  that did finish cover only their slices, and the table would show them
-   *  as the result of the whole search under the error banner. */
+   *  as the result of the whole search under the error banner. What an earlier
+   *  search of the solve found is whole: it stays, with a word on the failure. */
   private fail(message: string): void {
     for (const w of this.workers) w.postMessage({ type: "cancel" });
     this.solveId++; // any future output from these workers is now stale
+    if (this.settled && this.settled.buf.length > 0) {
+      ({ buf: this.buf, columnBuf: this.columnBuf } = this.settled);
+      this.flush();
+      this.cb.onPartial?.(message);
+      return;
+    }
     this.active = false;
     this.buf = [];
     this.columnBuf = [];
@@ -744,7 +762,9 @@ export class SolverOrchestrator {
       this.columnBuf.push(...ev.columnBuilds);
       this.brokenSetsRejected += ev.brokenSetsRejected;
       this.workersDone++;
-      if (this.workersDone === this.activeChunks && !this.startRescue() && !this.startSecond()) this.flush();
+      if (this.workersDone < this.activeChunks) return;
+      this.settled = { buf: [...this.buf], columnBuf: [...this.columnBuf] };
+      if (!this.startRescue() && !this.startSecond()) this.flush();
     } else if (ev.type === "error") {
       this.fail(ev.message);
     }

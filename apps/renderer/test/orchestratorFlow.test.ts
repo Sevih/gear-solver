@@ -25,12 +25,12 @@ class FakeWorker {
 }
 
 /** Largest pool the stubbed precompute reports — caps the dispatched chunks. */
-const stub = vi.hoisted(() => ({ poolHit: 4 }));
+const stub = vi.hoisted(() => ({ poolHit: 4, failFrom: Infinity, calls: 0 }));
 
 vi.mock("../src/workers/solver.worker.ts?worker", () => ({ default: FakeWorker }));
 vi.mock("../src/lib/solver/engine.js", async (orig) => ({
   ...(await orig<typeof import("../src/lib/solver/engine.js")>()),
-  precomputeContext: () => ({ poolSizes: { weapon: { hit: stub.poolHit, of: stub.poolHit } }, reforgeTickWeights: null }),
+  precomputeContext: () => { if (++stub.calls >= stub.failFrom) throw new Error("boom"); return { poolSizes: { weapon: { hit: stub.poolHit, of: stub.poolHit } }, reforgeTickWeights: null }; },
 }));
 
 const { SolverOrchestrator } = await import("../src/lib/solver/orchestrator.js");
@@ -65,8 +65,9 @@ function setup() {
   const onResult = vi.fn<(builds: SolveBuild[], ms: number, d: unknown, w: unknown, cause: SolveEmptyCause | null) => void>();
   const onError = vi.fn<(msg: string) => void>();
   const onProgress = vi.fn<(p: { permutations: number; searched: number; poolSizes?: PoolSizes }) => void>();
-  const orch: Orchestrator = new SolverOrchestrator({ onProgress, onResult, onError });
-  return { orch, onResult, onError, onProgress };
+  const onPartial = vi.fn<(msg: string) => void>();
+  const orch: Orchestrator = new SolverOrchestrator({ onProgress, onResult, onError, onPartial });
+  return { orch, onResult, onError, onProgress, onPartial };
 }
 
 /** Uids of the builds of the n-th `onResult`. */
@@ -75,7 +76,7 @@ const uidsOf = (onResult: ReturnType<typeof setup>["onResult"], call = 0) =>
 
 beforeEach(() => {
   FakeWorker.all = [];
-  stub.poolHit = 4;
+  Object.assign(stub, { poolHit: 4, failFrom: Infinity, calls: 0 });
   vi.stubGlobal("navigator", { hardwareConcurrency: 3 }); // → 2 workers
   vi.stubGlobal("localStorage", { getItem: () => null });
 });
@@ -231,6 +232,29 @@ describe("SolverOrchestrator — a worker crash (onerror)", () => {
     orch.cancel();
     expect(onResult).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("the next solve runs on new workers: a crashed one may never answer", () => {
+    const { orch, onResult } = setup();
+    orch.solve(ARGS);
+    const old = [...FakeWorker.all];
+    old[0]!.onerror?.({ message: "out of memory" } as ErrorEvent);
+    orch.solve(ARGS);
+    expect(old.every((w) => w.terminated)).toBe(true);
+    const fresh = FakeWorker.all.slice(2);
+    expect(fresh.map((w) => w.sent.map((m) => m.type))).toEqual([["init", "solve"], ["init", "solve"]]);
+    fresh.forEach((w, i) => w.emit(result(w, [build(`n${i}`)])));
+    expect(uidsOf(onResult)).toEqual(["n0", "n1"]);
+  });
+
+  it("the second search of SOLVE CP failing at its start leaves the first one's builds, with a word", () => {
+    const { orch, onResult, onError, onPartial } = setup();
+    stub.failFrom = 2;
+    orch.solve({ ...ARGS, mode: "cp" });
+    FakeWorker.all.forEach((w, i) => w.emit(result(w, [{ ...build(`b${i}`), cp: 10 + i }])));
+    expect(uidsOf(onResult)).toEqual(["b0", "b1"]);
+    expect(onPartial).toHaveBeenCalledWith("boom");
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it("when idle (after a finished solve): ignored", () => {

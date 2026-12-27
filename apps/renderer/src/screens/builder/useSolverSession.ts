@@ -207,6 +207,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       orchestratorRef.current = new SolverOrchestrator({
         onProgress: (p) => { progressStore.set(p); setLivePoolSizes(p.poolSizes ?? null); },
         onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(pickByRule(builds, (solveReforgeRef.current.sortBy ?? "score") as PickRule)); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); onSolveEndRef.current?.(solveEndText({ builds: builds.length })); },
+        onPartial:  (msg) => { setSolveError(`Part of the search failed (${msg}). The builds below come from the part that finished.`); },
         // A failed solve never shows builds: the orchestrator drops what the
         // finished workers returned (a partial search), the table stays empty.
         onError:    (msg) => { setSolveError(msg); setSolving(false); setSolveResults([]); setSelectedBuild(null); onSolveEndRef.current?.(solveEndText({ error: msg })); },
