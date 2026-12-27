@@ -17,6 +17,11 @@
   Operation, World Boss, Guild Raid) is no longer offered, even when nobody wears it. **Not in a preset** in the filters does the
   same. The app knows a mode's lineups once you have opened its screen in the game with the capture plugin on.
 
+### Optimizer
+- **Fewer empty results under several minimums**: the Reactor is picked before the search, on Combat Power or your priority. When that
+  leaves no build above your minimums, the search now runs again with the Reactor your hero wears, then with the one that helps the
+  most. Searches that already found builds give the same ones, in the same time.
+
 ### Teams
 - **Build team keeps the filters you set while it runs**: a priority or a limit set on a member waiting for their turn is no longer
   overwritten when the pass reaches them.

@@ -39,7 +39,7 @@ import {
   type ScalingMap,
 } from "../composeBuild.js";
 import { SINGULARITY_MODE, ratedDef, heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
-import { availableChaos, pickChaos } from "../chaos/chaosPick.js";
+import { availableChaos, pickChaos, reactorForMins } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
@@ -51,7 +51,7 @@ import { buildSig } from "./buildSlots.js";
 import { withColumnGems } from "./columnGems.js";
 import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
-import { steeringPriority, type CpRef, type PoolSizes, type SetPlan, type SolveBuild, type SolveMode, type SolveRequest } from "./types.js";
+import { steeringPriority, type PoolSizes, type SetPlan, type SolveBuild, type SolveMode, type SolveRequest } from "./types.js";
 import { allSetsComplete, armorSetWhitelist, setsFeasible } from "./setPlans.js";
 import { gemMemoLimitOf, ServedGemMemo } from "./servedGemMemo.js";
 import { hasPriority } from "../heroPriority/weights.js";
@@ -470,10 +470,16 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   )[dmgColumn] : null;
   const chaosCpEval = makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused });
   const chaosTalisman = withoutReactor.find((g) => g.slot === "ooparts") ?? null;
+  const { minReactor } = req;
   const picked = pickChaos({
     candidates: chaosCandidates,
     heroUid,
     prefs: filters.chaos,
+    ...(minReactor ? { instead: (best, reactors) => (typeof minReactor === "object"
+      ? reactors.find((r) => r.uid === minReactor.uid) ?? best
+      : reactorForMins(minReactor, best, reactors, heroUid,
+        Object.entries(filters.statFilters).flatMap(([key, b]) => (b?.min != null ? [{ key, min: b.min }] : [])),
+        (r) => computeFinalStats(composed.noGearStats, composed.scaling, [...withoutReactor, withTargetCounted(r, target)], game, refGems) as unknown as Record<string, number>)) } : {}),
     ...(chaosDmg ? { moduleObjective: (m, r) => chaosDmg([...refOutfit.filter((g) => !isChaosSlot(g.slot)), ...(r ? [r] : []), m]) } : {}),
     reactorObjective: (r) => {
       if (chaosDmg) return chaosDmg([...withoutReactor, r]);
@@ -1546,6 +1552,8 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   const cpFilter = req.filters.ratingFilters.cp;
   const upgFilter = req.filters.ratingFilters.upg;
   const chaosUids = ctx.chaos.map((p) => p.uid);
+  const forced = req.minReactor && ctx.chaos.find((p) => p.slot === "chaosReactor");
+  const minReactor = forced ? { uid: forced.uid } : null;
   const isCrit = (id: number) => isCritGem(id, req.game);
   const removeCost = (id: number) => gemRemoveCost(id, req.game.gems);
   const out: SolveBuild[] = [];
@@ -1580,7 +1588,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
     const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, removeCost);
-    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
+    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(minReactor ? { minReactor } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
   }
   return out;
 }
@@ -1600,20 +1608,21 @@ const GEAR_SLOTS = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"]
  *  whose EE changed or that no longer meets the solve's bounds is dropped.
  *  A row with gems for a column that no longer gain anything is the row with
  *  the priority's gems: listed once. A build of SOLVE CP's second search is
- *  weighed on that search's reference again (`SolveBuild.cpRef`). Returned sorted by `req.mode`. Throws as `prepareContext` does. */
+ *  weighed on that search's reference again (`SolveBuild.cpRef`), one found with
+ *  another reactor for the Mins keeps it (`SolveBuild.minReactor`). Returned sorted by `req.mode`. Throws as `prepareContext` does. */
 export async function reevaluateBuilds(req: SolveRequest, builds: readonly SolveBuild[]): Promise<SolveBuild[]> {
   const pins = new Set<string>(req.pinPieceUids ?? []);
   for (const b of builds) for (const u of b.pieceUids) if (u) pins.add(u);
   const contexts = new Map<string, SolveContext>();
-  const contextOf = (cpRef: CpRef | undefined): SolveContext => {
-    const key = cpRef ? JSON.stringify(cpRef) : "";
+  const contextOf = ({ cpRef, minReactor }: SolveBuild): SolveContext => {
+    const key = JSON.stringify([cpRef, minReactor]);
     let ctx = contexts.get(key);
-    if (!ctx) contexts.set(key, ctx = prepareContext({ ...req, pinPieceUids: [...pins], ...(cpRef ? { cpRef } : {}) }));
+    if (!ctx) contexts.set(key, ctx = prepareContext({ ...req, pinPieceUids: [...pins], ...(cpRef ? { cpRef } : {}), ...(minReactor ? { minReactor } : {}) }));
     return ctx;
   };
   const out: SolveBuild[] = [];
   for (const b of builds) {
-    const ctx = contextOf(b.cpRef);
+    const ctx = contextOf(b);
     if (b.pieceUids.length !== (ctx.ee ? 8 : 7) || (ctx.ee && b.pieceUids[6] !== ctx.ee.uid)) continue;
     const pools = { ...ctx.pools };
     const bySlot: Array<[keyof typeof pools, string]> = [

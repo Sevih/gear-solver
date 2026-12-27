@@ -188,3 +188,57 @@ describe("SOLVE CP and the hero's priority", () => {
     expect(searches()).toHaveLength(1);
   });
 });
+
+describe("Mins the picked reactor puts out of reach (GS-4)", () => {
+  const worn = (g: GearPiece) => ({ ...g, equippedBy: "H" });
+  const EFF = roll("eff", 20, true), RES = roll("effRes", 20, true);
+  /** No crit: the CP and an ATK priority both take the ATK reactor. */
+  const withReactors = (...reactors: GearPiece[]) => { inventory = { ...INV, gear: [...INV.gear, reactor("r-atk", roll("atkPct", 10, true)), ...reactors] } as Inventory; };
+  const reactorsTried = () => searches().map((m) => m.precomputed!.chaos.map((p) => p.uid).join());
+  /** The most of `stat` a build has with only `uid` as reactor. */
+  const reach = async (stat: "eff" | "effRes", uid: string) => {
+    const all = inventory;
+    inventory = { ...all, gear: all.gear.filter((g) => g.slot !== "chaosReactor" || g.uid === uid) } as Inventory;
+    const rows = await solve(args());
+    inventory = all;
+    return Math.max(...rows.map((b) => b.finalStats[stat]));
+  };
+
+  for (const mode of ["cp", "score"] as const) {
+    it(`${mode}: tries the worn reactor again, and keeps it in what follows`, async () => {
+      withReactors(worn(reactor("r-eff", EFF)));
+      const statFilters = { eff: { min: await reach("eff", "r-eff") } };
+      const a = args({ statFilters, ...(mode === "score" ? { priority: { atk: 1 } } : {}) }, { mode });
+      const rows = await solve(a);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(new Set(rows.map((b) => b.chaosUids!.join()))).toEqual(new Set(["r-eff"]));
+      expect(reactorsTried().slice(0, 2)).toEqual(["r-atk", "r-eff"]);
+      expect(new Set(reactorsTried().slice(1))).toEqual(new Set(["r-eff"]));
+      expect(results).toBe(1);
+      // Read again after an import: still weighed with that reactor.
+      const req = { ...searches()[0]!, precomputed: undefined, minReactor: undefined, game: GAME, inventory } as unknown as SolveRequest;
+      expect((await reevaluateBuilds(req, rows)).map(row)).toEqual(rows.map(row));
+    });
+  }
+
+  it("then the one that helps the Mins most", async () => {
+    withReactors(worn(reactor("r-res", RES)), reactor("r-eff-", roll("eff", 5, true)), reactor("r-eff", EFF));
+    const statFilters = { eff: { min: await reach("eff", "r-eff") } };
+    const rows = await solve(args({ statFilters }));
+    expect(rows.length).toBeGreaterThan(0);
+    // The worn one gives no EFF: not even tried.
+    expect(reactorsTried().slice(0, 2)).toEqual(["r-atk", "r-eff"]);
+  });
+
+  it("one search when builds are found, or when no reactor gives more of the Mins", async () => {
+    withReactors(worn(reactor("r-eff", EFF)));
+    await solve(args({ statFilters: { eff: { min: 0 } }, priority: { atk: 1 } }, { mode: "score" }));
+    expect(reactorsTried()).toEqual(["r-atk"]);
+    expect(await solve(args({ statFilters: { spd: { min: 1e6 } }, priority: { atk: 1 } }, { mode: "score" }))).toEqual([]);
+    expect(reactorsTried()).toEqual(["r-atk"]);
+    // Out of reach whatever the reactor: one more search, then the answer.
+    expect(await solve(args({ statFilters: { eff: { min: 1e6 } }, priority: { atk: 1 } }, { mode: "score" }))).toEqual([]);
+    expect(reactorsTried()).toEqual(["r-atk", "r-eff"]);
+    expect(results).toBe(1);
+  });
+});

@@ -13,6 +13,11 @@
 - ✅ Une pièce tenue par une lineup sauvegardée dans le jeu (Dimensional Singularity, Pursuit Operation, World Boss, Guild Raid) n'est plus proposée par Scrap, ni montrée par « Not in a preset ». L'infobulle de la tuile nomme le mode, pas chaque lineup.
 - ✅ Un fichier de lineups illisible, ou pas encore lu : rien n'est proposé, comme pour les presets. Un fichier absent (mode jamais ouvert en jeu) ne bloque rien.
 
+### ⚛️ Le réacteur Chaos ne vide plus une recherche sous des Mins (GS-4 de l'audit, 2026-12-27)
+
+- ✅ Le réacteur est choisi avant la recherche, au CP, au Score ou aux dégâts, sans regarder les Mins. Sans aucun build, l'orchestrateur relance avec le réacteur porté, puis avec celui qui laisse le moins de Mins manquants, chacun seulement s'il donne plus d'une des stats demandées (`minReactor`). La seconde recherche et la relecture après un import gardent ce réacteur.
+- Mesuré sur 200 recherches (vraies pièces, stock réduit au hasard, Mins égaux aux stats portées) : 168 donnaient des builds, tous identiques après, même temps (4,2 s en tout avant et après). 32 étaient vides : 15 trouvent un build ; les 17 autres avaient des Mins doublés exprès, hors d'atteinte. Coût d'une recherche vide : à peu près doublé en moyenne, deux recherches de plus au pire.
+
 ### 🧱 « Build team » n'écrase plus les filtres réglés pendant la passe (GS-3 de l'audit, 2026-12-27)
 
 - ✅ Un membre en Score sans priorité reçoit les poids de la reco. Ils s'ajoutent maintenant aux filtres du moment, et seulement si le membre n'a toujours pas de priorité : une priorité ou un minimum posé pendant la passe reste. Le build retenu, lui, est toujours celui de la passe, calculé avec les filtres de son départ.

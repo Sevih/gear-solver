@@ -232,6 +232,8 @@ function maxPoolHitOf(ps: PoolSizes): number {
   ]);
 }
 
+const reactorOf = (c: PrecomputedSolveContext): string | undefined => c.chaos.find((p) => p.slot === "chaosReactor")?.uid;
+
 export class SolverOrchestrator {
   private workers: Worker[] = [];
   private cb: OrchestratorCallbacks;
@@ -246,11 +248,13 @@ export class SolverOrchestrator {
   /** What the second search (SOLVE CP's, else `SolveArgs.column`) needs, until
    *  it starts: null on a solve without one. */
   private second: { args: SolveArgs; column: ColumnRef["column"] | "cp"; topK: number; first: PrecomputedSolveContext } | null = null;
-  /** What a search run again for the Mins (`SolveRequest.minRescue`) needs,
-   *  until it starts: null when nothing was left out, or without a Min. */
-  private rescue: { args: SolveArgs; topK: number; first: PrecomputedSolveContext } | null = null;
-  /** That search ran: the second one keeps the same pieces for the Mins. */
-  private rescued = false;
+  /** What the searches run again for the Mins need, and those still to try:
+   *  the pieces the budget left out (`SolveRequest.minRescue`), then another
+   *  reactor (`minReactor`). Null without a Min. */
+  private rescue: { args: SolveArgs; topK: number; first: PrecomputedSolveContext; tries: Array<"pieces" | "worn" | "best">; reactors: Set<string | undefined> } | null = null;
+  /** What the last of them ran with: the second search keeps the same pieces
+   *  for the Mins, and the same reactor. */
+  private rescued: Pick<SolveRequest, "minRescue" | "minReactor"> = {};
   /** Totals of the searches already done, once another one runs. */
   private before = { permutations: 0, searched: 0 };
   private workersDone = 0;
@@ -373,7 +377,7 @@ export class SolverOrchestrator {
     this.brokenSetsRejected = 0;
     this.second = null;
     this.rescue = null;
-    this.rescued = false;
+    this.rescued = {};
     this.before = { permutations: 0, searched: 0 };
     this.stats = [];
     this.poolSizes = undefined;
@@ -420,8 +424,8 @@ export class SolverOrchestrator {
     } else if (args.column && precomputed.pruned) {
       this.second = { args, column: args.column, topK, first: precomputed };
     }
-    if (precomputed.pruned && Object.values(args.filters.statFilters).some((b) => b?.min != null)) {
-      this.rescue = { args, topK, first: precomputed };
+    if (Object.values(args.filters.statFilters).some((b) => b?.min != null)) {
+      this.rescue = { args, topK, first: precomputed, tries: [...(precomputed.pruned ? ["pieces" as const] : []), "worn", "best"], reactors: new Set([reactorOf(precomputed)]) };
     }
     // Cap the worker count to the partition units. `solveChunk` splits the
     // flattened weapon × helmet (× armor × gloves × boots when that is too
@@ -491,36 +495,73 @@ export class SolverOrchestrator {
       const top = this.buf.reduce<SolveBuild | null>((m, b) => (m && compareBuilds(m, b, "cp") <= 0 ? m : b), null);
       if (!top) return false;
       const cpRef = { pieceUids: top.pieceUids, chaosUids: top.chaosUids ?? [], gemAllocation: top.gemAllocation };
-      return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), cpRef, ...(this.rescued ? { minRescue: true as const } : {}) }, first);
+      return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), cpRef, ...this.rescued }, first);
     }
     const best = pickByRule([...this.buf, ...this.columnBuf], column);
     const columnRef: ColumnRef = best
       ? { column, pieceUids: best.pieceUids, gemAllocation: best.gemAllocation }
       : { column, pieceUids: args.inventory.gear.filter((g) => g.equippedBy === args.heroUid).map((g) => g.uid) };
-    return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), columnRef }, first);
+    return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), columnRef, ...(this.rescued.minReactor ? { minReactor: this.rescued.minReactor } : {}) }, first);
   }
 
   /** The search found no build but the budget left pieces out: the Mins can be
    *  in reach one by one and not together with the pieces kept. Search again
-   *  with pieces kept for all of them (`minRescue`). */
+   *  with pieces kept for all of them (`minRescue`). Then, still without one,
+   *  with the worn reactor, and with the one that helps the Mins most (GS-4): a
+   *  solve picks its reactor without looking at them. */
   private startRescue(): boolean {
-    const rescue = this.rescue;
+    const { rescue } = this;
+    if (!rescue) return false;
+    // Broken sets refused every loadout: no reactor changes that.
+    const noLoadout = this.totalPerm() === 0 && this.brokenSetsRejected > 0;
+    const { args, topK, first, tries, reactors } = rescue;
+    while (tries.length > 0 && this.buf.length === 0 && this.columnBuf.length === 0) {
+      const by = tries.shift()!;
+      const seed = { ...leanSeedOf(args, this.solveId, topK), minRescue: true as const };
+      if (by === "pieces") {
+        if (!this.searchAgain("min rescue", args, seed, first)) continue;
+        this.rescued = { minRescue: true };
+        return true;
+      }
+      if (noLoadout) break;
+      const precomputed = this.precomputeAgain(args, { ...seed, minReactor: by });
+      if (!precomputed) return true;
+      const uid = reactorOf(precomputed);
+      if (!uid || reactors.has(uid)) continue;
+      reactors.add(uid);
+      this.rescued = { minRescue: true, minReactor: { uid } };
+      // The second search compares with the pieces walked with this reactor.
+      if (this.second) this.second.first = precomputed;
+      debug("solver", "min rescue", { reactor: by, uid, poolSizes: precomputed.poolSizes });
+      this.runAgain({ ...seed, minReactor: { uid } }, precomputed);
+      return true;
+    }
     this.rescue = null;
-    if (!rescue || this.buf.length > 0 || this.columnBuf.length > 0) return false;
-    const { args, topK, first } = rescue;
-    return this.rescued = this.searchAgain("min rescue", args, { ...leanSeedOf(args, this.solveId, topK), minRescue: true }, first);
+    return false;
+  }
+
+  /** The precompute of one more search of the same solve; null when it failed
+   *  (the solve is over). */
+  private precomputeAgain(args: SolveArgs, seed: ReturnType<typeof leanSeedOf>): PrecomputedSolveContext | null {
+    try {
+      return precomputeContext({ ...seed, game: args.game, inventory: args.inventory, chunkIndex: 0, chunkCount: this.workers.length });
+    } catch (err) {
+      this.fail(err instanceof Error ? err.message : String(err));
+      return null;
+    }
+  }
+
+  /** Fan one more search out, its counters added to those before. */
+  private runAgain(seed: ReturnType<typeof leanSeedOf>, precomputed: PrecomputedSolveContext): void {
+    this.before = { permutations: this.totalPerm(), searched: this.totalSearched() };
+    this.fanOut(seed, precomputed, this.chunkCountOf(maxPoolHitOf(precomputed.poolSizes)));
   }
 
   /** One more search of the same solve; false when it would walk no piece the
    *  `first` one didn't, with the same Chaos pieces and gems. */
   private searchAgain(label: string, args: SolveArgs, seed: ReturnType<typeof leanSeedOf>, first: PrecomputedSolveContext): boolean {
-    let precomputed: PrecomputedSolveContext;
-    try {
-      precomputed = precomputeContext({ ...seed, game: args.game, inventory: args.inventory, chunkIndex: 0, chunkCount: this.workers.length });
-    } catch (err) {
-      this.fail(err instanceof Error ? err.message : String(err));
-      return true;
-    }
+    const precomputed = this.precomputeAgain(args, seed);
+    if (!precomputed) return true;
     const extras = (c: PrecomputedSolveContext) => JSON.stringify([c.chaos.map((p) => p.uid), [...c.gemAllocByTalismanSlots]]);
     const adds = (Object.keys(first.pools) as Array<keyof typeof first.pools>).some((slot) => {
       const walked = new Set(first.pools[slot].map((p) => p.uid));
@@ -528,8 +569,7 @@ export class SolverOrchestrator {
     }) || (seed.mode === "cp" && extras(precomputed) !== extras(first));
     debug("solver", label, { runs: adds, poolSizes: precomputed.poolSizes });
     if (!adds) return false;
-    this.before = { permutations: this.totalPerm(), searched: this.totalSearched() };
-    this.fanOut(seed, precomputed, this.chunkCountOf(maxPoolHitOf(precomputed.poolSizes)));
+    this.runAgain(seed, precomputed);
     return true;
   }
 

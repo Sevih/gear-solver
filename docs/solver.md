@@ -192,6 +192,12 @@ build de la seconde porte `cpRef` : relu après un import (`reevaluateBuilds`), 
 Mesuré sur 15 héros équipés, l'écart au meilleur CP connu passe de 1,1 % à 0 (médiane) et de 9,9 % à 0,9 % (pire) ; avec
 des priorités posées, de 5,3 % à 0 et de 27,3 % à 0,9 %. Coût : à peu près une recherche de plus.
 
+**d ter) Relance avec un autre réacteur** (GS-4, 27/12) — `SolveRequest.minReactor` : le réacteur est choisi avant la recherche, sans
+regarder les Mins. Sans aucun build sous un Min de stat, après la relance des pièces (`minRescue`), l'orchestrateur essaie le réacteur
+**porté**, puis celui qui laisse le moins de Mins manquants sur la tenue de référence (`reactorForMins`) ; un réacteur déjà essayé, ou qui
+ne donne plus d'aucune des stats demandées, est sauté. La seconde recherche garde le réacteur trouvé et le build le porte (`minReactor`),
+pour `reevaluateBuilds`. Une recherche qui trouve quelque chose n'est jamais relancée pour ça : ses résultats ne changent pas.
+
 **e) Gemmes de la colonne** (sevih, 20/12) — `SolveRequest.column`, `columnGems.ts` : la boucle pose les gemmes selon
 la priorité. Chaque processus reprend ensuite ses 20 meilleurs builds de la colonne (`COLUMN_GEMS_KEPT`) et échange
 leurs gemmes une à une, chaque fois l'échange qui monte le plus la colonne, tant que le build reste dans les filtres.

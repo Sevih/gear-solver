@@ -238,6 +238,9 @@ export interface SolveRequest {
   /** Set on the search run again after one that found nothing: every Min keeps
    *  its best pieces in each slot, and so do all the Mins together. */
   minRescue?: true;
+  /** Set on a search run again because the Mins let no build through: the
+   *  reactor to try (`reactorForMins`), or the one that search found builds with. */
+  minReactor?: "worn" | "best" | { uid: string };
   /** The rating column the hero is judged on (`SolveArgs.column`): the best
    *  builds of it also get the gems that raise it (`columnGems.ts`). */
   column?: ColumnRef["column"];
@@ -363,6 +366,8 @@ export interface SolveBuild {
    *  SOLVE CP's second search: `reevaluateBuilds` weighs them there again.
    *  Filled in by `finalizeBuilds`. */
   cpRef?: CpRef;
+  /** The reactor a search tried for the Mins (`SolveRequest.minReactor`). */
+  minReactor?: { uid: string };
   /** Piece uid → the uids of the pieces equivalent to it (same stats for the
    *  build, `equivalents.ts`) that the solve left out in its favor, only for
    *  the pieces that have some. Filled in by `finalizeBuilds`. */

@@ -19,6 +19,9 @@
  * target, when some add damage, the one that does the most on the hero's
  * equipped build; else the prisms decide between two of one level.
  *
+ * A solve that finds nothing under its Mins is tried again with another reactor
+ * (`reactorForMins`, by the orchestrator).
+ *
  * Ties keep the worn piece (no needless swap), then the lower uid.
  */
 import { isChaosSlot, type GearPiece } from "@gear-solver/core";
@@ -66,6 +69,26 @@ export function availableChaos(gear: readonly GearPiece[], scope: OwnerScope & {
   const ownerAllowed = ownerGate(scope);
   return gear.filter((g) => isChaosSlot(g.slot) && !excluded.has(g.uid) && !blocked.has(g.uid) && ownerAllowed(g)
     && !(scope.heroClass && g.classLimit && g.classLimit !== scope.heroClass));
+}
+
+/** The reactor of a search run again because the Mins let no build through
+ *  (GS-4): the worn one, or the one that leaves the least of the Mins missing
+ *  (`sheetOf`: the hero's sheet with it), then gives the most of their stats.
+ *  `picked` when that one gives more of none of them: no use trying it. */
+export function reactorForMins(by: "worn" | "best", picked: GearPiece, reactors: readonly GearPiece[], heroUid: string, mins: ReadonlyArray<{ key: string; min: number }>, sheetOf: (r: GearPiece) => Record<string, number>): GearPiece {
+  const of = (r: GearPiece) => { const s = sheetOf(r); return mins.map(({ key }) => s[key] ?? 0); };
+  const ratio = (v: number, min: number) => v / Math.max(1, Math.abs(min));
+  const missing = (r: GearPiece) => of(r).reduce((n, v, i) => n + ratio(Math.max(0, mins[i]!.min - v), mins[i]!.min), 0);
+  const given = (r: GearPiece) => of(r).reduce((n, v, i) => n + ratio(v, mins[i]!.min), 0);
+  let other: GearPiece | null | undefined;
+  if (by === "worn") other = reactors.find((r) => r.equippedBy === heroUid);
+  else {
+    const least = Math.min(...reactors.map(missing));
+    other = bestBy(reactors.filter((r) => missing(r) <= least + 1e-9), given, heroUid);
+  }
+  if (!other) return picked;
+  const [a, b] = [of(other), of(picked)];
+  return a.some((v, i) => v > b[i]! + 1e-9) ? other : picked;
 }
 
 /** Tier rank → weight, as `translateReco`'s substat tiers. */
@@ -138,13 +161,16 @@ export interface ChaosPickInput {
    *  reactor in place of the worn one — read without reactor tiers, and to
    *  break a tie between them. */
   reactorObjective: (reactor: GearPiece) => number;
+  /** The reactor to wear in place of the one picked, among the reactors; absent
+   *  → that one. The module then goes with it. */
+  instead?: (picked: GearPiece, reactors: readonly GearPiece[]) => GearPiece;
   /** The same of a module, worn with the reactor picked; absent without a target. */
   moduleObjective?: (module: GearPiece, reactor: GearPiece | undefined) => number;
 }
 
 /** The reactor and the module to wear (each absent when none is available),
  *  reactor first. */
-export function pickChaos({ candidates, heroUid, prefs, reactorObjective, moduleObjective }: ChaosPickInput): GearPiece[] {
+export function pickChaos({ candidates, heroUid, prefs, reactorObjective, instead, moduleObjective }: ChaosPickInput): GearPiece[] {
   const reactors = candidates.filter((p) => p.slot === "chaosReactor");
   const modules = candidates.filter((p) => p.slot === "chaosModule");
   const out: GearPiece[] = [];
@@ -161,7 +187,7 @@ export function pickChaos({ candidates, heroUid, prefs, reactorObjective, module
     } else {
       reactor = bestBy(reactors, reactorObjective, heroUid);
     }
-    if (reactor) out.push(reactor);
+    if (reactor) out.push(instead ? instead(reactor, reactors) : reactor);
   }
 
   if (modules.length > 0) {
