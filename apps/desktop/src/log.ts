@@ -39,23 +39,38 @@ const MAX_LOG_BYTES = 512 * 1024;
 
 let logDir: string | null = null;
 let maxBytes = MAX_LOG_BYTES;
+/** Size of `main.log`, kept here so a line costs one write; null = to be read. */
+let size: number | null = null;
 
 /** Write the log lines to `<dir>/main.log` too, from now on (null = stop). */
 export function logToFile(dir: string | null, limit = MAX_LOG_BYTES): void {
   logDir = dir;
   maxBytes = limit;
+  size = null;
 }
 
 /** One line in the log file. Never throws: a full disk must not break what
  *  was being logged. */
 function toFile(level: "info" | "warn", ch: LogChannel, args: unknown[]): void {
   if (!logDir) return;
-  try {
-    mkdirSync(logDir, { recursive: true });
-    const file = join(logDir, "main.log");
-    if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) >= maxBytes) renameSync(file, join(logDir, "main.old.log"));
-    appendFileSync(file, `${new Date().toISOString()} ${level} [${ch}] ${format(...args)}\n`);
-  } catch { /* nowhere to say it */ }
+  const file = join(logDir, "main.log");
+  const line = `${new Date().toISOString()} ${level} [${ch}] ${format(...args)}\n`;
+  // Twice: the folder may have been deleted since the last line.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (size === null) {
+        mkdirSync(logDir, { recursive: true });
+        size = statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+      }
+      if (size >= maxBytes) {
+        renameSync(file, join(logDir, "main.old.log"));
+        size = 0;
+      }
+      appendFileSync(file, line);
+      size += Buffer.byteLength(line);
+      return;
+    } catch { size = null; /* nowhere to say it */ }
+  }
 }
 
 /** Gated info log — only when `GS_DEBUG` names this channel (or `*`). */

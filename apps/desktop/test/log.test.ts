@@ -1,6 +1,6 @@
 // The packaged app's log file: both kinds of line, whatever GS_DEBUG says,
 // two files at most, and never an error for whoever logs.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,6 +28,15 @@ describe("logToFile", () => {
     expect(readdirSync(dir).sort()).toEqual(["main.log", "main.old.log"]);
     for (const f of readdirSync(dir)) expect(statSync(join(dir, f)).size).toBeLessThan(1100);
     expect(readFileSync(join(dir, "main.log"), "utf-8")).toContain("line 199");
+  });
+
+  it("goes on when the folder is deleted while the app runs", () => {
+    const dir = fresh();
+    logToFile(dir);
+    dlog("server", "before");
+    rmSync(dir, { recursive: true });
+    dlog("server", "after");
+    expect(readFileSync(join(dir, "main.log"), "utf-8")).toMatch(/after\n$/);
   });
 
   it("a folder that can't be written doesn't throw, and nothing is written before it is set", () => {

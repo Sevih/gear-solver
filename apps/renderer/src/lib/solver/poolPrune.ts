@@ -308,7 +308,9 @@ export function allocateComboBudget(counts: number[], budget: number): number[] 
   let remaining = Math.max(1, budget);
   let slotsLeft = counts.length;
   for (const { c, i } of order) {
-    const fair = Math.max(1, Math.floor(remaining ** (1 / slotsLeft)));
+    // The root of a perfect power can come out just under it (1000 ** (1/3)).
+    const root = Math.floor(remaining ** (1 / slotsLeft));
+    const fair = Math.max(1, (root + 1) ** slotsLeft <= remaining ? root + 1 : root);
     const k = Math.max(1, Math.min(c, fair));
     keep[i] = k;
     remaining = Math.max(1, Math.floor(remaining / k));

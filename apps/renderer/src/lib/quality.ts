@@ -90,8 +90,8 @@ export function qualityScore(
 }
 
 /** `qualityScore` of a raw gear piece, its Transistone potential included. */
-export function gearPieceQuality(p: GearPiece): QualityScore | null {
-  return qualityScore(p.slot, p.star, p.reforgeCount, p.subs.map((s) => s.ticks ?? 0), rerollMaxGain(p));
+export function gearPieceQuality(p: GearPiece, maxTicksPerSub?: number): QualityScore | null {
+  return qualityScore(p.slot, p.star, p.reforgeCount, p.subs.map((s) => s.ticks ?? 0), rerollMaxGain(p, maxTicksPerSub));
 }
 
 /** Quality tier of a raw gear piece, or null when it has no quality score

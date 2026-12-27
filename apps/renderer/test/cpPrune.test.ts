@@ -218,6 +218,10 @@ describe("magnitudeScoreOf (Score-without-priority bound)", () => {
 });
 
 describe("allocateComboBudget", () => {
+  it("a budget that is a perfect power gives each slot its exact root", () => {
+    expect(allocateComboBudget([50, 50, 50], 1000)).toEqual([10, 10, 10]);
+  });
+
   it("keeps the product within budget", () => {
     const counts = [12, 44, 50, 62, 45, 17]; // the real-account pools
     const keep = allocateComboBudget(counts, 8_000_000);

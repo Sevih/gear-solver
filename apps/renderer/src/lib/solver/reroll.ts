@@ -133,7 +133,8 @@ export function applyRerollPotential(piece: GearPiece, game: GameData | null, pi
     if (i !== pot.index) return s;
     const ticks = s.ticks ?? 0;
     const perTick = ticks > 0 ? s.value / ticks : s.value;
-    return { ...s, ticks: ticks + pot.ticks, value: s.value + perTick * pot.ticks };
+    const value = s.value + perTick * pot.ticks;
+    return { ...s, ticks: ticks + pot.ticks, value: s.percent ? Math.round(value * 1000) / 1000 : value };
   });
   return { ...piece, subs };
 }

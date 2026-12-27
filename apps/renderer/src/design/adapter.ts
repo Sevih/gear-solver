@@ -352,7 +352,7 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
     // Reforge max = contract `enhance.json › reforge` (fallback: DEFAULT_RULES):
     // star tier, 9 for a 6★ ascended.
     reforge: { n: g.reforgeCount, max: maxReforgesOf(g, g.ascended, game ? gameRulesOf(game) : DEFAULT_RULES) },
-    quality: gearPieceQuality(g),
+    quality: gearPieceQuality(g, game ? gameRulesOf(game).reforge.maxTicksPerSub : undefined),
     searchText: searchTextOf({ name, slot, rarity, main: realMain, subs, passive, multiTierPassive, chaosLines: chaos ? chaos.lines : null }),
     status: g.equippedBy ? "equipped" : "free",
     locked: g.locked,

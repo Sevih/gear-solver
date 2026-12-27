@@ -439,7 +439,7 @@ export function createApiHandler(cfg: ApiConfig): (req: IncomingMessage, res: Se
           // An empty body means "plugin only" (the renderer may POST none).
           removeBepinex = raw ? Boolean((JSON.parse(raw) as { removeBepinex?: unknown } | null)?.removeBepinex) : false;
         } catch (err) {
-          res.statusCode = 409;
+          res.statusCode = 400;
           res.end(JSON.stringify({ error: (err as Error).message }));
           return;
         }
