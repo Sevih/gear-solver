@@ -37,7 +37,8 @@ export function overcapOf(stats: Pick<FinalStats, "critRate" | "critRateUncapped
   return out;
 }
 
-/** "Crit Chance 142% — 40% wasted over the 102% cap". */
+/** "Crit Chance 142% — 40% wasted past 102%": the game stops at 100, the 2% are
+ *  the buffer above, not a cap. */
 export function overcapText(o: Overcap): string {
-  return `${o.label} ${o.value}% — ${o.waste}% wasted over the ${o.cap}% cap`;
+  return `${o.label} ${o.value}% — ${o.waste}% wasted past ${o.cap}%`;
 }

@@ -12,10 +12,13 @@ import type { SolverAction, SolverOptions } from "../../lib/solver/builderFilter
 import { QUALITY_TIERS, QUALITY_LABEL, type QualityTier } from "../../lib/quality.js";
 import { Panel } from "./Panel.js";
 
+/** « ≤ Lower », said once: the ranks come from the presets (`heroRankFromPresets`). */
+const SCOPE_LOWER_HINT = "Also gear on heroes ranked below this one. The rank comes from the order of the presets (Presets › Re-optimize order): a hero with no ranked preset is last, and takes nothing from the others.";
+
 /** UI metadata for the Options "Equipped items" scope (see `EquippedScope`). */
 const EQUIPPED_SCOPES: ReadonlyArray<{ value: EquippedScope; label: string; hint: string }> = [
   { value: "none",  label: "None",    hint: "Only the selected hero's own gear + free (unequipped) gear." },
-  { value: "lower", label: "≤ Lower", hint: "Also gear on heroes ranked strictly lower than this one in Heroes (unranked = lowest). Never strips an equal/higher-ranked hero." },
+  { value: "lower", label: "≤ Lower", hint: SCOPE_LOWER_HINT },
   { value: "all",   label: "All",     hint: "Any equipped gear, regardless of which hero wears it (legacy)." },
 ];
 
@@ -39,7 +42,7 @@ export function OptionsPanel({
     <Panel title="Options" hint="Pool toggles. Equipped items + Don't take from… together drive what gear the solver may touch. (The reforge mode, Maxed only and Transistone potential sit in the toolbar.)" width="w-52">
       <div className="space-y-0.5">
         <div className="flex items-center justify-between gap-2 py-0.5">
-          <HoverHint className="text-[11px] text-white/80" name="Equipped items" text="Which gear equipped on OTHER heroes the solver may pull in (your own hero's gear is always in). None = own + free only · ≤ Lower = also heroes ranked below this one in Heroes (never strips an equal/higher hero) · All = any equipped gear." />
+          <HoverHint className="text-[11px] text-white/80" name="Equipped items" text="Which gear equipped on OTHER heroes the solver may pull in (your own hero's gear and the free pieces are always in). Hover a choice for what it adds." />
           <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-white/4 p-0.5">
             {EQUIPPED_SCOPES.map((s) => {
               const on = (scopeLock ? "all" : options.equippedScope ?? "lower") === s.value;
@@ -62,7 +65,7 @@ export function OptionsPanel({
         <ToggleRow label="Keep current" hint="Lock current pieces (only fill empty slots). Gems are still re-allocated — useful for 'keep my gear, tell me which gems to socket'." checked={options.keepCurrent} onChange={set("keepCurrent")} />
         <ToggleRow label="Allow broken sets" hint="On (default): a partial set requirement (e.g. a single 2pc) lets any gear fill the free armor slots. Off: every armor piece must complete a 2pc/4pc — the solver also prunes set-less pieces from the pool, so a fully-constrained requirement (2pc+2pc / 4pc) searches far fewer combos." checked={options.allowBrokenSets} onChange={set("allowBrokenSets")} />
       </div>
-      <label className="mt-2 flex items-center justify-between gap-2" title="Drop gear below this rolled-substat quality from the pool. Talisman / EE have no quality and are always kept.">
+      <label className="mt-2 flex items-center justify-between gap-2" title="Drop gear below this rolled-substat quality from the pool. Counted on the piece as it is now, even when the reforge mode shows it better on the cards. Talisman / EE have no quality and are always kept.">
         <span className="text-[11px] text-white/80">Min quality</span>
         <select
           value={minQuality ?? ""}

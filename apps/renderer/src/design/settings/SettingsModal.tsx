@@ -109,7 +109,7 @@ interface Props {
 const FOOTER_NOTE: Record<SettingsTab, string> = {
   setup: "Setup checks re-run on each open.",
   data: "App updates come from GitHub releases; game tables from outerpedia.",
-  solver: "Changes are saved and apply on the next solve.",
+  solver: "Tuning applies on the next solve; the hero defaults only to heroes without filters of their own.",
   display: "Applied at once.",
   heroes: "Applied at once.",
   backup: "One JSON file holds everything you set up here — builds, filter sets, ranks, worklist, notes, settings — never the captured gear.",

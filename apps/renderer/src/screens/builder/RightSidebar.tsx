@@ -60,7 +60,7 @@ export function RightSidebar({
 }) {
   return (
     <aside className="flex w-full shrink-0 flex-col gap-2">
-      <Panel foldId="library" title="Library" hint="Load reco pulls the outerpedia build reco for this hero (mains / sets / effects / substat priority). Save build also saves its filter set under the same name. Per-hero, persisted in localStorage." width="w-full">
+      <Panel foldId="library" title="Library" hint="Load reco pulls the outerpedia build reco for this hero (mains / sets / effects / substat priority). Save build also saves its filter set under the same name. Kept per hero, on this PC." width="w-full">
         <div className="grid grid-cols-1 gap-1">
           <ActionButton tone="primary" disabled={!canGetPreset || recoBusy} onClick={onGetPreset}>
             {recoBusy ? "Loading reco…" : "Load reco"}

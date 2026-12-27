@@ -72,7 +72,7 @@ export function FilterFooter({
         )}
         <span
           className="inline-flex items-center gap-1 text-white/70"
-          title={`Solver worker pool — parallel search threads (hardwareConcurrency − 1, set in Settings › Solver › Worker threads). ${workerCount} worker${workerCount === 1 ? "" : "s"}.`}
+          title={`Solver worker pool — parallel search threads (one per processor thread but one, unless set in Settings › Solver › Worker threads). ${workerCount} worker${workerCount === 1 ? "" : "s"}.`}
         >
           <span aria-hidden>⚙</span>
           <span className="text-white/80">{workerCount}</span>

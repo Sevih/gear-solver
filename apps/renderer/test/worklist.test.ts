@@ -331,7 +331,7 @@ describe("gone pieces — eaten, sold or dissolved in-game", () => {
     const html = renderToStaticMarkup(createElement(WorklistScreen, {
       inventory, game: GAME, equipped: equippedByHero(inventory), worklist: [entry("a", "h1", [stored])], onChange: () => {}, onAfterApply: () => {},
     }));
-    expect(html).toContain("piece gone (consumed or sold in-game)");
+    expect(html).toContain("piece gone (used up, sold or dissolved in-game)");
     expect(html).toContain("Lost Talisman");
     expect(html).toContain("10%");
     expect(html).toContain("0 of 1 to do");

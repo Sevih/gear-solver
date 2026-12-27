@@ -361,7 +361,7 @@ function WorklistCard({
           </span>
         )}
         {hasStale && (
-          <span title="A target piece is no longer in the inventory (consumed or sold in-game) — it's skipped on apply."
+          <span title="A target piece is no longer in the inventory (used up, sold or dissolved in-game) — it's skipped on apply."
             className="shrink-0 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-200">
             gone
           </span>
@@ -549,7 +549,7 @@ function orderLines(changes: readonly WorklistChange[]): WorklistChange[] {
 function PieceGone() {
   return (
     <span className="ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-amber-300">
-      piece gone (consumed or sold in-game)
+      piece gone (used up, sold or dissolved in-game)
     </span>
   );
 }

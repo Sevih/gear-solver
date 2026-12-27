@@ -29,7 +29,7 @@ export function RatingFiltersPanel({ filters, dispatch, dmgSkill }: { filters: R
             dispatch={dispatch}
           />
         ))}
-        <RatingFilterRow ratingKey="score" label="Score" title="Priority-weighted score: Σ stat / norm × priority (CHC and PEN capped at 100%)." filters={filters} dispatch={dispatch} />
+        <RatingFilterRow ratingKey="score" label="Score" title="Score = each stat of the build, in comparable units, × its priority (CHC and PEN count up to 100%)." filters={filters} dispatch={dispatch} />
         <RatingFilterRow ratingKey="upg" label="Swaps" title="Slots that change vs the hero's current loadout — not upgrades to do." filters={filters} dispatch={dispatch} />
       </div>
     </Panel>

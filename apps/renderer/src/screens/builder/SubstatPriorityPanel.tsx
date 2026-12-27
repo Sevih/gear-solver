@@ -29,7 +29,7 @@ export function SubstatPriorityPanel({
   return (
     <Panel
       title="Substat priority"
-      hint="Score gear by Σ(max-rolls × priority). CP mode ignores the priorities, not Top %. Top % scales an absolute combo budget (100 = exhaustive) and each slot keeps its best-ranked pieces. Heuristic — too low a Top % drops optimal builds."
+      hint="Score = each stat of the build, in comparable units, × its priority (CHC and PEN count up to 100%). CP mode ignores the priorities, not Top %. Top % scales an absolute combo budget (100 = exhaustive) and each slot keeps its best-ranked pieces. Heuristic — too low a Top % drops optimal builds."
       action={
         <button
           type="button"
@@ -73,7 +73,7 @@ export function SubstatPriorityPanel({
       )}
       {!prioritized && (
         <div className="mt-1 text-[10px] leading-snug text-amber-300/80">
-          No priority set: Solve uses the outerpedia reco's weights — see the banner above.
+          No priority set: Solve takes the outerpedia reco's weights, or goes by Combat Power for a hero without one.
         </div>
       )}
     </Panel>

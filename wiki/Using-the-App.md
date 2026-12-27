@@ -901,7 +901,7 @@ An estimate only: nothing is sold or dissolved from the app — you do it in the
 
 ## Settings
 
-The **Settings** button (top-right) opens a tabbed modal with six panes, in this order. **Esc**
+The **Settings** button (top-right) opens a tabbed modal with seven panes, in this order. **Esc**
 closes it; it reopens on the last pane you visited (on **Setup** until the first setup check has
 passed).
 
@@ -927,7 +927,7 @@ passed).
   settings to defaults** puts these five back (+10R6, Transistone off).
 - **Display** — applied at once: results heatmap on/off, compact result cards (shorter piece cards
   under the Optimizer's results; Gear and tooltips unchanged) and **Result rows**, the height of the
-  Optimizer's results table (5 to 15 rows, 12 by default — the **height** slider above the table sets
+  Optimizer's results table (5 to 15 rows, 5 by default — the **height** slider above the table sets
   the same value). **Reset display settings to defaults** puts these three back.
 - **Heroes** — the heroes followed in **Heroes › Progress**: a switch per rarity, then hero by hero.
 - **Backup** — **Export backup / Import backup**: one JSON file with everything you set up in the

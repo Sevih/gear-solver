@@ -13,7 +13,7 @@ export interface RuleNote { rule: string; details: string[] }
 /** Where the hero's pieces may come from, as the Options panel says. */
 export const SCOPE_DETAIL: Record<EquippedScope, string> = {
   none: "Pieces: the hero's own and the free ones.",
-  lower: "Pieces: the hero's own, the free ones and those of heroes ranked lower in Heroes.",
+  lower: "Pieces: the hero's own, the free ones and those of heroes ranked lower (by the order of the presets).",
   all: "Pieces: any, whoever wears them.",
 };
 
