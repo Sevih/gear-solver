@@ -8,11 +8,8 @@
 > `[ ]` = à faire · `[~]` = partiellement fait (le détail livré est dans le changelog).
 > **Décision** = à trancher avant de coder.
 >
-> Dernier passage : 2026-10-19 — sortis : L1 (fait), L10 (abandonné), le filtre des passifs de skill (fait côté
-> contrat), le mode CHECKOUT, le test de forme croisé et M3 ; section packaging requalifiée (installeur, données
-> embarquées, mise à jour automatique et releases livrés). Les bugs confirmés de l'audit du 2026-09-07 sont
-> livrés (T3, T4, T10, T14, #23-#29 ; cf. git log). En tête : les constats de la revue du 2026-10-09
-> (identifiants C/M de la revue), tous revérifiés sur `main` au 2026-10-15.
+> Dernier passage : 2026-12-27 — sortis, confirmés en jeu : la justesse du top-CP et le suivi en direct des pièces
+> déplacées en jeu (G37).
 
 ---
 
@@ -21,14 +18,6 @@
 ### 🔴 Contrat solver (avec outerpedia)
 > Ordre pour tout changement de forme : outerpedia ajoute sans retirer et pose `schema` ; une version de gear-solver
 > qui lit le nouveau champ est publiée ; ensuite seulement on retire l'ancien.
-
-### 🟠 Perf solver
-- [~] **Solver CP** — **Reste** : confirmer en jeu la justesse du top-CP (≥ build équipé).
-
-### Persistence
-- [~] **Equip / Unequip** — Optimizer « Apply to snapshot » et Worklist livrés ; les déplacements faits en jeu suivis en direct
-      (journal `item/equip` du plugin 0.2.0, G37), pièce par pièce dans Heroes (22/12). **Reste** : valider G37 en jeu sur
-      le fixe.
 
 ### Externe — vérifs sur la version installée
 - [~] 🟢 **Capture no-root** — livrée par la source Steam (plugin BepInEx, validé en jeu le 2026-09-05). **Reste** :
