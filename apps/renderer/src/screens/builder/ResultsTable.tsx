@@ -186,7 +186,7 @@ export function CellMenu({
           role="menuitemcheckbox"
           aria-checked={pinned}
           className={item}
-          title={pinned ? "Unpin this build (closes the comparison)" : "Pin this build, then select another row to compare them side by side"}
+          title={pinned ? "Unpin this build (closes the comparison)" : "Pin this build, then select another row to compare them side by side. It stays through your next solves: each one keeps its pieces, but picks its gems and Chaos pieces again"}
           onClick={onTogglePin}
         >
           {pinned ? "📌 Unpin compare" : "Pin for compare"}

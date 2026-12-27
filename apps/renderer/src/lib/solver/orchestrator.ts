@@ -602,7 +602,7 @@ export class SolverOrchestrator {
 
   /** One build scored as the solve of `args` scores its own, whatever its
    *  filters say of it (`rateBuild`). On the main thread, like `reevaluate`. */
-  rate(args: SolveArgs, build: SolveBuild): ReturnType<typeof rateBuild> {
+  async rate(args: SolveArgs, build: SolveBuild): ReturnType<typeof rateBuild> {
     return rateBuild(lonelyRequest(args), build);
   }
 

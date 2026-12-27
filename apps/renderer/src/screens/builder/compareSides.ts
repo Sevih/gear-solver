@@ -21,6 +21,7 @@ const PIN_NOTE: Readonly<Record<PinNote, { text: string; title: string }>> = {
   pending: { text: "scoring the pinned build again…", title: "Its numbers are still those of the solve before." },
   unlisted: { text: "pinned build not in these results", title: "It fits this solve's filters, but the search didn't keep it. Its numbers are this solve's." },
   outside: { text: "pinned build outside this solve's filters", title: "The filters now in force rule it out (a bound, a set, a piece they leave out…). Its numbers are still this solve's, so it compares." },
+  unscored: { text: "pinned build not scored with this solve", title: "It could not be scored with the filters now in force. Its numbers are those of an earlier solve: don't compare them with these results." },
 };
 
 /** The Compare panel's two sides: the pinned build, and the selected one or

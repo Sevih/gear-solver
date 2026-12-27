@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { rowOf } from "../src/screens/builder/usePinnedBuild.js";
+import { describe, expect, it, vi } from "vitest";
+import { pinNoteOf, rescored, rowOf } from "../src/screens/builder/usePinnedBuild.js";
 import type { SolveBuild } from "../src/lib/solver/types.js";
 
 const build = (pieceUids: string[], gemsFor?: SolveBuild["gemsFor"]): SolveBuild =>
@@ -18,5 +18,29 @@ describe("the pinned build among a new solve's rows", () => {
   });
   it("is none of them when a piece differs", () => {
     expect(rowOf([build(["1", "2", "9"], "dmg")], pinned)).toBeUndefined();
+  });
+});
+
+describe("the pinned build scored with a new solve (R-534)", () => {
+  const pinned = build(["1", "2", "3"]);
+  const rows = { solving: false, current: true, listed: false };
+
+  it("takes the new numbers", async () => {
+    const now = build(["1", "2", "3"]);
+    const r = await rescored(pinned, Promise.resolve({ build: now, outside: true }));
+    expect(r.build).toBe(now);
+    expect(pinNoteOf({ ...rows, ...r })).toBe("outside");
+  });
+  it("says it when the scoring throws or gives nothing, its old numbers kept", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const rating of [Promise.reject(new Error("no")), Promise.resolve(null)]) {
+      const r = await rescored(pinned, rating);
+      expect(r.build).toBe(pinned);
+      expect(pinNoteOf({ ...rows, ...r })).toBe("unscored");
+      // Still said while the next solve runs.
+      expect(pinNoteOf({ ...rows, ...r, solving: true, current: false })).toBe("unscored");
+    }
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 });

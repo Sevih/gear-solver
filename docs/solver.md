@@ -767,7 +767,7 @@ première cellule tant qu'elle survit aux filtres de la table. L'épingle (`useP
 héros, pas au solve (sevih, 27/12) : après chaque solve elle devient la ligne du même build s'il est listé, sinon elle est
 notée comme ce solve note les siens (`rateBuild` : priorité, cible, buffs, projection ; ses 7 pièces gardées, gemmes et pièces
 Chaos choisies comme pour les lignes). Le panneau dit si elle n'est pas dans les résultats, ou si les filtres l'écartent : elle est
-alors notée sans eux. Elle tombe au changement de héros, sur « unpin », ou quand une de ses pièces a disparu (un message le dit). Un
+alors notée sans eux. Une notation qui échoue ou ne rend rien garde les anciens chiffres et le dit (`unscored`, R-534). Elle tombe au changement de héros, sur « unpin », ou quand une de ses pièces a disparu (un message le dit). Un
 build sauvegardé rouvert, ou un autre preset du même héros, la cache jusqu'au solve suivant. Panneau **Compare** (`screens/builder/ComparePanel.tsx`)
 au-dessus des cartes de pièces, dans leur zone de défilement : le build épinglé (à gauche) contre la ligne
 sélectionnée, ou le loadout actuel (bascule « vs loadout », forcée quand aucune ligne n'est sélectionnée ou sur la
