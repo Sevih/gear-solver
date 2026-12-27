@@ -578,7 +578,7 @@ first, « Live now » on the current one (Chaos Rift and the Pursuit Operation h
 - **In-game teams** (on the hub, under the modes) shows the teams of the game's preparation screen:
   name, CP, each hero at their position. **Import** makes a team of the same heroes here, without
   builds, under **Unsorted**. They come with the game's login; a team you change in the game follows
-  within seconds with the capture plugin 0.7.0 or later (**Settings › Setup** updates it).
+  within seconds with the capture plugin 0.10.5 or later (**Settings › Setup** updates it; an older one misses some changes).
 - **Saved lineups** (below) shows the lineups you saved in the game after a fight, by content
   (**Dimensional Singularity**, **Pursuit Operation**, **World Boss**, **Guild Raid**) and boss: the
   damage, the heroes at their position with their rank in the chain order, and how many of the

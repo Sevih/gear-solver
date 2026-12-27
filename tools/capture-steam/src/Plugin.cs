@@ -63,7 +63,7 @@ namespace GearSolverCapture
     {
         public const string Id = "outerpedia.gearsolver.capture";
         public const string Name = "Gear Solver Capture";
-        public const string Version = "0.10.4";
+        public const string Version = "0.10.5";
 
         internal static ManualLogSource Log;
 
@@ -114,6 +114,9 @@ namespace GearSolverCapture
             Sink.Started(hooked);
             Log.LogInfo($"{Name} {Version} — writing to {dir}");
         }
+
+        /// <summary>Unity main thread, every frame: the client's teams change there.</summary>
+        private void Update() => Hooks.FollowTeams();
     }
 
     /// <summary>Harmony patches. Reflection by name (no compile-time reference
@@ -217,6 +220,10 @@ namespace GearSolverCapture
             if (!HookOnApply(harmony, "CWebRES_UserDeckUpdate", "/user/deckUpdate", nameof(AfterUserDeckUpdateApply), _deckList != null))
                 _deckList = null;
 
+            // 0.10.5: those teams read in the client, for the changes it never
+            // sends (TeamFollow). From the login's teams on.
+            HookTeams(harmony);
+
             // 0.8.0: the presets' order. The response has no OnApply of its
             // own: the client calls the base class's, empty and virtual, with
             // the request. It runs for every response without an override, so
@@ -249,6 +256,59 @@ namespace GearSolverCapture
                     _rankedLeague != null && _rankedServer != null && _rankedPlayer != null))
                 _rankedRequest = null;
             return log2 != null || decrypt != null;
+        }
+
+        /// <summary><c>CPlayer.Deck</c>; null = the teams aren't followed.</summary>
+        private static PropertyInfo _playerDecks;
+        private static bool _teamsFailed;
+
+        private static void HookTeams(Harmony harmony)
+        {
+            try
+            {
+                var player = AccessTools.TypeByName("CPlayer");
+                var answer = AccessTools.TypeByName("CWebRES_UserCharacter");
+                var decks = player == null ? null : AccessTools.Property(player, "Deck");
+                var apply = answer == null ? null : AccessTools.DeclaredMethod(answer, "OnApply");
+                if (decks == null || apply == null)
+                {
+                    Plugin.Log.LogWarning("the game changed: a team it doesn't send itself won't reach the app.");
+                    return;
+                }
+                harmony.Patch(apply, postfix: new HarmonyMethod(typeof(Hooks), nameof(AfterUserCharacterApply)));
+                _playerDecks = decks;
+                Plugin.Log.LogInfo("the client's teams are followed.");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"teams hook: {e.Message}");
+            }
+        }
+
+        private static void AfterUserCharacterApply()
+        {
+            try { TeamFollow.Loaded(_playerDecks?.GetValue(null, null)); }
+            catch (Exception e) { TeamsFailed(e); }
+        }
+
+        /// <summary>Every frame; one time comparison, but once a second.</summary>
+        internal static void FollowTeams()
+        {
+            if (_playerDecks == null) return;
+            try
+            {
+                var teams = TeamFollow.Take(() => _playerDecks.GetValue(null, null), DateTime.UtcNow);
+                if (teams != null) Sink.CaptureRequest("/user/deckUpdate", teams);
+            }
+            catch (Exception e) { TeamsFailed(e); }
+        }
+
+        /// <summary>One line in the log, not one a second.</summary>
+        private static void TeamsFailed(Exception e)
+        {
+            if (_teamsFailed) return;
+            _teamsFailed = true;
+            Plugin.Log.LogError($"the client's teams: {e}");
         }
 
         /// <summary>A request property, or a field when there is no such
@@ -478,7 +538,9 @@ namespace GearSolverCapture
                 if (list == null) return;
                 // WSDeckData, field by field (Num, BattlePower, DeckName,
                 // CharList), copied now: the client may reuse the objects.
-                Sink.CaptureRequest("/user/deckUpdate", new { DeckList = JArray.FromObject(list) });
+                var teams = JArray.FromObject(list);
+                Sink.CaptureRequest("/user/deckUpdate", new { DeckList = teams });
+                TeamFollow.Sent(teams);
             }
             catch (Exception e)
             {

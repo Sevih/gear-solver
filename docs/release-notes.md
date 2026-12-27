@@ -12,7 +12,10 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Teams
+- **Your in-game teams follow every change**: swapping a hero, opening a hero's page from the team screen, then fighting could leave
+  the old team in the app until your next login. The team now updates a few seconds after you change it. The same goes for a
+  Dimensional Singularity lineup you load. Update the plugin from Settings › Setup.
 
 ## [2.10.1] — 2026-12-27
 

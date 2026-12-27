@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 
 namespace GearSolverCapture
 {
@@ -10,6 +12,21 @@ namespace GearSolverCapture
     /// antivirus or a sync tool does. Exit code 1 if a case fails.</summary>
     internal static class Program
     {
+        // The client's classes, by the names TeamFollow reads.
+        private sealed class Decks { public List<Deck> CharacterDeckList { get; set; } }
+        private sealed class Hero { public long UID; public int BattlePower { get; set; } }
+        private sealed class Deck
+        {
+            public Deck(params long[] heroes)
+            {
+                MemberList = heroes.ToList();
+                UseCharacterDataList = heroes.Select(h => h == 0 ? null : new Hero { UID = h, BattlePower = (int)h }).ToList();
+            }
+            public List<long> MemberList { get; }
+            public List<Hero> UseCharacterDataList { get; }
+            public long SupporterCharUID { get; set; }
+        }
+
         private static int _failed;
 
         private static void Case(string name, Action<string> run)
@@ -99,6 +116,61 @@ namespace GearSolverCapture
                 var res = "{\n  \"PVPRanking\": {\"UserUID\":\"555001\"}, \"PVPMatchInfo\": {\"MatchList\":[{\"UserUID\":\"555002\",\"HeroName\":\"Someone\"}]},"
                     + "\"Asset_0\": 12345678901, \"UseItemList\": null, \"RewardList\": [{\"RewardType\":0,\"ItemList\":[{\"ItemUID\":\"6124885095\",\"At\":\"2026-12-27T10:00:00.000Z\",\"Rate\":0.10}]}]}";
                 Equal("{\"Asset_0\":12345678901,\"UseItemList\":null,\"RewardList\":[{\"RewardType\":0,\"ItemList\":[{\"ItemUID\":\"6124885095\",\"At\":\"2026-12-27T10:00:00.000Z\",\"Rate\":0.10}]}]}", JournalFields.Keep(res));
+            });
+
+            Case("the client's teams: a change the game doesn't send is journaled once it holds", dir =>
+            {
+                var t0 = new DateTime(2026, 12, 27, 13, 18, 0, DateTimeKind.Utc);
+                var decks = new Decks { CharacterDeckList = new List<Deck> { new Deck(1, 2, 3, 4), new Deck(5, 0, 0, 0) } };
+                Func<double, string> at = s => TeamFollow.Take(() => decks, t0.AddSeconds(s))?.ToString(Newtonsoft.Json.Formatting.None) ?? "";
+                Func<int, string, string> line = (num, heroes) => "{\"DeckList\":[{\"Num\":" + num + ",\"CharList\":[" + heroes + "],\"BattlePower\":";
+
+                // Not logged in: nothing is read.
+                Equal("", TeamFollow.Take(() => throw new Exception("read"), t0)?.ToString() ?? "");
+                TeamFollow.Loaded(decks);
+                Equal("", at(0));
+
+                // Hero by hero: only the team that stays.
+                decks.CharacterDeckList[0] = new Deck(1, 0, 3, 4);
+                Equal("", at(1));
+                decks.CharacterDeckList[0] = new Deck(1, 9, 3, 4);
+                Equal("", at(2) + at(3) + at(4));
+                Equal(line(0, "\"1\",\"9\",\"3\",\"4\"") + "17}]}", at(5));
+                Equal("", at(6) + at(20));
+
+                // Undone before it holds, then sent by the game itself.
+                decks.CharacterDeckList[0] = new Deck(4, 9, 3, 1);
+                Equal("", at(21) + at(22));
+                decks.CharacterDeckList[0] = new Deck(1, 9, 3, 4);
+                Equal("", at(23) + at(30));
+                decks.CharacterDeckList[1] = new Deck(5, 6, 0, 0);
+                Equal("", at(31));
+                TeamFollow.Sent(JArray.Parse("[{\"Num\":1,\"DeckName\":\"\",\"CharList\":[\"5\",\"6\",\"\",\"0\"]}]"));
+                Equal("", at(32) + at(40));
+
+                // A friend's hero is no change; with another one, their place is empty.
+                decks.CharacterDeckList[1] = new Deck(5, 6, 0, 77) { SupporterCharUID = 77 };
+                Equal("", at(41) + at(50));
+                decks.CharacterDeckList[1] = new Deck(5, 77, 8, 0) { SupporterCharUID = 77 };
+                Equal("", at(51));
+                Equal(line(1, "\"5\",\"0\",\"8\",\"0\"") + "13}]}", at(55));
+                decks.CharacterDeckList[1] = new Deck(5, 0, 8, 0);
+                Equal("", at(56) + at(60));
+
+                // A team slot opened since the login.
+                decks.CharacterDeckList.Add(new Deck(0, 0, 0, 0));
+                Equal("", at(61) + at(65));
+                decks.CharacterDeckList[2] = new Deck(0, 2, 0, 0);
+                Equal("", at(66));
+                Equal(line(2, "\"0\",\"2\",\"0\",\"0\"") + "2}]}", at(70));
+
+                // Logged out, then in again with other teams: those are the start.
+                decks.CharacterDeckList.Clear();
+                Equal("", at(71));
+                decks.CharacterDeckList.Add(new Deck(7, 7, 7, 7));
+                Equal("", at(72) + at(80));
+                TeamFollow.Loaded(decks);
+                Equal("", at(81) + at(90));
             });
 
             Case("a journal held for a moment is emptied once it is free", dir =>

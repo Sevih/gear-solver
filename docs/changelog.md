@@ -8,6 +8,12 @@
 
 ## Items de backlog clôturés (index)
 
+### 👥 Les équipes du jeu suivent aussi ce qu'il n'envoie pas (demande du 27/12, 2026-12-27)
+
+- ✅ Plugin 0.10.5 : le jeu n'envoie que ce qui diffère d'une copie prise à l'ouverture de l'écran d'équipe, et la reprend au retour d'une fiche de héros. Un changement fait avant ce détour était joué sans jamais être envoyé. Le plugin lit maintenant les équipes du client une fois par seconde et journalise un changement tenu 3 s (`TeamFollow.cs`), sans requête au serveur.
+- ✅ Vaut aussi pour une lineup de Singularity chargée. Un héros prêté par un ami est écrit comme une place vide.
+- Essayé hors jeu (`capture-steam-test`), pas encore en jeu.
+
 ### 🧹 Scrap garde les pièces des lineups du jeu (GS-1 de l'audit, 2026-12-27)
 
 - ✅ Une pièce tenue par une lineup sauvegardée dans le jeu (Dimensional Singularity, Pursuit Operation, World Boss, Guild Raid) n'est plus proposée par Scrap, ni montrée par « Not in a preset ». L'infobulle de la tuile nomme le mode, pas chaque lineup.

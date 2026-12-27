@@ -59,6 +59,13 @@ describe("foldAccountEvents", () => {
     expect(applied).toBe(2);
   });
 
+  it("a team the plugin read in the client (0.10.5) keeps the name it has", () => {
+    const s = snaps();
+    (s.user_character as Record<string, unknown>).DeckList = [{ Num: 0, BattlePower: 100, DeckName: "RmxleA==", CharList: ["1", "2", "3", "4"] }];
+    const { next } = foldAccountEvents(s, [ev(1, "/user/deckUpdate", {}, { DeckList: [{ Num: 0, CharList: ["1", "9", "0", "4"], BattlePower: 5 }] })]);
+    expect((next.user_character!.DeckList as Array<Record<string, unknown>>)[0]).toMatchObject({ Num: 0, CharList: ["1", "9", "0", "4"], BattlePower: 5, DeckName: "RmxleA==" });
+  });
+
   it("transcendence, pieces transformed, limit break: the pieces left", () => {
     const { next } = foldAccountEvents(snaps(), [
       ev(1, "/character/transcendent", { Asset_0: 800, Character: hero({ TransStar: 7 }), CharacterPiece: { CharID: 2000123, Quantity: 150 }, RewardList: [] }),

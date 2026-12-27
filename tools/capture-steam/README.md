@@ -158,6 +158,12 @@ request (`CWebREQ_UserDeckUpdate.DeckList`) carries the teams that changed, whol
 (table below), written only when the response holds their list. Other players' teams
 (`/singularity/getUserDeck`, `/dungeon/clearDeckInfo`) are left out.
 
+Since 0.10.5 those teams are read in the client too (`src/TeamFollow.cs`): the game only sends what differs from a copy taken
+when the team screen opens, so a change made before opening a hero's page and coming back is played but never sent, and so is a
+Singularity lineup loaded. From the login's teams on, `CPlayer.Deck` is read once a second on the main thread; a change that
+holds for 3 seconds is journaled as a `/user/deckUpdate` line, without a name. No request is sent. A friend's hero is written as an
+empty position, as the game does. On leaving the screen the game may send the same team again: a second line, same heroes.
+
 The Custom Gear responses (`/item/customUpdate*`) aren't journaled: out of the solver's scope. Since
 0.6.0 the login's first snapshot (`/user/info`) truncates the journal, as a new `/user/item` already did
 (the snapshots are the truth again). The shape fallback has no path, so it
@@ -223,7 +229,7 @@ Needs the **.NET SDK** (8+) and the game installed: references (`BepInEx.dll`, `
 exactly what it loads. `GameDir` is auto-detected; override with `-p:GameDir=…`. BepInEx must
 already be in the game for the build (the app installs it; or unzip the release by hand).
 
-`npm run capture-steam:test` runs the file writes (`src/CaptureFiles.cs`: retries, atomic swap, journal emptied at login; `JournalFields.cs`, `RankedFiles.cs`: what is written)
+`npm run capture-steam:test` runs the file writes (`src/CaptureFiles.cs`: retries, atomic swap, journal emptied at login; `JournalFields.cs`, `RankedFiles.cs`: what is written; `TeamFollow.cs`: the teams the game doesn't send)
 for real, against a file held open; it needs the SDK only, not the game, so the CI runs it too.
 
 Packaging: `apps/desktop/scripts/fetch-binaries.mjs` builds the plugin and stages it under
