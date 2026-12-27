@@ -91,6 +91,13 @@ export function isReadableTeam(entry: unknown): boolean {
   return readTeam(entry) !== null;
 }
 
+/** The boss whose World Boss plan a stored team is part of, null for any other
+ *  team: an import takes a plan whole or not at all (GS-5). */
+export function planBossOf(entry: unknown): string | null {
+  const t = readTeam(entry);
+  return t?.plan ? t.place?.boss ?? null : null;
+}
+
 /** A stored list of teams (`gs.teams`, `gs.teams.drafts`); throws on a text
  *  that isn't JSON. */
 export function parseTeams(raw: string): Team[] {

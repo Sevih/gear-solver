@@ -293,6 +293,18 @@ describe("transfer — merge rules", () => {
     expect((stored("gs.worklist") as Array<{ id: string }>).map((e) => e.id)).toEqual(["new", "w-h2", "w-h3"]);
   });
 
+  it("teams: a World Boss plan comes in whole, or not at all when that boss has one here (GS-5)", () => {
+    const part = (id: string, plan: string, boss: string) => ({ id, name: id, members: [], createdAt: 0, place: { mode: "world-boss", boss }, plan });
+    const plain = (id: string) => ({ id, name: id, members: [], createdAt: 0, place: { mode: "world-boss", boss: "b1" } });
+    store.set("gs.teams", JSON.stringify([part("new1", "team1", "b1")]));
+    const res = applyBackup(v2({ "gs.teams": [
+      part("old1", "team1", "b1"), part("old2", "team2", "b1"), part("oldS", "supporters", "b1"),
+      part("other1", "team1", "b2"), part("other2", "team2", "b2"), plain("t1"),
+    ] }));
+    expect((stored("gs.teams") as Array<{ id: string }>).map((t) => t.id)).toEqual(["new1", "other1", "other2", "t1"]);
+    expect(res["gs.teams"]).toBe(3);
+  });
+
   it("settings: the imported value replaces, held within the setting's bounds; a value of the wrong type is ignored", () => {
     store.set("gs.solver.topN", "1000");
     store.set("gs.builder.heatmap", "true");

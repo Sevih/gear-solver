@@ -32,7 +32,7 @@ import { PRESET_LOCKED_KEY, PRESET_RANK_FOLLOWS_KEY, PRESET_RULES_KEY, PRESET_RA
 import { TRACKED_HEROES_KEY, normalizeTrackedHeroes } from "./trackedHeroes.js";
 import { HERO_GOALS_KEY, isHeroGoal } from "./heroGoals.js";
 import { WORKLIST_KEY, isReadableWorklistEntry } from "./worklist.js";
-import { TEAMS_KEY, isReadableTeam } from "./teams.js";
+import { TEAMS_KEY, isReadableTeam, planBossOf } from "./teams.js";
 import { TEAM_MODES_KEY, isReadableTeamMode } from "./teamModes.js";
 import { FILTERS_STORAGE_KEY } from "../../screens/inventory/filters.js";
 import { isPickRule } from "../solver/pickRule.js";
@@ -47,8 +47,9 @@ export type MergeRule =
   | { shape: "heroLists"; accept?: (entry: unknown) => boolean }
   /** A list of entries identified by `id` (and, with `uniqueName`, by `name`
    *  too). `keep: "stored"` skips an entry already stored; `keep: "imported"`
-   *  replaces it in place. New entries are appended. */
-  | { shape: "list"; id: "id" | "heroUid"; keep: "stored" | "imported"; uniqueName?: boolean; accept: (entry: unknown) => boolean }
+   *  replaces it in place. New entries are appended, but those of a `group`
+   *  (entries that go together) of which one is already stored. */
+  | { shape: "list"; id: "id" | "heroUid"; keep: "stored" | "imported"; uniqueName?: boolean; group?: (entry: unknown) => string | null; accept: (entry: unknown) => boolean }
   /** A record by identifier (uid, num, column…). By default the imported value
    *  replaces the stored one of the same key, the others stay; `keepStored`
    *  keeps a stored value it accepts. `ranks` then renumbers the merged map
@@ -183,7 +184,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   { key: PRESET_LOCKED_KEY, store: "local", backup: true, prune: false, label: "Locked presets", owner: "lib/storage/presetPriority.ts", merge: { shape: "set", accept: (n) => typeof n === "number" && Number.isInteger(n) }, summary: "paren" },
   { key: EXCLUDED_PIECES_KEY, store: "local", backup: true, prune: false, label: "Never-use pieces", owner: "lib/storage/excludedPieces.ts", merge: { shape: "set", accept: (uid) => typeof uid === "string" }, summary: "paren" },
   { key: WORKLIST_KEY, store: "local", backup: true, prune: false, label: "Worklist", owner: "lib/storage/worklist.ts", merge: { shape: "list", id: "heroUid", keep: "imported", accept: isReadableWorklistEntry }, summary: "paren" },
-  { key: TEAMS_KEY, store: "local", backup: true, prune: false, label: "Teams", owner: "lib/storage/teams.ts", merge: { shape: "list", id: "id", keep: "stored", accept: isReadableTeam }, summary: "count" },
+  { key: TEAMS_KEY, store: "local", backup: true, prune: false, label: "Teams", owner: "lib/storage/teams.ts", merge: { shape: "list", id: "id", keep: "stored", accept: isReadableTeam, group: planBossOf }, summary: "count" },
   { key: TEAM_MODES_KEY, store: "local", backup: true, prune: false, label: "Team modes", owner: "lib/storage/teamModes.ts", merge: { shape: "list", id: "id", keep: "stored", accept: isReadableTeamMode }, summary: "count" },
   { key: "gs.builds.notes", store: "local", backup: true, prune: false, label: "Hero notes", owner: "screens/BuildsScreen.tsx", merge: { shape: "map", accept: (note) => typeof note === "string" && note !== "" }, summary: "label" },
   { key: "gs.builder.cols", store: "local", backup: true, prune: false, label: "Optimizer layout", owner: "screens/builder/ResultsTable.tsx", merge: { shape: "map", accept: (shown) => typeof shown === "boolean" }, summary: "label" },

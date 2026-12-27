@@ -17,6 +17,11 @@
 
 - ✅ Un membre en Score sans priorité reçoit les poids de la reco. Ils s'ajoutent maintenant aux filtres du moment, et seulement si le membre n'a toujours pas de priorité : une priorité ou un minimum posé pendant la passe reste. Le build retenu, lui, est toujours celui de la passe, calculé avec les filtres de son départ.
 
+### 🐉 Import d'une sauvegarde : un plan World Boss entier ou rien (GS-5 de l'audit, 2026-12-27)
+
+- ✅ Les trois parties d'un plan (deux équipes, supporters) vont ensemble : si le boss a déjà une partie ici, aucune de celles du fichier n'entre. Avant, les parties manquantes étaient complétées par l'ancien plan, et les autres restaient cachées en gardant leurs pièces.
+- Un mélange déjà importé n'est pas réparé : « Clear » sur le plan du boss retire toutes ses parties, cachées comprises.
+
 ### 📴 Un message au lancement hors ligne (demande du 26/12, 2026-12-26)
 
 - ✅ « Offline: using the game data already on this PC », en bas à droite, quelques secondes, une fois par lancement (un rechargement de la fenêtre ne le répète pas).

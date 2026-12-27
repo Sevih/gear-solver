@@ -20,6 +20,8 @@
 ### Teams
 - **Build team keeps the filters you set while it runs**: a priority or a limit set on a member waiting for their turn is no longer
   overwritten when the pass reaches them.
+- **Import backup no longer mixes two World Boss plans**: if you already have a plan for a boss, it stays as it is, and the file's
+  plan for that boss is left out whole.
 
 ## [2.10.0] — 2026-12-26
 

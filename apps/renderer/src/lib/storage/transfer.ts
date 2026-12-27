@@ -110,7 +110,7 @@ function mergeHeroLists(stored: unknown, incoming: Json, accept: (e: unknown) =>
 
 /** A list of entries by identifier: an entry already stored (same id, or same
  *  name with `uniqueName`) is skipped (`keep: "stored"`) or replaced in place
- *  (`keep: "imported"`); a new one is appended. */
+ *  (`keep: "imported"`); a new one is appended, unless its `group` is stored. */
 function mergeList(stored: unknown, incoming: unknown[], rule: Extract<MergeRule, { shape: "list" }>): Merged {
   const merged = Array.isArray(stored) ? [...stored] : [];
   const idOf = (e: unknown) => (isRecord(e) ? e[rule.id] : undefined);
@@ -118,6 +118,7 @@ function mergeList(stored: unknown, incoming: unknown[], rule: Extract<MergeRule
   const at = new Map<unknown, number>();
   merged.forEach((e, i) => { if (idOf(e) !== undefined) at.set(idOf(e), i); });
   const names = new Set(rule.uniqueName ? merged.map(nameOf) : []);
+  const groups = new Set(merged.flatMap((e) => (rule.accept(e) && rule.group?.(e)) || []));
   let count = 0;
   for (const e of incoming) {
     if (!rule.accept(e)) continue;
@@ -129,6 +130,8 @@ function mergeList(stored: unknown, incoming: unknown[], rule: Extract<MergeRule
       continue;
     }
     if (rule.uniqueName && names.has(nameOf(e))) continue;
+    const group = rule.group?.(e);
+    if (group && groups.has(group)) continue;
     at.set(idOf(e), merged.length);
     names.add(nameOf(e));
     merged.push(e);
