@@ -1,18 +1,19 @@
 /**
- * What the player keeps a piece for: the presets saved in the game, the local
- * presets, the saved builds, the teams, the Worklist. Gear › Scrap's built-in
+ * What the player keeps a piece for: the presets and the lineups saved in the
+ * game, the local presets, the saved builds, the teams, the Worklist. Gear › Scrap's built-in
  * rules never offer such a piece ("Not in a preset").
  *
  * Read to err on the side of keeping: a stored entry is searched whole for the
  * uids of owned pieces, so one of an older or broken shape still protects its
  * own; a source that can't be read at all makes every use unknown.
  */
-import type { Inventory } from "@gear-solver/core";
+import type { Inventory, Lineup } from "@gear-solver/core";
 import type { UiPiece } from "../../design/adapter.js";
 import { LOCAL_PRESETS_KEY } from "../storage/localPresets.js";
 import { SAVED_BUILDS_KEY } from "../storage/savedBuilds.js";
 import { TEAMS_KEY } from "../storage/teams.js";
 import { WORKLIST_KEY } from "../storage/worklist.js";
+import { LINEUP_CONTENTS } from "../teams/gameTeams.js";
 
 /** Piece uid → what uses it, for the reader ("Preset #3 Boss"). */
 export type PieceUses = ReadonlyMap<string, readonly string[]>;
@@ -48,9 +49,11 @@ export function storedUses(): string | null {
   }
 }
 
-/** The uses of the inventory's pieces, or null when a source can't be read. */
-export function pieceUses(inventory: Inventory, stored: string | null): PieceUses | null {
-  if (stored === null || inventory.presetsUnread || !Array.isArray(inventory.presets)) return null;
+/** The uses of the inventory's pieces, or null when a source can't be read
+ *  (`lineups` null: not all read). A piece can be in dozens of lineups: they are
+ *  named by content only. */
+export function pieceUses(inventory: Inventory, stored: string | null, lineups: readonly Lineup[] | null): PieceUses | null {
+  if (stored === null || lineups === null || inventory.presetsUnread || !Array.isArray(inventory.presets)) return null;
   const owned = new Set(inventory.gear.map((g) => g.uid));
   const uses = new Map<string, string[]>();
   const add = (texts: readonly string[], label: string) => {
@@ -66,6 +69,10 @@ export function pieceUses(inventory: Inventory, stored: string | null): PieceUse
     return typeof name === "string" && name.trim() ? `${kind} ${name.trim()}` : kind;
   };
   for (const p of inventory.presets) add([...p.itemUids, ...(p.chaosUids ?? [])], named(`Preset #${p.num}`, p));
+  for (const l of lineups) {
+    const content = LINEUP_CONTENTS.find((c) => c.id === l.content)?.name;
+    add(l.teams.flatMap((t) => t.heroes.flatMap((h) => h?.gear.map((g) => g.uid) ?? [])), content ? `${content} lineup` : "Lineup");
+  }
   try {
     const [locals, builds, teams, worklist] = stored.split(SEP).map((raw): unknown[] => {
       const v: unknown = raw ? JSON.parse(raw) : [];

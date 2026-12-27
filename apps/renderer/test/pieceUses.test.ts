@@ -1,7 +1,7 @@
 // What the player keeps a piece for (lib/inventory/pieceUses.ts), read for
 // Scrap's "Not in a preset": every source, and what can't be read.
 import { describe, expect, it } from "vitest";
-import type { Inventory } from "@gear-solver/core";
+import type { Inventory, Lineup } from "@gear-solver/core";
 import type { UiPiece } from "../src/design/adapter.js";
 import { pieceUses, withUses } from "../src/lib/inventory/pieceUses.js";
 import { withCopies } from "../src/lib/inventory/copies.js";
@@ -14,7 +14,7 @@ const inv = (over: object = {}) => ({
 /** The stored lists in the order the module reads them. */
 const stored = (locals: unknown = "", builds: unknown = "", teams: unknown = "", worklist: unknown = "") =>
   [locals, builds, teams, worklist].map((v) => (typeof v === "string" ? v : JSON.stringify(v))).join("\u0000");
-const read = (s: string | null, over?: object) => { const u = pieceUses(inv(over), s); return u && Object.fromEntries(u); };
+const read = (s: string | null, over?: object) => { const u = pieceUses(inv(over), s, []); return u && Object.fromEntries(u); };
 
 describe("pieceUses", () => {
   it("in-game presets, Chaos slots included", () => {
@@ -33,6 +33,16 @@ describe("pieceUses", () => {
     });
   });
 
+  it("the lineups saved in the game, once per content", () => {
+    const lineup = (content: string, ...uids: string[]) =>
+      ({ content, teams: [{ heroes: [null, { uid: "1", charId: 1, gear: uids.map((uid) => ({ uid })) }], chain: null }] }) as unknown as Lineup;
+    const u = pieceUses(inv({ presets: [] }), stored(), [lineup("singularity", "101", "102"), lineup("singularity", "101"), lineup("worldBoss", "101", "999")]);
+    expect(Object.fromEntries(u!)).toEqual({ 101: ["Dimensional Singularity lineup", "World Boss lineup"], 102: ["Dimensional Singularity lineup"] });
+    const p = { id: "102", status: "free" } as UiPiece;
+    const f = { ...emptyFilters(), notInPreset: true };
+    expect(withUses([p, { ...p, id: "103" }], u).filter((x) => matchesFilters(x, f)).map((x) => x.id)).toEqual(["103"]);
+  });
+
   it("an entry the app would skip still keeps its pieces", () => {
     expect(read(stored([{ broken: { old: [103] } }]), { presets: [] })).toEqual({ 103: ["Local preset"] });
   });
@@ -40,11 +50,11 @@ describe("pieceUses", () => {
   it("anything unreadable: unknown, and nothing passes the filter", () => {
     const f = { ...emptyFilters(), notInPreset: true };
     const p = { id: "105", status: "free" } as UiPiece;
-    for (const u of [pieceUses(inv(), null), pieceUses(inv(), stored("{oops")), pieceUses(inv({ presetsUnread: true }), stored()), pieceUses(inv({ presets: undefined }), stored())]) {
+    for (const u of [pieceUses(inv(), null, []), pieceUses(inv(), stored("{oops"), []), pieceUses(inv({ presetsUnread: true }), stored(), []), pieceUses(inv({ presets: undefined }), stored(), []), pieceUses(inv(), stored(), null)]) {
       expect(u).toBeNull();
       expect(withUses([p], u).filter((x) => matchesFilters(x, f))).toEqual([]);
     }
-    const known = withUses([p, { ...p, id: "101" }], pieceUses(inv(), stored()));
+    const known = withUses([p, { ...p, id: "101" }], pieceUses(inv(), stored(), []));
     expect(known.filter((x) => matchesFilters(x, f)).map((x) => x.id)).toEqual(["105"]);
   });
 

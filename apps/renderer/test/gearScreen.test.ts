@@ -37,7 +37,7 @@ const inventory = { gear: [piece("1", "helmet", [4, 4, 3, 3]), piece("2", "oopar
 function render(inv: Inventory | null, view?: string, local: Record<string, string> = {}) {
   stubStorage({ ...(view ? { "gs.gear.view": JSON.stringify(view) } : {}), ...local });
   return renderToStaticMarkup(createElement(GearScreen, {
-    inventory: inv, game: null, capStatus: null, steam: null, onOpenSetup: noop,
+    inventory: inv, game: null, lineups: [], capStatus: null, steam: null, onOpenSetup: noop,
   }));
 }
 

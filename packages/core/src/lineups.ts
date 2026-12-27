@@ -170,6 +170,15 @@ function parseRankedTeam(raw: Json, game?: GameData): RankedTeam | null {
   };
 }
 
+/** Whether a content's response holds its list of lineups, be it empty: without
+ *  it, no lineup read doesn't mean none saved. */
+export function hasLineupList(content: LineupContent, raw: unknown): boolean {
+  const { list } = SOURCES[content];
+  if (!isRecord(raw) || !(list in raw)) return false;
+  const v = raw[list];
+  return v === null || Array.isArray(v) || (isRecord(v) && Object.keys(v).length === 0);
+}
+
 /** The lineups of one content's response, in the game's order; [] when it
  *  holds none. Never throws on a missing part. */
 export function parseLineups(content: LineupContent, raw: unknown, game?: GameData): Lineup[] {

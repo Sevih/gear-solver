@@ -2,7 +2,7 @@
 // shapes captured on 20/12 (Singularity, Pursuit Operation) and the client's
 // classes for the two without a capture (World Boss, Guild Raid).
 import { describe, expect, it } from "vitest";
-import { parseGameTeams, parseInventory, parseLineups, parseRankedTeams, parseWorldBossRankings, parseWorldBossDeck } from "../src/index.js";
+import { hasLineupList, parseGameTeams, parseInventory, parseLineups, parseRankedTeams, parseWorldBossRankings, parseWorldBossDeck } from "../src/index.js";
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 const item = (ItemUID: string, CharUID: string) => ({ ItemUID, CharUID, ItemID: 775, Exp: 0, BreakLimitLevel: 0, Quantity: 1, SmeltingCount: 0, IsLock: 0, OptionList: [24, 0, 0], SubOptionList: [] });
@@ -95,6 +95,11 @@ describe("parseLineups", () => {
   it("Guild Raid: two records of the same boss stay apart", () => {
     const rec = (GuildRaidSaveDeckUID: number) => ({ GuildRaidGradeID: 1309, GuildRaidSaveDeckUID, Damage: 5, CharAndItemList: [entry("1", 1)] });
     expect(parseLineups("guildRaid", { GuildRaidSaveDeck: [rec(71), rec(72)] }).map((l) => l.id)).toEqual(["guildRaid:1309:71", "guildRaid:1309:72"]);
+  });
+
+  it("a missing or odd list is told apart from an empty one", () => {
+    for (const v of [[], null, {}]) expect(hasLineupList("worldBoss", { WorldBossSaveDeckList: v })).toBe(true);
+    for (const raw of [null, undefined, [], {}, { WorldBossSaveDeckList: "x" }, { WorldBossSaveDeckList: { 0: {} } }, { GuildRaidSaveDeck: [] }]) expect(hasLineupList("worldBoss", raw)).toBe(false);
   });
 
   it("no list, an empty lineup: none", () => {

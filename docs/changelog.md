@@ -8,6 +8,11 @@
 
 ## Items de backlog clôturés (index)
 
+### 🧹 Scrap garde les pièces des lineups du jeu (GS-1 de l'audit, 2026-12-27)
+
+- ✅ Une pièce tenue par une lineup sauvegardée dans le jeu (Dimensional Singularity, Pursuit Operation, World Boss, Guild Raid) n'est plus proposée par Scrap, ni montrée par « Not in a preset ». L'infobulle de la tuile nomme le mode, pas chaque lineup.
+- ✅ Un fichier de lineups illisible, ou pas encore lu : rien n'est proposé, comme pour les presets. Un fichier absent (mode jamais ouvert en jeu) ne bloque rien.
+
 ### 📴 Un message au lancement hors ligne (demande du 26/12, 2026-12-26)
 
 - ✅ « Offline: using the game data already on this PC », en bas à droite, quelques secondes, une fois par lancement (un rechargement de la fenêtre ne le répète pas).

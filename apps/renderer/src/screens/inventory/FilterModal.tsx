@@ -613,7 +613,7 @@ export function FilterModal({
             {shows("singularityOnly") && <Checkbox label="Singularity only" checked={draft.singularityOnly} tone="violet" onChange={() => setDraft({ ...draft, singularityOnly: !draft.singularityOnly })} />}
             <Checkbox label="Hide equipped" checked={!draft.showEquipped} onChange={() => setDraft({ ...draft, showEquipped: !draft.showEquipped })} />
             <Checkbox label="Hide locked" checked={draft.hideLocked} onChange={() => setDraft({ ...draft, hideLocked: !draft.hideLocked })} />
-            <Checkbox label="Not in a preset" title="Hide the pieces held by an in-game preset, a local preset, a saved build, a team or the Worklist" checked={draft.notInPreset} onChange={() => setDraft({ ...draft, notInPreset: !draft.notInPreset })} />
+            <Checkbox label="Not in a preset" title="Hide the pieces held by an in-game preset or saved lineup, a local preset, a saved build, a team or the Worklist" checked={draft.notInPreset} onChange={() => setDraft({ ...draft, notInPreset: !draft.notInPreset })} />
             {shows("noGems") && <Checkbox label="No gems" checked={draft.noGems} onChange={() => setDraft({ ...draft, noGems: !draft.noGems })} />}
             {shows("enhanceZero") && <Checkbox label="+0 only" checked={draft.enhanceZero} onChange={() => setDraft({ ...draft, enhanceZero: !draft.enhanceZero })} />}
             {shows("breakthroughZero") && <Checkbox label="T0 only" checked={draft.breakthroughZero} onChange={() => setDraft({ ...draft, breakthroughZero: !draft.breakthroughZero })} />}

@@ -7,12 +7,15 @@
 // ItemDetail.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
-import type { GameData, GearPiece, GearSlot, Inventory } from "@gear-solver/core";
+import type { GameData, GearPiece, GearSlot, Inventory, Lineup } from "@gear-solver/core";
 import { toUiPiece } from "../src/design/adapter.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, type FilterState } from "../src/screens/inventory/filters.js";
 import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_TALISMAN_5, saveInventoryFilterPreset } from "../src/lib/storage/inventoryFilterPresets.js";
 
 import { rulesCodec } from "../src/lib/inventory/scrapRules.js";
+
+/** One reference, as App passes it. */
+const NO_LINEUPS: [] = [];
 
 const runtime = vi.hoisted(() => {
   type Slot = { value?: unknown; deps?: unknown[]; set?: (next: unknown) => void };
@@ -143,6 +146,26 @@ function seedSession(tab: string, f: FilterState) {
   session.set(FILTERS_STORAGE_KEY, FILTER_CODEC.serialize!(f));
 }
 
+describe("InventoryScreen — Scrap and the lineups saved in the game", () => {
+  it("offers nothing, and says so, until they are all read; never a piece one of them holds", () => {
+    const five = { ...helmet, uid: "5", star: 5, enhanceLevel: 0 };
+    const inv = { gear: [five, { ...five, uid: "6" }], characters: [], presets: [] } as unknown as Inventory;
+    const lineup = { content: "pursuit", teams: [{ heroes: [{ uid: "1", charId: 1, gear: [five] }, null, null, null], chain: null }] } as unknown as Lineup;
+    const of = (lineups: Lineup[] | null) => {
+      runtime.reset();
+      session.clear();
+      const tree = runtime.render(() => InventoryScreen({ inventory: inv, game: null, lineups, mode: "scrap" }));
+      return {
+        ids: find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id).sort(),
+        alert: [...walk(tree)].some((el) => (el.props as { role?: string }).role === "alert"),
+      };
+    };
+    expect(of([])).toEqual({ ids: ["5", "6"], alert: false });
+    expect(of([lineup])).toEqual({ ids: ["6"], alert: false });
+    expect(of(null)).toEqual({ ids: [], alert: true });
+  });
+});
+
 describe("InventoryScreen — Scrap rules are never narrowed by the view", () => {
   const rulesOf = () => rulesCodec("gear").deserialize(session.get("gs.gear.scrap.filters")!);
 
@@ -153,7 +176,7 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
       runtime.reset();
       session.clear();
       session.set("gs.gear.scrap.rule", JSON.stringify(rule));
-      const tree = runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
+      const tree = runtime.render(() => InventoryScreen({ inventory: inv, game: null, lineups: NO_LINEUPS, mode: "scrap" }));
       expect(rulesOf()).toEqual([SCRAP_5.filters(), SCRAP_6.filters(), SCRAP_NON_LEGENDARY.filters()]);
       expect(find<{ items: unknown[] }>(tree, VirtualGearGrid).props.items).toEqual([]);
       // Nor called a mistake: a standing rule may have nothing to offer.
@@ -163,7 +186,7 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
 
   it("a visit to Special Gear leaves Gear's rules whole, and edits its own", () => {
     const inv = { gear: [{ ...talisman, star: 5 }], characters: [], presets: [] } as unknown as Inventory;
-    const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
+    const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, lineups: NO_LINEUPS, mode: "scrap" }));
     for (const tab of ["special", "all"] as const) {
       find<{ setTab: (t: string) => void }>(render(), SubTabBar).props.setTab(tab);
       const tree = render();
@@ -178,7 +201,7 @@ describe("InventoryScreen — Scrap rules are never narrowed by the view", () =>
 
 describe("InventoryScreen — Scrap lists", () => {
   const inv = { gear: [{ ...helmet, enhanceLevel: 0 }, talisman, piece("3", "exclusive", [])], characters: [], presets: [] } as unknown as Inventory;
-  const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, mode: "scrap" }));
+  const render = () => runtime.render(() => InventoryScreen({ inventory: inv, game: null, lineups: NO_LINEUPS, mode: "scrap" }));
   const shown = (tree: unknown) => find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id);
   const press = (tree: unknown, label: string) => {
     const b = [...walk(tree)].find((el) => el.type === "button" && [(el.props as { children: unknown }).children].flat().join("") === label);
@@ -197,7 +220,7 @@ describe("InventoryScreen — Scrap lists", () => {
   it("a click on a rule highlights its pieces, a second one stops; the list and the selection don't move", () => {
     const five = { ...helmet, uid: "5", star: 5, enhanceLevel: 0 };
     const two = { gear: [five, { ...helmet, enhanceLevel: 0 }, talisman], characters: [], presets: [] } as unknown as Inventory;
-    const draw = (mode: "scrap" | "pieces" = "scrap") => runtime.render(() => InventoryScreen({ inventory: two, game: null, mode }));
+    const draw = (mode: "scrap" | "pieces" = "scrap") => runtime.render(() => InventoryScreen({ inventory: two, game: null, lineups: NO_LINEUPS, mode }));
     session.set("gs.inv.tab", JSON.stringify("gear"));
     session.set("gs.gear.scrap.filters", rulesCodec("gear").serialize([SCRAP_5.filters(), { ...emptyFilters(), stars: new Set([6]) }]));
     let tree = draw();
@@ -237,7 +260,7 @@ describe("InventoryScreen — Scrap lists", () => {
     session.set("gs.gear.scrap.filters", rulesCodec("gear").serialize([{ ...emptyFilters(), slots: new Set(["helmet", "boots"]) }]));
     session.set("gs.gear.scrap.specialFilters", rulesCodec("special").serialize([{ ...emptyFilters(), slots: new Set(["talisman"]) }]));
     session.set("gs.gear.scrap.selectMode", "true");
-    const draw = () => runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, mode: "scrap" }));
+    const draw = () => runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, lineups: NO_LINEUPS, mode: "scrap" }));
     const total = () => { const { total: n, of } = find<{ total: number; of: number }>(draw(), SortHeader).props; return [n, of]; };
     expect(total()).toEqual([3, 3]);
     const before = JSON.stringify([...session]);
@@ -261,7 +284,7 @@ describe("InventoryScreen — Scrap lists", () => {
     session.set("gs.inv.tab", JSON.stringify("special"));
     session.set("gs.gear.scrap.specialFilters", rulesCodec("special").serialize([{ ...emptyFilters(), slots: new Set(["reactor"]) }]));
     session.set("gs.gear.scrap.selectMode", "true");
-    const draw = () => runtime.render(() => InventoryScreen({ inventory: two, game: scrapGame, mode: "scrap" }));
+    const draw = () => runtime.render(() => InventoryScreen({ inventory: two, game: scrapGame, lineups: NO_LINEUPS, mode: "scrap" }));
     const card = () => find<{ prismSelected: number; prismLeft: number; selectedCount: number; onSelectShown: () => void; onClear: () => void }>(draw(), ScrapCard).props;
     const state = () => { const c = card(); return [c.selectedCount, c.prismSelected, c.prismLeft]; };
     expect(find<{ warnPrisms: boolean }>(draw(), VirtualGearGrid).props.warnPrisms).toBe(true);
@@ -279,7 +302,7 @@ describe("InventoryScreen — Scrap lists", () => {
     session.set("gs.gear.scrap.specialFilters", rulesCodec("special").serialize([{ ...emptyFilters(), slots: new Set(["talisman"]) }]));
     const card = (mode: "scrap" | "pieces") => {
       const { selectedCount, notOfferedCount } = find<{ selectedCount: number; notOfferedCount: number }>(
-        runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, mode })), ScrapCard).props;
+        runtime.render(() => InventoryScreen({ inventory: inv, game: scrapGame, lineups: NO_LINEUPS, mode })), ScrapCard).props;
       return [selectedCount, notOfferedCount];
     };
     expect(card("scrap")).toEqual([1, 1]);
@@ -308,7 +331,7 @@ describe("InventoryScreen — Scrap lists", () => {
 });
 
 describe("InventoryScreen — criteria that don't speak of the slots shown", () => {
-  const render = () => runtime.render(() => InventoryScreen({ inventory, game: null }));
+  const render = () => runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
   const shown = (tree: unknown) => find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id);
   const pattern = { op: "gte" as const, lines: [3, null, null, null] as [number, null, null, null], not: false };
 
@@ -344,7 +367,7 @@ describe("InventoryScreen — drill from Gear › Overview", () => {
     expect(helmetTier).toBeTruthy();
     seedSession("special", { ...emptyFilters(), slots: new Set(["talisman"]) });
     let drill: { quality: typeof helmetTier } | null = { quality: helmetTier };
-    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, drill, onDrillConsumed: () => { drill = null; } }));
+    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, drill, onDrillConsumed: () => { drill = null; } }));
     expect(drill).toBeNull();
     expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe("all");
     const current = find<ModalProps>(tree, FilterModal).props.current;
@@ -356,7 +379,7 @@ describe("InventoryScreen — drill from Gear › Overview", () => {
 describe("InventoryScreen — piece drill from the Worklist", () => {
   const drillTo = (uid: string) => {
     let drill: { pieceUid: string } | null = { pieceUid: uid };
-    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, drill, onDrillConsumed: () => { drill = null; } }));
+    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, drill, onDrillConsumed: () => { drill = null; } }));
     expect(drill).toBeNull();
     return tree;
   };
@@ -388,7 +411,7 @@ describe("InventoryScreen — piece drill from the Worklist", () => {
 
   it("hands the wearer link to the piece card", () => {
     const onOptimizeWearer = () => {};
-    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, onOptimizeWearer }));
+    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, onOptimizeWearer }));
     expect(find<DetailProps>(tree, ItemDetail).props.onOptimizeWearer).toBe(onOptimizeWearer);
   });
 });
@@ -396,7 +419,7 @@ describe("InventoryScreen — piece drill from the Worklist", () => {
 describe("InventoryScreen — filter preset outside the tab", () => {
   it("applying a talisman preset on Gear switches to All and shows the chip", () => {
     seedSession("gear", emptyFilters());
-    const screen = () => InventoryScreen({ inventory, game: null });
+    const screen = () => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS });
     let tree = runtime.render(screen);
     expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe("gear");
     const onApply = find<ModalProps>(tree, FilterModal).props.onApply;
@@ -409,7 +432,7 @@ describe("InventoryScreen — filter preset outside the tab", () => {
 
   it("a preset whose slots fit the tab leaves the tab alone", () => {
     seedSession("gear", emptyFilters());
-    const screen = () => InventoryScreen({ inventory, game: null });
+    const screen = () => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS });
     let tree = runtime.render(screen);
     find<ModalProps>(tree, FilterModal).props.onApply({ ...emptyFilters(), slots: new Set(["helmet"]) });
     tree = runtime.render(screen);
@@ -422,7 +445,7 @@ describe("InventoryScreen — selection kept for the session", () => {
     session.set("gs.inv.selected", JSON.stringify("gone"));
     session.set("gs.inv.selection", JSON.stringify(["1", "gone"]));
     session.set("gs.inv.selectMode", "true");
-    const tree = runtime.render(() => InventoryScreen({ inventory, game: null }));
+    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
     expect(find<DetailProps>(tree, ItemDetail).props.piece).toBeNull();
     expect(session.get("gs.inv.selected")).toBe("null");
     expect(JSON.parse(session.get("gs.inv.selection")!)).toEqual(["1"]);
@@ -431,13 +454,13 @@ describe("InventoryScreen — selection kept for the session", () => {
 
   it("a piece still in the inventory stays shown", () => {
     session.set("gs.inv.selected", JSON.stringify("1"));
-    const tree = runtime.render(() => InventoryScreen({ inventory, game: null }));
+    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
     expect(find<DetailProps>(tree, ItemDetail).props.piece?.id).toBe("1");
   });
 
   it("a stored selection that isn't a list reads as empty", () => {
     session.set("gs.inv.selection", JSON.stringify({ 1: true }));
-    runtime.render(() => InventoryScreen({ inventory, game: null }));
+    runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
     expect(session.get("gs.inv.selection")).toBe("[]");
   });
 });
@@ -457,7 +480,7 @@ describe("InventoryScreen — auto-prune waits for the inventory", () => {
 
   it("no inventory yet: the chips kept for the session stay", () => {
     seedSession("all", kept());
-    const tree = runtime.render(() => InventoryScreen({ inventory: null, game: null }));
+    const tree = runtime.render(() => InventoryScreen({ inventory: null, game: null, lineups: NO_LINEUPS }));
     expect(FILTER_CODEC.deserialize!(session.get(FILTERS_STORAGE_KEY)!).subs).toEqual(new Set(["atkPct", "eff"]));
     expect(unavailableNotice(tree)).toBeNull();
   });
@@ -465,14 +488,14 @@ describe("InventoryScreen — auto-prune waits for the inventory", () => {
   it("an empty inventory, loaded, prunes them", () => {
     seedSession("all", kept());
     const empty = { gear: [], characters: [], presets: [] } as unknown as Inventory;
-    const tree = runtime.render(() => InventoryScreen({ inventory: empty, game: null }));
+    const tree = runtime.render(() => InventoryScreen({ inventory: empty, game: null, lineups: NO_LINEUPS }));
     expect(find<ModalProps>(tree, FilterModal).props.current.subs.size).toBe(0);
   });
 
   it("a loaded inventory prunes the unavailable chips only, also when it arrives after the mount", () => {
     seedSession("all", kept());
     let inv: Inventory | null = null;
-    const screen = () => InventoryScreen({ inventory: inv, game: null });
+    const screen = () => InventoryScreen({ inventory: inv, game: null, lineups: NO_LINEUPS });
     runtime.render(screen);
     inv = inventory;
     const tree = runtime.render(screen);
@@ -491,14 +514,14 @@ describe("InventoryScreen — auto-prune of the +15 passives", () => {
 
   it("a family no piece of the scope carries is dropped, the one carried stays", () => {
     seedSession("all", { ...emptyFilters(), passives: new Set([DS, "DMG Increase vs Fire"]) });
-    const tree = runtime.render(() => InventoryScreen({ inventory: withPassive, game: null }));
+    const tree = runtime.render(() => InventoryScreen({ inventory: withPassive, game: null, lineups: NO_LINEUPS }));
     expect(find<ModalProps>(tree, FilterModal).props.current.passives).toEqual(new Set([DS]));
     expect(unavailableNotice(tree)).toBeNull();
   });
 
   it("the scope narrowing to a slot without it prunes the family", () => {
     seedSession("gear", { ...emptyFilters(), passives: new Set([DS]) });
-    const screen = () => InventoryScreen({ inventory: withPassive, game: null });
+    const screen = () => InventoryScreen({ inventory: withPassive, game: null, lineups: NO_LINEUPS });
     let tree = runtime.render(screen);
     expect(find<ModalProps>(tree, FilterModal).props.current.passives).toEqual(new Set([DS]));
     find<SlotBarProps>(tree, SlotBar).props.onToggle("helmet");
@@ -512,7 +535,7 @@ describe("InventoryScreen — filter preset applied on another scope", () => {
   // EFF only on boots: available on Gear with no slot, absent from the helmets.
   const boots: GearPiece = { ...piece("3", "boots", []), subs: [{ stat: "eff", value: 8, percent: true, ticks: 2, reforgeTicks: 0 }] };
   const withBoots = { gear: [helmet, talisman, boots], characters: [], presets: [] } as unknown as Inventory;
-  const screen = () => InventoryScreen({ inventory: withBoots, game: null });
+  const screen = () => InventoryScreen({ inventory: withBoots, game: null, lineups: NO_LINEUPS });
 
   it("Helmet + sub EFF: EFF stays, greyed in the modal, and the line counts it", () => {
     seedSession("gear", emptyFilters());

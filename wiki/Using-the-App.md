@@ -794,8 +794,10 @@ A dense, searchable grid of every gear piece you own.
   main stat, or the same Module effect for the same class, Legendary then best rank kept first. An equipped, locked, preset,
   enhanced or gemmed copy counts among the N and never shows; a 5★ talisman never counts among the 6★. Copies are
   counted on your whole inventory: the other filters and the search don't change which ones are extra.
-- **Not in a preset** (top of the modal) leaves out the pieces held by an in-game preset, a local preset, a saved
+- **Not in a preset** (top of the modal) leaves out the pieces held by an in-game preset, a lineup saved in the game
+  (Dimensional Singularity, Pursuit Operation, World Boss, Guild Raid), a local preset, a saved
   build, a team or a Worklist line; a tile's tooltip names them. If one of these can't be read, it hides every piece.
+  The app knows a mode's lineups once you have opened its screen in the game with the capture plugin on.
 - **Hide locked** (top of the modal) leaves out locked pieces; **No gems** keeps the Talismans and EE without a gem.
 - **Base rolls** (in the Filter modal): the initial tiers of a piece's substats, best line first,
   before reforge and enhancement — the same "3/3/3/1" as the Transistone reroll. Pick an operator

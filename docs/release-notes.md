@@ -12,7 +12,10 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Gear
+- **Scrap keeps the pieces of your saved lineups**: a piece used by a lineup saved in the game (Dimensional Singularity, Pursuit
+  Operation, World Boss, Guild Raid) is no longer offered, even when nobody wears it. **Not in a preset** in the filters does the
+  same. The app knows a mode's lineups once you have opened its screen in the game with the capture plugin on.
 
 ## [2.10.0] — 2026-12-26
 

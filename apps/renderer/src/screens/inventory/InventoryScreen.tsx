@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
-import type { Character, GameData, Inventory } from "@gear-solver/core";
+import type { Character, GameData, Inventory, Lineup } from "@gear-solver/core";
 import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
 import type { DesignRarity, SlotId } from "../../design/tokens.js";
 import { toUiPiece, type UiPiece } from "../../design/adapter.js";
@@ -58,6 +58,9 @@ export interface InventoryDrill {
 export interface InventoryScreenProps {
   inventory: Inventory | null;
   game: GameData | null;
+  /** The lineups saved in the game, whose pieces "Not in a preset" keeps;
+   *  null while they aren't all read. */
+  lineups: readonly Lineup[] | null;
   /** Pending drill from Gear › Overview — consumed once on change (filters replaced with
    *  the facet, tab reset to "all"), then `onDrillConsumed` clears it so a
    *  later plain visit doesn't re-apply a stale filter. */
@@ -81,7 +84,7 @@ export interface InventoryScreenProps {
   mode?: "pieces" | "scrap";
 }
 
-export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed, excludedPieces, onToggleExclude, onOptimizeWearer, mode = "pieces" }: InventoryScreenProps) {
+export function InventoryScreen({ inventory, game, lineups, drill = null, onDrillConsumed, excludedPieces, onToggleExclude, onOptimizeWearer, mode = "pieces" }: InventoryScreenProps) {
   const scrapMode = mode === "scrap";
   // Session-scoped view state — filters / sort / sub-tab survive remounting on
   // a tab swap (sessionStorage) but reset to their defaults on the next app
@@ -158,7 +161,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
 
   // The grid's pieces, the Chaos reactors / modules among them (Special Gear).
   const stored = storedUses();
-  const uses = useMemo(() => (inventory ? pieceUses(inventory, stored) : null), [inventory, stored]);
+  const uses = useMemo(() => (inventory ? pieceUses(inventory, stored, lineups) : null), [inventory, stored, lineups]);
   const owned = useMemo<UiPiece[]>(() => (inventory ? withCopies(withUses(inventory.gear.map((g) => toUiPiece(g, game)), uses)) : []), [inventory, game, uses]);
   // Whether a Reactor is outclassed depends, on Scrap, on what the other rules offer.
   const ui = useMemo(() => (scrapMode ? withBetterKept(owned, specialRules) : withBetterReactors(owned)), [scrapMode, owned, specialRules]);
@@ -710,7 +713,7 @@ export function InventoryScreen({ inventory, game, drill = null, onDrillConsumed
         )}
         {scrapMode && inventory && !uses && (
           <p role="alert" className="pb-2 text-[11.5px] text-amber-200">
-            Your presets, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.
+            Your presets, lineups, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.
           </p>
         )}
         {scrapMode && !scrapReady && (
