@@ -321,7 +321,7 @@ export function App() {
   const toggleExclude = useCallback((uid: string) => setExcludedPieces((prev) => toggleExcludedPiece(prev, uid)), [setExcludedPieces]);
   // Teams (the Teams tab): each one a fight's heroes in order, with their own
   // filters and retained builds. Durable (localStorage, `gs.teams`).
-  const [teams, setTeams] = useStored<Team[]>(loadTeams, persistTeams);
+  const [teams, setTeams] = useStored<Team[]>(loadTeams, persistTeams, onDataPruned);
   useRiftPlayed({ fights: riftFights, inventory: inv, enabled: keepRiftTeams, setTeams, filters: () => filterDefaults(defaultReforgeMode, defaultRerollPotential), notify });
   // The inventory's pieces by uid — the team rule reads the retained Talismans' main stats there.
   const pieceByUid = useMemo(() => new Map<string, GearPiece>(inv?.gear.map((g) => [g.uid, g]) ?? []), [inv]);

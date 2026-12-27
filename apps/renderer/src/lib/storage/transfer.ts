@@ -22,6 +22,7 @@ import { FILTER_PRESETS_KEY } from "./filterPresets.js";
 import { PRESET_HEROES_KEY } from "./presetHeroes.js";
 import { INVENTORY_FILTER_PRESETS_KEY } from "./inventoryFilterPresets.js";
 import { LOCAL_PRESETS_KEY } from "./localPresets.js";
+import { pruneImported } from "./dataHash.js";
 import { notifyBackupImported } from "./importSignal.js";
 import { forgetTypedPresetKeys } from "./presetPriority.js";
 import { SETTINGS } from "../settings.js";
@@ -283,6 +284,7 @@ export function applyBackup(value: unknown, onKept?: (key: string, groups: strin
   } finally {
     // The file may come from before the typed preset keys: moved again.
     forgetTypedPresetKeys();
+    pruneImported();
     notifyBackupImported();
   }
   return result;
@@ -430,6 +432,7 @@ export function replaceFromBackup(value: unknown, keys: ReadonlySet<string>): Im
   } finally {
     // The file may come from before the typed preset keys: moved again.
     forgetTypedPresetKeys();
+    pruneImported();
     notifyBackupImported();
   }
   return result;

@@ -16,6 +16,8 @@ import type { SolverFilters } from "../solver/builderFilters.js";
 import { FILTER_PRESETS_KEY, loadFilterPresets, persistFilterPresets, type FilterPresetsMap } from "./filterPresets.js";
 import { HERO_FILTERS_KEY, loadHeroFilters, persistHeroFilters, type HeroFiltersMap } from "./heroFilters.js";
 import { loadPresetFilters, persistPresetFilters, PRESET_FILTERS_KEY } from "./presetFilters.js";
+import { loadTeams, persistTeams, TEAMS_KEY } from "./teams.js";
+import type { Team } from "../teams/teams.js";
 import { PRUNED_KEYS } from "./keys.js";
 
 export const DATA_HASH_KEY = "gs.data.hash";
@@ -123,6 +125,21 @@ export function pruneHeroFilters(map: HeroFiltersMap, known: KnownRefs): HeroFil
   return changed ? out : map;
 }
 
+/** Prune the filters of every team member; the same list back when nothing is dead. */
+export function pruneTeams(teams: Team[], known: KnownRefs): Team[] {
+  let changed = false;
+  const out = teams.map((t) => {
+    const members = t.members.map((m) => {
+      const filters = pruneFilters(m.filters, known);
+      return filters === m.filters ? m : { ...m, filters };
+    });
+    if (members.every((m, i) => m === t.members[i])) return t;
+    changed = true;
+    return { ...t, members };
+  });
+  return changed ? out : teams;
+}
+
 /** How each key the registry marks `prune: true` (`keys.ts`) is pruned: load,
  *  prune, write back only when something was dead. `test/keys.test.ts` checks
  *  that every pruned key has one. */
@@ -142,6 +159,11 @@ export const PRUNERS: Readonly<Record<string, (known: KnownRefs) => void>> = {
     const pruned = pruneHeroFilters(presetFilters, known);
     if (pruned !== presetFilters) persistPresetFilters(pruned);
   },
+  [TEAMS_KEY]: (known) => {
+    const teams = loadTeams();
+    const pruned = pruneTeams(teams, known);
+    if (pruned !== teams) persistTeams(pruned);
+  },
 };
 
 export type DataHashOutcome = "first" | "same" | "pruned" | "skipped";
@@ -159,6 +181,15 @@ export function onDataPruned(listener: (known: KnownRefs) => void): () => void {
   return () => { pruneListeners.delete(listener); };
 }
 
+/** What the loaded data knows, for the imports made since. */
+let lastKnown: KnownRefs | null = null;
+
+/** Prune what an import just wrote: its filters may come from a PC with other
+ *  data. Nothing before the data is loaded: the next patch prunes them. */
+export function pruneImported(): void {
+  if (lastKnown) for (const key of PRUNED_KEYS) PRUNERS[key]?.(lastKnown);
+}
+
 /**
  * Startup / post-sync hook: first sight of a hash stores it, the same hash does
  * nothing, a new hash prunes the keys the registry marks `prune: true` (the
@@ -173,12 +204,16 @@ export function reconcileDataHash(hash: string, game: GameData): DataHashOutcome
   } catch {
     return "skipped";
   }
+  if (stored === hash && lastKnown) return "same";
+  const refs = knownRefs(game);
+  const readable = refs.sets.size > 0 && refs.effects.size > 0;
+  if (readable) lastKnown = refs;
   if (stored === hash) return "same";
   let outcome: DataHashOutcome = "first";
   let known: KnownRefs | null = null;
   if (stored != null) {
-    known = knownRefs(game);
-    if (known.sets.size === 0 || known.effects.size === 0) return "skipped";
+    if (!readable) return "skipped";
+    known = refs;
     for (const key of PRUNED_KEYS) PRUNERS[key]?.(known);
     outcome = "pruned";
   }

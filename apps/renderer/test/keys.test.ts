@@ -64,8 +64,8 @@ describe("storage key registry", () => {
     expect(BACKUP_KEYS.every((s) => s.store === "local")).toBe(true);
   });
 
-  it("prunes the Builder's filter sets and per-hero filters, each with its pruner", () => {
-    expect([...PRUNED_KEYS].sort()).toEqual(["gs.solver.filterPresets", "gs.solver.heroFilters", "gs.solver.presetFilters"]);
+  it("prunes the Builder's filter sets, the per-hero and the team members' filters, each with its pruner", () => {
+    expect([...PRUNED_KEYS].sort()).toEqual(["gs.solver.filterPresets", "gs.solver.heroFilters", "gs.solver.presetFilters", "gs.teams"]);
     expect(Object.keys(PRUNERS).sort()).toEqual([...PRUNED_KEYS].sort());
   });
 

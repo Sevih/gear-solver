@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { GameData } from "@gear-solver/core";
 import { INITIAL_FILTERS, type SolverFilters } from "../src/lib/solver/builderFilters.js";
-import { DATA_HASH_KEY, knownRefs, onDataPruned, pruneFilters, reconcileDataHash, type KnownRefs } from "../src/lib/storage/dataHash.js";
+import { DATA_HASH_KEY, knownRefs, onDataPruned, pruneFilters, pruneImported, reconcileDataHash, type KnownRefs } from "../src/lib/storage/dataHash.js";
 import { FILTER_PRESETS_KEY, loadFilterPresets } from "../src/lib/storage/filterPresets.js";
+import { loadTeams, persistTeams } from "../src/lib/storage/teams.js";
+import { addMember, createTeam } from "../src/lib/teams/teams.js";
 import { HERO_FILTERS_KEY, loadHeroFilters } from "../src/lib/storage/heroFilters.js";
 
 // Map-backed Storage stubs — Vitest runs in the `node` environment.
@@ -157,5 +159,19 @@ describe("reconcileDataHash", () => {
     expect(reconcileDataHash("h2", { ...GAME, sets: {} })).toBe("skipped");
     expect(local.get(DATA_HASH_KEY)).toBe("h1");
     expect(local.get(FILTER_PRESETS_KEY)).toBe(presets);
+  });
+
+  it("the filters of the team members lose what the data lost, then again after an import", () => {
+    const team = addMember(createTeam("T", "t1", 0)!, "ak", TUNED)!;
+    seed("h1");
+    persistTeams([team]);
+    expect(reconcileDataHash("h2", GAME)).toBe("pruned");
+    const setsOf = () => loadTeams()[0]!.members[0]!.filters.setPlans;
+    expect(setsOf()).toEqual([[{ setId: "1", count: 2 }]]);
+    persistTeams([team]);
+    expect(reconcileDataHash("h2", GAME)).toBe("same");
+    expect(setsOf()).toHaveLength(2);
+    pruneImported();
+    expect(setsOf()).toEqual([[{ setId: "1", count: 2 }]]);
   });
 });
