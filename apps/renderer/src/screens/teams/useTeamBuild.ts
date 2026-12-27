@@ -13,9 +13,9 @@ import { effectiveCharacter } from "@gear-solver/core";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { recoPriorityOf } from "../../lib/reco/recoPriority.js";
-import { landMember, runTeamBuild, teamBuildNotice, type TeamBuildSummary } from "../../lib/teams/buildTeam.js";
+import { chosenSince, landMember, runTeamBuild, teamBuildNotice, type TeamBuildSummary } from "../../lib/teams/buildTeam.js";
 import { teamPassivesReader } from "../../lib/teams/teamPassives.js";
-import { updateTeam, type LooseGems, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { retainBuild, updateTeam, type LooseGems, type PlanPart, type Team, type TeamBuild, type TeamMember } from "../../lib/teams/teams.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { planHeroes, planOf, planOrder, planOutside, PART_NAME, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
@@ -112,6 +112,19 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       let work = teams;
       const all: TeamBuildSummary = { teamName: name, size: total, built: [], noBuild: [], cpFallback: [], notReached: [] };
       const pieces = new Map(inventory.gear.map((g) => [g.uid, g]));
+      // The builds each member started with or was given by the pass: any other
+      // in the list is the player's, chosen meanwhile, and stays.
+      const seen = new Map(queued.flatMap((t) => t.members.map((m): [string, Array<TeamBuild | null>] => [`${t.id}/${m.heroUid}`, [m.build]])));
+      const seenOf = (teamId: string, heroUid: string) => seen.get(`${teamId}/${heroUid}`) ?? [];
+      const chosen = new Set<string>();
+      const takeChosen = () => {
+        for (const { teamId, heroUid } of steps) {
+          const build = chosenSince(inputs.current.teams.find((t) => t.id === teamId), heroUid, seenOf(teamId, heroUid));
+          if (!build) continue;
+          chosen.add(heroUid);
+          work = updateTeam(work, teamId, (t) => retainBuild(t, heroUid, build));
+        }
+      };
       const passivesOf = teamPassivesReader(inventory, game.characters);
       const rebuilding = new Set(queued.flatMap((t) => t.plan ?? []));
       const buildOne = ({ teamId, heroUid: only }: { teamId: string; heroUid: string }) => {
@@ -141,8 +154,10 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
           },
           onMemberDone: (member) => {
             const { heroUid, reason, again } = member;
-            const land = (ts: Team[]) => updateTeam(ts, teamId, (t) => landMember(t, member));
-            work = land(work);
+            const landedOn = [...seenOf(teamId, heroUid)];
+            const land = (ts: Team[]) => updateTeam(ts, teamId, (t) => landMember(t, member, landedOn));
+            seen.set(`${teamId}/${heroUid}`, [...landedOn, member.build]);
+            work = updateTeam(work, teamId, (t) => landMember(t, member));
             setTeams(land);
             if (!again) setPass((p) => (p ? { ...p, done: p.done + 1 } : p));
             if (reason) setReasons((r) => ({ ...r, [teamId]: { ...r[teamId], [heroUid]: reason } }));
@@ -151,12 +166,15 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
       };
       try {
         for (const [i, step] of steps.entries()) {
+          takeChosen();
+          if (chosen.has(step.heroUid)) { setPass((p) => (p ? { ...p, done: p.done + 1 } : p)); continue; }
           const s = await buildOne(step);
           for (const k of ["built", "cpFallback"] as const) all[k].push(...s[k]);
           all.noBuild.push(...s.noBuild);
           if (s.notReached.length > 0) { all.notReached = steps.slice(i).map((x) => x.heroUid); break; }
         }
-        return all;
+        takeChosen();
+        return { ...all, built: all.built.filter((u) => !chosen.has(u)), noBuild: all.noBuild.filter((n) => !chosen.has(n.heroUid)), chosen: [...chosen] };
       } finally {
         solver.dispose();
         disposeRef.current = null;

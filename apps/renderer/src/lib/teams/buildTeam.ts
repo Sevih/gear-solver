@@ -117,6 +117,8 @@ export interface TeamBuildSummary {
   cpFallback: string[];
   /** Members the pass didn't reach (stopped before them). */
   notReached: string[];
+  /** Members given a build by the player during the pass, left with it. */
+  chosen?: string[];
 }
 
 export interface TeamBuildPass {
@@ -160,10 +162,21 @@ function withPriority(filters: SolverFilters, weights: Priority): SolverFilters 
   return out;
 }
 
+const sameBuild = (a: TeamBuild, b: TeamBuild): boolean =>
+  a === b || (a.at === b.at && a.mode === b.mode && a.pieceUids.join() === b.pieceUids.join());
+
+/** The build the player gave `heroUid` while the pass ran (« Use for team », a
+ *  preset): none of `seen`, the builds the pass started from or landed. */
+export function chosenSince(team: Team | undefined, heroUid: string, seen: ReadonlyArray<TeamBuild | null>): TeamBuild | null {
+  const build = team?.members.find((m) => m.heroUid === heroUid)?.build ?? null;
+  return build && !seen.some((s) => s && sameBuild(s, build)) ? build : null;
+}
+
 /** A member's outcome in the list as it is by now. The reco's weights become
  *  their priority only if they still have none: one set during the pass, and
- *  any other filter, stays (GS-3). */
-export function landMember(team: Team, { heroUid, build, reco }: MemberBuilt): Team {
+ *  any other filter, stays. So does a build chosen meanwhile (`chosenSince`). */
+export function landMember(team: Team, { heroUid, build, reco }: MemberBuilt, seen?: ReadonlyArray<TeamBuild | null>): Team {
+  if (seen && chosenSince(team, heroUid, seen)) return team;
   const filters = team.members.find((m) => m.heroUid === heroUid)?.filters;
   const next = reco && filters && !hasScorePriority(filters.priority, reco.noCrit) ? setMemberFilters(team, heroUid, withPriority(filters, reco.weights)) : team;
   return build ? retainBuild(next, heroUid, build) : clearBuild(next, heroUid);
@@ -267,6 +280,7 @@ export function teamBuildNotice(s: TeamBuildSummary, nameOf: (heroUid: string) =
   return [
     `${s.teamName} built — ${s.built.length}/${s.size} member${s.size === 1 ? "" : "s"}`,
     s.noBuild.length > 0 && `no build: ${names(s.noBuild.map((n) => n.heroUid))}`,
+    !!s.chosen?.length && `kept the build you chose meanwhile: ${names(s.chosen)}`,
     s.cpFallback.length > 0 && `solved by Combat Power (no priority, no reco): ${names(s.cpFallback)}`,
     s.notReached.length > 0 && `cancelled before ${names(s.notReached)} (previous builds kept)`,
   ].filter((p): p is string => !!p).join(" · ");

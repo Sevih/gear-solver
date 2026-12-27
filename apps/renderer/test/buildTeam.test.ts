@@ -19,7 +19,7 @@ import type { SolveBuild } from "../src/lib/solver/types.js";
 import { addMember, createTeam, retainBuild, setMemberFilters, setMemberRule, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
 import type { PickRule } from "../src/lib/solver/pickRule.js";
 import {
-  buildTeamBlockedReason, landMember, runTeamBuild, teamBuildNotice, type MemberBuilt, type MemberSolveOutcome, type MemberSolveRequest,
+  buildTeamBlockedReason, chosenSince, landMember, runTeamBuild, teamBuildNotice, type MemberBuilt, type MemberSolveOutcome, type MemberSolveRequest,
 } from "../src/lib/teams/buildTeam.js";
 import { deadSlotsReason, emptySolveReason } from "../src/lib/solver/emptyReason.js";
 import { TeamsScreen } from "../src/screens/teams/TeamsScreen.js";
@@ -248,6 +248,17 @@ describe("landMember (GS-3)", () => {
 
   it("a hero who can't crit, weighted on crit alone, still has no priority", () => {
     expect(landed(withPriority({ critRate: 3 }), { reco: { weights: { atk: 2 }, noCrit: true } }).filters.priority).toEqual({ critRate: 3, atk: 2 });
+  });
+
+  it("a build chosen during the pass stays; one the pass knew is replaced", () => {
+    const start = retained(["w0"]), mine = { ...retained(["w9"]), at: 7 };
+    const held = (b: ReturnType<typeof retained>) => retainBuild(team({ ak: blank() }), "ak", b);
+    expect(chosenSince(held(mine), "ak", [start])).toBe(mine);
+    expect(landMember(held(mine), done, [start]).members[0]!.build).toBe(mine);
+    // Read again from storage: the same build under another reference.
+    expect(chosenSince(held(structuredClone(start)), "ak", [start])).toBeNull();
+    expect(landMember(held(structuredClone(start)), done, [start]).members[0]!.build?.pieceUids[0]).toBe("w1");
+    expect(chosenSince(team(), "ak", [start])).toBeNull();
   });
 
   it("a member removed during the pass stays out", () => {
