@@ -482,6 +482,14 @@ export function buildStaleness(team: Team, heroUid: string, pieces: TeamPieces, 
   };
 }
 
+/** Whether all that makes `build` stale is a Chaos piece worn elsewhere or
+ *  gone. The Worklist queues no Chaos piece: the rest of the build still goes. */
+function onlyChaosTaken(build: TeamBuild, s: BuildStaleness): boolean {
+  const chaos = new Set(build.chaosUids);
+  return s.talismanMainTaken.length === 0 && !s.gemsTaken?.length
+    && s.missing.every((u) => chaos.has(u)) && s.taken.every((t) => chaos.has(t.pieceUid));
+}
+
 /** What "+ Worklist" can push for a team: the members with a retained build
  *  that isn't stale (in team order), and those it leaves out. */
 export interface TeamWorklistPlan {
@@ -495,7 +503,7 @@ export function teamWorklistPlan(team: Team, pieces: TeamPieces, outsideOf?: (he
   for (const m of team.members) {
     const s = buildStaleness(team, m.heroUid, pieces, outsideOf?.(m.heroUid), loose);
     if (!s) plan.noBuild.push(m.heroUid);
-    else if (s.stale) plan.stale.push(m.heroUid);
+    else if (s.stale && !onlyChaosTaken(m.build!, s)) plan.stale.push(m.heroUid);
     else plan.ready.push(m);
   }
   return plan;

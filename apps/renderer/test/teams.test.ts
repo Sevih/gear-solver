@@ -200,6 +200,15 @@ describe("teams — stale builds", () => {
     expect(plan.stale).toEqual(["b", "d"]);
     expect(plan.noBuild).toEqual(["c"]);
   });
+
+  it("+ Worklist keeps a build stale by its Chaos piece alone: the Worklist queues none", () => {
+    const t = team(["a", "b", "c"], { a: { ...build("w1"), chaosUids: ["r1"] }, b: { ...build("h2"), chaosUids: ["r1"] }, c: { ...build("w1"), chaosUids: ["r9"] } });
+    const inv = new Map([...present, ...pieces(["r1"])]);
+    expect(buildStaleness(t, "b", inv)!.stale).toBe(true);
+    const plan = teamWorklistPlan(t, inv);
+    expect(plan.ready.map((m) => m.heroUid)).toEqual(["a", "b"]);
+    expect(plan.stale).toEqual(["c"]);
+  });
 });
 
 describe("teams — one Talisman main stat per team (G143)", () => {
@@ -512,7 +521,7 @@ describe("teams — storage", () => {
   });
 
   it("gs.teams is registered, local and backed up (merged as a list by id)", () => {
-    expect(STORAGE_KEYS.find((s) => s.key === TEAMS_KEY)).toMatchObject({ store: "local", backup: true, prune: false, label: "Teams", owner: "lib/storage/teams.ts" });
+    expect(STORAGE_KEYS.find((s) => s.key === TEAMS_KEY)).toMatchObject({ store: "local", backup: true, prune: true, label: "Teams", owner: "lib/storage/teams.ts" });
     const spec = BACKUP_KEYS.find((s) => s.key === TEAMS_KEY)!;
     expect(spec.merge).toMatchObject({ shape: "list", id: "id", keep: "stored" });
   });
