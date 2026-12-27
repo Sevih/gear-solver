@@ -365,7 +365,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thresholdSolve]);
   // SOLVE, with the reco's priority when the hero has none (`useRecoSolve`).
-  const { solve, solveByCp, recoLoading, priorityBanner } = useRecoSolve({
+  const { solve, solveByCp, cancelRecoSolve, recoLoading, priorityBanner } = useRecoSolve({
     selected, selectedUidRef, game, inventory, filters, filtersRef, dispatch, startSolve, setSolveMode, onNotify,
   });
 
@@ -520,6 +520,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     // the cancel, or later) would otherwise replace the restored build with its
     // own results, selection and reforge context. The cancel's flush lands in
     // this same batch, before the sets below, so they win.
+    cancelRecoSolve(); // and one still waiting for its reco
     orchestratorRef.current?.cancel();
     // Clear any stale solve error so the red banner from a previous failed
     // solve doesn't linger over a freshly restored build.

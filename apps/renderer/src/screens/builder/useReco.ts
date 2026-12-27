@@ -129,6 +129,9 @@ export function useRecoSolve({ selected, selectedUidRef, game, inventory, filter
   // the banner's "Priority from outerpedia reco" until they're edited;
   // `noRecoHeroes` the heroes whose reco has no weights (not fetched again).
   const [recoLoading, setRecoLoading] = useState(false);
+  /** Bumped by `cancelRecoSolve`: a SOLVE waiting for its reco then stops. */
+  const waitRef = useRef(0);
+  const cancelRecoSolve = () => { waitRef.current++; pendingSolveRef.current = null; setRecoLoading(false); };
   const [recoPriorityFrom, setRecoPriorityFrom] = useState<Record<string, Priority>>({});
   const [noRecoHeroes, setNoRecoHeroes] = useState<ReadonlySet<string>>(() => new Set());
   const solve = async (mode: SolveMode) => {
@@ -137,7 +140,9 @@ export function useRecoSolve({ selected, selectedUidRef, game, inventory, filter
     let recoPriority: Priority | null = null;
     if (!noRecoHeroes.has(selected.uid)) {
       setRecoLoading(true);
+      const wait = ++waitRef.current;
       const r = await fetchRecoForHero(selected.uid, selected.charId, () => selectedUidRef.current);
+      if (wait !== waitRef.current) return;
       setRecoLoading(false);
       // Hero switched mid-fetch: neither solve nor touch the new hero's filters.
       if (r === null) return;
@@ -172,5 +177,5 @@ export function useRecoSolve({ selected, selectedUidRef, game, inventory, filter
     : !hasScorePriority(filters.priority, heroCannotCrit(game, inventory?.characters, selected.uid)) ? (noRecoHeroes.has(selected.uid) ? "no-reco" : "none")
       : fromReco && samePriority(fromReco, filters.priority) ? "from-reco" : null;
 
-  return { solve, solveByCp, recoLoading, priorityBanner };
+  return { solve, solveByCp, cancelRecoSolve, recoLoading, priorityBanner };
 }
