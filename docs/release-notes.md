@@ -25,6 +25,11 @@
   search use are listed.
 - **Fixed damage a little too high** for Stella, Dianne, Ember, Fortuna, Iota, Skadi and Rin: the Increased Penetration of a weapon
   or an accessory was added to the one their own attacks give. The game keeps only one.
+- **Maximums work better**: when the gems of your priority push a build past a maximum you set, the solver now swaps some of them
+  instead of dropping the build.
+- **No wasted crit gem**: a crit gem that adds nothing past 100% is always replaced, small ones too.
+- **Results stay when a search breaks**: if a second search fails, you keep the builds of the first and a line says so. The next
+  solve starts fresh.
 
 ### Teams
 - **CHC from team is gone**: use the CHC buff in the Optimizer's **Context** instead. The values you typed are kept there, for each
@@ -32,6 +37,23 @@
 - **Your in-game teams follow every change**: swapping a hero, opening a hero's page from the team screen, then fighting could leave
   the old team in the app until your next login. The team now updates a few seconds after you change it. The same goes for a
   Dimensional Singularity lineup you load. Update the plugin from Settings › Setup.
+- **Build team keeps your pick**: a build you choose by hand while it runs is no longer replaced.
+- **Keep current** no longer keeps a Talisman whose main stat a teammate already brings, and Talismans are ranked on what they add to
+  the team.
+- **+ Worklist** no longer leaves a build out only because its Chaos piece is worn by someone else.
+
+### Gear and Worklist
+- **Pieces too new for the game data are announced** instead of being silently missing.
+- **Scrap**: a +0 piece that already took some enhancement is no longer counted as sellable, and two Reactor rules with different
+  numbers of better copies each keep their own number.
+- **Worklist**: Apply is greyed out while the game is open, with the reason.
+- **You're told when something can't be saved**, for example when the disk is full.
+
+### Capture plugin and data
+- **Remove plugin leaves BepInEx in place** when another mod uses it.
+- **Fewer details in the World Boss ranking files**: the teams you open no longer keep the game's internal numbers. Update the plugin
+  from Settings › Setup.
+- **Safer game data updates**: an update cut halfway no longer leaves mixed tables behind.
 
 ## [2.10.1] — 2026-12-27
 

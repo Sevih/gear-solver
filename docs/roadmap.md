@@ -48,27 +48,10 @@ Stay focused: every feature should serve that sentence. Defer anything that does
 
 ## Next
 
-### M7 (reste) — Persistence & sharing
-- **JSON import/export** des builds/presets (partage / backup) — ✅ **livré**
-  (`lib/storage/transfer.ts` + section Backup dans Settings + 8 tests).
-- **View-state session-scoped** — ✅ **livré** : tris/filtres Inventory + filtres roster Builds en
-  `sessionStorage` (`useSessionState`), réinitialisés au lancement (`gs.builds.notes` reste durable).
-- **Versioning du snapshot `data/`** — stamp + expo ✅ **livrés** (`solver.ts` d'outerpedia → `version.json`
-  `{ hash, builtAt }`, hash de contenu stable ; affiché Settings → Data). **Reste** : l'invalidation
-  des caches localStorage au changement de hash (élaguer les SavedBuild aux `pieceUids` disparus).
-- **Édition d'équipement** — méthodes core (`equipItem`/`unequipItem`) + writer
-  `POST /api/captured/user-item` + client renderer ✅ **livrés** ; déclencheur UI ✅ **livré**
-  (bouton **« Apply to snapshot »** du Builder : popup de confirmation → réécriture atomique
-  `equipPieces` → re-import ; + flows Apply locally / Apply all de l'onglet Worklist).
-  Reste (optionnel) : un unequip par slot côté Builds.
-- **Production build path** pour `data` (bake derived + snapshot dans le bundle prod).
-
-### M8 — Packaging desktop — ✅ livré
-- Installeur (electron-builder), données embarquées (`extraResources` baking `data/derived`
-  dans `resources`, serveur local prod), mise à jour automatique (`setupAutoUpdate` /
-  `electron-updater`) et releases publiées (1.9.0 du 16/10, 1.10.0 du 17/10). **Reste** : la
-  vérification de la sync repo en prod packagé (item « Vérif sync repo en prod packagé » de
-  `docs/todo.md`).
+### M7 et M8 — Persistance, packaging — ✅ livrés
+- Export / Import de sauvegarde, Apply to snapshot, élagage des données périmées à chaque changement de tables,
+  installeurs Windows et Linux avec mise à jour automatique. Le détail est dans [changelog.md](changelog.md), ce qui
+  reste dans [todo.md](todo.md).
 
 ### Perf hot-path (au fil du profilage)
 - Accumulateur de buckets incrémental — ✅ **livré** : `aggregatePrefixBuckets` somme les
@@ -110,7 +93,7 @@ Stay focused: every feature should serve that sentence. Defer anything that does
 
 ## Guardrails (don't scope-creep)
 
-- **One game, one job.** No team-builder, damage sim, or PvP meta — just gear optimization.
+- **One game, one job.** Gear for one hero or for a team (Teams, World Boss plan); no turn-by-turn fight simulator, no PvP meta.
 - **Engine stays pure.** No DOM/Node in `packages/core`; data comes in as plain objects.
 - **Capture stays a separate piece.** The app consumes the JSON the plugin writes (or the user
   imports by hand); the engine never knows where a snapshot came from.

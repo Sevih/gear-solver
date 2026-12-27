@@ -1600,7 +1600,7 @@ apps/renderer/src/
     ├── builder/                    ← onglet Optimizer
     │   ├── BuilderScreen.tsx       ← useReducer(SolverFilters) + mise en page + changement de héros + builds/presets/reco + build sélectionné
     │   ├── useSolverSession.ts     ← orchestrator wiring : solve/cancel, estimation pré-solve, progression, résultats
-    │   ├── BuilderToolbar.tsx      ← ligne 1 (héros, Score | CP, Solve / Cancel, Filter, les neuf popovers de filtres à droite, sur une ligne) + ligne 2 (Options, Reforge, bascules, reset filters)
+    │   ├── BuilderToolbar.tsx      ← ligne 1 (héros, Score | CP, Solve / Cancel, Filter, les sept popovers de filtres à droite, sur une ligne) + ligne 2 (Options, Reforge, bascules, Empty slots, Target, Context, reset filters)
     │   ├── PriorityBanner.tsx      ← bandeau « No priority set » / « Priority from outerpedia reco »
     │   ├── SubstatPriorityPanel.tsx · SetsPanel.tsx · UniqueGearPanel.tsx (uniqueGear.ts) · PassivesPanel.tsx
     │   ├── StatFiltersPanel.tsx · RatingFiltersPanel.tsx · OptionsPanel.tsx   ← les popovers de filtres

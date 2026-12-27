@@ -6,7 +6,41 @@
 
 ---
 
+> Les vieilles marques « à contrôler » (⏳) ont été retirées le 27/12 : l'interface a trop changé depuis pour refaire ces
+> contrôles. Le texte des lignes est resté. Ce qui est encore ouvert est dans [todo.md](todo.md).
+
 ## Items de backlog clôturés (index)
+
+### 🧰 Tour de corrections (2026-12-27)
+
+**Solver**
+- ✅ Une gemme de crit qui n'apporte rien au plafond est remplacée, quelle que soit sa valeur (avant : seulement au-dessus de 102 %).
+- ✅ Un maximum dépassé à cause des gemmes de la priorité : le moteur en garde ce qui tient, puis en met d'autres, au lieu de jeter le build. Sur 200 recherches sous maximum (vraies pièces), 13 trouvent un meilleur build, aucune un moins bon. Sans maximum : 200 identiques, même temps.
+- ✅ Dans une équipe, un Talisman est classé sur ce que sa stat ajoute à celle que donnent déjà les autres membres.
+- ✅ Une seconde recherche qui échoue laisse les builds de la première, avec un bandeau. Après le plantage d'un calcul, la recherche suivante repart sur des calculs neufs.
+- ✅ « Restore » pendant l'attente d'une reco n'est plus écrasé par elle.
+- Rejoués sans écart, donc laissés tels quels : SOLVE CP avec un minimum, avec et sans tri des pièces dominées (249 calculs) ; « Allow broken sets » éteint avec un Top % bas (260 calculs).
+
+**Teams**
+- ✅ « Build team » respecte un build choisi à la main pendant le calcul ; « Keep current » ne garde plus un Talisman dont un coéquipier a pris la stat.
+- ✅ Un build périmé seulement par sa pièce Chaos part quand même dans la Worklist, qui n'en a jamais mis.
+- ✅ Les équipes sont nettoyées avec le reste quand les données du jeu changent, et tout est nettoyé après un import ou une synchro.
+
+**Gear, Worklist, import**
+- ✅ Une pièce plus récente que les données est signalée au lieu de disparaître sans rien dire. Une pièce à +0 qui a de l'expérience n'est plus comptée comme vendable. Un inventaire sans sa liste de pièces est traité comme illisible. Un Geas plus haut que les tables compte au plus haut niveau connu.
+- ✅ Deux règles « outclassed » de seuils différents gardent chacune leur nombre.
+- ✅ Un enregistrement refusé par le stockage se dit, une fois (`lib/storage/saveLocal.ts`).
+- ✅ Les « Apply » de la Worklist sont grisés jeu ouvert, comme dans l'Optimizer.
+
+**Bureau, capture, release**
+- ✅ Tables livrées plus récentes que le cache, ou cache abîmé : l'app repart des tables livrées. Une mise à jour des tables coupée en route revient en arrière.
+- ✅ Un geste arrivé pendant l'écriture du snapshot n'est plus perdu.
+- ✅ « Remove plugin » laisse BepInEx si un autre mod s'en sert.
+- ✅ Les équipes du classement World Boss ne gardent plus les numéros du jeu : héros et pièces sont renumérotés, celles déjà sur le disque au prochain ajout. Essayé hors jeu.
+- ✅ Release : tag annoté, notes écrites avant l'envoi.
+
+**Code et docs**
+- ✅ `lib/composeHero.ts` compose la fiche d'un héros, écrite quatre fois avant. STATUS réécrit, README, wiki et feuille de route remis à jour.
 
 ### 🎯 Target et Context séparés, CHC de l'équipe dans les buffs, épingle qui survit au solve (sevih, 27/12, 2026-12-27)
 
@@ -88,7 +122,7 @@
 
 ### 🏆 Teams › World Boss : « Suggest supporters » plus court (demande du 24/12, 2026-12-24)
 
-- ✅ Une seule recherche par héros pour les classer ; les quatuors et les ordres gardent les deux recherches de SOLVE CP. Environ un quart de temps en moins, mêmes quatre héros proposés sur le compte d'essai.
+- ✅ Une seule recherche par héros pour les classer ; les quatuors et les ordres gardent les deux recherches de SOLVE CP. Moins de calcul, mêmes quatre héros proposés sur le compte d'essai.
 - Ne corrige pas le plantage de la fenêtre pendant ce calcul, cause encore cherchée.
 
 ### 🩺 Un plantage de la fenêtre laisse plus de traces (demande du 24/12, 2026-12-24)
@@ -192,7 +226,7 @@
 - ✅ « Build all » dans l'ordre, supporters au Combat Power, progression visible ; « Cancel » arrête aussitôt (Build team compris).
 - ✅ Bonus de chaque position de supporter, CP total et dégâts de K, avec l'équipement porté et avec les builds (référence 1 033 154).
 - ✅ « Suggest supporters » propose les quatre ; rien n'est placé avant « Use these ».
-- ⏳ `worldBossSeasons` attend le prochain data-sync ; sans elle, le plan ne s'affiche pas.
+- `worldBossSeasons` attend le prochain data-sync ; sans elle, le plan ne s'affiche pas.
 
 ### 🧩 Gear › Scrap : une liste de règles par catégorie (demandes du 23/12, 2026-12-23)
 
@@ -439,7 +473,7 @@
 
 - ✅ `steam-uninstall.test.ts` : plugin retiré, BepInEx gardé dès qu'un autre mod est là, refus jeu ouvert, archive à mauvaise empreinte jamais extraite.
 
-### ⏳ Téléchargement de BepInEx : une erreur au lieu d'une attente sans fin (22/12) (2026-12-22)
+### Téléchargement de BepInEx : une erreur au lieu d'une attente sans fin (22/12) (2026-12-22)
 
 - ✅ Disque plein, fichier tenu ou connexion figée laissaient « Installing… » pour toujours. Le téléchargement s'arrête maintenant sur une erreur, ou après
   30 s sans rien recevoir, et efface le fichier entamé (`download.ts`). Cas rejoués en test sur un vrai serveur, empreinte fausse comprise.
@@ -1502,7 +1536,7 @@
   jamais comptés : `CBuff` n'applique BT_STAT_SINGULARITY / CHAOS_LIFT / WORLD_BOSS que dans leur mode de donjon.
   Hors `main`, le solveur ne les voit pas. Vraie capture : 8 prismes sur 5 pièces.
 - ✅ **Notes de version** (`[Unreleased]`).
-- ⏳ **Reste.** Contrôle en jeu par sevih (capture réelle : onglet Chaos, fiche et CP d'un héros équipé) ; la reco
+- **Reste.** Contrôle en jeu par sevih (capture réelle : onglet Chaos, fiche et CP d'un héros équipé) ; la reco
   `Reactor` / `Module` attend les séries quick et site 1112b ; les tables Chaos arrivent par data-sync après le
   push d'outerpedia.
 
@@ -1565,7 +1599,7 @@
   `data/curated/game-client.json` de la copie de travail d'outerpedia voisine, où la mise à jour 1.4.23 n'est
   pas encore commitée (la copie commitée d'outerpedia est identique à la nôtre ; test ignoré en CI, sans
   checkout). Hors périmètre : `npm run data:sync` l'alignera une fois la référence publiée.
-- ⏳ **Sevih :** première capture après la maintenance : vérifier qu'une pièce ascendue montre toujours son
+- **Sevih :** première capture après la maintenance : vérifier qu'une pièce ascendue montre toujours son
   passif de singularité (carte de la pièce, filtre « +15 passives »), que l'inventaire (compte de l'Overview,
   grille Pieces) ne compte ni réacteur ni module, et qu'un preset garde ses 7 pièces dans l'onglet Presets.
 
@@ -1635,7 +1669,7 @@
   `npm run typecheck` : `> tsc --noEmit` (renderer, dernier workspace, sans erreur) ; `npm test` : `Tests  1385
   passed (1385)` (renderer ; core 183, desktop 273). `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)`, les six
   d'avant.
-- ⏳ Sevih : en jeu, un héros en Swiftness à 50 % de PV, comparer sa SPD de combat à celle de l'Optimizer réglage
+- Sevih : en jeu, un héros en Swiftness à 50 % de PV, comparer sa SPD de combat à celle de l'Optimizer réglage
   actif (vérifie au passage le routage par le taux de buff de vitesse) ; idem, si l'occasion se présente, l'ATK d'un
   porteur de Revenge.
 
@@ -1688,7 +1722,7 @@
   et `cellThreshold.test.ts` inchangés et verts. `npm run typecheck` : `> tsc --noEmit` (renderer, dernier
   workspace, sans erreur) ; `npm test` : `Tests  1370 passed (1370)` (renderer ; core 183, desktop 273).
   `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)`, les six d'avant.
-- ⏳ Sevih : rejouer Min SPD 162 + Max 164 à son Top % habituel sur le héros du signalement (et Max 164 seul pour
+- Sevih : rejouer Min SPD 162 + Max 164 à son Top % habituel sur le héros du signalement (et Max 164 seul pour
   comparer : les builds à 162 ou plus doivent être les mêmes).
 
 ### ✨ Teams : la main stat des Talismans des autres membres comptée dans les stats d'un membre, non cumulable (G144) (2026-11-21)
@@ -1775,7 +1809,7 @@
   ni ligne ni champ sans buff. `npm run typecheck` : `> tsc --noEmit` (renderer, dernier workspace, sans erreur) ;
   `npm test` : `Tests  1365 passed (1365)` (renderer ; core 183, desktop 273). `npm run lint` : `✖ 6 problems (0
   errors, 6 warnings)`, les six d'avant.
-- ⏳ Sevih : sur une vraie team (par exemple un membre avec un Talisman ATK% et un autre avec un CHD), composer la
+- Sevih : sur une vraie team (par exemple un membre avec un Talisman ATK% et un autre avec un CHD), composer la
   team en jeu et comparer les stats d'un membre dans le combat (fiche en combat, team composée) à celles de
   l'Optimizer en contexte de team (bannière « Team talismans: … », colonne Projected du build porté) ; le CP de
   l'écran de team du jeu doit rester celui de l'Optimizer. Laissé, hors périmètre : l'élagage des pools (Top % <
@@ -1838,7 +1872,7 @@
   périmée (raison, Talisman cerclé, « + Worklist (1) »). `npm run typecheck` : `> tsc --noEmit` (renderer, dernier
   workspace, sans erreur) ; `npm test` : `Tests  1355 passed (1355)` (renderer ; core 183, desktop 273). `npm run
   lint` : `✖ 6 problems (0 errors, 6 warnings)`, les six d'avant.
-- ⏳ Sevih : Build team sur une team dont deux membres prenaient le même Talisman ATK% → le second reçoit une autre
+- Sevih : Build team sur une team dont deux membres prenaient le même Talisman ATK% → le second reçoit une autre
   main stat ; avant de relancer, sa ligne dit « Stale — same talisman main stat as ‹membre 1› (member 1) ».
   Laissé, comme pour l'exclusion de pièces de G139 : « Keep current » verrouille le Talisman porté sans passer par
   le filtre, il peut donc garder une main stat réservée (le build sortira alors périmé). Hors périmètre : modéliser
@@ -1881,7 +1915,7 @@
   aucun build pour le membre 2 ; la même gemme sur le Talisman d'un héros hors team → sertie, borne tenue (vérifié
   rouge sans la garde de `buildGemPool`). `npm run typecheck` : `> tsc --noEmit` (renderer, dernier workspace, sans
   erreur) ; `npm test` : `Tests  1342 passed (1342)` (renderer ; core 183, desktop 273).
-- ⏳ Sevih : en jeu, une team dont le membre 1 retient un Talisman serti de gemmes utiles au membre 2 → « Optimize → »
+- Sevih : en jeu, une team dont le membre 1 retient un Talisman serti de gemmes utiles au membre 2 → « Optimize → »
   du membre 2 ne les lui propose plus (Build team pareil). Hors périmètre, non touché : le libellé du scope grisé
   (`TEAM_SCOPE_LOCK`) et la bannière de l'Optimizer ne parlent que des pièces ; une gemme allouée au membre 1 depuis
   le Talisman d'un héros hors team reste offerte au membre 2 (la règle porte sur les gemmes serties dans les pièces
@@ -1950,10 +1984,10 @@
   lot. `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)`, les six d'avant. Docs : `docs/solver.md` +
   `wiki/Solver.md` (paragraphe « Build team », carte des fichiers), `wiki/Using-the-App.md`, `docs/reference.md` +
   `wiki/Engine-Reference.md` (§1.6, index des tests), `docs/architecture.md` + `wiki/Architecture.md`.
-- ⏳ **À contrôler à l'écran par Sevih** (pas de banc graphique) : Build team sur « GR PCU Ep1 » → quatre builds sans
+- **À contrôler à l'écran par Sevih** (pas de banc graphique) : Build team sur « GR PCU Ep1 » → quatre builds sans
   pièce en commun, le 1er au moins aussi bon que son build seul (Optimize → + SOLVE, même mode) ; Cancel au milieu
   (le membre en cours finit, les suivants gardent leur build) ; puis « + Worklist ».
-- ⏳ **Laissé.** Pendant un passage, le SOLVE de l'Optimizer n'est pas grisé (la consigne ne grise que « Build team ») :
+- **Laissé.** Pendant un passage, le SOLVE de l'Optimizer n'est pas grisé (la consigne ne grise que « Build team ») :
   lancé quand même, il tourne sur son propre pool en même temps que le passage, plus lentement, sans mélange de
   résultats — à griser aussi si Sevih le veut. Les contrôles d'édition de la team (ordre, Remove, + Add hero) restent
   actifs pendant son passage : le passage suit l'ordre et les filtres du départ, et la règle de péremption signale
@@ -2014,9 +2048,9 @@
   desktop `1 failed | 272 passed (273)`, déjà en échec sur `HEAD` et hors de ce lot : `game-client.test.ts` compare
   `apps/desktop/src/game-client.json` (client 1.4.19 du 20/10) à la copie locale d'outerpedia (1.4.22 du 20/11) ; la CI
   le saute (pas de checkout), `npm run data:sync` le réaligne.
-- ⏳ Sevih : sur un vrai compte, clic droit Min puis Max sur une stat, le crit et le CP d'une ligne qui n'est pas la
+- Sevih : sur un vrai compte, clic droit Min puis Max sur une stat, le crit et le CP d'une ligne qui n'est pas la
   première → le solve repart seul et la ligne reste dans les résultats.
-- ⏳ Hors lot : la copie `apps/desktop/src/game-client.json` en retard sur outerpedia (voir ci-dessus).
+- Hors lot : la copie `apps/desktop/src/game-client.json` en retard sur outerpedia (voir ci-dessus).
 
 ### 👥 Onglet Teams : une équipe par combat, membres ordonnés aux filtres propres, Optimizer en contexte de team, + Worklist (G139) (2026-11-21)
 - ✅ **Pourquoi.** Demande du 21/11 : on ne buildait que globalement (le roster entier pris en compte : rangs des
@@ -2103,11 +2137,11 @@
   (écrans), `docs/solver.md` + `wiki/Solver.md` (Options, Presets « entre Optimizer et Teams », section « Onglet
   Teams », carte des fichiers), `docs/reference.md` + `wiki/Engine-Reference.md` (§1.6 règle des pièces d'un
   membre, index des tests).
-- ⏳ **À contrôler à l'écran par Sevih** (pas de banc graphique) : créer « GR PCU Ep1 » avec 4 héros, régler
+- **À contrôler à l'écran par Sevih** (pas de banc graphique) : créer « GR PCU Ep1 » avec 4 héros, régler
   l'ordre (glisser et ▲ / ▼), « Optimize → » sur le 2e (bannière « Team: GR PCU Ep1 · ‹héros› (2/4) », Equipped items
   grisé sur All, pièces du build du 1er absentes des résultats, pièces d'un héros hors team proposées), « Use for
   team », retour sur Teams avec le build, puis « + Worklist » (un toast pour la team, entrées en tête de la Worklist).
-- ⏳ **Laissé.** Les filtres des membres ne sont pas élagués à un changement de données (`gs.teams` hors
+- **Laissé.** Les filtres des membres ne sont pas élagués à un changement de données (`gs.teams` hors
   `PRUNED_KEYS` ; le test du registre fixe la liste des clés élaguées) : un set ou un effet disparu d'un patch reste
   dans les filtres d'un membre jusqu'à son prochain chargement dans l'Optimizer (l'élagage des filtres vivants
   s'applique alors) — à ajouter si Sevih le veut. Le bouton qui builde toute la team d'un coup est G140.
@@ -2139,7 +2173,7 @@
   renderer `Tests  1278 passed (1278)` ; `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)`, comme avant. Docs :
   `wiki/Using-the-App.md` (Settings › Backup : le set homonyme écarté, le Scrap default qui pointe mon set de même
   nom ou reste le mien), `docs/reference.md` + `wiki/Engine-Reference.md` (ligne de `transfer.test.ts`, 33 tests).
-- ⏳ **Laissé.** À voir sur une vraie sauvegarde : importer un fichier dont un set Gear porte le nom d'un des miens et
+- **Laissé.** À voir sur une vraie sauvegarde : importer un fichier dont un set Gear porte le nom d'un des miens et
   sert de Scrap default → Gear › Scrap s'ouvre sur mon set de ce nom. Le reste de la sauvegarde n'est pas touché.
 
 ### 🧮 Parseur : seuils d'enchantement au taux du modèle (enchantCostRate), ligne Hit AP / Kill AP des EE à +1 et plus (G137) (2026-11-15)
@@ -2181,7 +2215,7 @@
   core `Tests  183 passed (183)` (+10), desktop `Tests  273 passed (273)`, renderer `Tests  1275 passed (1275)` ;
   `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)`, comme avant. Docs : `docs/data-schema.md` +
   `wiki/Data-Schema.md` (ligne `Exp`, paragraphe `enchantCostRate`, ligne Hit AP / Kill AP de l'EE).
-- ⏳ **Laissé.** Le contrat n'arrive aux installations qu'au push d'outerpedia `main` (A89) : d'ici là l'app
+- **Laissé.** Le contrat n'arrive aux installations qu'au push d'outerpedia `main` (A89) : d'ici là l'app
   installée garde la courbe brute et aucune ligne d'AP, sans erreur. À voir sur la capture : une arme Festival +10
   lue +10, la carte d'une EE ≥ +1 avec sa ligne. Effets visibles attendus : le filtre « mains » de l'Inventory
   propose Hit AP / Kill AP dès qu'une EE ≥ +1 est dans le périmètre (comme il propose déjà les mains combat-only
@@ -2237,7 +2271,7 @@
   `> tsc --noEmit` (dernière ligne, renderer, sans erreur) ; `npm test` : `Tests 1275 passed (1275)` (renderer ; 171
   dans core, 273 dans desktop, 267 avant) ; `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)`, comme avant. Pas
   de changement visuel. Aucun passage de `docs/` ni de `wiki/` ne décrivait la garde : rien d'autre à corriger.
-- ⏳ À voir sur le fixe : l'app installée (Electron, `127.0.0.1:<port>`) et `npm run dev` (Vite, `localhost:5173`)
+- À voir sur le fixe : l'app installée (Electron, `127.0.0.1:<port>`) et `npm run dev` (Vite, `localhost:5173`)
   doivent tout faire comme avant (Equip / Apply, stat-locks, Uninstall du plugin, Wipe), sans ligne
   `refused … non-local Host/Origin` ni `not application/json` dans `desktop.log`. Gain de vitesse non mesuré : deux
   `stat` au lieu d'une lecture et d'un parse du journal par tick de 5 s, partie de jeu ouverte.
@@ -2289,7 +2323,7 @@
   sans erreur) ; `npm test` : `Tests 1275 passed (1275)` (renderer, 1261 avant ; 171 et 267 dans les autres
   workspaces) ; `npm run lint` : `✖ 6 problems (0 errors, 6 warnings)` (7 avant : l'avertissement « Cannot access refs
   during render » d'`App.tsx` sur le `refreshRef` du suiveur a disparu avec son déplacement). Pas de changement visuel.
-- ⏳ Rien de mesuré en vrai : les gains sont raisonnés (O(inventaire) → O(8) par build, une lecture de 19 tables et un
+- Rien de mesuré en vrai : les gains sont raisonnés (O(inventaire) → O(8) par build, une lecture de 19 tables et un
   import en moins par écriture, plus de re-rendu toutes les 5 s). À voir sur la capture : un Equip suivi de 10 s sans
   second import dans le journal, la frappe d'un min fluide sur 1 000 lignes.
 
@@ -2337,9 +2371,9 @@
 - ✅ **Docs.** `docs/solver.md` / `wiki/Solver.md` (Filter / ✕ : la sélection reste ; Saved builds : la solve en cours
   est annulée), `wiki/Using-the-App.md` (mêmes deux points), `docs/reference.md` / `wiki/Engine-Reference.md` (ligne
   `builderScreenState.test.ts` de la table des tests).
-- ⏳ À vérifier par Sevih dans l'app : Filter, sélection d'une ligne, ✕ (la même ligne reste en surbrillance, les
+- À vérifier par Sevih dans l'app : Filter, sélection d'une ligne, ✕ (la même ligne reste en surbrillance, les
   cartes ne changent pas) ; Restore pendant une longue solve (le build restauré reste, plus de « Solving… »).
-- ⏳ Hors périmètre, repéré : un Restore pendant la récupération de la reco (« Loading reco… », `solving` encore à faux)
+- Hors périmètre, repéré : un Restore pendant la récupération de la reco (« Loading reco… », `solving` encore à faux)
   n'annule rien, la solve part ensuite et remplace le build restauré (lot à part si c'est gênant).
 
 ### ⚡ Solver : composition unique au CHC additif, buckets cumulés, chunks weapon × helmet, seaux en tableau typé (G133) (2026-11-15)
@@ -2407,7 +2441,7 @@
 - ✅ **Docs.** `docs/solver.md` / `wiki/Solver.md` (phase 4 partition, phase 5 compose, merge, § Gems pré-gem CHC,
   §7.3, 7.4, 7.4b, 7.10, § 8 perf, carte des fichiers), `docs/reference.md` / `wiki/Engine-Reference.md` (§ 2.6 buckets
   typés, table des tests), `docs/architecture.md` / `wiki/Architecture.md` (flux de données).
-- ⏳ **À voir par Sevih.** Un solve réel dans l'app sur le fixe et sur le portable (temps du pied de page, « Copy Debug
+- **À voir par Sevih.** Un solve réel dans l'app sur le fixe et sur le portable (temps du pied de page, « Copy Debug
   Info » : `chunks` doit valoir le nombre de workers). Hors périmètre, relevé : `collapseTalismanVariants` au merge ne
   peut plus rien retirer (une signature ne s'étend plus sur deux chunks), gardé comme garde-fou.
 
@@ -2461,7 +2495,7 @@
   warnings)`, comme avant.
 - ✅ **Docs.** `docs/solver.md` / `wiki/Solver.md` (Gems : l'anti-overshoot en SOLVE CP sans priorité garde le
   meilleur CP ; bornes minimales : manque mesuré sur la fiche sans gemmes, clé du memo).
-- ⏳ Observé, hors périmètre : sur Eternal à ATK ≥ 4 400 tout rond, l'allocation servie pose 5 gemmes ATK alors que 4
+- Observé, hors périmètre : sur Eternal à ATK ≥ 4 400 tout rond, l'allocation servie pose 5 gemmes ATK alors que 4
   donnent 4 400 pile (dès 4 395, elle en pose 4). C'est l'arrondi vers le haut du manque au pas de 10 (clé du memo),
   qui dépasse la somme des 4 gains estimés : prudent par construction, au prix d'une gemme de priorité. Le prune de
   dominance CP ne retrouve pas une monotonie stricte avec le max des deux allocations (la réallocation dépend du CHC
@@ -2487,7 +2521,7 @@
   workspaces) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
 - ✅ **Docs.** `wiki/Using-the-App.md` (The piece cards), `docs/solver.md` / `wiki/Solver.md` (cartes de pièces :
   la carte de la bande n'a plus ni slot ni classe, `dense` sans « ‹Classe› Exclusive »).
-- ⏳ À voir par Sevih en vrai : une pièce de classe dans la bande (accessoire, EE) se distingue désormais seulement
+- À voir par Sevih en vrai : une pièce de classe dans la bande (accessoire, EE) se distingue désormais seulement
   par son nom, aucune infobulle ne porte la classe.
 
 ### 🧮 Solver : gemmes serties comptées à leur valeur fixe, paliers de stat de nouveau monotones (G130) (2026-11-15)
@@ -2530,7 +2564,7 @@
   garde 4 ticks, 2 reforges, 12 %. Aucun test existant n'encodait le surcompte. `npm run typecheck` : vert
   (`tsc --noEmit`, sans sortie) ; `npm test` : `Tests  1240 passed (1240)` (renderer, 111 fichiers), core 267,
   desktop 171 ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Suivi possible (hors périmètre).** Exporter `OptionFactor` et `OptionMaxValue` dans `options.json` côté
+- **Suivi possible (hors périmètre).** Exporter `OptionFactor` et `OptionMaxValue` dans `options.json` côté
   outerpedia pour appliquer la règle générale du client `min(v + Level × f, max)` à toutes les lignes au lieu du test
   « est une gemme ». Vu au passage dans `serveMinFilters` : le manque est mesuré sur la fiche AVEC l'allocation
   appliquée, mais `allocateGemsServingMins` repart de zéro, donc les gemmes de la stat déjà posées ne sont pas
@@ -2571,7 +2605,7 @@
   warnings)`, comme avant.
 - ✅ **Docs.** `wiki/Using-the-App.md` (The piece cards, Compact result cards, Presets), `docs/solver.md` /
   `wiki/Solver.md` (cartes de pièces, mode compact, état d'équipement, presets du jeu).
-- ⏳ À voir par Sevih en vrai : la place de « preset ‹noms› » sur la carte compacte (ligne à droite sous l'en-tête
+- À voir par Sevih en vrai : la place de « preset ‹noms› » sur la carte compacte (ligne à droite sous l'en-tête
   plutôt que collée sous l'icône) et la troncature des noms longs (`max-w-40` en pleine) ; la ligne qualité + effet
   quand une pièce porte deux effets Singularity dans une colonne étroite (les libellés se tronquent, la qualité
   garde sa place).
@@ -2625,7 +2659,7 @@
   warnings)`, comme avant.
 - ✅ **Docs.** `wiki/Using-the-App.md` (Optimizer › The results table, puce « Compare two builds » ; The selected
   build), `docs/solver.md` / `wiki/Solver.md` (tableau des résultats, plan des fichiers).
-- ⏳ À voir par Sevih en vrai : la lisibilité du panneau en fenêtre normale (grille de stats au milieu, deux blocs
+- À voir par Sevih en vrai : la lisibilité du panneau en fenêtre normale (grille de stats au milieu, deux blocs
   de tuiles) et en Compact ; les tuiles montrent les pièces telles que capturées (pas la projection de reforge des
   cartes de la bande). Hors périmètre, non fait : sauvegarder une comparaison, comparer plus de deux builds.
 
@@ -2678,7 +2712,7 @@
   et arborescence), inventaires de tests (`docs/reference.md`, `wiki/Engine-Reference.md`).
 - ✅ **Vérification.** `npm run typecheck` (dernière ligne `> tsc --noEmit`, sans erreur), `npm test` (dernière ligne
   `Tests  1219 passed (1219)`), `npm run lint` (`✖ 7 problems (0 errors, 7 warnings)`, comme avant).
-- ⏳ **Pour Sevih.** Coup d'œil dans l'app : le délai de 400 ms (trop court en traversant la bande ?), la position de
+- **Pour Sevih.** Coup d'œil dans l'app : le délai de 400 ms (trop court en traversant la bande ?), la position de
   l'infobulle au-dessus d'une carte pleine (elle ne se retourne pas sous la carte si la place manque en haut), et le
   Talisman / l'EE dont seules les gemmes changent : même uid, donc « Already equipped » alors que le build re-socket
   les gemmes (la carte montre l'allocation) — à dire si l'infobulle doit alors parler des gemmes. Hors périmètre
@@ -2754,7 +2788,7 @@
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` (sans erreur) ; `npm test` → core « Tests 169 passed
   (169) », desktop « Tests 267 passed (267) », renderer « Tests 1210 passed (1210) » (dernière ligne) ; `npm run lint`
   → « ✖ 7 problems (0 errors, 7 warnings) », comme avant. Rien de `apps/desktop/release/` ni de `dist/` commité.
-- ⏳ **Sevih** sur le fixe, installeur Windows : le même banc (1er lancement à userData vide, dossier attendu
+- **Sevih** sur le fixe, installeur Windows : le même banc (1er lancement à userData vide, dossier attendu
   `%APPDATA%\@gear-solver\desktop\outerpedia-cache` à confirmer ; 2e lancement instantané ; Wi-Fi coupé à userData vide
   = démarrage sur la graine sans plantage). À décider : un `offline` au lancement mérite-t-il un mot (toast ou ligne
   dans Data & updates), aujourd'hui muet par choix de `App.tsx` ; et les 403 de jsDelivr sur outerpedia (dépôt au-delà
@@ -2801,7 +2835,7 @@
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` (sans erreur) ; `npm test` → core « Tests 169 passed
   (169) », desktop « Tests 263 passed (263) », renderer « Tests 1210 passed (1210) » (dernière ligne) ;
   `npm run lint` → « ✖ 7 problems (0 errors, 7 warnings) », comme avant.
-- ⏳ **Sevih** sur le fixe : Gear › Pieces, onglet Gear, un preset Casque + une sub qu'aucun casque ne porte →
+- **Sevih** sur le fixe : Gear › Pieces, onglet Gear, un preset Casque + une sub qu'aucun casque ne porte →
   valeur grisée dans la modale, ligne ambre au-dessus du tri, rien de retiré ; un clic sur une puce d'emplacement la
   retire comme avant.
 
@@ -2840,7 +2874,7 @@
   (`docs/reference.md`, `wiki/Engine-Reference.md`).
 - ✅ **Vérification.** `npm run typecheck` (dernière ligne `> tsc --noEmit`, sans erreur), `npm test` (dernière ligne
   `Tests  1203 passed (1203)`), `npm run lint` (`✖ 7 problems (0 errors, 7 warnings)`, comme avant).
-- ⏳ **Pour Sevih.** Coup d'œil dans l'app : une arme à deux main stats à long nom (« Critical Damage » coupé ?) et
+- **Pour Sevih.** Coup d'œil dans l'app : une arme à deux main stats à long nom (« Critical Damage » coupé ?) et
   un nom de pièce long sur deux lignes à côté de « Never used — click to allow » sur une colonne de 320 px ; en
   compact, un nom de set long à côté des étoiles, du portrait et de l'icône. La carte de Gear › Pieces change aussi
   (même `GearCardPanel`) : « Never use » y monte en haut à droite, « Optimize wearer → » reste en bas.
@@ -2919,7 +2953,7 @@
   263) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
 - ✅ **Docs.** `docs/release-notes.md › [Unreleased]` : une ligne « Electron 45 », comme pour la montée 44.
   `docs/STATUS.md`, `docs/todo.md`, le README et `wiki/` ne citent aucune version bumpée : inchangés.
-- ⏳ **Sevih** : banc Windows de l'installeur sur le fixe (lancement, Settings › Setup, capture au lobby,
+- **Sevih** : banc Windows de l'installeur sur le fixe (lancement, Settings › Setup, capture au lobby,
   auto-update depuis la 2.0.0) avant la prochaine release ; fermer ou laisser Dependabot fermer #52, #46, #44 et
   #41 après le push ; #43 reste ouverte jusqu'au lot plugin-react 6 + Vite 8 ; décider d'un `npm audit fix`
   (lock seul) pour `joi`.
@@ -2972,7 +3006,7 @@
   « Presets » (le terme retenu) ; le libellé « LV ‹n› » des lignes de sous-stats des cartes (`design/GearCard.tsx`),
   qui affiche le total de ticks (base + reforges) et non le palier de base : le glossaire ne bannit « LV » que comme
   synonyme de Tier, et le renommer serait un changement visuel non demandé.
-- ⏳ **Pour Sevih.** Dire si « LV ‹n› » des cartes doit devenir autre chose (ticks ?) ; rien d'autre.
+- **Pour Sevih.** Dire si « LV ‹n› » des cartes doit devenir autre chose (ticks ?) ; rien d'autre.
 
 ### 🔺 Optimizer, colonne « to do » : l'ascension comptée en +10R9 (G121) (2026-11-07)
 - ✅ **Pourquoi.** En reforge +10R9 (`ascended10`), la cellule « to do » et son infobulle ne disaient jamais
@@ -2996,7 +3030,7 @@
 - ✅ **Docs.** `docs/solver.md` + `wiki/Solver.md` (colonne « to do » : le critère d'ascension, la phrase « en +10R9
   l'ascension n'est pas listée » retirée), `docs/reference.md` + `wiki/Engine-Reference.md` (`buildTodo` 9 tests).
   `wiki/Using-the-App.md` reste juste (« still to be enhanced, reforged or ascended »), non touché.
-- ⏳ **Sevih, sur le fixe** : Optimizer en reforge +10R9 avec une 6★ Unique +10 R6 non ascendue dans un build → la
+- **Sevih, sur le fixe** : Optimizer en reforge +10R9 avec une 6★ Unique +10 R6 non ascendue dans un build → la
   cellule « to do » la compte et son infobulle dit « …, 3 reforges, 1 to ascend » ; une pièce déjà ascendue ou une
   pièce non Unique n'y ajoute pas d'ascension.
 
@@ -3030,7 +3064,7 @@
   table dans ce commit. `npm run typecheck` : `tsc --noEmit` sans erreur. `npm test` : core `Tests  169 passed
   (169)`, desktop `Tests  263 passed (263)`, renderer `Tests  1197 passed (1197)`. `npm run lint` : `✖ 7 problems
   (0 errors, 7 warnings)`, le même compte qu'avant.
-- ⏳ **Sevih.** Premier vrai run à surveiller (`gh workflow run data-sync.yml` ou le run de 09:00 UTC) : il poussera
+- **Sevih.** Premier vrai run à surveiller (`gh workflow run data-sync.yml` ou le run de 09:00 UTC) : il poussera
   les tables 1.11.601 sur `main`. La PR `data-sync/*` encore ouverte (#54) et sa branche ne sont plus fermées par le
   workflow : à fermer à la main. Hors périmètre, repéré : `data-sync.yml` épingle `actions/checkout`
   v4.4.0, `ci.yml` v7.0.1.
@@ -3055,7 +3089,7 @@
 - ✅ **Tests.** `npm run typecheck` : `tsc --noEmit` sans erreur. `npm test`, identique sur les deux tables : core
   `Tests  169 passed (169)`, desktop `Tests  263 passed (263)`, renderer `Tests  1197 passed (1197)`.
   `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, le même compte qu'avant.
-- ⏳ Rien : la PR `data-sync` apporte la table 1.11.601.
+- Rien : la PR `data-sync` apporte la table 1.11.601.
 
 ### 🧭 Neuf popovers de filtres sur une ligne, Options en tête de la ligne Reforge (G118) (2026-11-05)
 - ✅ **Pourquoi.** Demande de Sevih du 05/11, après G117 : le bloc de deux lignes de cinq popovers ne lui allait
@@ -3095,7 +3129,7 @@
 - ✅ **Docs.** `docs/solver.md` et `wiki/Solver.md` (popovers de filtres : neuf sur une ligne, `align` mesurés,
   seuil de largeur ; ligne 2 : Options en tête ; arborescence), `wiki/Using-the-App.md` (paragraphe des
   popovers), `docs/reference.md` et `wiki/Engine-Reference.md` (ligne `builderToolbar.test.ts` : 4 tests).
-- ⏳ Sevih, sur le fixe : les neuf boutons sur une ligne à droite du héros (à 1280 px ils passent sous le héros,
+- Sevih, sur le fixe : les neuf boutons sur une ligne à droite du héros (à 1280 px ils passent sous le héros,
   voir plus haut : à juger dans la taille de fenêtre habituelle), Options en premier sur la ligne de Reforge, et
   chaque panneau ouvert reste dans la barre (Accessories, ouvert à gauche, est le plus juste).
 
@@ -3139,7 +3173,7 @@
 - ✅ **Docs.** `docs/solver.md` et `wiki/Solver.md` (popovers de filtres : deux lignes de cinq, `h-6`, `align` par
   bouton ; arborescence), `wiki/Using-the-App.md` (paragraphe des popovers), `docs/reference.md` et
   `wiki/Engine-Reference.md` (ligne `builderToolbar.test.ts` : 5 tests, deux lignes).
-- ⏳ Sevih, sur le fixe : à 1280 px, deux lignes de cinq boutons à droite du héros, Reforge / Maxed only /
+- Sevih, sur le fixe : à 1280 px, deux lignes de cinq boutons à droite du héros, Reforge / Maxed only /
   Transistone potential sur leur ligne en dessous, et chaque panneau ouvert (Priority et Mains compris, qui
   s'ouvrent maintenant vers la gauche) reste dans la barre ; Ratings, à 7 px du bord sans badge, est le plus juste.
 
@@ -3197,11 +3231,11 @@
   colonne « to do » et la marque dans la table des résultats), `wiki/Using-the-App.md` (+15 passives : le passif
   requis compte ; la table : « to do »), `docs/reference.md` + `wiki/Engine-Reference.md` (`passivePicks` 7 tests,
   `requestedPassives` et `buildTodo` 7 tests chacun).
-- ⏳ **Remarque, hors périmètre.** En +10R9 le plafond n'est pas `ascended` (`reforgePlansOf`) : la règle demandée ne
+- **Remarque, hors périmètre.** En +10R9 le plafond n'est pas `ascended` (`reforgePlansOf`) : la règle demandée ne
   liste donc pas l'ascension, alors que les 3 reforges en plus l'exigent ; la pièce compte bien « à faire » (par ses
   reforges). Dire « 1 to ascend » aussi en +10R9 demanderait une règle sur le budget (`budget > maxReforgesOf` non
   ascendé) : à décider.
-- ⏳ **Sevih, sur le fixe** : Optimizer › +15 passives › Weapon › « DS DMG+ » required → la colonne DMG UP% monte de
+- **Sevih, sur le fixe** : Optimizer › +15 passives › Weapon › « DS DMG+ » required → la colonne DMG UP% monte de
   la valeur du passif de l'arme retenue, avec le « +15 » et son tooltip ; la même puce en off → la colonne
   redescend ; la colonne « to do » lit 0 sur un build de pièces +15 R9 et compte les pièces à monter sinon, le
   tooltip détaille ; en reforge Off, plus de colonne « to do ».
@@ -3256,7 +3290,7 @@
   + `wiki/Solver.md` (dix popovers, sections Weapons / Accessories / Talismans et +15 passives, le `GradePicker`,
   l'arborescence), `docs/reference.md` + `wiki/Engine-Reference.md` (lignes `builderToolbar`, `singularityPassives`
   10 tests, `passivesPanel` 6 tests, `effectPanels` 4 tests).
-- ⏳ **Sevih, sur le fixe.** Les quatre boutons sur une ligne à 1280 px (pas vu à l'écran ici, `npm run dev` hors
+- **Sevih, sur le fixe.** Les quatre boutons sur une ligne à 1280 px (pas vu à l'écran ici, `npm run dev` hors
   périmètre : estimation seulement : les dix boutons font ~920 px, plus que la place à droite du héros, donc le bloc
   passe sur sa propre ligne et devrait y tenir ; sinon le `flex-wrap` du bloc fait la suite) ; les talismans reconnaissables à leur image ; le grade minimum
   choisi sur les lettres colorées (Optimizer et Gear) ; un solve avec « DS DMG+ ≥ A » required donne le même pool
@@ -3342,7 +3376,7 @@
   absente reste visible et retirable dans le modal. La puce de règle Scrap trie les libellés (ordre stable), sans
   suivre l'ordre de la table. Le catalogue des passifs n'est pas filtré par la classe du héros, à la différence des
   effets d'arme.
-- ⏳ **Sevih, sur le fixe** : Optimizer › Effects › Weapon › « DS DMG+ » required, grade A → le solve ne propose que
+- **Sevih, sur le fixe** : Optimizer › Effects › Weapon › « DS DMG+ » required, grade A → le solve ne propose que
   des armes +15 avec ce passif en A, S ou S+ ; la même puce en excluded → aucune arme avec ce passif ; Gear › Filter ›
   +15 passive « DS DMG+ », Min grade A → seules ces pièces dans la grille, et la puce de règle Scrap lit
   `DS DMG+ ≥ A`.
@@ -3400,13 +3434,13 @@
   `npm run typecheck` → `tsc --noEmit` sans sortie, code 0 ; `npm test` → « Tests  1173 passed (1173) » (dont
   `equip-events.test.ts` 58 tests) ; `npm run lint` → « ✖ 7 problems (0 errors, 7 warnings) », aucun dans les
   fichiers de ce lot (tous dans `apps/renderer/src`).
-- ⏳ Sevih sur le fixe (plugin 0.5.4 par Settings › Setup › Update plugin jeu fermé, ou la prochaine
+- Sevih sur le fixe (plugin 0.5.4 par Settings › Setup › Update plugin jeu fermé, ou la prochaine
   build) : un custom craft, une fusion simple et une fusion totale → la pièce ou les gemmes dans Gear sans repasser
   au lobby, et les piles consommées au bon compte. À regarder dans la ligne `/item/gemMerge` d'`equip-events.ndjson` :
   `UseItemList` porte-t-il bien les piles utilisées (avec leur nouveau compte, 0 compris) ? Sinon, en fusion simple,
   le −1 d'une pile absente d'`UseItemList` serait rejoué à chaque nouvelle ligne du journal jusqu'au lobby (le
   follower rejoue tout le journal sur le snapshot déjà plié), et il faudra revoir le pli.
-- ⏳ Suites possibles, hors périmètre : `item/craftConsume` et `item/craftRecycle` (matériaux et assets seulement),
+- Suites possibles, hors périmètre : `item/craftConsume` et `item/craftRecycle` (matériaux et assets seulement),
   `remains/move`, `character/recall`, `character/trustEnchant`.
 
 ### 🎁 Capture : les pièces obtenues en jeu entrent dans Gear sans repasser au lobby (plugin 0.5.3) (G112) (2026-11-05)
@@ -3465,7 +3499,7 @@
   qu'un `UpdateItem` (quantité), et une entrée à `Quantity` 0 l'ôte ou n'est pas créée ; le pli, lui, upserte
   l'entrée entière (même résultat tant que le serveur envoie l'état courant, ce qu'il fait ; une récompense à
   quantité 0 n'a pas été observée).
-- ⏳ **Sevih, sur le fixe** (plugin 0.5.3 par Settings › Setup › Update plugin jeu fermé, ou la prochaine
+- **Sevih, sur le fixe** (plugin 0.5.3 par Settings › Setup › Update plugin jeu fermé, ou la prochaine
   build) : finir un stage qui lâche une pièce, ou un sweep, ou une invocation d'équipement → la pièce est dans
   Gear sans repasser au lobby ; `equip-events.ndjson` porte la ligne `/dungeon/complete` (ou
   `/recruit/equip/recruit`).
@@ -3527,7 +3561,7 @@
   § Scrap (règles, `+ Rule`, `×`, l'union, Use for Scrap / Drop from Scrap, le lien à plusieurs noms),
   `docs/reference.md` et `wiki/Engine-Reference.md` (lignes `gearScreen` 10, `transfer` 30, `sessionViewState`,
   nouvelle ligne `scrapRules` 10).
-- ⏳ Sevih sur le fixe : Gear › Scrap, `+ Rule`, règle 2 = 5★ seul, règle 1 ramenée à 6★ not ≥ 3/3/2/X → la grille
+- Sevih sur le fixe : Gear › Scrap, `+ Rule`, règle 2 = 5★ seul, règle 1 ramenée à 6★ not ≥ 3/3/2/X → la grille
   montre les deux populations, le Scrap value card les compte ensemble ; `×` sur la règle 2 → retour à une règle ;
   dans Filter › Filter sets, Use for Scrap sur un second set → le lien porte les deux noms et Scrap rouvre sur deux
   règles (clic sur le lien).
@@ -3562,7 +3596,7 @@
   Release` : « 0 Erreur(s) » ; `npm run typecheck` : vert (dernière ligne `> tsc --noEmit` du renderer, code 0) ;
   `npm test` : « Tests  1119 passed (1119) » (desktop « Tests  249 passed (249) ») ; `npm run lint` : « ✖ 7 problems
   (0 errors, 7 warnings) », le même compte qu'avant le lot.
-- ⏳ Sevih sur le fixe (plugin 0.5.2 par Settings › Setup › **Update plugin** jeu fermé, ou la prochaine
+- Sevih sur le fixe (plugin 0.5.2 par Settings › Setup › **Update plugin** jeu fermé, ou la prochaine
   build) : Singularity ou World Boss › Lineup Record › Restore Team → l'onglet Heroes / Presets montre les pièces
   sur les bons héros sans relancer le jeu ; `equip-events.ndjson` porte la ligne `/singularity/loadDeck`.
 
@@ -3610,7 +3644,7 @@
   valeur non chaîne ignorée) ; `keys.test.ts` (littéraux `"gs.` ↔ registre) passe. `npm run typecheck` : `> tsc
   --noEmit` sans erreur ; `npm test` : `Tests  1119 passed (1119)` ; `npm run lint` : `✖ 7 problems (0 errors, 7
   warnings)`.
-- ⏳ **Pour Sevih (build suivante).** Dans Gear › Scrap, Filter, choisir un set, Use for Scrap, fermer ;
+- **Pour Sevih (build suivante).** Dans Gear › Scrap, Filter, choisir un set, Use for Scrap, fermer ;
   changer d'onglet et revenir : Scrap s'ouvre dessus (la clé de session doit être vide : elle l'est au lancement) ;
   relancer l'app : toujours dessus ; le lien à droite de la barre des slots porte son nom. Hors périmètre : pendant
   une même session, Scrap garde ses filtres de session déjà posés ; le lien les remet sur le nouveau défaut.
@@ -3678,7 +3712,7 @@
   `reforgeDefaults.test.ts` passent sans changement. `npm run typecheck` : `> tsc --noEmit` sans erreur (code 0) ;
   `npm test` : `Tests  1110 passed (1110)` (renderer, dernière ligne ; desktop 247, core 169) ; `npm run lint` :
   `✖ 7 problems (0 errors, 7 warnings)`.
-- ⏳ Contrôle visuel par Sevih sur la build suivante : cartes de l'Optimizer à ~224 px et ~400 px de colonne
+- Contrôle visuel par Sevih sur la build suivante : cartes de l'Optimizer à ~224 px et ~400 px de colonne
   (rien ne déborde, rien ne se chevauche, nom sur deux lignes), grille 4 × 2 / 4 + 3 sur fenêtre large, fenêtre
   réduite jusqu'à ce que les popovers passent à la ligne (Sets et Effects s'ouvrant vers la gauche), survol et clic
   des tranches de la barre de qualité. Écart au cahier à valider : le plafond de quatre colonnes dans le `minmax`
@@ -3723,7 +3757,7 @@
   dans l'arbre), core 169 ;
   dans l'arbre partagé, `gearCard.test.ts` et `compactCard.test.ts` échouent sur le `GearCard.tsx` modifié par ce
   lot parallèle, sans lien avec celui-ci. `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`.
-- ⏳ À vérifier par Sevih sur la build suivante : la console du renderer ne montre plus la violation CSP, et
+- À vérifier par Sevih sur la build suivante : la console du renderer ne montre plus la violation CSP, et
   le sous-titre de l'en-tête affiche « Outerpedia · vX · game Y » avec la version live d'outerpedia (c'est là, et
   non dans Settings › Setup, que `gameVersion` s'affiche).
 
@@ -3832,7 +3866,7 @@
   typecheck` : `tsc --noEmit` sans erreur (code 0) ; `npm test` : `Tests  1098 passed (1098)` (98 fichiers ;
   les deux autres workspaces : 244 et 169) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, le même compte
   qu'avant. `docs/todo.md` : aucun item ne parlait du manuel ni de C17-C20, rien à retirer.
-- ⏳ **Sevih** : relire le manuel sur le wiki publié (rendu des ancres, longueur de la section Optimizer). Écarts au
+- **Sevih** : relire le manuel sur le wiki publié (rendu des ancres, longueur de la section Optimizer). Écarts au
   glossaire restés **dans le code** (hors de ce lot documentaire, le manuel cite le libellé réel) : « Apply
   locally » de la Worklist (`WorklistScreen.tsx`, le glossaire voulait « Apply to snapshot ») ; l'infobulle « Saved
   preset: ‹nom› » des cartes Heroes (`BuildsScreen.tsx`) ; « outfit » dans la ligne de statut d'Optimize preset →
@@ -3874,7 +3908,7 @@
   `apps/desktop/test/packaging.test.ts` reste vert (`menu.ts` est sous `src/**/*`, compilé dans `dist/` comme les
   autres modules). `npm run typecheck` : `tsc --noEmit` sans erreur (code 0) ; `npm test` : `Tests  1098 passed
   (1098)` (98 fichiers) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, le même compte qu'avant.
-- ⏳ **Sevih, en lançant l'app** (non lancée ici) : Alt montre la barre File / View / Help ; F12 et Ctrl+Shift+I
+- **Sevih, en lançant l'app** (non lancée ici) : Alt montre la barre File / View / Help ; F12 et Ctrl+Shift+I
   ouvrent les outils de développement (le second, porté par un item caché, est le point à confirmer) ; Ctrl+R et F5
   n'ont plus d'effet, y compris pendant un solve ; User guide et Report an issue ouvrent le navigateur ; About
   affiche les trois versions.
@@ -3938,7 +3972,7 @@
 - ✅ **Vérification.** `npm run typecheck` : `> tsc --noEmit` (sans erreur) ; `npm test` : `Tests  1098 passed (1098)`
   (renderer, 98 fichiers ; core 169, desktop 238) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, le compte
   d'avant.
-- ⏳ **Sevih.** Sur une vraie capture : un héros dont le build sauvé est équipé tel quel doit afficher ~0 % « vs saved
+- **Sevih.** Sur une vraie capture : un héros dont le build sauvé est équipé tel quel doit afficher ~0 % « vs saved
   build » sur un preset de ces pièces (avant : une perte positive en +10R6 / +15R9) ; un build sauvé dont une pièce
   a été vendue passe en « vs current gear ». Dans l'Optimizer, un solve peut maintenant proposer une gemme posée sur
   le Talisman d'un preset verrouillé. Hors périmètre, laissé tel quel : portée `equippedScope: "none"` de
@@ -4000,7 +4034,7 @@
   de toutes les clés sauvegardées). `filterPresets.test.ts`, `heroFilters.test.ts`, `reforgeProjection.test.ts`,
   `keys.test.ts` verts. `npm run typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests  1089 passed (1089)`
   (renderer ; core 169, desktop 238) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Sevih.** Sur la build : Settings › Solver montre « Hero defaults » sous Per-worker depth (largeur des quatre
+- **Sevih.** Sur la build : Settings › Solver montre « Hero defaults » sous Per-worker depth (largeur des quatre
   boutons à regarder) ; passer le défaut à +15R9 et Transistone on, puis ouvrir un héros jamais réglé (il s'ouvre ainsi)
   et un héros déjà réglé (il garde le sien) ; le héros ouvert ne change pas ; « reset filters » revient aux défauts ;
   Reset solver settings remet +10R6 / off ; infobulles du libellé Reforge et du toggle Transistone. Laissé hors lot :
@@ -4100,7 +4134,7 @@
   (libellés du drill). `keys.test.ts` vert. `npm run typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests
   1080 passed (1080)` (renderer ; core 169, desktop 238) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`,
   comme avant.
-- ⏳ **Sevih.** Sur la build : une installation qui avait laissé Home rouvre Heroes ; Gear s'ouvre sur Overview, la
+- **Sevih.** Sur la build : une installation qui avait laissé Home rouvre Heroes ; Gear s'ouvre sur Overview, la
   ligne Snapshot et les trois cartes s'affichent, un clic sur un palier, un slot ou un set bascule sur Pieces filtré ;
   « show piece » de la Worklist ouvre Pieces sur la pièce ; Scrap part des filtres Scrap candidates, sélection active,
   carte Scrap value visible sans filtre, le lien remet les filtres après un changement ; Pieces garde ses propres
@@ -4194,7 +4228,7 @@
   `grep -rnE "Settings (›|→) (Debug|Logs)" apps/renderer/src wiki README.md docs/solver.md docs/architecture.md
   docs/reference.md` vide. `npm run typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests  1074 passed
   (1074)` (renderer ; core 169, desktop 238) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Sevih.** Sur la build : Settings rouvre Advanced si on l'avait laissé sur Debug ou Logs ; le badge « vX ready »
+- **Sevih.** Sur la build : Settings rouvre Advanced si on l'avait laissé sur Debug ou Logs ; le badge « vX ready »
   de l'en-tête ouvre Data & updates (carte de mise à jour, Install new version) ; Home n'a plus de carte de mise à
   jour ; Display : Result rows et la poignée du tableau de l'Optimizer se suivent ; le stepper du seuil dans l'en-tête
   de Presets (5 à 50 %) colore les lignes aussitôt ; « Data & updates » tient dans le rail. Restent : le mode de
@@ -4242,7 +4276,7 @@
   `TabCounts`), `worklist.test.ts` (« in Gear »), `transfer.test.ts` (la valeur de `gs.tab` qui ne part pas). `npm run
   typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests  1064 passed (1064)` (renderer ; core 169, desktop
   238) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Sevih.** Sur la build : après la mise à jour, l'app rouvre l'onglet laissé sous son nouveau nom (Builder →
+- **Sevih.** Sur la build : après la mise à jour, l'app rouvre l'onglet laissé sous son nouveau nom (Builder →
   Optimizer, par exemple) ; ordre des onglets Home, Heroes, Optimizer, Presets, Worklist, Gear ; Settings › Backup
   liste « Gear filter sets », « Optimizer layout ». Le menu Electron (D14), les sous-onglets de Gear et la dissolution
   de Home (U13) restent à faire.
@@ -4302,7 +4336,7 @@
   de la nouvelle signature), sans changer ce qu'ils affirment. `grep -rn "GearDetailBody\|ResultGearDetailBody\|ResultItemDetail\|design/GearDetail.js\|design/ResultGearDetail.js" apps/renderer/src apps/renderer/test`
   vide. `npm run typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests  1059 passed (1059)` (renderer ;
   core 169, desktop 238) ; `npm run lint` : `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Sevih.** À l'œil sur la build : Builder non compact (bloc Qualité avec barre, ligne rareté / slot, portrait
+- **Sevih.** À l'œil sur la build : Builder non compact (bloc Qualité avec barre, ligne rareté / slot, portrait
   carré, colonne de sous-stats, hauteur des huit cartes à 1616 px), Inventory (colonne `w-30` sur un `LV 6 (4 + 2)`),
   infobulles Builds / Presets inchangées, cartes compactes inchangées. Hors périmètre relevé : le `GearCard` local de
   `BottomGearBand.tsx` porte le nom du nouveau fichier (enveloppe adaptateur → `GearCardPanel`, à renommer à
@@ -4358,7 +4392,7 @@
   `grep -rn "HeroSelect\|ExcludeHeroesPicker" apps/renderer/src` vide. `npm run typecheck` : `> tsc --noEmit` sans
   erreur ; `npm test` : `Tests  1049 passed (1049)` (renderer ; core 169, desktop 238) ; `npm run lint` :
   `✖ 7 problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Sevih.** À l'œil sur la build : Builder (liste dans l'ordre des rangs, ↑/↓ + Entrée), « Don't take from… »
+- **Sevih.** À l'œil sur la build : Builder (liste dans l'ordre des rangs, ↑/↓ + Entrée), « Don't take from… »
   (portraits, Entrée coche, compteur), Presets Reference / Associated (même ordre), recherche Builds d'un Core
   Fusion par son surnom fusionné. Hors périmètre relevé : `design/HeroPicker.tsx` importe
   `screens/builder/useClickOutside.ts` (seul import de `design/` vers `screens/`) — le hook pourrait passer dans
@@ -4430,11 +4464,11 @@
   fichier s'importe toujours) ; `docs/reference.md` / `wiki/Engine-Reference.md` (élagage par le registre, arbre
   `lib/storage/` avec `keys.ts`, `transfer.ts`, `importSignal.ts`, lignes de tests `transfer` et `keys`).
   `docs/todo.md` : aucun item ne s'y rapportait.
-- ⏳ **À tester sur le fixe.** Exporter depuis une build locale, regarder la liste sous Export et le fichier (une
+- **À tester sur le fixe.** Exporter depuis une build locale, regarder la liste sous Export et le fichier (une
   entrée `gs.*` par clé), l'importer sur une installation vierge puis sur celle d'origine (« Nothing new… ») ;
   importer un ancien fichier v1 ; vérifier qu'après un import Builds (rangs, notes), Presets (verrous), Worklist,
   l'Inventory (pièces « never use ») et Settings › Solver montrent les valeurs importées sans relance.
-- ⏳ **Laissé.** Les filtres importés d'un poste aux données plus anciennes ne sont élagués qu'au prochain
+- **Laissé.** Les filtres importés d'un poste aux données plus anciennes ne sont élagués qu'au prochain
   changement de hash (comme avant ce lot pour les filter sets) ; un élagage à l'import serait un lot à part.
   `gs.inv.filterPresets` toujours non élagué (voir plus haut).
 
@@ -4494,10 +4528,10 @@
 - ✅ **Vérification.** `npm run typecheck` vert (dernière ligne `> tsc --noEmit`) ; `npm test` : `Tests  169 passed
   (169)` (core), `Tests  238 passed (238)` (desktop), `Tests  1020 passed (1020)` (renderer) ; `npm run lint` : `✖ 7
   problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Hors périmètre, noté** : la pastille Live / Idle d'Account snapshot sur Home redit encore l'état de capture
+- **Hors périmètre, noté** : la pastille Live / Idle d'Account snapshot sur Home redit encore l'état de capture
   (Home se dissout en U13) ; « Steam not found » (libellé du lot) veut dire « OUTERPLANE introuvable dans Steam »,
   l'infobulle le précise.
-- ⏳ **À voir par Sevih dans l'app** : la pastille dans chaque état (survol : détail et dossier) à côté du bouton
+- **À voir par Sevih dans l'app** : la pastille dans chaque état (survol : détail et dossier) à côté du bouton
   d'action ; Home › System health → « Open Setup » ouvre Settings sur Setup ; Home vide sans bouton ; le badge
   « vX ready » visible depuis un autre onglet que Home au prochain téléchargement, clic → Home ; Settings › Data et
   Setup affichent la même version des données.
@@ -4548,10 +4582,10 @@
 - ✅ **Vérification.** `npm run typecheck` vert (dernière ligne `> tsc --noEmit`) ; `npm test` : `Tests  169 passed
   (169)` (core), `Tests  238 passed (238)` (desktop), `Tests  1011 passed (1011)` (renderer) ; `npm run lint` : `✖ 7
   problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **Hors périmètre, noté** : la grille de l'Inventory ne défile pas jusqu'à la tuile affichée par un drill (seul le
+- **Hors périmètre, noté** : la grille de l'Inventory ne défile pas jusqu'à la tuile affichée par un drill (seul le
   panneau de détail la montre) ; la maquette WORKLIST de 5.b menait le portrait vers Heroes, le lot l'envoie au
   Builder (« Optimize → »), c'est ce qui est livré.
-- ⏳ **À voir par Sevih dans l'app** : Worklist → clic sur le héros d'une carte, sur « on ‹héros› » (Builder sur le
+- **À voir par Sevih dans l'app** : Worklist → clic sur le héros d'une carte, sur « on ‹héros› » (Builder sur le
   porteur, la case de la ligne ne se coche pas) et sur « in Inventory » (pièce affichée, filtres gardés ou remis à
   zéro selon le cas) ; Inventory → portrait du porteur et « Optimize wearer → », grisé sur une pièce libre ; la
   ligne ⓘ en tête de Worklist.
@@ -4605,11 +4639,11 @@
 - ✅ **Vérification.** `npm run typecheck` vert (dernière ligne `> tsc --noEmit`) ; `npm test` : `Tests  169 passed
   (169)` (core), `Tests  238 passed (238)` (desktop), `Tests  998 passed (998)` (renderer) ; `npm run lint` : `✖ 7
   problems (0 errors, 7 warnings)`, comme avant.
-- ⏳ **À voir par Sevih dans l'app** : sur un héros sans priorité, Solve → « Loading reco… » puis bandeau « Priority from
+- **À voir par Sevih dans l'app** : sur un héros sans priorité, Solve → « Loading reco… » puis bandeau « Priority from
   outerpedia reco » et résultats Score ; Clear → premier bandeau ; héros sans reco (ou réseau coupé) → toast et
   résultats CP, mode resté sur Score ; Set priority / Edit ouvrent bien le popover ; rendu du segment Score | CP à
   côté de Solve.
-- ⏳ Hors périmètre, relevé : `README.md` dit encore « SOLVE / SOLVE CP » (ligne des fonctionnalités) ; l'estimation
+- Hors périmètre, relevé : `README.md` dit encore « SOLVE / SOLVE CP » (ligne des fonctionnalités) ; l'estimation
   pré-solve reste calculée en Score sans poids (branche `magnitudeScoreOf`) quand le héros n'a pas de priorité, alors
   que Solve partira avec les poids de la reco ou en CP.
 
@@ -4666,12 +4700,12 @@
   problems (0 errors, 7 warnings)`, un de moins qu'avant : l'avertissement `set-state-in-effect` de
   `InventoryScreen.tsx` (le `setSelectedId(null)` du drill) disparaît parce que le setter vient désormais d'un hook
   maison que la règle ne suit pas, le code de l'effet est inchangé. Aucun changement visuel.
-- ⏳ **À tester par Sevih (app lancée).** Inventory : sélectionner des pièces en mode sélection, cliquer une pièce,
+- **À tester par Sevih (app lancée).** Inventory : sélectionner des pièces en mode sélection, cliquer une pièce,
   aller dans un autre onglet et revenir → sélection, mode et pièce toujours là ; vendre une pièce sélectionnée en jeu
   puis revenir après la capture → elle n'y est plus. Presets : cocher une classe, trier par Rank, Collapse all puis
   ouvrir une carte, changer d'onglet et revenir → identique ; relancer l'app → tout revient aux défauts. Home : choisir
   « Talisman », changer d'onglet, revenir → toujours Talisman.
-- ⏳ **Laissé.** L'audit (§5.d, U5 de 5.e) plaçait la sélection Inventory dans un état d'App ; le lot a retenu
+- **Laissé.** L'audit (§5.d, U5 de 5.e) plaçait la sélection Inventory dans un état d'App ; le lot a retenu
   sessionStorage, comme les filtres voisins. Les clés de carte disparues (preset supprimé, local effacé) restent dans
   `gs.presets.open` jusqu'au relancement, sans effet. `wiki/Engine-Reference.md` n'a toujours pas de ligne
   `presetCardOpen` (manque antérieur, hors lot) ; `wiki/Roadmap.md` « Session-scoped view state » ne cite que
@@ -4725,10 +4759,10 @@
 - ✅ **Vérification.** `npm run typecheck` vert (dernière ligne `> tsc --noEmit`) ; `npm test` : `Tests  169 passed
   (169)` (core), `Tests  238 passed (238)` (desktop), `Tests  959 passed (959)` (renderer) ; `npm run lint` : `✖ 8
   problems (0 errors, 8 warnings)`, comme avant (mêmes fichiers).
-- ⏳ **À tester par Sevih (app lancée).** Régler des poids sur un héros, aller dans Presets sans changer de héros : le
+- **À tester par Sevih (app lancée).** Régler des poids sur un héros, aller dans Presets sans changer de héros : le
   score suit ; relancer l'app : le héros rouvre avec ses filtres ; ouvrir un héros jamais réglé mais avec un build
   sauvé : la priorité du build est là dans le Builder et Presets donne le même score.
-- ⏳ **Laissé.** Un héros dont les filtres gardés ont une priorité **vide** (poids tous retirés à la main) rouvre
+- **Laissé.** Un héros dont les filtres gardés ont une priorité **vide** (poids tous retirés à la main) rouvre
   ainsi dans le Builder alors que Presets le note avec son build sauvé, comme le veut le lot (repli seulement sans
   filtres gardés). `gs.solver.heroFilters` reste hors sauvegarde (U9) ; la reco outerpedia comme priorité par défaut
   est U6.
@@ -4775,7 +4809,7 @@
 - ✅ **Vérification.** `npm run typecheck` vert (dernière ligne `> tsc --noEmit`) ; `npm test` : `Tests  169 passed
   (169)` (core), `Tests  238 passed (238)` (desktop), `Tests  952 passed (952)` (renderer) ; `npm run lint` : `✖ 8
   problems (0 errors, 8 warnings)`, comme avant.
-- ⏳ Sevih : sur un profil neuf (ou après avoir vidé `gs.priority.*` / `gs.presets.*`), importer une capture et
+- Sevih : sur un profil neuf (ou après avoir vidé `gs.priority.*` / `gs.presets.*`), importer une capture et
   lancer un solve « ≤ Lower » sans ouvrir Builds : des pièces de héros moins bien classés doivent pouvoir sortir ;
   puis ouvrir Builds et Presets : rangs déjà posés, aucun reclassement, un rang effacé reste effacé.
 
@@ -4834,7 +4868,7 @@
   `npm run typecheck` vert (dernière ligne `> tsc --noEmit`) ; `npm test` : `Tests  169 passed (169)` (core), `Tests
   238 passed (238)` (desktop), `Tests  943 passed (943)` (renderer) ; `npm run lint` : `✖ 8 problems (0 errors, 8
   warnings)`, comme avant.
-- ⏳ Sevih : lancer l'app pour voir les deux groupes du panneau Solver (le dépliant avancé remonté sous Result count),
+- Sevih : lancer l'app pour voir les deux groupes du panneau Solver (le dépliant avancé remonté sous Result count),
   Échap, et la réouverture sur le dernier panneau. Laissé hors du lot : la note de pied du panneau Solver (« Changes
   are saved and apply on the next solve. », `SettingsModal.tsx`) dit encore « next solve » pour tout le panneau ; deux
   commentaires de `ResultsTable.tsx` citent « topN=1000 » en prose.
@@ -4893,7 +4927,7 @@
   excluded »), lignes de commentaire exclues, est **vide**. `npm run typecheck` vert (dernière ligne `> tsc
   --noEmit`) ; `npm test` : `Tests  169 passed (169)` (core), `Tests  238 passed (238)` (desktop), `Tests  925
   passed (925)` (renderer) ; `npm run lint` : `✖ 8 problems (0 errors, 8 warnings)`, comme avant.
-- ⏳ Sevih : lancer l'app pour voir les libellés en place, et le grisé de « Apply to snapshot » jeu ouvert. Laissé
+- Sevih : lancer l'app pour voir les libellés en place, et le grisé de « Apply to snapshot » jeu ouvert. Laissé
   hors du lot, à trancher : « Apply locally » / « Apply all » de la Worklist (le glossaire bannit « Apply locally »
   mais U1 ne les nommait pas, et ils restent actifs jeu ouvert) ; le statut d'Import de Backup (« Imported N builds and
   M presets », un texte qui cite un résultat) ; « No item selected » de l'Inventory, gardé comme demandé.
@@ -4922,7 +4956,7 @@
   `Tests  169 passed (169)` (core), `Tests  238 passed (238)` (desktop), `Tests  919 passed (919)` (renderer) ;
   `npm run lint` : `✖ 8 problems (0 errors, 8 warnings)`, comme avant. Aucun item de `docs/todo.md` n'est clos par ce
   lot.
-- ⏳ Sevih : répondre aux décisions D1 à D14 de la section 6 (surtout D2 variante A ou B, D3 Solve CP sans poids, D4
+- Sevih : répondre aux décisions D1 à D14 de la section 6 (surtout D2 variante A ou B, D3 Solve CP sans poids, D4
   poids persistants, D7 sauvegarde complète), corriger la colonne « Quand » là où ton usage diffère, puis lancer U1.
 
 ### 🏷️ Carte de preset : icône + valeur sous les tuiles, colonne qualité entre tuiles et Reference, infobulles Score / Dmg / DmgS (G87) (2026-11-01)
@@ -4955,7 +4989,7 @@
   rendu statique. `npm run typecheck` vert (dernière ligne `> tsc --noEmit`) ; `npm test` : `Tests  169 passed (169)`
   (core), `Tests  238 passed (238)` (desktop), `Tests  919 passed (919)` (renderer) ; `npm run lint` :
   `✖ 8 problems (0 errors, 8 warnings)`, comme avant.
-- ⏳ Coup d'œil de Sevih sur une carte réelle (icônes sous les tuiles, colonne qualité entre tuiles et Reference en xl
+- Coup d'œil de Sevih sur une carte réelle (icônes sous les tuiles, colonne qualité entre tuiles et Reference en xl
   et empilée en dessous, portrait seul sur la référence).
 
 ### 🎖️ Qualité du preset sur 138 et grades du +15 offensif / défensif sur la carte de preset (G86) (2026-11-01)
@@ -4990,7 +5024,7 @@
   `Tests  169 passed (169)` (core), `Tests  915 passed (915)` (renderer), `Tests  238 passed (238)` (desktop) ;
   `eslint .` : `✖ 8 problems (0 errors, 8 warnings)`, comme avant. Les commandes ont été lancées par workspace : le
   `package.json` racine du working tree n'exposait pas les scripts au moment de la vérification.
-- ⏳ Coup d'œil de Sevih sur une carte réelle (alignement des trois lignes sous la grille, couleurs des grades).
+- Coup d'œil de Sevih sur une carte réelle (alignement des trois lignes sous la grille, couleurs des grades).
 
 ### 📏 Cartes compactes à la hauteur de leur contenu, sans étirement de rangée (G85) (2026-10-31)
 - ✅ **Pourquoi.** Retour de Sevih du 31/10 après G84 : en compact, les cartes de la bande étaient beaucoup trop
@@ -5013,7 +5047,7 @@
   `aside` en `h-full` ; `ResultItemDetail` sans pièce : `h-full` absent en compact, présent en non compact.
   `npm run typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests  908 passed (908)` (renderer ; core 169,
   desktop 238) ; `npm run lint` : `✖ 8 problems (0 errors, 8 warnings)`, comme avant.
-- ⏳ À voir par Sevih dans l'app : la bande compacte au-dessus et en dessous de 1232 px (chaque carte à sa hauteur,
+- À voir par Sevih dans l'app : la bande compacte au-dessus et en dessous de 1232 px (chaque carte à sa hauteur,
   rangées alignées en haut), et la bande non compacte inchangée.
 
 ### 🃏 Carte compacte EE + talisman fusionnée, passif du talisman masqué en compact (G84) (2026-10-31)
@@ -5048,7 +5082,7 @@
   non compact, plus l'ordre de `COMPACT_GEAR_GRID`. `npm run typecheck` : `> tsc --noEmit` sans erreur ; `npm test` :
   `Tests  905 passed (905)` (renderer ; core 169, desktop 238) ; `npm run lint` : `✖ 8 problems (0 errors, 8
   warnings)`, comme avant.
-- ⏳ À voir par Sevih dans l'app : la bande compacte à 1232 px et plus (la carte double rend la première rangée plus
+- À voir par Sevih dans l'app : la bande compacte à 1232 px et plus (la carte double rend la première rangée plus
   haute, les autres cartes s'étirent par `h-full`) et le survol du nom du talisman.
 
 ### 📜 Journal et statut dans un onglet « Logs » de Settings, bandeau retiré (G83) (2026-10-31)
@@ -5077,7 +5111,7 @@
   même tableau pour un lot vide) et `logsPane.test.ts` (rendu statique, 0 et 3 lignes). `grep -n "Show.*log"
   apps/renderer/src` ne rend plus rien. `npm run typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests  897
   passed (897)` (renderer ; core 169, desktop 238) ; `npm run lint` : `✖ 8 problems (0 errors, 8 warnings)`, comme avant.
-- ⏳ À voir par Sevih en jeu : rendu de l'onglet Logs, Copy dans le shell Electron (pas de repli `execCommand`, comme
+- À voir par Sevih en jeu : rendu de l'onglet Logs, Copy dans le shell Electron (pas de repli `execCommand`, comme
   demandé) et les toasts d'une installation du plugin. Hors périmètre, laissé : le commentaire de `BuildsScreen.tsx`
   (~l. 1079) parle encore d'une « status bar » qui apparaît et disparaît.
 
@@ -5120,7 +5154,7 @@
   `✖ 8 problems (0 errors, 8 warnings)` après. Perf : aucun gain appliqué, faute de mesure avant/après dans l'app ;
   deux mesures jetables citées au rapport (P4 : 14,5 ns par `computeCheapRatings` ; P9 : filtres répétés négligeables,
   0,018 contre 0,007 ms sur 1 500 pièces).
-- ⏳ Le correctif du worker d'estimation recréé après une erreur (B13) a été retiré : `orchestratorFlow.test.ts` fixe
+- Le correctif du worker d'estimation recréé après une erreur (B13) a été retiré : `orchestratorFlow.test.ts` fixe
   sa réutilisation (une erreur non rattrapée ne tue pas un worker Chromium) ; à trancher. Les bugs du solveur B1 à B4
   et B6 sont à prendre en lots dédiés, chacun avec un test prouvé contre les données du jeu. Les points app B9, B15 à
   B19 et P1 à P3 demandent une décision ou une mesure dans l'app.
@@ -5155,7 +5189,7 @@
   (un rendu statique ne clique pas). `npm run typecheck` : vert (`tsc --noEmit`, sortie 0) ; `npm test` : renderer
   `Tests  888 passed (888)` (78 fichiers), desktop 237, core 169 ; `npm run lint` : `✖ 13 problems (0 errors, 13
   warnings)`, comme avant.
-- ⏳ Sevih : essai à l'œil dans l'app (Expand all, Collapse all, une carte rouverte à la main puis un nouveau Collapse
+- Sevih : essai à l'œil dans l'app (Expand all, Collapse all, une carte rouverte à la main puis un nouveau Collapse
   all ; cartes locales comprises).
 
 ### 🏷️ Builder : bonus +15 en libellé court sur la carte compacte (DS DMG+, vs Fire DMG-, grade) (G80) (2026-10-31)
@@ -5187,7 +5221,7 @@
   sans erreur dans les trois workspaces ; `npm test` : dernière ligne `Tests  879 passed (879)` (renderer ; les deux
   autres workspaces : 169 et 237) ; `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`, les 13 d'avant, aucun
   dans les fichiers touchés.
-- ⏳ **À Sevih.** Coup d'œil en jeu réel sur une carte compacte d'une pièce Singularity (grade lisible sur le fond,
+- **À Sevih.** Coup d'œil en jeu réel sur une carte compacte d'une pièce Singularity (grade lisible sur le fond,
   largeur `w-56` suffisante pour `S+ vs Water DMG- +100%`). Aucun item de `docs/todo.md` ne s'y rapportait.
 
 ### 🗜️ Builder : mode compact des cartes de résultat resserré, sans icône de pièce, gemmes en icônes, stats sur deux colonnes, actions rapides (G79) (2026-10-31)
@@ -5244,7 +5278,7 @@
   sont là. `compactName.test.ts` passe inchangé. `npm run typecheck` : sortie vide (0 erreur) ; `npm test` :
   « Tests 872 passed (872) » (renderer), 237 et 169 dans les autres workspaces ; `npm run lint` : « ✖ 13 problems
   (0 errors, 13 warnings) », le même compte qu'avant le lot.
-- ⏳ **Sevih sur le fixe** : Settings › Solver › Compact result cards → cartes plus étroites, sans icône de pièce
+- **Sevih sur le fixe** : Settings › Solver › Compact result cards → cartes plus étroites, sans icône de pièce
   (`+15 T2 6★` à côté du nom), subs deux par ligne avec le détail au survol, gemmes en icônes, qualité et effets sur
   une ligne, petite icône ⊘ en pied (infobulle, teinte rose une fois exclue) ; grille 4 × 2 dès 1232 px de fenêtre.
   Couper le réglage : les cartes reviennent à l'identique.
@@ -5302,7 +5336,7 @@
   `tsc --noEmit` sans erreur dans les trois workspaces ; `npm test` : dernière ligne `Tests  860 passed (860)`
   (renderer ; les deux autres workspaces : 169 et 237) ; `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`, les 13
   avertissements d'avant, aucun dans les fichiers touchés.
-- ⏳ **À Sevih.** Rejouer le cas réel (filtre ATK ≥ 12 000, priorité ATK 3 / CHD 3 / SPD 2 / CHC 2) : des résultats
+- **À Sevih.** Rejouer le cas réel (filtre ATK ≥ 12 000, priorité ATK 3 / CHD 3 / SPD 2 / CHC 2) : des résultats
   doivent sortir, leur bande du bas montrant les gemmes ATK (ou celles de la pièce quand les serties suffisent), et
   juger le temps du solve quand une grosse part des combinaisons passe par le chemin lent. Hors périmètre, non
   touché : la pondération de la priorité, les fillers (`gemDmgGains`), l'écran des résultats, la Worklist ; une
@@ -5356,10 +5390,10 @@
   (`Set` neuf, entrée intacte, même `Set` quand rien ne change, pièce disparue retirée). `npm run typecheck` : `tsc
   --noEmit` sans erreur ; `npm test` : `Tests  169 passed (169)`, `Tests  237 passed (237)`, `Tests  850 passed
   (850)` ; `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`, comme avant.
-- ⏳ **Laissé.** Comme pour la ligne de G74, le filtre de slot (SlotBar) ne compte pas dans `activeFilterCount` : un
+- **Laissé.** Comme pour la ligne de G74, le filtre de slot (SlotBar) ne compte pas dans `activeFilterCount` : un
   slot seul ne fait pas apparaître la carte (une sélection, oui). Aucun test d'écran sur le clic en mode sélection
   (le runtime de `inventoryScreen.test.ts` ne lit que des props) ; le rendu de la carte n'est vérifié que par typecheck.
-- ⏳ **Sevih** : sur le desktop avec un `equipment.json` à champs de rebut, Inventaire › « Scrap candidates » → la carte
+- **Sevih** : sur le desktop avec un `equipment.json` à champs de rebut, Inventaire › « Scrap candidates » → la carte
   sous le panneau (icônes or et matériaux, « +n more »), puis Select pieces, clics, Ctrl+clic hors mode, Select all
   shown, Select excluded, Clear ; contrôler la coche ambre à côté de l'« E » et la largeur de la colonne. Les notes de
   la prochaine release devront dire que la ligne est devenue une carte.
@@ -5431,7 +5465,7 @@
   côté (`url: Outerpedia-Gear-Solver-1.20.0.AppImage`, `blockMapSize` : mise à jour différentielle possible) ;
   `app-update.yml` dans `linux-unpacked/resources/`, et l'asar porte `dist/` (44 fichiers), `build/icon.png` et
   `desktopName`. Rien de `release/` n'est commité. L'AppImage n'a pas été lancé.
-- ⏳ **Laissé à Sevih.** Lancer l'AppImage sur le portable (icône de fenêtre et du lanceur, carte Home, capture sous
+- **Laissé à Sevih.** Lancer l'AppImage sur le portable (icône de fenêtre et du lanceur, carte Home, capture sous
   Proton de G75) ; à la prochaine release, vérifier que la page porte les deux artefacts, `latest.yml` et
   `latest-linux.yml`, puis l'auto-update réel depuis un AppImage dans `~/Applications` (un AppImage 1.20.0 local n'a
   pas de version précédente publiée à partir de laquelle se mettre à jour). La release suivante passe Wine pour le NSIS
@@ -5488,7 +5522,7 @@
   assertions sont inchangées. `npm run typecheck` : `tsc --noEmit` sans erreur ; `npm test` : `Tests  169 passed (169)`,
   `Tests  231 passed (231)`, `Tests  842 passed (842)` ; `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`, comme
   avant.
-- ⏳ **Laissé.** Sevih teste sur le portable Fedora avec la build de G76 (jeu, Steam et `desktop:dev` jamais lancés
+- **Laissé.** Sevih teste sur le portable Fedora avec la build de G76 (jeu, Steam et `desktop:dev` jamais lancés
   ici) : à vérifier, la détection du processus et `live` sous Proton réel, la ligne d'option relue après redémarrage de
   Steam, l'`OutDir` en `Z:\…` lu par le plugin. `launchOptionsOk` reste null quand Steam est introuvable ou qu'aucun
   `localconfig.vdf` n'est lisible : l'écran n'affiche alors pas de rappel. Le README annonce encore « Windows » seulement
@@ -5527,11 +5561,11 @@
   s'affiche pas) ; `formatGold` / `formatRange`. `npm run typecheck` : `tsc --noEmit` sans erreur ; `npm test` : `Tests
   169 passed (169)`, `Tests  219 passed (219)`, `Tests  842 passed (842)` ; `npm run lint` : `✖ 13 problems (0 errors,
   13 warnings)`, comme avant.
-- ⏳ **Laissé.** La règle du client teste `EnchantExp == 0`, la pièce capturée ne porte que son niveau : une pièce à +0
+- **Laissé.** La règle du client teste `EnchantExp == 0`, la pièce capturée ne porte que son niveau : une pièce à +0
   avec de l'Exp partielle compte ici comme vendable alors que le jeu la refuse (cas rare ; `GearPiece` n'expose pas
   l'Exp, l'y ajouter touche `parse.ts`). Le remboursement d'amélioration reste dit, pas calculé. Le filtre de slot
   (SlotBar) ne compte pas dans `activeFilterCount` : un slot seul ne fait pas apparaître la ligne.
-- ⏳ **Sevih** : la ligne n'apparaît qu'après la synchronisation d'un `equipment.json` portant les champs (G73 côté
+- **Sevih** : la ligne n'apparaît qu'après la synchronisation d'un `equipment.json` portant les champs (G73 côté
   outerpedia) ; ensuite, Inventaire › filtre « Scrap candidates » → vérifier la ligne contre l'écran « Item clear » du
   jeu (or de vente, or et matériaux du désassemblage).
 
@@ -5586,10 +5620,10 @@
   liste, import des seuls ids nouveaux, ne compte que le lisible, sauvegarde sans le champ, liste mal formée refusée.
   `npm run typecheck` : `tsc --noEmit` sans erreur ; `npm test` : `Tests  169 passed (169)`, `Tests  219 passed
   (219)`, `Tests  832 passed (832)` ; `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`, comme avant.
-- ⏳ **Hors périmètre, laissé.** Le tableau des tests de `docs/reference.md` / `wiki/Engine-Reference.md` ne liste pas
+- **Hors périmètre, laissé.** Le tableau des tests de `docs/reference.md` / `wiki/Engine-Reference.md` ne liste pas
   `localPresets.test.ts` (son compte est déjà en retard, reste noté de G70). L'édition pièce par pièce d'un preset
   local, l'envoi vers le jeu et le tri restent à décider.
-- ⏳ **Sevih, sur le fixe** : Builder › un résultat › « Save as local preset… » → nom → Save ; onglet Presets › la carte
+- **Sevih, sur le fixe** : Builder › un résultat › « Save as local preset… » → nom → Save ; onglet Presets › la carte
   « Local » sous les presets du jeu, avec le héros du Builder et « Optimize → » ; « Copy as local preset » sur une carte
   du jeu ; Rename, Delete → « Delete? » ; Settings › Backup › Export puis Import sur une base vide → « , N local
   presets » dans le message.
@@ -5618,7 +5652,7 @@
   comptaient sur l'ancien null. `npm run typecheck` : `tsc --noEmit` sans erreur ; `npm test` : `Tests  169 passed
   (169)`, `Tests  219 passed (219)`, `Tests  819 passed (819)` ; `npm run lint` : `✖ 13 problems (0 errors, 13
   warnings)`, comme avant.
-- ⏳ **Sevih, sur le fixe** : Inventaire › Reachable quality › Perfect → une 4/4/3/2 6★ Legendary y apparaît ; Builder ›
+- **Sevih, sur le fixe** : Inventaire › Reachable quality › Perfect → une 4/4/3/2 6★ Legendary y apparaît ; Builder ›
   « Transistone potential » → sa ligne au palier 2 porte `T+1`, une 4/4/3/3 ne bouge pas.
 
 ### 🐞 Inventaire : drill de Home respecté, preset de filtres visible hors portée, recherche gardée au Load, compte d'import exact (G70) (2026-10-29)
@@ -5669,11 +5703,11 @@
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` (sans erreur, code 0) ; `npm test` → core « Tests 169
   passed (169) », desktop « Tests 219 passed (219) », renderer « Tests 811 passed (811) » (dernière ligne) ;
   `npm run lint` → « ✖ 13 problems (0 errors, 13 warnings) », même compte qu'avant (fichier par fichier aussi).
-- ⏳ **Laissé, hors périmètre** : l'auto-prune tourne toujours à chaque changement de portée, Apply compris : un preset
+- **Laissé, hors périmètre** : l'auto-prune tourne toujours à chaque changement de portée, Apply compris : un preset
   qui change les emplacements ou l'onglet perd, sans le dire, une valeur absente de la nouvelle portée (ex. Casque +
   sub EFF sans casque EFF). Le cas du todo (même portée) est couvert ; ce cas-là touche l'auto-prune, à trancher.
   `docs/reference.md` donne encore « 8 tests » pour `transfer.test.ts` (déjà faux avant ce lot).
-- ⏳ **Sevih** sur le fixe : Home › clic sur un palier avec l'Inventaire laissé sur Special Gear → liste filtrée sur le
+- **Sevih** sur le fixe : Home › clic sur un palier avec l'Inventaire laissé sur Special Gear → liste filtrée sur le
   palier ; un preset enregistré sur Special Gear chargé sur Gear → bascule sur All à l'Apply.
 
 ### 🐞 Audit de bugs sur `main` (1.19.0) : deux corrections sûres, le reste au todo (G69) (2026-10-29)
@@ -5724,7 +5758,7 @@
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` (sans erreur, code 0) ; `npm test` → core « Tests 169
   passed (169) », desktop « Tests 219 passed (219) », renderer « Tests 800 passed (800) » (dernière ligne) ;
   `npm run lint` → « ✖ 13 problems (0 errors, 13 warnings) », même compte qu'avant.
-- ⏳ **Sevih** : trancher les quatre (b) du todo (le drill de Home d'abord) ; sur une capture avec des presets Master
+- **Sevih** : trancher les quatre (b) du todo (le drill de Home d'abord) ; sur une capture avec des presets Master
   League, regarder si des `Num` se recoupent avec les presets classiques.
 
 ### 🎯 Inventaire : filtre « Reachable quality », le palier atteignable avec une Transistone (G68) (2026-10-29)
@@ -5749,7 +5783,7 @@
   filtre. `npm run typecheck` : `tsc --noEmit` sans erreur (dernière ligne) ; `npm test` : `Tests  796 passed (796)`
   (renderer, dernière ligne ; core 169, desktop 219) ; `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`,
   comme avant.
-- ⏳ À voir par Sevih : la section en jeu (placement sous Quality, grisage des pilules) sur un vrai inventaire.
+- À voir par Sevih : la section en jeu (placement sous Quality, grisage des pilules) sur un vrai inventaire.
 
 ### 💾 Inventaire : presets de filtres enregistrables (Load / Save as… / Delete) et preset fourni « Scrap candidates » (G67) (2026-10-29)
 - ✅ **Pourquoi.** Le tri du rebut repose chaque jour sur le même jeu de filtres (5★ / 6★, Base rolls `not` + « at
@@ -5796,7 +5830,7 @@
   passed (169) », desktop « Tests 219 passed (219) », renderer « Tests 790 passed (790) » ; `npm run lint` → « ✖ 13
   problems (0 errors, 13 warnings) », même compte qu'avant. Pas de rendu réel possible ici (ni `npm run dev` ni
   Electron) : la rangée n'a été vérifiée qu'à la lecture.
-- ⏳ **Sevih** sur le fixe : Inventaire › Filter › Presets › « Scrap candidates » › Load › Apply → la liste du rebut
+- **Sevih** sur le fixe : Inventaire › Filter › Presets › « Scrap candidates » › Load › Apply → la liste du rebut
   attendue ; Save as… un jeu de filtres, fermer, rouvrir, Load ; reprendre le même nom (écrasé) ; Delete ; la rangée
   à juger à l'œil (largeur du sélecteur, champ nom inline) ; une sauvegarde Settings › Backup qui ramène les presets.
 
@@ -5842,7 +5876,7 @@
   passed (169) », desktop « Tests 219 passed (219) », renderer « Tests 779 passed (779) » ; `npm run lint` → « ✖ 13
   problems (0 errors, 13 warnings) », même compte qu'avant. Pas de rendu réel possible ici (ni `npm run dev` ni
   Electron) : la modale n'a été vérifiée qu'à la lecture.
-- ⏳ **Sevih** sur le fixe : Inventaire › Filter › Base rolls `not` + « at least 3/3/3/X » → les 3-2-2-1 restent, les
+- **Sevih** sur le fixe : Inventaire › Filter › Base rolls `not` + « at least 3/3/3/X » → les 3-2-2-1 restent, les
   3-3-3-x partent, aucun talisman ni EE ; « less than 2/2/2/2 » sans talisman ni EE ; l'en-tête de la modale (deux
   rangées de cases) à juger à l'œil ; « +0 only » + « Not reforged » pour le rebut.
 
@@ -5880,7 +5914,7 @@
   desktop « Tests 219 passed (219) », renderer « Tests 770 passed (770) » ; `npm run lint` → « ✖ 13 problems (0 errors,
   13 warnings) », inchangé. Pas de rendu réel possible ici (ni `npm run dev` ni Electron) : la modale n'a été vérifiée
   qu'à la lecture.
-- ⏳ **Sevih** sur le fixe : Inventaire › Filter › Base rolls « < 2-2-2-2 » → plus aucune pièce avec un 3 ou un 4 ;
+- **Sevih** sur le fixe : Inventaire › Filter › Base rolls « < 2-2-2-2 » → plus aucune pièce avec un 3 ou un 4 ;
   « ≥ 4-3-X-X » → seulement les pièces dont les deux meilleures lignes sont 4 puis au moins 3. Un filtre G62 resté en
   session doit revenir converti (« worse than » → « < », 0 → X).
 
@@ -5926,7 +5960,7 @@
   desktop « Tests 219 passed (219) », renderer « Tests 765 passed (765) » ; `npm run lint` → « ✖ 13 problems (0 errors,
   13 warnings) », inchangé. Pas de rendu réel possible ici (ni `npm run dev` ni Electron) : la mise en page n'a été
   vérifiée qu'à la lecture des classes.
-- ⏳ **Sevih** sur le fixe : Inventaire, défiler jusqu'en bas → l'en-tête et « Filter » restent visibles, défilement
+- **Sevih** sur le fixe : Inventaire, défiler jusqu'en bas → l'en-tête et « Filter » restent visibles, défilement
   fluide ; chaque autre onglet (Home, Builds, Presets, Builder, Worklist, et Settings) défile encore jusqu'à son bas,
   y compris avec la barre de statut et son log ouverts.
 
@@ -5972,7 +6006,7 @@
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` (sans erreur) ; `npm test` → core « Tests 169 passed (169) »,
   desktop « Tests 219 passed (219) », renderer « Tests 761 passed (761) » ; `npm run lint` → « ✖ 13 problems (0 errors,
   13 warnings) », inchangé.
-- ⏳ **Sevih** : après la promotion d'A83 côté outerpedia et la PR de synchro mergée, `data/derived/items.json` existe et
+- **Sevih** : après la promotion d'A83 côté outerpedia et la PR de synchro mergée, `data/derived/items.json` existe et
   `game.items` n'est plus vide (Settings › Debug ou la console). D'ici là, le log de lancement dit « items.json not
   published yet, skipped ». Une table retirée plus tard de la source laisserait sa dernière copie en cache (choix
   assumé : elle ne sert qu'à nommer).
@@ -6011,7 +6045,7 @@
   tombent, sur des fichiers d'un autre lot en cours (`data-sync.ts`, `solver-files.json`, `data/sync.mjs`), aucun des
   miens. `npm run lint` → « ✖ 13 problems (0 errors, 13 warnings) », inchangé. `dotnet build tools/capture-steam -c
   Release` → « 0 Erreur(s) ».
-- ⏳ **Sevih, sur le fixe** (après la release et Settings › Setup › Update plugin jeu fermé) : désassembler une pièce en
+- **Sevih, sur le fixe** (après la release et Settings › Setup › Update plugin jeu fermé) : désassembler une pièce en
   jeu → elle quitte l'Inventaire de GS dans les 5 s ; `equip-events.ndjson` porte la ligne `/item/dissolve` avec `req`.
 
 ### 🔎 Inventaire : filtre sur les paliers de base des sous-stats, motif trié, « au moins » ou « moins bien que » (G62) (2026-10-28)
@@ -6041,7 +6075,7 @@
   desktop « Tests  204 passed | 1 skipped (205) », renderer « Tests  756 passed | 1 skipped (757) » ; `npm run lint`
   → « ✖ 13 problems (0 errors, 13 warnings) », inchangé.
 - ✅ **Docs.** `wiki/Using-the-App.md` (filtres de l'Inventaire), `docs/release-notes.md › [Unreleased]`.
-- ⏳ **Sevih** : Inventaire › Filter › Base rolls « worse than 3/3/3/0 » → seules les pièces dont une des trois
+- **Sevih** : Inventaire › Filter › Base rolls « worse than 3/3/3/0 » → seules les pièces dont une des trois
   meilleures lignes est sous le palier 3 restent ; basculer « at least » → le complément.
 
 ### 🩹 Dépendances : `npm audit fix` des 12 vulnérabilités restantes, `package-lock.json` seul (2026-10-27)
@@ -6079,7 +6113,7 @@
   `npm run lint` → « ✖ 13 problems (0 errors, 13 warnings) », inchangé.
 - ✅ **Laissé.** Rien côté audit (0 restante). `npm install` avertit toujours qu'`electron-winstaller` et `esbuild` ont
   des scripts d'installation hors `allowScripts`. `docs/todo.md` ne cite pas l'audit : inchangé.
-- ⏳ **Sevih** : à la prochaine release, rien de particulier à contrôler, l'updater embarqué ne change pas de version
+- **Sevih** : à la prochaine release, rien de particulier à contrôler, l'updater embarqué ne change pas de version
   (`electron-updater` 6.8.9) — seul `js-yaml` bouge dans l'asar.
 
 ### 🏷️ Vente et verrou faits en jeu suivis en direct : la requête du client journalisée pour `item/sell` et `item/lock` (plugin 0.5.0) (2026-10-27)
@@ -6138,7 +6172,7 @@
   `apps/desktop/scripts/fetch-binaries.mjs` le reconstruit à chaque `npm run release` en vérifiant que
   `Plugin.Version`, le `.csproj` et la DLL disent la même version.
 - ✅ **Laissé.** `item/sell/consumable` (consommables seulement), le Custom Gear, l'or rendu par la vente.
-- ⏳ **Sevih, sur le fixe** (après la release et Settings › Setup › Update plugin, jeu fermé) : vendre en jeu une
+- **Sevih, sur le fixe** (après la release et Settings › Setup › Update plugin, jeu fermé) : vendre en jeu une
   pièce en file → ligne « piece gone » dans la Worklist dans les 5 s, la pièce quitte l'Inventaire ; verrouiller une
   pièce → cadenas dans l'Inventaire ; `equip-events.ndjson` du dossier de capture porte des lignes avec `req` pour
   ces deux chemins ; `LogOutput.log` dit « hooked CWebRES_ItemSell.OnApply » et « hooked CWebRES_ItemLock.OnApply ».
@@ -6197,7 +6231,7 @@
 - ✅ **Laissé.** La sauvegarde (`lib/storage/transfer.ts`) ne porte ni `gs.presets.*` ni, déjà, `gs.priority.*` ; les
   gemmes d'EE proposées dans l'onglet Presets (`bestEeGemsFor`) ignorent rangs et verrous (l'EE n'est jamais dans un
   preset) ; les rangs d'un preset supprimé en jeu restent stockés, comme ceux d'un perso disparu.
-- ⏳ **Sevih, sur le fixe** : classer deux presets (rang 1 et 2), verrouiller un troisième, « Optimize preset → » sur le
+- **Sevih, sur le fixe** : classer deux presets (rang 1 et 2), verrouiller un troisième, « Optimize preset → » sur le
   rang 2 → aucune pièce du rang 1 ni du verrouillé dans les résultats, les pièces du rang 3 et des non classés y sont
   et sont dites « from preset … » ; « Optimize preset → » sur le rang 1 → tout sauf le verrouillé ; un solve de perso
   lancé depuis Builds → seul le verrouillé est écarté. Vérifier aussi la ligne de statut de la Library et sa
@@ -6278,7 +6312,7 @@
   `electron-winstaller` (cible Squirrel, inutilisée), `esbuild` et `globals` ont des scripts d'installation hors
   `allowScripts`. Le `node_modules` local mêle des liens `.pnpm/` du 23/10 au soir (`wait-on`,
   `eslint-plugin-react-hooks`…), d'où un « invalid » de `npm ls` sur `vitest` ; sans effet sur le lock ni la CI.
-- ⏳ **Sevih, sur le fixe** : installer `Outerpedia Gear Solver Setup 1.15.0-g55.exe` (`~/Echanges-Claude/`) par-dessus
+- **Sevih, sur le fixe** : installer `Outerpedia Gear Solver Setup 1.15.0-g55.exe` (`~/Echanges-Claude/`) par-dessus
   la 1.15.0 → lancement, capture au lobby, un solve, « Equip this build » jeu fermé. Puis, à la prochaine release,
   l'auto-update depuis la 1.15.0 est **le** contrôle : l'updater installé ne change pas (6.8.9 des deux côtés), mais
   `latest.yml` et le blockmap sont désormais produits par la 26 (blockmap en TypeScript) et doivent rester lisibles par
@@ -6341,7 +6375,7 @@
 - ✅ **Laissé, hors périmètre.** Le coût en Transistones, une liste de pièces à reroller, Presets et Worklist. Le ΔCP
   du Builder (`deltaCpLabel`) ne dit « build at … » que pour un mode reforge : en mode Off avec l'option, le build
   est projeté sans que le libellé le dise.
-- ⏳ **Sevih, sur le fixe** : Builder › « Transistone potential » → une pièce 4/3/3/3 ne bouge pas, une 3/3/3/1 gagne
+- **Sevih, sur le fixe** : Builder › « Transistone potential » → une pièce 4/3/3/3 ne bouge pas, une 3/3/3/1 gagne
   sur sa meilleure ligne (marqueur `T+n` sur la carte), la qualité dit « → N reachable » sans l'option.
 
 ### 🧾 Suivi en direct : Worklist lue dans le snapshot courant, pièce disparue dite disparue, `PresetList` nettoyé (2026-10-25)
@@ -6397,7 +6431,7 @@
   plierait alors une vente comme des entrées simples à 0 (presets nettoyés compris) et un verrou comme `IsLock`.
   Une pièce vendue en jeu reste donc dans le snapshot jusqu'au lobby, et la Worklist ne la dit disparue qu'à ce
   moment-là. (`item/sell/consumable` porte un `ItemList` de `WSItemData`, mais ne vend que des consommables.)
-- ⏳ Sevih, sur le fixe : enchanter en jeu un talisman en file → sa main suit dans la Worklist ; manger en jeu une
+- Sevih, sur le fixe : enchanter en jeu un talisman en file → sa main suit dans la Worklist ; manger en jeu une
   pièce en file → ligne « piece gone » en ambre et toast « 1 queued piece is gone » ; la pièce disparaît aussi de la
   carte du preset qui la portait (onglet Presets), sans repasser par le lobby.
 
@@ -6429,9 +6463,9 @@
   correctif. `docs/reference.md` et `wiki/Engine-Reference.md` à 13. `npm run typecheck` : `tsc --noEmit` sans sortie
   dans chaque workspace ; `npm test` : `Tests  169 passed (169)`, `Tests  199 passed (199)`, `Tests  702 passed
   (702)` ; `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`, inchangé.
-- ⏳ **Sevih sur le fixe** : une gemme d'une EE (ou d'un Talisman) libre réservée par la Worklist pour un héros
+- **Sevih sur le fixe** : une gemme d'une EE (ou d'un Talisman) libre réservée par la Worklist pour un héros
   n'apparaît plus dans les gemmes proposées à un autre héros du preset ; réservée pour ce héros, elle y reste.
-- ⏳ **Laissé, hors périmètre.** (a) Le héros ouvert dans le Builder n'est vu par les Presets qu'une fois quitté : écrire
+- **Laissé, hors périmètre.** (a) Le héros ouvert dans le Builder n'est vu par les Presets qu'une fois quitté : écrire
   son jeu à chaque changement de filtres (ou au départ de l'onglet) toucherait `BuilderScreen`, à décider. (b) Une pièce
   portée par un autre héros mais réservée par la Worklist pour ce héros reste hors du pool de gemmes d'EE (le préfiltre
   des pièces portées passe avant la réservation), comme avant ; le Builder, lui, la compterait au héros.
@@ -6474,7 +6508,7 @@
   `npm run lint` : `✖ 13 problems (0 errors, 13 warnings)`, inchangé.
 - ✅ **Propositions (hors diff).** La ligne qualité pourrait tomber à « 14/20 » seule (le palier se lit à la couleur) ;
   les effets du talisman pourraient ne garder que le palier actif.
-- ⏳ **Sevih sur le fixe** : Settings › Solver › Compact result cards → les huit cartes se raccourcissent (noms de set,
+- **Sevih sur le fixe** : Settings › Solver › Compact result cards → les huit cartes se raccourcissent (noms de set,
   « EE », stats icône + valeur, effets sur une ligne, plus de « - [Singularity] » mais le dégradé reste, grille 4 × 2 dès
   1360 px) ; l'Inventaire et les tooltips ne bougent pas ; le réglage survit au redémarrage.
 
@@ -6505,7 +6539,7 @@
   `docs/release-notes.md › [Unreleased]`.
 - ✅ **Vérifié.** `npm run typecheck` (dernière ligne `> tsc --noEmit`, sans erreur) ; `npm test` (`Tests  696 passed
   (696)`) ; `npm run lint` (`✖ 13 problems (0 errors, 13 warnings)`, inchangé).
-- ⏳ Sevih sur le fixe : les huit cartes de la build sélectionnée sont en deux rangées Arme | EE | Tête | Torse /
+- Sevih sur le fixe : les huit cartes de la build sélectionnée sont en deux rangées Arme | EE | Tête | Torse /
   Accessoire | Talisman | Gants | Bottes, comme Builds et Presets (fenêtre d'au moins 1616 px de large ; plus étroite, le
   même ordre passe à la ligne).
 
@@ -6542,7 +6576,7 @@
   le tampon), aucun sous 100 ; `computeColumnRanges` sur trois builds (142 / 100 / 80 brut) → plage crit `{ 80, 142 }`.
   `npm run typecheck` : « > tsc --noEmit » (code 0) ; `npm test` : « Tests 693 passed (693) » (renderer ; core 169,
   desktop 196) ; `npm run lint` : « ✖ 13 problems (0 errors, 13 warnings) », inchangé.
-- ⏳ Sevih sur le fixe : une build à crit brut > 100 montre « 100% ⁺N » en ambre dans la colonne crit et dans
+- Sevih sur le fixe : une build à crit brut > 100 montre « 100% ⁺N » en ambre dans la colonne crit et dans
   « Current → Projected » (des deux côtés si la tenue actuelle dépasse aussi), tooltip avec la valeur brute et le
   gaspillage ; la colonne crit se trie et se colore sur la valeur brute.
 
@@ -6584,7 +6618,7 @@
   évaluation → rien, `fromGems` (plus fort / nouveau avec les gemmes proposées → vrai ; identique ou sans proposition →
   faux). `npm run typecheck` : « > tsc --noEmit » (code 0) ; `npm test` : « Tests 686 passed (686) » (renderer ; core
   169, desktop 196) ; `npm run lint` : « ✖ 13 problems (0 errors, 13 warnings) », inchangé.
-- ⏳ Sevih sur le fixe (fenêtre large) : Worklist et Presets remplissent la fenêtre, deux colonnes ; la grille d'un preset
+- Sevih sur le fixe (fenêtre large) : Worklist et Presets remplissent la fenêtre, deux colonnes ; la grille d'un preset
   est Arme | EE | Tête | Torse / Accessoire | Talisman | Gants | Bottes avec l'EE du héros de référence atténuée ;
   Regina sur « Striker 1 » porte un badge « Crit rate …% — …% wasted over the 102% cap » et sa ligne est orange.
 
@@ -6615,9 +6649,9 @@
   non touché. Pas de test de rendu : ni `@testing-library` ni jsdom, la logique ajoutée est du câblage de composant.
 - ✅ **Vérifié.** `npm run typecheck` : `tsc --noEmit` sans erreur (exit 0) ; `npm test` : « Tests  686 passed (686) »
   (dernier workspace) ; `npm run lint` : « ✖ 13 problems (0 errors, 13 warnings) », inchangé.
-- ⏳ **Remarque.** La borne est la valeur affichée, arrondie : un « Min ≥ 85.3% » posé sur une ligne à 85.26 l'exclut
+- **Remarque.** La borne est la valeur affichée, arrondie : un « Min ≥ 85.3% » posé sur une ligne à 85.26 l'exclut
   (idem un entier ≥ 100 arrondi vers le haut). Conforme à la demande ; à revoir si ça gêne au banc.
-- ⏳ **Sevih sur le fixe** : la ligne CP en tête de « Current → Projected » avec le delta ; la colonne s'appelle
+- **Sevih sur le fixe** : la ligne CP en tête de « Current → Projected » avec le delta ; la colonne s'appelle
   « Swaps » ; clic droit sur une valeur → « Min ≥ » / « Max ≤ » pose le seuil, le panneau de filtres le montre et le
   solve repart.
 
@@ -6668,7 +6702,7 @@
 - ✅ **Docs.** `docs/solver.md` / `wiki/Solver.md` (onglet Presets, renvoi depuis le Builder, arbre),
   `wiki/Using-the-App.md`, `docs/reference.md` / `wiki/Engine-Reference.md` (arbre, tests), `docs/release-notes.md` ›
   [Unreleased]. Rien dans `docs/todo.md` sur ce point.
-- ⏳ **Sevih sur le fixe** : « Optimize preset → » sur la ligne de référence d'un preset → le Builder s'ouvre sur le
+- **Sevih sur le fixe** : « Optimize preset → » sur la ligne de référence d'un preset → le Builder s'ouvre sur le
   héros, les chips d'effet de l'arme, de l'accessoire et du talisman de la tenue sont « required », 4-5 sous-stats ont
   une priorité, la ligne de statut dit d'où elles viennent ; sans réseau, la variante « from the outfit » et sa note.
   À essayer aussi Builder déjà ouvert sur un autre héros, puis sur le même héros (les deux chemins de la fusion).
@@ -6726,7 +6760,7 @@
   `presetsGems.test.ts` prennent les deux champs. `npm run typecheck` : vert (dernière ligne `> tsc --noEmit`, sans
   erreur) ; `npm test` : `Tests  169 passed (169)` (core), `Tests  196 passed (196)` (desktop),
   `Tests  668 passed (668)` (renderer) ; `npm run lint` : `✖ 14 problems (0 errors, 14 warnings)`, inchangé.
-- ⏳ Sevih sur le fixe : l'ordre des cartes est celui de l'éditeur de presets du jeu (favoris en tête) — sinon,
+- Sevih sur le fixe : l'ordre des cartes est celui de l'éditeur de presets du jeu (favoris en tête) — sinon,
   regarder la forme réelle de `PresetOrderList` dans `user_item.json` ; le menu « Reference » / « Associated » d'une
   carte s'affiche par-dessus la carte suivante ; les chips de classe filtrent, « Sort: Class » regroupe ;
   « Optimize → » ouvre le Builder sur le héros.
@@ -6762,7 +6796,7 @@
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` sans erreur (les trois workspaces) ; `npm test` →
   « Tests 166 passed (166) » (core), « Tests 196 passed (196) » (desktop), « Tests 658 passed (658) » (renderer) ;
   `npm run lint` → « ✖ 14 problems (0 errors, 14 warnings) », inchangé.
-- ⏳ **Sevih, sur le fixe** : banc réel avec l'installeur `1.14.0-g45` par-dessus la 1.14.0 — lancement, Settings ›
+- **Sevih, sur le fixe** : banc réel avec l'installeur `1.14.0-g45` par-dessus la 1.14.0 — lancement, Settings ›
   Setup (plugin 0.4.0 live après « Update plugin » jeu fermé), capture au lobby, déplacement d'une pièce suivi en
   direct, un enchant suivi, un solve, « Equip this build » jeu fermé ; puis, après la release 1.15.0, l'auto-update
   depuis la 1.14.0. Si un point casse, c'est la montée qui est en cause (le code est celui de la 1.14.0 + G44).
@@ -6820,7 +6854,7 @@
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` sans erreur (les trois workspaces) ; `npm test` →
   « Tests 166 passed (166) » (core), « Tests 196 passed (196) » (desktop), « Tests 658 passed (658) » (renderer) ;
   `npm run lint` → « ✖ 14 problems (0 errors, 14 warnings) », inchangé.
-- ⏳ **Sevih, sur le fixe (après la release)** : Settings › Setup › Update plugin jeu fermé (« plugin 0.4.0 live »),
+- **Sevih, sur le fixe (après la release)** : Settings › Setup › Update plugin jeu fermé (« plugin 0.4.0 live »),
   puis améliorer une pièce de +0 à +3 → l'Inventaire la montre à +3 dans les 5 s et la pièce fodder disparaît ; un
   smelting → sous-stats et compteur à jour ; dissoudre une pièce → elle disparaît (sinon m'envoyer
   `capture-out/equip-events.ndjson` : le `ItemList` de `item/dissolve` ne liste pas les pièces à 0 et il faudra
@@ -6870,12 +6904,12 @@
   [Unreleased]`.
 - ✅ **Vérification.** `npm run typecheck` → `> tsc --noEmit` sans erreur ; `npm test` → « Tests 658 passed (658) » ;
   `npm run lint` → « ✖ 14 problems (0 errors, 14 warnings) », inchangé.
-- ⏳ **Sevih, sur le fixe (après la release)** : Settings › Setup › Update plugin jeu fermé (« plugin 0.3.0 live »),
+- **Sevih, sur le fixe (après la release)** : Settings › Setup › Update plugin jeu fermé (« plugin 0.3.0 live »),
   puis sertir une gemme demandée par la Worklist → la ligne se coche dans les 5 s, la retirer → la ligne revient ;
   reforger une pièce → ses sous-stats changent dans l'Inventaire sans lobby. Et m'envoyer
   `capture-out/equip-events.ndjson` après un sertissage (ou un `_unknown/item_gemInsert.json` d'un plugin 0.2.0) pour
   confirmer sur le fil la forme de `IsLock` et `CharUID` déduite des autres réponses.
-- ⏳ Hors périmètre, vu en passant : la pile de gemmes consommée par `gemInsert` pourrait se modéliser si le plugin
+- Hors périmètre, vu en passant : la pile de gemmes consommée par `gemInsert` pourrait se modéliser si le plugin
   journalisait aussi la requête (`ItemUIDGem`) — à décider.
 
 ### 🚫 Builder › Mains : exclure une main stat par slot, à côté des acceptables (2026-10-22)
@@ -6920,7 +6954,7 @@
   sans le champ → `{}`, exclusions relues telles quelles). `npm run typecheck` vert (dernière ligne « > tsc --noEmit »,
   sans erreur) ; `npm test` « Tests 166 passed (166) » core, « Tests 179 passed (179) » desktop, « Tests 653 passed
   (653) » renderer ; `npm run lint` « ✖ 14 problems (0 errors, 14 warnings) », inchangé.
-- ⏳ Sevih, sur le fixe après la release : Mains › Talisman › ATK en exclu (deux clics) → plus aucun build avec un
+- Sevih, sur le fixe après la release : Mains › Talisman › ATK en exclu (deux clics) → plus aucun build avec un
   talisman ATK, le compteur du bouton monte ; un preset de filtres sauvegardé puis rechargé garde l'exclusion ; tout
   exclure sur un slot → la bannière nomme « main stat excluded ».
 
@@ -6991,10 +7025,10 @@
   ligne `> tsc --noEmit` (renderer, sortie 0) ; `npm test` : `Tests  638 passed (638)` (renderer ; core 166, desktop
   179) ; `npm run lint` : `✖ 14 problems (0 errors, 14 warnings)`, inchangé ; `vite build` du renderer passe
   (`PresetsScreen` 16,7 kB).
-- ⏳ **Hors périmètre, repéré.** Le pool de gemmes ne tient pas compte des réservations de la Worklist
+- **Hors périmètre, repéré.** Le pool de gemmes ne tient pas compte des réservations de la Worklist
   (`worklistClaims`) : une gemme d'un Talisman libre déjà promis à un autre perso par une entrée peut être reproposée.
   Les bornes `max` des filtres du perso (`noFill` du moteur) ne sont pas lues (la priorité seule arrive à l'onglet).
-- ⏳ **Sevih, sur le fixe (après la release).** Associer Ame à un preset de DLuna → « EE gems: … » et la perte
+- **Sevih, sur le fixe (après la release).** Associer Ame à un preset de DLuna → « EE gems: … » et la perte
   recalculée avec ces gemmes (le score tel que serti entre parenthèses) ; « + Worklist » sur Ame → une entrée
   « Preset » avec les pièces et les gemmes d'EE ; relancer l'app → les scores restent (« priority from saved build »
   pour un perso qui a une build sauvegardée et n'a pas été rouvert dans le Builder).
@@ -7054,13 +7088,13 @@
   ligne `> tsc --noEmit` (renderer, sortie 0) ; `npm test` : `Tests  626 passed (626)` (renderer ; core 166, desktop
   179) ; `npm run lint` : `✖ 14 problems (0 errors, 14 warnings)`, inchangé ; `vite build` du renderer passe
   (`PresetsScreen` en chunk à part, 12 kB).
-- ⏳ **Limite connue — priorité de session.** La priorité par héros vient de `gs.solver.heroFilters`, en sessionStorage :
+- **Limite connue — priorité de session.** La priorité par héros vient de `gs.solver.heroFilters`, en sessionStorage :
   après un relancement, un héros n'a de score qu'une fois revisité dans le Builder, et le héros ouvert dans le Builder
   n'y est écrit qu'au changement de héros. À trancher par Sevih si gênant (repli sur la priorité de la dernière build
   sauvegardée, ou mémoriser les filtres par héros en localStorage) — non fait ici, le lot fixait la source.
-- ⏳ **Hors périmètre, repéré.** `gs.presetHeroes` n'est ni dans l'export/import de sauvegarde (`lib/storage/transfer.ts`)
+- **Hors périmètre, repéré.** `gs.presetHeroes` n'est ni dans l'export/import de sauvegarde (`lib/storage/transfer.ts`)
   ni élagué au changement de données (`dataHash.ts`).
-- ⏳ **Sevih, sur le fixe (après la release).** L'onglet liste ses presets avec les bons porteurs et le bon ★ (le slot vide
+- **Sevih, sur le fixe (après la release).** L'onglet liste ses presets avec les bons porteurs et le bon ★ (le slot vide
   est supposé valoir `0` sur le fil, aucune capture réelle sur le portable pour le confirmer) ; mettre Ame en associée
   d'un preset de DLuna (avec une priorité réglée dans le Builder pendant la session) → ligne orange avec la perte.
 
@@ -7098,7 +7132,7 @@
   desktop/resources/capture-steam`. `npm run typecheck` : sortie 0 (dernière ligne `tsc --noEmit` du renderer, sans
   erreur) ; `npm test` : `Tests  608 passed (608)` (core ; desktop 21 fichiers, renderer 166 tests, tous verts) ;
   `npm run lint` : `✖ 14 problems (0 errors, 14 warnings)`, inchangé.
-- ⏳ **Sevih.** La release 1.13.0 elle-même (elle embarquera la 0.2.0 recompilée) ; le pré-contrôle exige désormais
+- **Sevih.** La release 1.13.0 elle-même (elle embarquera la 0.2.0 recompilée) ; le pré-contrôle exige désormais
   `dotnet` dans le PATH sur le poste qui la lance. Hors périmètre, laissé : l'auto-update du plugin dans le jeu.
 
 ### 📋 Worklist : une entrée par perso (remplacement), gemmes à sertir listées, échec d'Apply par cause, toast quand l'onglet change seul (2026-10-22)
@@ -7165,13 +7199,13 @@
   (608) » ; `npm run lint` → « ✖ 14 problems (0 errors, 14 warnings) » : un de moins que les 15 attendus, le
   `react-hooks/set-state-in-effect` de l'effet d'auto-élagage d'`App.tsx` (son `setWorklist` vient maintenant après un
   retour anticipé), aucun `eslint-disable` ajouté.
-- ⏳ **Sevih, sur le fixe** : solve d'un perso déjà en Worklist → le bouton dit « Replace in worklist », un clic →
+- **Sevih, sur le fixe** : solve d'un perso déjà en Worklist → le bouton dit « Replace in worklist », un clic →
   « Replaced ✓ », toast « Replaced in worklist — <perso> », une seule entrée dans l'onglet ; un build qui ne change
   qu'une gemme du Talisman / de l'EE → « + Worklist » actif, une ligne gemme (icône, stat, « was … ») ; jeu ouvert,
   déplacer en jeu une pièce de l'entrée → dans les 5 s la ligne part et un toast « Worklist: 1 change applied — <perso> »
   s'affiche en bas à droite ; sertir la gemme en jeu → la ligne gemme part au retour au lobby (le journal G37 ne suit que
   les déplacements de pièces). Apply locally jeu ouvert → le message « The game is open… » sur la carte.
-- ⏳ **Hors périmètre, repéré** : `docs/release-notes.md › [Unreleased]` n'a pas de puce pour ce lot (à écrire avec la
+- **Hors périmètre, repéré** : `docs/release-notes.md › [Unreleased]` n'a pas de puce pour ce lot (à écrire avec la
   release) ; les totaux de tests de `docs/reference.md` / `wiki/Engine-Reference.md` (« Total : 300 tests ») étaient
   déjà faux avant ce lot.
 
@@ -7251,12 +7285,12 @@
   pour ne pas écraser l'exe 1.12.0 publié → `apps/desktop/release/Outerpedia Gear Solver Setup 1.12.0-g37.exe`,
   105 698 097 octets (`win-unpacked` contient la DLL de 16 384 octets et `dist/equip-events.js`) ; `latest.yml` et
   `builder-debug.yml` remis comme après la release 1.12.0. Non copié ailleurs.
-- ⏳ **Sevih, sur le fixe** : installer `Outerpedia Gear Solver Setup 1.12.0-g37.exe` par-dessus la 1.12.0 ; jeu
+- **Sevih, sur le fixe** : installer `Outerpedia Gear Solver Setup 1.12.0-g37.exe` par-dessus la 1.12.0 ; jeu
   fermé, Settings › Setup › **Update plugin** (le statut doit lire « plugin 0.2.0 live » une fois le jeu lancé) ;
   lancer le jeu, atteindre le lobby, déplacer une pièce : dans les 5 s l'app la montre sur le nouveau perso et la
   ligne Worklist correspondante passe « applied » ; `equip-events.ndjson` grandit à chaque déplacement et se vide au
   retour au lobby. À essayer aussi : un « équiper tout » (`equipAll`) et un vol de pièce à un autre perso.
-- ⏳ **Hors périmètre, repéré** : le message d'échec de la Worklist (« Apply failed — close the game while the Steam
+- **Hors périmètre, repéré** : le message d'échec de la Worklist (« Apply failed — close the game while the Steam
   plugin is live, then retry. ») ne dit pas encore que le jeu ouvert suffit ; `fetch-binaries.mjs` n'a pas de chemin
   Linux (`dotnet.exe` en dur) ; la release suivante devra passer le plugin dans le même mouvement (sinon l'app suit
   mais le plugin 0.1.0 installé ne journalise rien).
@@ -7311,7 +7345,7 @@
   `dmgs`/`mcds` du tableau, paragraphe « Rotation par cooldowns », le « TODO » retiré), `docs/solver.md` +
   `wiki/Solver.md` (étape 3), `docs/release-notes.md › [Unreleased]` (puce joueur), `docs/todo.md` (item « DPS de
   rotation pondéré par les cooldowns » retiré).
-- ⏳ **Laissé.** Bursts, AP et DoT dans la rotation (l'item « DoT dans le meilleur hit » reste au todo) ; le badge
+- **Laissé.** Bursts, AP et DoT dans la rotation (l'item « DoT dans le meilleur hit » reste au todo) ; le badge
   d'en-tête de DmgS montre toujours le skill gagnant (changement visuel non demandé) ; la release.
 
 ### 🧪 Contrat solver, M3 — le passif d'EE de Fatal (`ee-passives["2000078"]`) lu par un test, garde-fou de contrat (2026-10-21)
@@ -7342,7 +7376,7 @@
 - ✅ **Vérifié.** `npm run typecheck` : `tsc --noEmit` sans erreur sur les trois workspaces (renderer en dernier).
   `npm test` : core `Tests  166 passed (166)` (11 fichiers), desktop `Tests  159 passed (159)`, renderer
   `Tests  579 passed (579)` (dernière ligne).
-- ⏳ Rien pour Sevih côté app (pas de note de release, rien pour le joueur). Le point (a) de « Contrat solver — ce qui
+- Rien pour Sevih côté app (pas de note de release, rien pour le joueur). Le point (a) de « Contrat solver — ce qui
   reste » est retiré du `docs/TODO.md` d'outerpedia.
 
 ### 🔄 CI — `data-sync.yml` : synchro quotidienne des tables depuis outerpedia en PR, typecheck et tests avant ouverture (2026-10-20)
@@ -7401,7 +7435,7 @@
   sortie 0. (d) Checkout vide : « no outerpedia checkout with data/generated/solver found … », étape en échec.
   Dans ce dépôt : `npm run typecheck` → `> tsc --noEmit` (sortie 0) ; `npm test` → `Tests  162 passed (162)`,
   `Tests  159 passed (159)`, `Tests  579 passed (579)`.
-- ⏳ Sevih : activer « Allow GitHub Actions to create and approve pull requests » (Settings › Actions › General ;
+- Sevih : activer « Allow GitHub Actions to create and approve pull requests » (Settings › Actions › General ;
   `can_approve_pull_request_reviews: false` aujourd'hui), sans quoi `gh pr create` échoue. Après le push, lancer une
   fois `gh workflow run data-sync.yml` pour voir le cas « up to date ». La première vraie PR arrivera au prochain
   patch ; comme elle vient de `GITHUB_TOKEN`, `ci.yml` ne s'y lance pas (le run a déjà joué typecheck et tests sur
@@ -7492,7 +7526,7 @@
 - ✅ **Vérification.** `npm run typecheck` : sort à 0, dernière ligne `> tsc --noEmit` (renderer, sans erreur) ;
   `npm test` : dernière ligne `Duration  1.81s (transform 2.50s, setup 0ms, import 4.60s, tests 2.32s, environment 5ms)`
   (core 162, desktop 159, renderer `Tests  579 passed (579)`).
-- ⏳ **Sevih** : `docs/release-notes.md` [Unreleased] à remplir avant la release (G8 à G32) ; les 15 avertissements
+- **Sevih** : `docs/release-notes.md` [Unreleased] à remplir avant la release (G8 à G32) ; les 15 avertissements
   restants (`set-state-in-effect`, `incompatible-library`, le `refs` du suiveur) demandent une réécriture qui change
   l'ordre des rendus — hors lot.
 
@@ -7530,7 +7564,7 @@
   `npm run lint` inchangé : `✖ 28 problems (0 errors, 28 warnings)`. Docs : ni `docs/architecture.md` ni
   `docs/STATUS.md` ne décrivent la CI, et `README.md` ne cite `publish-wiki.yml` que pour la publication du wiki —
   rien à y ajouter ; `docs/todo.md` n'a aucun item CI, non touché.
-- ⏳ **Sevih** : au push, la CI doit passer avec les SHA (première exécution réelle de l'épinglage, Linux et
+- **Sevih** : au push, la CI doit passer avec les SHA (première exécution réelle de l'épinglage, Linux et
   Windows, et `publish-wiki.yml` au prochain changement de `wiki/`) ; la première série de PR Dependabot arrive dans
   la semaine ; Settings → Dependabot « Security updates » est à activer à part sur GitHub si voulu (hors fichier).
 
@@ -7595,7 +7629,7 @@
   `calcBattlePower` : aucune attente modifiée. `npm run typecheck` : vert (dernière ligne `> tsc --noEmit`, renderer) ;
   `npm test` : core `Tests 162 passed (162)`, desktop `Tests 159 passed (159)`, renderer `Tests 573 passed (573)` ;
   `npm run lint` : `✖ 28 problems (0 errors, 28 warnings)`, comme avant.
-- ⏳ **Laissé.** Le total « 300 tests » de `docs/reference.md` / `wiki/Engine-Reference.md` n'est pas recompté
+- **Laissé.** Le total « 300 tests » de `docs/reference.md` / `wiki/Engine-Reference.md` n'est pas recompté
   (hors périmètre). Un commentaire de `lib/storage/filterPresets.ts` cite encore `REFORGE_PLANS[undefined]` (hors des
   fichiers du lot). `OptionMaxValue` à la lecture des subs et le filtre TargetType d'`ee-passives` restent hors
   périmètre.
@@ -7660,7 +7694,7 @@
   `npm test` complet puis est passé trois fois de suite (minutage) ; directive `eslint-disable` inutile à
   `App.tsx:256` ; dans `startSolve`, la constante locale `selected` masque désormais le paramètre du même nom du
   hook (même valeur, comme avant avec le mémo de l'écran).
-- ⏳ **Sevih** : contrôle à l'écran de chaque onglet — Builder (solve, filtres, presets, Equip, Worklist),
+- **Sevih** : contrôle à l'écran de chaque onglet — Builder (solve, filtres, presets, Equip, Worklist),
   Inventory, Home, Settings.
 
 ### 🗂️ Données — références mortes élaguées au changement de `hash` du contrat (2026-10-19)
@@ -7691,7 +7725,7 @@
   `npm run typecheck` : `> tsc --noEmit` sans erreur (dernière ligne) ; `npm test` : `Tests  569 passed (569)` ;
   `npm run lint` : `✖ 28 problems (0 errors, 28 warnings)`, `App.tsx` en garde 11 avant comme après, les deux
   nouveaux fichiers sont propres.
-- ⏳ **Laissé.** Un Builder déjà monté au moment d'une synchro garde ses cartes en mémoire (`filterPresetsMap`,
+- **Laissé.** Un Builder déjà monté au moment d'une synchro garde ses cartes en mémoire (`filterPresetsMap`,
   `heroFiltersRef`, filtres vivants) : son prochain enregistrement peut réécrire une référence morte jusqu'au
   `hash` suivant. Le corriger demande d'écouter l'élagage dans `BuilderScreen.tsx` (comme `onBackupImported`),
   hors du périmètre de ce lot.
@@ -7722,10 +7756,10 @@
   les deux nouveaux champs, et l'appel de `sheetMinors.test.ts` aussi (sinon le typecheck échoue). `npm run
   typecheck` : `> tsc --noEmit` sans erreur ; `npm test` : `Tests  562 passed (562)` ; `npm run lint` :
   `✖ 28 problems (0 errors, 28 warnings)`, autant qu'avant (aucun ne vient des fichiers du lot).
-- ⏳ **Règle main off-scaling vs `meta.dmgStat`** non faite : le principe du module l'exclut (pas de règle qui
+- **Règle main off-scaling vs `meta.dmgStat`** non faite : le principe du module l'exclut (pas de règle qui
   demande de deviner l'intention, « off-stat main » cité en exemple). Décision à prendre ; `dmgStat` est déjà
   passé, il ne restera que la règle à écrire.
-- ⏳ Contrôler les cartes Builds sur un vrai compte (nouvelles lignes « a free … » et « Poor quality »).
+- Contrôler les cartes Builds sur un vrai compte (nouvelles lignes « a free … » et « Poor quality »).
 
 ### 🧪 Tests — crit-cap de bout en bout dans `solveChunk`, flux de l'orchestrateur (2026-10-19)
 - ✅ **Pourquoi.** Items « Crit-cap slow path de bout en bout » et « Flux orchestrateur » de `docs/todo.md` (audit
@@ -7765,7 +7799,7 @@
   `npm run typecheck` : dernière ligne `> tsc --noEmit`, sortie 0 ; `npm test` : `Tests  557 passed (557)` puis
   `Duration  1.82s (…)`, sortie 0 ; `npm run lint` : `✖ 28 problems (0 errors, 28 warnings)` / `0 errors and 1
   warning potentially fixable with the --fix option.`, aucun dans les fichiers ajoutés.
-- ⏳ **Constaté, hors périmètre.** Aucun bug trouvé, donc aucun `it.skip`. Le crash du worker d'estimation
+- **Constaté, hors périmètre.** Aucun bug trouvé, donc aucun `it.skip`. Le crash du worker d'estimation
   n'appelle pas le callback avec `null` (la requête est abandonnée, le Builder garde l'estimation précédente) :
   c'est le comportement documenté dans `orchestrator.ts`, testé tel quel ; seul l'échec du précompute côté worker
   donne `null`. Un premier `npm test`, lancé avant toute modification, a fini sur `npm error command sh -c vitest
@@ -7833,9 +7867,9 @@
   « Tests 156 passed (156) », desktop « Tests 157 passed (157) », renderer « Tests 544 passed (544) ». `npm run
   lint` : « ✖ 28 problems (0 errors, 28 warnings) », les deux de `BuildsScreen.tsx` préexistants (lignes non
   modifiées par le lot).
-- ⏳ **Sevih — en jeu.** Un héros à Skill_8 SPD (Claire, Faenan, Delta…) en 4P Vitesse : la fiche montre la
+- **Sevih — en jeu.** Un héros à Skill_8 SPD (Claire, Faenan, Delta…) en 4P Vitesse : la fiche montre la
   vitesse du solveur ; une CP de build comparée à celle du jeu (le ±1 occasionnel doit avoir disparu).
-- ⏳ **Hors lot, vu en passant.** Les perturbations de `dmgTickGains` / `cpStatWeights` ajoutent un pas à la CHC
+- **Hors lot, vu en passant.** Les perturbations de `dmgTickGains` / `cpStatWeights` ajoutent un pas à la CHC
   déjà bornée sans la reborner (`{ ...cur, critRate: cur.critRate + pas }`) : sans effet sur la CP ni sur `pCrit`
   (bornés en aval), mais le `crc` secondaire de Regina voit 102 au cap dans le panneau « DMG per 1 % ».
 
@@ -7903,11 +7937,11 @@
   `npm run typecheck` : dernière ligne `> tsc --noEmit` (sans erreur) ; `npm test` : `Tests  530 passed (530)` côté
   renderer (core 154, desktop 157) ; `npm run lint` : `0 errors and 1 warning potentially fixable with the --fix
   option.` (28 avertissements, les mêmes qu'avant le lot).
-- ⏳ **Vu en passant, laissé.** La colonne `upg` de la table et l'`upg` de l'entrée « + Worklist » lisent encore
+- **Vu en passant, laissé.** La colonne `upg` de la table et l'`upg` de l'entrée « + Worklist » lisent encore
   l'`upg` du solve, périmé après Equip comme l'était l'en-tête. La cause du point 4 (l'élagage Top% ne protège pas les
   sets formables quand les sets cassés sont refusés) est expliquée à l'écran, pas corrigée. Les compteurs de tests de
   `docs/reference.md` étaient déjà périmés, non recomptés.
-- ⏳ **À voir en jeu par Sevih.** Un solve « Allow broken sets » off à Top% bas qui rend 0 build affiche le nouveau
+- **À voir en jeu par Sevih.** Un solve « Allow broken sets » off à Top% bas qui rend 0 build affiche le nouveau
   message ; après Equip, l'en-tête du build sélectionné tombe à « 0 slots change ».
 
 ### 💎 Gemmes en SOLVE CP allouées par apport de CP (M8), un seul allocateur (2026-10-19)
@@ -7948,7 +7982,7 @@
   qu'avant).
 - ✅ **Docs.** `docs/solver.md` § 5 et § priorité, `docs/reference.md` (pré-agrégation, fallback SOLVE CP),
   arborescences, et leurs miroirs `wiki/Solver.md` / `wiki/Engine-Reference.md`. M8 sorti de `docs/todo.md`.
-- ⏳ **Laissé.** Le glouton n'est pas prouvé optimal en général (il l'est sur les trois héros de `t8`) ; l'anti-
+- **Laissé.** Le glouton n'est pas prouvé optimal en général (il l'est sur les trois héros de `t8`) ; l'anti-
   overshoot par combo (`allocateGemsCapped`, combo au-delà de 102 % de CHC) repasse par l'ordre de `pickOrder`, donc
   par les poids linéaires, comme demandé ; SOLVE CP avec priorité explicite inchangé. Côté Sevih : un SOLVE CP sans
   priorité sur un vrai compte, pour voir les gemmes proposées.
@@ -8001,7 +8035,7 @@
 - ✅ **Repéré hors périmètre** (rien touché) : la graine du premier lancement (`apps/desktop/src/main.ts`) ne copie
   encore le `data/derived` embarqué que si `characters.json` manque — un cache à qui manque une autre table n'est
   pas réensemencé (la sync la retélécharge désormais, sauf hors ligne).
-- ⏳ Sevih : rien ; le comportement visible ne change que sur un cache incomplet ou une écriture qui échoue.
+- Sevih : rien ; le comportement visible ne change que sur un cache incomplet ou une écriture qui échoue.
 
 ### 🖥️ Bureau — écritures atomiques du serveur, `/api/*` inconnue en 404, `img-cache` revalidé (2026-10-19)
 - ✅ **Pourquoi.** Item « Desktop » (`docs/todo.md`, revue 2026-10). Cinq écritures passaient par `writeFileSync`
@@ -8037,7 +8071,7 @@
   premier fetch hors de `images/`. `npm run typecheck` → `> tsc --noEmit` sans erreur ; `npm test` → `Tests  154
   passed (154)`, `Tests  144 passed (144)`, `Tests  510 passed (510)` ; `npm run lint` → `✖ 28 problems (0 errors,
   28 warnings)` (aucun dans les fichiers du lot).
-- ⏳ Rien pour Sevih au-delà de la release habituelle. Repéré hors périmètre : le repli `.png` → `.webp` met en cache
+- Rien pour Sevih au-delà de la release habituelle. Repéré hors périmètre : le repli `.png` → `.webp` met en cache
   sous le nom `.webp`, si bien qu'une requête `.png` suivante repasse par R2 (deux fetchs) au lieu de trouver le
   cache.
 
@@ -8071,7 +8105,7 @@
   le statut vide les inclut. `npm run typecheck` → `> tsc --noEmit` sans erreur ; `npm test` → `Tests  510 passed
   (510)` ; `npm run lint` → `✖ 28 problems (0 errors, 28 warnings)` (aucun dans les fichiers du lot) ;
   `npm run capture-steam:build` → `0 Erreur(s)`, `0 Avertissement(s)` (jeu et BepInEx présents sur le portable).
-- ⏳ Sevih : test en jeu (une session avec un PvP lancé, `user_gift.json` garde ses geas — le repli ne sert que si
+- Sevih : test en jeu (une session avec un PvP lancé, `user_gift.json` garde ses geas — le repli ne sert que si
   le hook de chemin est inliné, donc vérifier surtout que la capture normale reste saine) ; le plugin reconstruit
   part avec la prochaine release (version du plugin inchangée, `0.1.0`).
 
@@ -8110,7 +8144,7 @@
   desktop 131, renderer 508 verts (501 + 7), dernière ligne `Duration 1.75s (transform 2.32s, setup 0ms, import
   4.29s, tests 1.99s, environment 4ms)` ; `npm run lint` : `✖ 28 problems (0 errors, 28 warnings)`, dernière ligne
   ``0 errors and 1 warning potentially fixable with the `--fix` option.``, sortie 0, même total qu'avant le lot.
-- ⏳ **À contrôler par Sevih.** Inventory : recherche (nom, slot, stat), chips de qualité et leur disponibilité, tri,
+- **À contrôler par Sevih.** Inventory : recherche (nom, slot, stat), chips de qualité et leur disponibilité, tri,
   panneau de détail (score et barre de qualité) ; carte de résultat du Builder (qualité). Laissé : `QUALITY_TONE`
   existe encore en deux copies (`GearDetail.tsx`, `ResultGearDetail.tsx`), hors du périmètre (règle de calcul
   seulement) ; la table des tests de `wiki/Engine-Reference.md` ne liste pas `quality.test.ts` (table partielle).
@@ -8163,7 +8197,7 @@
   desktop 131, renderer 501 verts (489 + 12), dernière ligne `Duration 1.06s (transform 2.33s, setup 0ms, import
   4.19s, tests 674ms, environment 4ms)` ; `npm run lint` : `✖ 28 problems (0 errors, 28 warnings)`, sortie 0, mêmes
   avertissements qu'avant dans chaque fichier touché (comparés par `git show HEAD:<fichier> | eslint --stdin`).
-- ⏳ **À contrôler par Sevih.** Settings → Export / Import / Sync / Remove plugin / Wipe : aucune boîte bloquante, le
+- **À contrôler par Sevih.** Settings → Export / Import / Sync / Remove plugin / Wipe : aucune boîte bloquante, le
   double clic de Remove et Wipe, les messages dans la barre de status (elle reste derrière le fond flouté de la
   modale : lisible en la fermant) ; Reset du filtre Builds en tri par rang. Laissé : la table des tests de
   `docs/reference.md` / `wiki/Engine-Reference.md` (ligne `workerCount` mise à jour, mais le total « 300 tests » et
@@ -8210,7 +8244,7 @@
   maintenant au bout et signale sept `react-hooks/refs` sur du code inchangé (`refreshRef.current = …`,
   `followerRef.current` lu au rendu, `builderMounted.current` dans le JSX) et un `set-state-in-effect` sur l'effet de
   réconciliation, qui appelait déjà `setWorklist` dans un effet avant ce lot.
-- ⏳ **Sevih contrôle** : Install plugin (journal qui défile, compteur « Show log (n) », lignes complètes à la fin),
+- **Sevih contrôle** : Install plugin (journal qui défile, compteur « Show log (n) », lignes complètes à la fin),
   exclusion d'une pièce (droit-clic dans Inventory, survit au rechargement), ajout d'une entrée depuis le Builder puis
   Apply locally / Apply all dans la Worklist (badge, entrée retirée, pas d'avertissement React en console). Les
   avertissements `react-hooks/refs` de l'App sont hors périmètre (motifs de ref pendant le rendu à revoir à part).
@@ -8264,9 +8298,9 @@
   et `selectedUidRef` écrits pendant le rendu) et la directive `eslint-disable` inutilisée de l'effet d'estimation
   (désormais utile, `getOrchestrator` y lit le store) disparaissent ; restent cinq `set-state-in-effect`, le
   `react-hooks/refs` de `useClickOutside` et `incompatible-library` (TanStack Virtual).
-- ⏳ **Sevih contrôle** : solve (P / S qui défilent dans le pied, bannière et garde-fou), Equip, + Worklist (« Added ✓ »
+- **Sevih contrôle** : solve (P / S qui défilent dans le pied, bannière et garde-fou), Equip, + Worklist (« Added ✓ »
   puis retour), changement de héros pendant et après un solve (filtres du héros sortant gardés, entrant restaurés).
-- ⏳ **Hors périmètre, vu en passant.** `useClickOutside` écrit `cb.current` pendant le rendu (même motif, non listé) ;
+- **Hors périmètre, vu en passant.** `useClickOutside` écrit `cb.current` pendant le rendu (même motif, non listé) ;
   dans `docs/solver.md` / `wiki/Solver.md`, le « liseré cyan + `← <pièce remplacée>` » du bandeau ne correspond plus
   aux cartes façon Inventaire (`ResultItemDetail`, depuis `aec694e`) ; l'en-tête `N slots change` lit `build.upg`,
   figé au solve (après un Equip et le ré-import, il garde l'ancien compte alors que les boutons passent à 0).
@@ -8303,7 +8337,7 @@
   mêmes 24 qu'avant le lot (aucun dans le nouveau module). `git diff --stat` : `BuilderScreen.tsx` −300/+16, le gros du
   diff est le déplacement.
 - ✅ **Hors périmètre, constaté.** L'arbre de `docs/solver.md` n'a pas la ligne `setPlans.ts` que `wiki/Solver.md` a.
-- ⏳ **Sevih.** Contrôle à l'écran : un héros sans EE ne voit plus « Exclusive: 0 pieces » ; une reco appliquée sur un
+- **Sevih.** Contrôle à l'écran : un héros sans EE ne voit plus « Exclusive: 0 pieces » ; une reco appliquée sur un
   set exclu le rend requis ; un « Filter » qui vide la table affiche « No build passes the current filter. ».
 
 ### 🧹 Nettoyage — code mort, commentaires vers outerpedia-v2, `trust-buffs.json` plus chargé, `InvenType` retiré (2026-10-19)
@@ -8364,7 +8398,7 @@
   131, renderer 471 verts (472 avant, le test de l'option seule en moins), dernière ligne `Duration 1.02s (transform
   2.31s, setup 0ms, import 3.98s, tests 666ms, environment 4ms)` ; `npm run lint` : `✖ 24 problems (0 errors, 24
   warnings)`, sortie 0, les mêmes 24 qu'avant le lot.
-- ⏳ **Sevih.** Rien à faire : pas de changement visible, la prochaine release embarque le ménage.
+- **Sevih.** Rien à faire : pas de changement visible, la prochaine release embarque le ménage.
 
 ### 🧰 Outillage — la release vérifie avant de publier, ESLint posé, `vite` retiré de `packages/core` (2026-10-19)
 - ✅ **Pourquoi.** Items « `scripts/release.mjs` ne lance ni typecheck ni tests », « Aucun ESLint configuré », « `packages/core`
@@ -8422,7 +8456,7 @@
 - ✅ **Vérifications.** `npm run typecheck` : dernière ligne `> tsc --noEmit` (sortie 0) ; `npm test` : core 154, desktop
   131, renderer 472 verts, dernière ligne `Duration 968ms (transform 2.14s, setup 0ms, import 3.68s, tests 596ms,
   environment 4ms)` ; `npm run lint` : `✖ 24 problems (0 errors, 24 warnings)`, sortie 0.
-- ⏳ **Sevih.** Les 24 warnings restent aux lots du renderer (deps de hooks, règles compilateur) ; la prochaine release
+- **Sevih.** Les 24 warnings restent aux lots du renderer (deps de hooks, règles compilateur) ; la prochaine release
   passera par l'étape 4 — un rouge y annule le bump et le tampon des journaux avant tout envoi.
 
 ### 🧪 Contrat — `GAME_STAT` tenu contre `stat-keys.json`, data:sync après C26 d'outerpedia (2026-10-19)
@@ -8465,7 +8499,7 @@
 - ✅ **Vérification.** `npm run typecheck` : vert (dernière ligne `> tsc --noEmit`, renderer). `npm test` : core
   `Tests  154 passed (154)`, desktop `Tests  131 passed (131)`, renderer `Tests  472 passed (472)` (dernière ligne) ;
   `apps/desktop/test/data-sync.test.ts` passe avec la liste allongée.
-- ⏳ **Reste (Sevih).** Aucune release requise (rien ne change à l'exécution qu'un fichier de plus téléchargé). Hors
+- **Reste (Sevih).** Aucune release requise (rien ne change à l'exécution qu'un fichier de plus téléchargé). Hors
   périmètre, relevé en route : B62 émet aussi `progression.json` (`evoUnlockLevel`), absent de `solver-files.json` —
   le « exactement ce qu'outerpedia émet » du commentaire de `SOLVER_FILES` et les « 19 artefacts » de `docs/STATUS.md`
   ne tiennent plus (outerpedia émet 21 fichiers) ; à trancher avec l'item « Règles du jeu recopiées à la main ». Le main
@@ -8496,7 +8530,7 @@
 - ✅ Hors périmètre, laissé : la projection (G2), les budgets 6/9 recopiés à la main, le mode « disable », les
   résultats affichés en « Maxed only » ; le compte « 95 tests » du tableau de `docs/reference.md` était déjà
   périmé, non retouché ; `docs/release-notes.md` (notes des versions publiées) non modifié.
-- ⏳ Sevih : une note de version pour la prochaine release (« Maxed only » admet une pièce sous 6★ ou une 6★ non
+- Sevih : une note de version pour la prochaine release (« Maxed only » admet une pièce sous 6★ ou une 6★ non
   Unique à son propre plafond).
 
 ### 🔗 Synchro et contrat — mode CHECKOUT sans saut muet, une seule liste des tables, test de forme croisé, M3 testé ; todo remis à jour (2026-10-19)
@@ -8569,7 +8603,7 @@
 - ✅ **Repéré hors périmètre** (rien touché) : `wiki/Engine-Reference.md` dit encore que `data/sync.mjs` cherche
   « a list of known local paths » (c'est `.env.local` puis `../outerpedia`) ; le reste de l'item « data-sync »
   (`derivedReady`, verrou, `writeAtomic`) n'est pas traité.
-- ⏳ **`docs/roadmap.md` (M8, « Prod packagé encore à vérifier ») et `docs/STATUS.md` (« packaging … câblé mais
+- **`docs/roadmap.md` (M8, « Prod packagé encore à vérifier ») et `docs/STATUS.md` (« packaging … câblé mais
   non vérifié end-to-end »)** disent encore le packaging à vérifier : à requalifier comme la section du todo
   (Sevih).
 
@@ -8634,7 +8668,7 @@
   sync manuelle ne le rafraîchit pas ; la ligne « Total » du § 3.3 de `docs/reference.md` est déjà en retard sur
   le tableau (translateReco 10 contre 13 avant ce lot) ; `wiki/Roadmap.md` cite encore `version.json`
   `{ hash, builtAt }`.
-- ⏳ **À regarder à l'écran** (Sevih) : Settings → Data (ligne game), Settings → Steam (référence, et
+- **À regarder à l'écran** (Sevih) : Settings → Data (ligne game), Settings → Steam (référence, et
   l'avertissement quand le build installé n'est plus 25744766), le Builder sur un héros fusionné (carte, options,
   exclus), un Wipe jeu lancé avec le plugin (message du serveur).
 
@@ -8691,7 +8725,7 @@
 - ✅ **Hors périmètre, vu en passant** : `pickSetLevel` de `GearDetail.tsx` choisit encore le niveau par `bt ≥ 4`
   et non par `breakLimitCounts` (même résultat aujourd'hui) ; le catalogue de sets du Builder et
   `buildAdvice.ts` lisent toujours `p4_desc` pour savoir si un 4P existe.
-- ⏳ À l'écran : le panneau Effects d'un build Pulverization 4P (2-pc et 4-pc, pastille et texte dessous), le
+- À l'écran : le panneau Effects d'un build Pulverization 4P (2-pc et 4-pc, pastille et texte dessous), le
   détail d'une pièce Weakness (pastille, infobulle au survol), celui d'une pièce Attack (inchangé).
 
 ### 🗡️ Uniques d'arme et d'accessoire de la fiche lus du contrat (`statsByTier`), vitesse en taux de l'équipement (2026-10-18)
@@ -8742,7 +8776,7 @@
   12 objets) et 5 d'accessoire (`BID_IRREGULAR_UO_ACC_05`, niv. 1 à 5, 4 objets), toutes couvertes par un
   `statsByTier` lu ici, mêmes valeurs ; aucune ligne de talisman. `npm run typecheck` : dernière ligne `tsc --noEmit`
   (renderer) sans erreur ; `npm test` : dernière ligne `Tests  440 passed (440)` (core 121, desktop 79).
-- ⏳ Rien à faire pour les talismans au rejeu (aucune ligne). Hors périmètre, vu en passant : `priorityScoreOf` et
+- Rien à faire pour les talismans au rejeu (aucune ligne). Hors périmètre, vu en passant : `priorityScoreOf` et
   `magnitudeScoreOf` (`engine.ts`) somment toutes les mains non combat, `uniquePassive` compris, contre
   `ROLL_NORMS` (le −30 % de Phantasm pèse comme −30 SPD plats, −1,5 jet, dans le classement Score sans CP) ; même
   traitement déjà pour `singularity` / `eePassive`. À trancher si le pré-tri du mode Score doit l'ignorer.
@@ -8805,11 +8839,11 @@
   `../outerpedia/src/lib/data/fixtures/gear-solver-oracle.json`) : trois lignes changent, toutes Snow (2700003),
   couche `full`, vitesse lv1 139 → 138, lv20 142 → 141, lv40 145 → 144. Lisha identique (124 = 119 + 5 =
   `trunc(119 × 1,043)`), Notia identique (palier max).
-- ⏳ **Côté outerpedia (Sevih)** : la fiche du wiki (`src/lib/data/char-progression.ts`, `sheetPassives` et
+- **Côté outerpedia (Sevih)** : la fiche du wiki (`src/lib/data/char-progression.ts`, `sheetPassives` et
   `blockToParts`, `docs/TODO.md` d'outerpedia l.62-66 et l.76-79) et la régénération de la fixture de l'oracle ;
   son test d'oracle reste vert tant qu'elle n'est pas régénérée. Puis l'étape (c) — retrait de `corePassive`,
   `schema` 2 — seulement une fois publiée la release de gear-solver qui porte ce lot.
-- ⏳ Hors lot : M5 (niveaux de compétence des fusionnés), vitesse de set et autres mineurs de fiche, uniques
+- Hors lot : M5 (niveaux de compétence des fusionnés), vitesse de set et autres mineurs de fiche, uniques
   d'équipement (G9, qui ajoutera le taux de vitesse de l'équipement au même `applySpdRate`), version et release.
   Rin (2700019) et Eliza (2700035) n'ont ni `corePassive` ni `corePassiveByFusion` : sans noyau, comme avant.
 
@@ -8894,13 +8928,13 @@
   le pré-contrôle « arbre propre » de `release.mjs` aurait bloqué) et les `emulator-detect.js`, `capture-ca.js`,
   `mitm-provision.js` (+ `.map`) restés dans `apps/desktop/dist/` (`tsc` ne nettoie pas, et electron-builder emballe
   `dist/**/*`).
-- ⏳ **Sevih.** Dans l'app : Settings sans choix de source, une capture Steam qui aboutit, l'import manuel, et
+- **Sevih.** Dans l'app : Settings sans choix de source, une capture Steam qui aboutit, l'import manuel, et
   `capture-ca/` (avec `bin/mitmproxy/`) disparu de `%APPDATA%\Outerpedia Gear Solver`. Sur le fixe : supprimer
   `apps/desktop/resources/bin/` et vider `apps/desktop/dist/` avant la prochaine release. Sur les deux postes :
   déplacer `tools/capture/out/` vers `.cache/capture-out/` puis réinstaller le plugin en dev (son `OutDir` pointe
   l'ancien dossier) ; la ligne `tools/capture/out/` du `.gitignore` pourra partir ensuite. Les deux commentaires
   `addon.py` de `Plugin.cs` sont à recaler au prochain changement du plugin.
-- ⏳ **Repéré hors périmètre.** Le Wipe n'est pas refusé quand le plugin Steam est actif (le write-back, lui, l'est) ;
+- **Repéré hors périmètre.** Le Wipe n'est pas refusé quand le plugin Steam est actif (le write-back, lui, l'est) ;
   l'item todo « bouton capture natif en packagé » date d'avant la source Steam.
 
 ### 🎮 Capture Steam — appid, racines Steam et BepInEx lus dans la référence d'outerpedia (2026-10-16)
@@ -8934,7 +8968,7 @@
 - ✅ **Vérifié.** `npm run typecheck` : les trois `tsc` sans erreur (dernière ligne `> tsc --noEmit`, renderer).
   `npm test` : core « Tests 105 passed (105) », desktop « Tests 84 passed (84) », renderer « Tests 427 passed
   (427) ».
-- ⏳ **Laissé.** Afficher le client de référence (`client.version`, `client.buildId`) à côté de `build <id>` dans
+- **Laissé.** Afficher le client de référence (`client.version`, `client.buildId`) à côté de `build <id>` dans
   Settings, et avertir quand le client installé diffère : lots à part. La release qui embarque la copie reste à
   Sevih.
 
@@ -8990,7 +9024,7 @@
 - ✅ **Vérifié.** `npm run typecheck` : les trois `tsc` sans erreur (dernière ligne `> tsc --noEmit`, renderer).
   `npm test` : core « Tests 105 passed (105) », desktop « Tests 82 passed (82) », renderer « Tests 427 passed
   (427) ».
-- ⏳ **Laissé.** `GearDetail.tsx` (l. 86, fiche d'une pièce seule) garde `bt >= 4 ? 2 : 1` pour choisir sa ligne :
+- **Laissé.** `GearDetail.tsx` (l. 86, fiche d'une pièce seule) garde `bt >= 4 ? 2 : 1` pour choisir sa ligne :
   vue d'une pièce, hors du lot, pourrait lire `pieceSetLevel`. Le set Vitesse sur une base avec OAT_ADD (mineurs de
   fiche) reste ouvert. Sevih : la release qui porte ce lot peut sortir (pas de montée de `schema`).
 
@@ -9060,9 +9094,9 @@
   rendus tels quels, état ou clé inconnus jetés, `preferred` refusé sur une arme).
 - ✅ Vérification : `npm run typecheck` → dernière ligne `> tsc --noEmit` (sortie 0) ; `npm test` → dernière
   ligne `Tests  409 passed (409)` (renderer ; core 93, desktop 82).
-- ⏳ Sevih : regarder dans l'app le libellé du ΔCP en +10R6 et en Off, une carte Worklist écartée, et le groupe
+- Sevih : regarder dans l'app le libellé du ΔCP en +10R6 et en Off, une carte Worklist écartée, et le groupe
   Talismans après un Get preset (contour pointillé, message quand le talisman n'est pas possédé).
-- ⏳ Laissé : le conseil vise le `setId` du palier max de la famille (« 3029, 3129 ») — un Tactician's Charm 5★
+- Laissé : le conseil vise le `setId` du palier max de la famille (« 3029, 3129 ») — un Tactician's Charm 5★
   (`3018`) n'est pas reconnu comme préféré (même règle que les armes, hors périmètre). Après un Apply all,
   `reconcileWorklist` supprime l'entrée récente appliquée et l'ancienne redevient actionnable sur ce slot (règle de
   `reconcileWorklist`, non touchée). Le total « 300 tests » de `docs/reference.md` §3.3 était déjà périmé, non
@@ -9137,10 +9171,10 @@
   [["atk",600,"option"]]` et `ascended reforgeCount 5 ascended false enh 10 main [["atk",600,"option"]]`,
   sans `singularity`. `npm run typecheck` : dernière ligne `> tsc --noEmit` (renderer, sans erreur) ;
   `npm test` : `Tests  388 passed (388)` (renderer, 34 fichiers).
-- ⏳ **Sevih — « Maxed only » doit-il vouloir dire « au plafond de la pièce » ?** Le plancher exige toujours le
+- **Sevih — « Maxed only » doit-il vouloir dire « au plafond de la pièce » ?** Le plancher exige toujours le
   budget du mode : une 5★ +10 R5 reste exclue d'un solve « Maxed only » +10R6, alors que la projection la
   tient maintenant pour maxée. Décidé le 15/10 pour le lot suivant, pas touché ici.
-- ⏳ **Vu, hors périmètre.** Une pièce sans étoile (`star: null`, objet absent du contrat) a maintenant un
+- **Vu, hors périmètre.** Une pièce sans étoile (`star: null`, objet absent du contrat) a maintenant un
   budget de 0 et n'est plus projetée en reforges (elle recevait 6 ou 9) ; les règles 6/9 et le plafond par sub
   restent recopiés à la main (item ⚪ « Règles du jeu recopiées ») ; les comptes de tests du README et de
   `docs/reference.md` (§ tests) étaient déjà périmés, non recalés.
@@ -9205,7 +9239,7 @@
   l'ancien helper / le rapport mis à jour. `npm run typecheck` : sortie 0 (dernière ligne `> tsc --noEmit`,
   sans erreur) ; `npm test` : sortie 0, dernière ligne `Tests  371 passed (371)` (core 93, desktop 82,
   renderer 371).
-- ⏳ Vérifier dans l'app sur un fusionné (Snow, Lisha) que la colonne Current du Builder et ΔCP lisent les
+- Vérifier dans l'app sur un fusionné (Snow, Lisha) que la colonne Current du Builder et ΔCP lisent les
   mêmes chiffres que la carte Builds. Restent M5 (niveaux de compétence des fusionnés, bloqué sur une
   capture) et, hors périmètre, la carte et le portrait du héros dans le Builder (id d'origine) ainsi que le
   tableau des tests de `docs/reference.md` § 3.3, déjà en retard avant ce lot (« 300 tests »).
@@ -9252,7 +9286,7 @@
   — le test échoue sur le code d'avant. `npm run typecheck` : sortie 0 (dernière ligne
   `> tsc --noEmit`, sans erreur) ; `npm test` : sortie 0, dernière ligne de résumé
   `Tests  368 passed (368)` (core 80, desktop 82, renderer 368).
-- ⏳ **À valider sous Windows (LDPlayer)**, le PowerShell ne tourne pas sous Linux :
+- **À valider sous Windows (LDPlayer)**, le PowerShell ne tourne pas sous Linux :
   1. option coupée, avec un `game.flows` laissé dans `capture-out` par une version précédente :
      Arm capture → la capture aboutit, aucun `game.flows` créé et l'ancien a disparu ;
   2. Disarm, option cochée (Settings → Debug), Arm capture → `game.flows` présent dans `capture-out` ;
@@ -9292,13 +9326,13 @@
   vérification cassée s'arrêterait à la première table manquante sans écrire dans le dépôt).
   `npm run typecheck` : sortie 0 (dernière ligne `> tsc --noEmit`, sans erreur) ; `npm test` : dernière
   ligne `Tests  368 passed (368)` (core 80, desktop 77, renderer 368).
-- ⏳ `npm run data:sync` non lancé : le checkout voisin `../outerpedia` ne porte pas encore A56 (son
+- `npm run data:sync` non lancé : le checkout voisin `../outerpedia` ne porte pas encore A56 (son
   `version.json` n'a pas de `schema`). Après le commit d'A56 : `npm run data:sync`, vérifier que seul
   `data/derived/version.json` change (`hash` `e0d0b39edac2` identique) et le commiter.
-- ⏳ Afficher `resVersion` (lot à part, `apps/renderer/src/game-version.ts`) : le `hash` ne bouge pas
+- Afficher `resVersion` (lot à part, `apps/renderer/src/game-version.ts`) : le `hash` ne bouge pas
   quand seul `resVersion` change, donc le `version.json` du cache (même `hash` → arrêt avant écriture)
   peut garder un `resVersion` ancien.
-- ⏳ Repéré hors périmètre : l'en-tête de `apps/renderer/test/outerpediaCheckout.test.ts` dit que le
+- Repéré hors périmètre : l'en-tête de `apps/renderer/test/outerpediaCheckout.test.ts` dit que le
   desktop n'a pas de lanceur de tests, ce qui n'est plus vrai (`apps/desktop/vitest.config.ts`).
 
 ### ⚙️ Moteur — « Maxed only » en +15R9 et ticks de reforge sans priorité (2026-10-15)
@@ -9350,7 +9384,7 @@
   génération + copie en `c8750f0d.0`, réutilisation sans relancer mitmdump, `.0` restauré, appels
   concurrents, échec propre), `paths.test.ts` (`CAPTURE_CA_DIR` sous userData, hors installation),
   `packaging.test.ts` (aucun `extraResources` ne mappe `prod-cert`, garde câblé et testé).
-- ⏳ **À valider sous Windows (LDPlayer)**, le PowerShell ne tourne pas sous Linux :
+- **À valider sous Windows (LDPlayer)**, le PowerShell ne tourne pas sous Linux :
   1. émulateur qui porte l'**ancienne** CA (installée par une version précédente), app à jour :
      Arm capture → « Capture certificate ready » au premier lancement, puis « Replacing the MITM cert
      in the system store » (l'empreinte diffère), « MITM cert installed », et la capture aboutit

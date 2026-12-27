@@ -125,7 +125,7 @@ consumables sold (`/item/sell/consumable`) and presets edited in game (`/item/pr
 (equip-events.ts) and the heroes, hero pieces, currencies and gift levels into `user_character.json`,
 `user_asset.json` and `user_gift.json` (account-events.ts). A hero obtained (the applied `RewardList` entry's `CharList`,
 the shop's `GetCharacter`, and since 0.10.3 the `Character` of `/character/summon`, a hero for its pieces) is added to
-`user_character.json`; with an older plugin the hero traded for its pieces comes with its first gesture, or at the next login. Interaction gifts carry no affinity and aren't journaled.
+`user_character.json`; with an older plugin the hero traded for its pieces comes with its first gesture, or at the next login. Interaction gifts (`/character/interactionGift`) are journaled too.
 
 Since 0.10.2 a ranking or a team is dropped when a second one comes before the first is applied: nothing would say which
 player each belongs to (`RankedFiles.Answers`). Opening the player again reads it.
@@ -188,7 +188,7 @@ half file.
 | `equip-events.ndjson` | `/item/equip`, `/item/equipAll`, `/item/gemInsert`, `/item/gemRemove`, `/item/gemChangeOption`, `/item/subOptionChange`, `/item/enchant`, `/item/enchantReset`, `/item/breakLimit`, `/item/smelting`, `/item/smeltingReset`, `/item/merge`, `/item/craft`, `/item/customCraft`, `/singularity/loadDeck`, `/worldBoss/loadDeck`, `/guild/raid/loadDeck`, `/irregular/chase/loadDeck`, `/dungeon/complete`, `/dungeon/useSweepTicket`, `/recruit/equip/recruit`, `/mail/getItem`, `/event/boss/reward`, `/monadGate/route/complete`, `/shop/buy`; `/item/sell`, `/item/dissolve`, `/item/lock`, `/item/gemMerge` | One line per response, appended: `{"seq":n,"at":"<ISO UTC>","path":"/item/equip","res":{…response as is…}}`, `seq` monotone since game start; one line per sale / dissolve / lock / gem merge, with the request before the response: `{"seq":n,"at":…,"path":"/item/sell","req":{"ItemList":[…]},"res":{…}}`. Emptied whenever `/user/item` lands. |
 | `.equip-events.applied` | written by the **app** | What the app already folded (`first`/`last` seq + the snapshot mtime it left), so a restart doesn't rewrite the snapshot for nothing. |
 | `.steam-plugin.json` | plugin start + every capture | Heartbeat: `{version, pid, startedAt, hooked, pathHook, captures, lastPath, lastCaptureAt, outDir}`. The app matches `pid` against the running `OUTERPLANE.exe` to show **Live**, or **Capture broken** when `hooked` is false: no hook took, the game changed (0.7.0). |
-| `_unknown/<path>.json`, `seen-paths.log` | any other endpoint | Only with `KeepUnusedResponses = true` (off by default since 0.8.0: friends, mail and purchase numbers are in there; the former `KeepUnknown` is no longer read); not for the journaled paths; `/account/*` and `/server/*` are ignored. |
+| `_unknown/<path>.json`, `seen-paths.log` | any other endpoint | `seen-paths.log` lists the paths of the answers kept, nothing else. `_unknown/` only with `KeepUnusedResponses = true` (off by default since 0.8.0: friends, mail and purchase numbers are in there; the former `KeepUnknown` is no longer read); not for the journaled paths; `/account/*` and `/server/*` are ignored. |
 
 ## Install (what the app does on "Install plugin")
 
@@ -198,7 +198,7 @@ or the header button):
 1. Find the game: registry `HKCU\Software\Valve\Steam\SteamPath` → `steamapps/libraryfolders.vdf`
    → `appmanifest_4247320.acf` → `<lib>/steamapps/common/OUTERPLANE`.
 2. If `winhttp.dll` + `BepInEx/core/BepInEx.dll` are absent, download **BepInEx 5.4.23.5
-   win x64** from the official GitHub release (SHA-256 pinned in `steam-capture.ts`) and copy
+   win x64** from the official GitHub release (SHA-256 pinned in `game-client.json`) and copy
    the zip over the game folder. Needs the game closed (winhttp.dll is mapped by the process).
 3. Copy `dist/GearSolverCapture.dll` to `BepInEx/plugins/GearSolverCapture/`. Allowed while the
    game runs as long as the plugin isn't loaded yet (it loads on the next launch); refused when

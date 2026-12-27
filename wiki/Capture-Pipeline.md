@@ -19,10 +19,11 @@ client can import the same JSON files by hand in the app.
 - Response bodies are JSON shaped `{"msg":"<hex>"}`. The hex decodes to bytes that are
   **repeating-key XOR** encrypted with the 21-byte ASCII key **`ASLDKGFJASPODIFJSOWEI`**.
   The game decrypts them itself (`CWebManager.DecryptMsg`), so the plugin never has to.
-- Two read-only Harmony **postfixes**: `CWebManager.Log2InternalWeb` (primary — the decrypted
+- Read-only Harmony **postfixes**. Two carry the answers: `CWebManager.Log2InternalWeb` (primary — the decrypted
   JSON + its path, e.g. `/user/item`) and `CWebManager.DecryptMsg` (fallback, identifies the
   payload by its top-level keys — a `GiftList` next to `TicketData`/`CharList`/`ItemList` is the
-  PvP opponent's and is skipped). Nothing is sent to the server, gameplay is untouched.
+  PvP opponent's and is skipped). The others read, once the game has applied an answer, the few requests the app
+  needs (a sale, a lock, a geas level, a saved team…). Nothing is sent to the server, gameplay is untouched.
 - The hooks only enqueue: one background thread writes the files, in arrival order, each one
   atomically (`.tmp` + replace).
 
@@ -67,7 +68,7 @@ then restart Steam. Settings → Setup shows whether it's set, and the line to p
 | `lineups_world_boss_ranked.json` | `/worldBoss/getUserDeck` | The teams of the ranked players you opened there. No player name or id in it. |
 | `.equip-events.applied` | written by the app | What the app already folded from the journal. |
 | `.steam-plugin.json` | plugin start + every capture | Heartbeat the app reads to show **Live**. |
-| `_unknown/<path>.json`, `seen-paths.log` | any other endpoint | Discovery of new game endpoints. |
+| `_unknown/<path>.json`, `seen-paths.log` | any other endpoint | Discovery of new game endpoints. `_unknown/` is off by default (`KeepUnusedResponses`); the log only lists paths. |
 
 The app's **Settings › Data & updates › Wipe captured data** empties the whole folder — refused (409)
 while the plugin is loaded in a running game, like the equip write-back.

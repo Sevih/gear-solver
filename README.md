@@ -1,11 +1,11 @@
 # gear-solver
 
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
-![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38BDF8?logo=tailwindcss&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-4-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)
 
 Gear optimizer for **OUTERPLANE** — Fribbels-style. Captures your account's gear and
 characters from the game, then solves for the best builds per hero with a parallelized
@@ -58,7 +58,7 @@ HTTP layer. See [tools/capture-steam/README.md](tools/capture-steam/README.md).
 the SHA-256 of the installer and of the AppImage. Check it with
 `Get-FileHash .\Outerpedia-Gear-Solver-Setup-*.exe -Algorithm SHA256` (Windows) or
 `sha256sum Outerpedia-Gear-Solver-*.AppImage` (Linux).
-The full source is here and the build is reproducible via `npm run release`.
+The full source is here; `npm run release` is the script that builds and publishes each version.
 
 ## 🔧 Building / contributing?
 

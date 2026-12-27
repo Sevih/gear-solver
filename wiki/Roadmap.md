@@ -112,7 +112,7 @@ Stay focused: every feature should serve that sentence. Defer anything that does
 
 ## Guardrails (don't scope-creep)
 
-- **One game, one job.** No team-builder, damage sim, or PvP meta — just gear optimization.
+- **One game, one job.** Gear for one hero or for a team (Teams, World Boss plan); no turn-by-turn fight simulator, no PvP meta.
 - **Engine stays pure.** No DOM/Node in `packages/core`; data comes in as plain objects.
 - **Capture stays a separate piece.** The app consumes the JSON the plugin writes (or the user
   imports by hand); the engine never knows where a snapshot came from.
