@@ -337,8 +337,8 @@ function forEachPieceAdd(p: GearPiece, gemOverrideActive: boolean, add: BucketAd
  *  in `lib/teams/teams.ts`), as the parser resolved it at that Talisman's
  *  enhance level. */
 export type TeamBuff = Pick<RolledStat, "stat" | "value" | "percent" | "fromBuff"> & {
-  /** Added in full, not max'ed with the member's own Talisman: the crit
-   *  chance typed for a team member (`TeamMember.teamCritRate`). */
+  /** Added in full, not max'ed with the member's own Talisman: a team
+   *  passive, the CHC buff declared (`sheetBuffsOf`). */
   stacks?: boolean;
 };
 
@@ -743,7 +743,11 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
   // weapon's, the accessory's (`gearEffects.ts`) and the one the player says is
   // there anyway (`givenBuffs.ts`).
   const named = (k: NamedBucket, i: number) => Math.max(b[i]!, b[i + NAMED_ACC]!, given?.[k] ?? 0);
-  for (const [k, i, n, j] of BP_FIGHT) { const v = b[i]! + (plus[k] ?? 0) + (n ? named(n, j) : 0); if (v) out[k] = round1(v); }
+  for (const [k, i, n, j] of BP_FIGHT) {
+    // The CHC declared is in the sheet already (`sheetBuffsOf`): a piece's adds what it has over it.
+    const v = b[i]! + (plus[k] ?? 0) + (n ? named(n, j) : 0) - (n === "vsNamedChc" ? given?.vsNamedChc ?? 0 : 0);
+    if (v) out[k] = round1(v);
+  }
   const sharedPen = named("vsNamedPen", BP_NAMED.pen);
   if (sharedPen) out.vsSharedPen = sharedPen;
   for (const [k, i] of BP_NOCRIT) if (b[i]) out[k] = b[i]!;

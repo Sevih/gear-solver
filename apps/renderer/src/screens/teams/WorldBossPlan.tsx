@@ -18,7 +18,7 @@ import { loosenedNote, placeRanked, rankedHeroes } from "../../lib/teams/rankedT
 import type { Ranked } from "../../hooks/useLineups.js";
 import { rankedPicks } from "./rankedPicks.js";
 import { RankedPanel } from "./RankedPanel.js";
-import { buildPieces, buildStaleness, removeMember, setMemberRule, setMemberTeamCritRate, updateTeam, type LooseGems, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { buildPieces, buildStaleness, removeMember, setMemberRule, updateTeam, type LooseGems, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import type { ModeView } from "../../lib/teams/teamModes.js";
 import {
   addToPlan, placeSupporters, bonusMet, clearPlan, countedCp, importDeck, kDamage, leagueOf, moveInOrder, moveToPosition, partsOf, planHeroes, planOf, planOrder, planOutside, positionsOf, starsOwned, type PlanStep,
@@ -266,7 +266,6 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
         onDragStart={() => { dragged.current = m.heroUid; }} onDragOver={() => setDragOver(index)} onDragLeave={() => setDragOver((d) => (d === index ? null : d))}
         onDrop={() => { const uid = dragged.current; dragged.current = null; setDragOver(null); if (uid && !support) reorder(uid, index); }}
         onMove={(to) => reorder(m.heroUid, to)}
-        onSetTeamCrit={(v) => edit(team.id, (t) => setMemberTeamCritRate(t, m.heroUid, v))}
         onSetRule={(rule) => edit(team.id, (t) => setMemberRule(t, m.heroUid, rule))}
         onOptimize={() => onOptimize(team.id, m.heroUid)}
         onRemove={() => { edit(team.id, (t) => removeMember(t, m.heroUid)); setOpen(null); }}

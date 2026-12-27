@@ -7,6 +7,7 @@
  * Sets need conversion before/after JSON. `excludedHeroes` is the only
  * non-JSON-safe field; we round-trip via array.
  */
+import { withBuffsRead } from "../solver/givenBuffs.js";
 import { sanitizeTarget } from "../solver/target.js";
 import { sanitizeChaosPrefs } from "../chaos/chaosPrefs.js";
 import { emptyPassivePicks, type PassivePick, type PassivePicks, type SolverFilters } from "../solver/builderFilters.js";
@@ -94,7 +95,7 @@ function fromSerialized(s: SerializedPreset): FilterPreset {
   };
   return {
     ...s,
-    filters: {
+    filters: withBuffsRead({
       ...f,
       excludedHeroes: new Set(ex),
       setPlans,
@@ -133,7 +134,7 @@ function fromSerialized(s: SerializedPreset): FilterPreset {
         // Left undefined, the Builder's gear band indexes REFORGE_PLANS[undefined].
         reforgeMode: legacyReforgeMode((f.options ?? {}) as { reforgeMode?: ReforgeMode; useReforged?: boolean }),
       },
-    },
+    }),
   };
 }
 

@@ -9,6 +9,7 @@ import { computeFinalStats, type FinalStats } from "../src/lib/composeBuild.js";
 import { moduleShareOf } from "../src/lib/dmgRate.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
 import { resolveTarget, uncountedModules, withTargetCounted, type TargetHeroDef } from "../src/lib/solver/target.js";
+import { ContextPanel } from "../src/screens/builder/ContextPanel.js";
 import { TargetPanel } from "../src/screens/builder/TargetPanel.js";
 
 const DS = "dimensional-singularity";
@@ -94,6 +95,6 @@ describe("what isn't counted is said", () => {
     const html = (cls: string) => renderToStaticMarkup(createElement(TargetPanel, { picked: { mode: DS, boss: "b" }, hero: { ...hero, cls }, team: null, game: GAME, dispatch: () => {} }));
     expect(html("CCT_RANGER")).toContain("fixed damage from the target");
     expect(html("CCT_MAGE")).not.toContain("data-target-uncounted");
-    expect(html("CCT_MAGE")).toContain("unique effects of weapons and accessories");
+    expect(renderToStaticMarkup(createElement(ContextPanel, { buffs: undefined, picked: { mode: DS, boss: "b" }, hero, team: null, game: GAME, dispatch: () => {} }))).toContain("unique effects of weapons and accessories");
   });
 });

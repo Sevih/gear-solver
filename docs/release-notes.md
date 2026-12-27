@@ -13,15 +13,22 @@
 ## [Unreleased]
 
 ### Optimizer
-- **Tell the Target which buffs are up**: a new **Buffs in force** section (ATK, PEN, CHC, CHD, SPD, the boss's Decreased Defense or
-  Marked). They count for every build, whether an ally or the hero puts them on. The same buff from a weapon or an accessory
-  doesn't add up.
-- **Clearer weapon and accessory lines** in the Target: each one names the piece first, and only the pieces your filters let the
+- **Tell the solver which buffs are up**: a new **Context** button, next to Target, with the **Buffs in force** (ATK, PEN, CHC, CHD, SPD,
+  the boss's Decreased Defense or Marked). They count for every build, with or without a boss, whether an ally or the hero puts them
+  on. The same buff from a weapon or an accessory doesn't add up. With the CHC buff on, the search aims for 100% with it, so no gear
+  is spent on crit chance you don't need.
+- **Target is shorter**: the conditions of the fight and the weapon and accessory effects moved to **Context**. Both panels now fit
+  small screens, and scroll when they have to.
+- **A pinned build stays pinned**: change your filters, solve again, and it is still there to compare, with its numbers updated. The
+  comparison tells you when the new filters would rule it out.
+- **Clearer weapon and accessory lines**: each one names the piece first, and only the pieces your filters let the
   search use are listed.
 - **Fixed damage a little too high** for Stella, Dianne, Ember, Fortuna, Iota, Skadi and Rin: the Increased Penetration of a weapon
   or an accessory was added to the one their own attacks give. The game keeps only one.
 
 ### Teams
+- **CHC from team is gone**: use the CHC buff in the Optimizer's **Context** instead. The values you typed are kept there, for each
+  member.
 - **Your in-game teams follow every change**: swapping a hero, opening a hero's page from the team screen, then fighting could leave
   the old team in the app until your next login. The team now updates a few seconds after you change it. The same goes for a
   Dimensional Singularity lineup you load. Update the plugin from Settings › Setup.

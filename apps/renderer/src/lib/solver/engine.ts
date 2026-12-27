@@ -38,6 +38,7 @@ import {
   type GemOverride,
   type ScalingMap,
 } from "../composeBuild.js";
+import { sheetBuffsOf } from "./givenBuffs.js";
 import { SINGULARITY_MODE, ratedDef, heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
 import { availableChaos, pickChaos, reactorForMins } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
@@ -224,7 +225,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // The boss the solve builds for: its numbers, and the pieces with the lines
   // in force against it counted from here on. The Chaos pieces are left as they
   // are until one is picked: the pick reads their lines as the reco names them.
-  const target = resolveTarget(game, filters.target, { ...meta, ...heroFightOf(game, hero, meta, req.userGeasLevels) }, req.teamMembers ?? null);
+  const target = resolveTarget(game, filters.target, { ...meta, ...heroFightOf(game, hero, meta, req.userGeasLevels) }, req.teamMembers ?? null, filters.buffs);
   const counted = target
     ? { ...req.inventory, gear: req.inventory.gear.map((g) => (isChaosSlot(g.slot) ? g : withTargetCounted(g, target))) }
     : req.inventory;
@@ -247,7 +248,11 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     userSkillLevels: req.userSkills,
     ...(req.userCodexLevel != null ? { codexLevel: req.userCodexLevel } : {}),
   });
-  const composed = { ...sheet, scaling: inFight(sheet.scaling, target) };
+  const composed = { ...sheet, scaling: inFight(sheet.scaling, target, filters.buffs) };
+  // The sheet the damage and the Score of a pick are weighed on, before the
+  // combos (which count the team's buffs): with the CHC declared.
+  const chcDeclared = sheetBuffsOf(filters.buffs)[0]?.value ?? 0;
+  const ratedBase = chcDeclared ? { ...composed.noGearStats, chc: composed.noGearStats.chc + chcDeclared } : composed.noGearStats;
 
   // Slots the hero leaves empty (`options.emptySlots`): no EE, no Chaos piece
   // there, and a gear slot's pool is the empty piece alone (below).
@@ -272,10 +277,15 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // Locked slots (`openPoolOf`: kept as worn, or left empty) are recorded so the set-prune below can't drop a forced
   // piece (the user explicitly pinned it; that pin wins over the set whitelist).
   const lockedSlots = new Set<string>();
+  const { onlyPieces } = req;
   const grab = (slot: string): GearPiece[] => {
+    if (onlyPieces?.free) {
+      lockedSlots.add(slot);
+      return inv.gear.filter((g) => g.slot === slot && onlyPieces.uids.includes(g.uid));
+    }
     const { pool, locked } = openPoolOf(req, allow, inv.gear, slot);
     if (locked) lockedSlots.add(slot);
-    return pool;
+    return onlyPieces ? pool.filter((g) => onlyPieces.uids.includes(g.uid)) : pool;
   };
 
   const pools = {
@@ -458,7 +468,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // build with the candidate on.
   const dmgColumn = target && (req.column === "dmg" || req.column === "dmgs") ? req.column : null;
   const chaosDmg = dmgColumn ? (pieces: GearPiece[]) => computeCheapRatings(
-    computeFinalStats(composed.noGearStats, composed.scaling, pieces.map((p) => withTargetCounted(p, target)), game),
+    computeFinalStats(ratedBase, composed.scaling, pieces.map((p) => withTargetCounted(p, target)), game),
     meta.dmgStat ?? "atk", dmgSec, meta.noCrit ?? false, 1, 1, target, launch,
   )[dmgColumn] : null;
   const chaosCpEval = makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused });
@@ -472,11 +482,11 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
       ? reactors.find((r) => r.uid === minReactor.uid) ?? best
       : reactorForMins(minReactor, best, reactors, heroUid,
         Object.entries(filters.statFilters).flatMap(([key, b]) => (b?.min != null ? [{ key, min: b.min }] : [])),
-        (r) => computeFinalStats(composed.noGearStats, composed.scaling, [...withoutReactor, withTargetCounted(r, target)], game, refGems) as unknown as Record<string, number>)) } : {}),
+        (r) => computeFinalStats(ratedBase, composed.scaling, [...withoutReactor, withTargetCounted(r, target)], game, refGems) as unknown as Record<string, number>)) } : {}),
     ...(chaosDmg ? { moduleObjective: (m, r) => chaosDmg([...refOutfit.filter((g) => !isChaosSlot(g.slot)), ...(r ? [r] : []), m]) } : {}),
     reactorObjective: (r) => {
       if (chaosDmg) return chaosDmg([...withoutReactor, r]);
-      const fs = computeFinalStats(composed.noGearStats, composed.scaling, [...withoutReactor, r], game, refGems);
+      const fs = computeFinalStats(prioritized ? ratedBase : composed.noGearStats, composed.scaling, [...withoutReactor, r], game, refGems);
       return prioritized ? computeScore(fs, priority) : chaosCpEval(fs, chaosTalisman);
     },
   });
@@ -625,7 +635,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const noCrit = meta.noCrit ?? false;
   const scoredGems = scoreGemPool(gemPool, gemPriority, game, {
     fillGain: gemDmgGains(
-      composed.noGearStats, composed.scaling, equipped, game,
+      ratedBase, composed.scaling, equipped, game,
       dmgStat, dmgSec, noCrit, target, launch,
     ),
     noFill: new Set(Object.entries(filters.statFilters).filter(([, b]) => b?.max != null).map(([k]) => k)),
@@ -1634,6 +1644,35 @@ export async function reevaluateBuilds(req: SolveRequest, builds: readonly Solve
     if (best) out.push(...finalizeBuilds(ctx, [(b.gemsFor && withColumnGems(ctx, best, b.gemsFor, filterCheck(ctx))) || best], req.mode));
   }
   return distinctBuilds(out, new Set()).sort((x, y) => compareBuilds(x, y, req.mode));
+}
+
+/** One build scored as `req`'s solve scores its own (its gems, Chaos pieces,
+ *  target, buffs, projection), the pieces kept: the build pinned for Compare,
+ *  after a solve with other filters. `outside`: those filters rule it out — a
+ *  piece they leave out, a set, a bound; it is scored all the same. The EE is
+ *  the one the hero wears. Null when a piece is gone from the inventory. */
+export async function rateBuild(req: SolveRequest, build: SolveBuild): Promise<{ build: SolveBuild; outside: boolean } | null> {
+  const ee = req.inventory.gear.find((g) => g.slot === "exclusive" && g.equippedBy === req.heroUid && !build.emptySlots?.includes("exclusive"));
+  const pieceUids = [...build.pieceUids.slice(0, 6), ...(ee ? [ee.uid] : []), build.pieceUids[build.pieceUids.length - 1]!];
+  const { cpRef: _cpRef, minReactor, gemsFor, ...rest } = build;
+  const own: SolveBuild = { ...rest, pieceUids, ...(gemsFor && req.mode === "score" ? { gemsFor } : {}) };
+  const { filters } = req;
+  const open: SolveRequest["filters"] = {
+    ...filters, setPlans: [], excludedSets: [],
+    options: { ...filters.options, allowBrokenSets: true, emptySlots: [...(build.emptySlots ?? [])] },
+  };
+  const tries: Array<{ free: boolean; filters: SolveRequest["filters"]; build: SolveBuild }> = [
+    { free: false, filters, build: own },
+    ...(minReactor ? [{ free: false, filters, build: { ...own, minReactor } }] : []),
+    // Its gems go to the minimums first, as long as they can be met.
+    { free: true, filters: open, build: own },
+    { free: true, filters: { ...open, statFilters: {}, ratingFilters: {} }, build: own },
+  ];
+  for (const t of tries) {
+    const [rated] = await reevaluateBuilds({ ...req, filters: t.filters, onlyPieces: { uids: pieceUids, free: t.free } }, [t.build]);
+    if (rated) return { build: rated, outside: t.free };
+  }
+  return null;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

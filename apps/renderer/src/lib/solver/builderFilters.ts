@@ -13,6 +13,7 @@ import { familyState } from "./talismanFamily.js";
 import { sanitizeChaosPrefs, withModuleEffectToggled, withModuleOrder, withReactorLineToggled, withReactorOrder, type ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RecoFilterPatch } from "../reco/translateReco.js";
 import type { ReforgeMode } from "./reforgeProjection.js";
+import type { DeclaredBuffs } from "./givenBuffs.js";
 import type { TargetChoice } from "./target.js";
 import { ARMOR_SLOTS } from "./setPlans.js";
 import type { EquippedScope, SetPlan, SolveFilters } from "./types.js";
@@ -108,6 +109,9 @@ export interface SolverFilters {
   /** The boss the solve builds for. Absent: the one of the team's place, if
    *  any; null: none, said by the user. */
   target?: TargetChoice | null;
+  /** The buffs the player says are there in the fight, whatever the build and
+   *  with or without a boss (`givenBuffs.ts`). Absent = none. */
+  buffs?: DeclaredBuffs;
 }
 
 export type ChipState = "off" | "required" | "excluded" | "preferred";
@@ -185,6 +189,7 @@ export function buildSolveFilters(filters: SolverFilters): SolveFilters {
     minQuality: filters.minQuality,
     ...(filters.chaos ? { chaos: filters.chaos } : {}),
     ...(filters.target ? { target: filters.target } : {}),
+    ...(filters.buffs ? { buffs: filters.buffs } : {}),
   };
 }
 
@@ -290,6 +295,8 @@ export type SolverAction =
   /** null = no target (in a team at a boss: not that one either); undefined =
    *  back to the team's boss, if any. */
   | { type: "setTarget"; target: TargetChoice | null | undefined }
+  /** The buffs in force (undefined = none). */
+  | { type: "setBuffs"; buffs: DeclaredBuffs | undefined }
   /** Chaos popover, by hand: a reactor line ticked (last) or unticked. */
   | { type: "toggleChaosReactorLine"; token: string }
   /** Chaos popover, dragged: the reactor lines wanted, best first. */
@@ -510,6 +517,10 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
     }
     case "setTarget":
       return { ...state, target: action.target };
+    case "setBuffs": {
+      const { buffs: _was, ...rest } = state;
+      return action.buffs ? { ...rest, buffs: action.buffs } : rest;
+    }
     case "clearChaos": {
       const { chaos: _drop, ...rest } = state;
       return rest;

@@ -240,7 +240,7 @@ export function launchOf(
       const room = b.cap != null ? Math.max(0, b.cap - b.value * timesOf(b, target, skill, buffs.ownDebuffs, forced)) / 1000 : Infinity;
       if (b.value > (team.get(b.id)?.[0] ?? -Infinity) * 1000) team.set(b.id, [b.value / 1000, room]);
     }
-    const sharedPen = target ? sum(buffs.pen.filter((b) => b.shared)) / 10 : 0;
+    const sharedPen = sum(buffs.pen.filter((b) => b.shared)) / 10;
     return {
       pen: sum(buffs.pen) / 10,
       ...(sharedPen ? { sharedPen } : {}),

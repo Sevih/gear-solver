@@ -20,6 +20,8 @@ import { critCellParts } from "./critCell.js";
 export interface ComparePanelSide {
   title: string;
   side: CompareSide;
+  /** Said next to the panel's title, for a pinned build out of the results. */
+  note?: { text: string; title: string };
   /** Slots that change vs the hero's current loadout (`diffBuildVsLoadout`,
    *  live) — 0 for the loadout itself. */
   swaps: number;
@@ -70,6 +72,7 @@ export function ComparePanel({
           <span className="text-[10.5px] tabular-nums text-white/55" data-compare-summary>
             {cmp.differing} piece{cmp.differing === 1 ? "" : "s"} differ, {swaps} swap{swaps === 1 ? "" : "s"} vs loadout
           </span>
+          {pinned.note && <span className="text-[10.5px] text-amber-200/90" title={pinned.note.title} data-compare-note>{pinned.note.text}</span>}
           {same && <span className="text-[10.5px] italic text-white/45">Select another row to compare.</span>}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

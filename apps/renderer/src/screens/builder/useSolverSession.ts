@@ -256,6 +256,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
       ...(mode === "cp" ? { byCp: true as const } : {}),
       rerollPotential: !filters.options.onlyMaxed && (filters.options.rerollPotential ?? false),
       ...(serializedFilters.passivePicks ? { passivePicks: serializedFilters.passivePicks } : {}),
+      ...(serializedFilters.buffs ? { buffs: serializedFilters.buffs } : {}),
       ...(serializedFilters.target ? { target: serializedFilters.target, ...(mode === "score" && rule !== "score" ? { sortBy: rule } : {}) } : {}),
     };
     const args = solveArgsOf(
@@ -291,6 +292,14 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     }, () => { /* a failed pass leaves the rows as they were */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inventory, solving, solveResults]);
+
+  /** `build` scored as the solve the rows come from scores its own, on
+   *  today's inventory (`rateBuild`). Undefined when the rows come from no solve. */
+  const rateAsResults = useCallback((build: SolveBuild): ReturnType<SolverOrchestrator["rate"]> | undefined => {
+    const args = resultsArgsRef.current;
+    return args && inventory ? getOrchestrator().rate({ ...args, inventory }, build) : undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inventory]);
 
   // Results actually shown — the stored set, optionally narrowed by the
   // post-solve client filter (no re-solve). The table's selection index points
@@ -345,6 +354,6 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild: selectedBuildIdx != null ? selectedBuild : null,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
-    displayedResults, resolvedWorkers, applyClientFilter, solveScope: scope, regraded,
+    displayedResults, resolvedWorkers, applyClientFilter, solveScope: scope, regraded, rateAsResults,
   };
 }

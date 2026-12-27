@@ -205,7 +205,7 @@ function MoveToPicker({ team, targets, refusal, onMoveTo }: { team: Team; target
 }
 
 export function TeamCard({
-  team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetTeamCrit, onSetRule, onOptimize, onAddToWorklist,
+  team, game, inventory, heroes, roster, pieceByUid, onRename, onDelete, onAddMember, onRemoveMember, onMoveMember, onSetRule, onOptimize, onAddToWorklist,
   building, buildBlocked, noBuildReasons, onBuild, onCancelBuild, foldable = false, onFold, moveTargets: targets = [], moveRefusal, onMoveTo, banner, blocked = null, uses = null, loose,
 }: {
   /** The inventory's stacks, its loose gems among them (`buildStaleness`). */
@@ -236,8 +236,6 @@ export function TeamCard({
   onAddMember: (heroUid: string) => void;
   onRemoveMember: (heroUid: string) => void;
   onMoveMember: (heroUid: string, to: number) => void;
-  /** The crit chance the rest of the fight brings a member (0 = none). */
-  onSetTeamCrit: (heroUid: string, value: number) => void;
   /** How « Build team » picks a member's build (null = their class's default). */
   onSetRule: (heroUid: string, rule: PickRule | null) => void;
   onOptimize: (heroUid: string) => void;
@@ -338,7 +336,6 @@ export function TeamCard({
             blocked={blocked}
             uses={uses}
             onRemove={() => onRemoveMember(m.heroUid)}
-            onSetTeamCrit={(v) => onSetTeamCrit(m.heroUid, v)}
             onSetRule={(rule) => onSetRule(m.heroUid, rule)}
             solving={building?.heroUid === m.heroUid}
             noBuildReason={noBuildReasons[m.heroUid] ?? null}
@@ -361,7 +358,7 @@ export function TeamCard({
 }
 
 export function MemberRow({
-  member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetTeamCrit, onSetRule,
+  member, index, count, hero, staleness, nameOf, positionOf, game, pieceByUid, dragOver, onDragStart, onDragOver, onDragLeave, onDrop, onMove, onOptimize, onRemove, onSetRule,
   solving = false, noBuildReason = null, lead, tag, idle, blocked = null, uses = null,
 }: {
   /** A World Boss plan: the member's team, after the order's buttons. */
@@ -391,7 +388,6 @@ export function MemberRow({
   onMove: (to: number) => void;
   onOptimize: () => void;
   onRemove: () => void;
-  onSetTeamCrit: (value: number) => void;
   onSetRule: (rule: PickRule | null) => void;
   /** "Build team" is solving this member now. */
   solving?: boolean;
@@ -492,32 +488,13 @@ export function MemberRow({
       )}
 
       <div className="flex shrink-0 items-center gap-1.5">
-        {!lead && <><RulePicker
+        {!lead && <RulePicker
           rule={member.rule ?? null}
           fallback={defaultRuleOfClass(hero?.cls)}
           onChange={onSetRule}
           label="How Build team picks this member's build"
           title="How Build team picks this member's build among the results: the best Damage, DPS, EHP or EHP × SPD, or the first by Score. By default, the one of the hero's class."
-        />
-        <label
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-white/8 bg-black/25 px-1.5 text-[11px] text-zinc-300"
-          title="Crit chance the rest of the fight brings this member (another member's skill…), counted on top of the team's Talismans and passives, which are already in: the Optimizer aims for 100% minus this, and the damage counts it"
-        >
-          <span>CHC from team +</span>
-          <input
-            type="number"
-            min={0}
-            max={100}
-            step={1}
-            inputMode="numeric"
-            value={member.teamCritRate ?? ""}
-            placeholder="0"
-            onChange={(e) => onSetTeamCrit(e.target.value === "" ? 0 : Number(e.target.value))}
-            aria-label="Crit chance from the team, in %"
-            className="w-9 bg-transparent text-right font-mono text-[11px] tabular-nums text-white placeholder:text-zinc-500 focus:outline-none"
-          />
-          <span>%</span>
-        </label></>}
+        />}
         <button
           type="button"
           onClick={onOptimize}

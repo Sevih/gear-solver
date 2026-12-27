@@ -19,7 +19,7 @@ import type { PresetHolds } from "../presets/presetHolds.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { heroCannotCrit, withScorePriority } from "./noCrit.js";
 import { compareBuilds } from "./topK.js";
-import { maxPartitionChunks, mergeResults, precomputeContext, reevaluateBuilds, type PrecomputedSolveContext, type ReforgeTickWeights } from "./engine.js";
+import { maxPartitionChunks, mergeResults, precomputeContext, rateBuild, reevaluateBuilds, type PrecomputedSolveContext, type ReforgeTickWeights } from "./engine.js";
 import { pickByRule } from "./pickRule.js";
 import type {
   ColumnRef,
@@ -215,6 +215,11 @@ function leanSeedOf(args: SolveArgs, solveId: number, topK: number): Omit<SolveR
     ...(args.pinPieceUids?.length ? { pinPieceUids: args.pinPieceUids } : {}),
     topK,
   };
+}
+
+/** The whole of a solve as one request, for a run without the workers. */
+function lonelyRequest(args: SolveArgs): SolveRequest {
+  return { ...leanSeedOf(args, -1, 1), game: args.game, inventory: args.inventory, chunkIndex: 0, chunkCount: 1 };
 }
 
 /** The `init` that brings a worker holding `held` up to date: what changed only. */
@@ -592,14 +597,13 @@ export class SolverOrchestrator {
    *  solve's own args otherwise), on the main thread like the solve's
    *  precompute: `reevaluateBuilds`. No worker, no effect on a running solve. */
   reevaluate(args: SolveArgs, builds: readonly SolveBuild[]): Promise<SolveBuild[]> {
-    const req: SolveRequest = {
-      ...leanSeedOf(args, -1, 1),
-      game: args.game,
-      inventory: args.inventory,
-      chunkIndex: 0,
-      chunkCount: 1,
-    };
-    return reevaluateBuilds(req, builds);
+    return reevaluateBuilds(lonelyRequest(args), builds);
+  }
+
+  /** One build scored as the solve of `args` scores its own, whatever its
+   *  filters say of it (`rateBuild`). On the main thread, like `reevaluate`. */
+  rate(args: SolveArgs, build: SolveBuild): ReturnType<typeof rateBuild> {
+    return rateBuild(lonelyRequest(args), build);
   }
 
   /** User-initiated cancel — release the UI immediately and bail every

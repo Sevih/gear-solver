@@ -5,7 +5,8 @@
 import type { LaunchBuffs } from "../../lib/launchBonus.js";
 import { TARGET_MODES, targetInForce, targetMode, type TargetChoice, type TargetHero, type TargetHeroDef } from "../../lib/solver/target.js";
 import { TargetPanel, targetLabel } from "./TargetPanel.js";
-import { useEffect, useState, type Dispatch, type ReactNode } from "react";
+import { ContextPanel, contextCount } from "./ContextPanel.js";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode } from "react";
 import type { GameData, Inventory } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
 import { CharacterPortrait } from "../../design/EquipmentIcon.js";
@@ -13,6 +14,7 @@ import { cx } from "../../design/cx.js";
 import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
 import type { SolveMode } from "../../lib/solver/types.js";
+import { sheetBuffsOf } from "../../lib/solver/givenBuffs.js";
 import { filterDefaults, passivePickCount, type SolverAction, type SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { PassiveGroup } from "../../lib/singularityPassives.js";
 import type { ArmorSetEntry, PassiveEntry } from "./catalogs.js";
@@ -146,6 +148,7 @@ export function BuilderToolbar({
   const selectedDisplay = selectedHero ? effectiveCharacter(selectedHero, game?.characters) : null;
   const selectedMeta = selectedDisplay?.def ?? null;
   const target = targetLabel(game, targetInForce(filters.target, teamTarget));
+  const context = { buffs: filters.buffs, picked: filters.target, ofTeam: teamTarget, hero: targetHero ?? selectedMeta, kit: targetKit, gear: targetGear, team: teamMembers, game };
 
   return (
     <div className="relative flex shrink-0 flex-col gap-2 rounded-lg border border-white/8 bg-bg-elev-2 px-2.5 py-2">
@@ -203,7 +206,7 @@ export function BuilderToolbar({
          *  their left edge. */}
         <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <PopoverButton label="Stat filters" count={statCount} openKey={openKey} myKey="stat" onToggle={toggle} onClose={close}>
-            <StatFiltersPanel filters={filters.statFilters} dispatch={dispatch} fromTeam={statsFromTeam} />
+            <StatFiltersPanel filters={filters.statFilters} dispatch={dispatch} fromTeam={statsFromTeam} chcBuff={sheetBuffsOf(filters.buffs)[0]?.value} />
           </PopoverButton>
           <PopoverButton label="Ratings" count={ratingCount} openKey={openKey} myKey="rating" onToggle={toggle} onClose={close}>
             <RatingFiltersPanel filters={filters.ratingFilters} dispatch={dispatch} dmgSkill={dmgSkill} />
@@ -262,9 +265,12 @@ export function BuilderToolbar({
         <PopoverButton label="Empty slots" count={(filters.options.emptySlots?.length ?? 0) + (filters.options.noGems ? 1 : 0)} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} noGems={filters.options.noGems ?? false} dispatch={dispatch} />
         </PopoverButton>
-        {TARGET_MODES.some((m) => targetMode(game, m)) && <PopoverButton label="Target" count={target ? 1 : 0} openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
-          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} gear={targetGear} reads={targetReads} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
+        {TARGET_MODES.some((m) => targetMode(game, m)) && <PopoverButton label="Target" count={target ? 1 : 0} fit openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
+          <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
         </PopoverButton>}
+        <PopoverButton label="Context" count={contextCount(context)} fit openKey={openKey} myKey="context" onToggle={toggle} onClose={close}>
+          <ContextPanel {...context} reads={targetReads} dispatch={dispatch} />
+        </PopoverButton>
         {target && <span className="text-[11px] text-cyan-200/90" data-target-label="">{target}</span>}
         <button
           type="button"
@@ -409,20 +415,29 @@ function ToolbarToggle({ label, on, onClick, title }: { label: string; on: boole
   );
 }
 
+/** Where a popover under the button `at` stays in the window: its height down
+ *  to the footer, and how far left it slides so its right edge shows. */
+export function heldInWindow(at: { left: number; bottom: number }, width: number, win: { width: number; height: number }): { maxHeight: number; left: number } {
+  const GAP = 8, FOOTER = 36;
+  return { maxHeight: Math.max(160, win.height - at.bottom - GAP - FOOTER), left: Math.min(0, Math.max(GAP - at.left, win.width - GAP - width - at.left)) };
+}
+
 /** Toolbar popover trigger — a labeled pill with an optional active-count
  *  badge that floats its children (an existing filter panel) below on click.
  *  Only one popover is open at a time (driven by the parent's `openKey`);
  *  outside-click and Escape close it. `accent` tints the active state /
  *  badge (cyan default, violet for priority/sets). `align="right"` anchors
  *  the floating panel to the trigger's right edge so right-side popovers
- *  don't overflow the viewport. */
+ *  don't overflow the viewport. `fit`: the panel can be taller than the window
+ *  (Target, Context), so it is held inside it and scrolls. */
 function PopoverButton({
-  label, count, accent = "cyan", align = "left", openKey, myKey, onToggle, onClose, children,
+  label, count, accent = "cyan", align = "left", fit = false, openKey, myKey, onToggle, onClose, children,
 }: {
   label: string;
   count: number;
   accent?: "cyan" | "violet";
   align?: "left" | "right";
+  fit?: boolean;
   openKey: string | null;
   myKey: string;
   onToggle: (k: string) => void;
@@ -438,6 +453,18 @@ function PopoverButton({
     return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [held, setHeld] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!open || !fit) return;
+    const place = () => {
+      const at = ref.current?.getBoundingClientRect(), panel = panelRef.current;
+      if (at && panel) setHeld(heldInWindow(at, panel.offsetWidth, { width: window.innerWidth, height: window.innerHeight }));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, fit, ref]);
   const activeTone = accent === "violet"
     ? "border-violet-400/50 bg-violet-400/12 text-violet-200 shadow-[0_0_16px_-4px_rgba(157,81,255,0.5)]"
     : "border-cyan-400/50 bg-cyan-400/12 text-cyan-200 shadow-[0_0_16px_-4px_rgba(34,211,238,0.5)]";
@@ -460,7 +487,7 @@ function PopoverButton({
         <span className="text-[8px] text-white/65">{open ? "▲" : "▼"}</span>
       </button>
       {open && (
-        <div className={cx("absolute top-[calc(100%+8px)] z-40 rounded-lg bg-bg-elev-1 shadow-2xl shadow-black/70", align === "right" ? "right-0" : "left-0")}>
+        <div ref={panelRef} style={fit ? held : undefined} data-popover={myKey} className={cx("absolute top-[calc(100%+8px)] z-40 rounded-lg bg-bg-elev-1 shadow-2xl shadow-black/70", align === "right" ? "right-0" : "left-0", fit && "overflow-y-auto overscroll-contain")}>
           {children}
         </div>
       )}

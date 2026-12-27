@@ -14,6 +14,7 @@ import {
 } from "../src/lib/solver/target.js";
 import { teamSolveScope } from "../src/lib/teams/teamContext.js";
 import { moveTeam, type Team } from "../src/lib/teams/teams.js";
+import { ContextPanel } from "../src/screens/builder/ContextPanel.js";
 import { TargetPanel, targetLabel } from "../src/screens/builder/TargetPanel.js";
 
 const DS = "dimensional-singularity";
@@ -223,6 +224,9 @@ describe("TargetPanel", () => {
   const html = (p: Partial<Parameters<typeof TargetPanel>[0]>) =>
     renderToStaticMarkup(createElement(TargetPanel, { picked: undefined, hero: hero("CET_EARTH"), team: null, game: GAME, dispatch: () => {}, ...p }));
 
+  const context = (p: Partial<Parameters<typeof ContextPanel>[0]>) =>
+    renderToStaticMarkup(createElement(ContextPanel, { buffs: undefined, picked: undefined, hero: hero("CET_EARTH"), team: null, game: GAME, dispatch: () => {}, ...p }));
+
   it("lists the bosses with numbers, and says so when the data isn't there", () => {
     const out = html({});
     expect(out).toContain("Harshna");
@@ -233,7 +237,7 @@ describe("TargetPanel", () => {
   it("a count the known team rules out can't be typed, and says why (R-256)", () => {
     const h = hero("CET_EARTH"), mage = { element: "CET_DARK", cls: "CCT_MAGE" };
     const input = (team: Parameters<typeof TargetPanel>[0]["team"]) => {
-      const out = html({ picked: choice(HARSHNA, { on: { mages: 4 } }), team });
+      const out = context({ picked: choice(HARSHNA, { on: { mages: 4 } }), team });
       return { field: out.match(/<input[^>]*type="number"[^>]*>/)![0], out };
     };
     const ruledOut = input([h, mage, mage]);
@@ -257,7 +261,7 @@ describe("TargetPanel", () => {
   it("shows the picked boss's EX Buffs, conditions and numbers", () => {
     const out = html({ picked: choice(HARSHNA) });
     expect(out).toContain("Earth ★");
-    expect(out).toContain("exactly 4 Earths in the team");
+    expect(context({ picked: choice(HARSHNA) })).toContain("exactly 4 Earths in the team");
     expect(out).toContain("DEF 3373 · damage rate −50% · final ×1.2");
     expect(targetLabel(GAME, choice(HARSHNA))).toBe("Harshna · EX Earth +200%");
     expect(targetLabel(GAME, choice(HARSHNA, { ex: null }))).toBe("Harshna · no EX Buff");

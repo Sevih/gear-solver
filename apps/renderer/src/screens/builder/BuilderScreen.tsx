@@ -75,6 +75,7 @@ import { PromptDialog } from "./PromptDialog.js";
 import { useHeroLibrary } from "./useHeroLibrary.js";
 import { useRecoLoad, useRecoSolve } from "./useReco.js";
 import { useSolverSession } from "./useSolverSession.js";
+import { usePinnedBuild } from "./usePinnedBuild.js";
 import { estimateArgsOf } from "../../lib/solver/solveArgs.js";
 import { targetGearOf } from "../../lib/solver/targetGear.js";
 import { clampSetting, settingDefault } from "../../lib/settings.js";
@@ -338,7 +339,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
     setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
-    displayedResults, resolvedWorkers, applyClientFilter, solveScope, regraded,
+    displayedResults, resolvedWorkers, applyClientFilter, solveScope, regraded, rateAsResults,
   } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, rule: solveRule, workerCount, topN, topK, onSolveEnd });
   // App's one-solve-at-a-time gate ("Build team" on the Teams tab).
   useEffect(() => { onSolvingChange?.(solving); }, [solving, onSolvingChange]);
@@ -390,9 +391,11 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // ── Compare ──────────────────────────────────────────────────────────────
   // A result pinned from the table's row menu, compared with the selected row
   // or the hero's current loadout ("vs loadout", or no row selected). Session
-  // only; tied to the solve it came from — the next solve drops it (`results`
-  // is that solve's array, a new solve brings a new one).
-  const [pin, setPin] = useState<{ build: SolveBuild; results: SolveBuild[] } | null>(null);
+  // only; kept through the hero's next solves (`usePinnedBuild`).
+  const { pinnedBuild, pinNote, togglePin: togglePinned, unpin: closeCompare, hidePin } = usePinnedBuild({
+    heroUid: selectedUid, results: solveResults, solving, inventory, rate: rateAsResults,
+    onLost: () => onNotify?.("Unpinned: a piece of the pinned build is gone."),
+  });
   const [compareVsLoadout, setCompareVsLoadout] = useState(false);
   // The right column: folded panels and the column hidden, kept across
   // launches (sevih, 16/12 14:45: « replier chaque panneau et masquer la
@@ -412,14 +415,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   }, []);
   const sidePanels = useMemo(() => ({ folds: sideFolds, toggle: (id: string) => setSideFolds((f) => toggleFold(f, id)), register: registerSidePanel }), [sideFolds, setSideFolds, registerSidePanel]);
   const sideHidden = sideFolds[SIDE_COLUMN] === true;
-  const pinnedBuild = pin && pin.results === solveResults ? pin.build : null;
   const togglePin = useCallback((i: number) => {
     const b = displayedResults[i];
     if (!b) return;
     setCompareVsLoadout(false);
-    setPin((p) => (p?.build === b ? null : { build: b, results: solveResults }));
-  }, [displayedResults, solveResults]);
-  const closeCompare = useCallback(() => setPin(null), []);
+    togglePinned(b);
+  }, [displayedResults, togglePinned]);
 
   // ── Apply to snapshot ────────────────────────────────────────────────────
   // Apply the selected build's pieces to the selected hero by rewriting the
@@ -524,6 +525,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     // solve doesn't linger over a freshly restored build.
     setSolveError(null);
     setSolveResults([b.build]);
+    hidePin(); // its numbers are another solve's
     setDisplayFilter(null); // a single restored build is never client-filtered
     // Restore the build's reforge context so the bottom band projects the
     // same substats it was solved with (pre-field / legacy builds migrated).
@@ -670,6 +672,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     if (leftMember && !teamActive && team && team.teamId === leftMember.teamId && team.heroUid === leftMember.heroUid) onLeaveTeam?.();
     setSolving(false);
     setSolveResults([]);
+    hidePin();
     setSelectedBuild(null);
     setDisplayFilter(null);
     setSolveError(null);
@@ -685,8 +688,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   }, [sourceKey, resetSolveProgress]);
 
   const composition = useMemo(
-    () => composeSelected({ inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, targetChoice: filters.target, team: teamActive }),
-    [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, teamActive],
+    () => composeSelected({ inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, targetChoice: filters.target, buffs: filters.buffs, team: teamActive }),
+    [inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, filters.target, filters.buffs, teamActive],
   );
   // The unique effects of the weapons and accessories the search can take under
   // the filters: what the Target asks about.
@@ -699,9 +702,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   const compareSides = useMemo(
     () => compareSidesOf({
       pinnedBuild, selectedBuild, heroUid: selectedUid, pieceByUid, results: solveResults, compareVsLoadout, composition,
-      priority: resultsReforge.priority, targetChoice: resultsReforge.target, inventory, game, team: teamActive, teamBuffs,
+      priority: resultsReforge.priority, targetChoice: resultsReforge.target, buffs: resultsReforge.buffs, pinNote, inventory, game, team: teamActive, teamBuffs,
     }),
-    [pinnedBuild, selectedBuild, selectedUid, pieceByUid, solveResults, compareVsLoadout, composition, resultsReforge.priority, resultsReforge.target, inventory, game, teamActive, teamBuffs],
+    [pinnedBuild, selectedBuild, selectedUid, pieceByUid, solveResults, compareVsLoadout, composition, resultsReforge.priority, resultsReforge.target, resultsReforge.buffs, pinNote, inventory, game, teamActive, teamBuffs],
   );
 
   /** Battle-Power swing of the selected build vs the hero's current loadout —

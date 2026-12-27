@@ -13,6 +13,7 @@ import {
   againstBoss, fightOf, inFight, passivesAgainst, resolveTarget, sanitizeTarget, targetOfPlace, tierOf, withCondition, withTargetCounted,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../src/lib/solver/target.js";
+import { ContextPanel } from "../src/screens/builder/ContextPanel.js";
 import { TargetPanel, targetLabel } from "../src/screens/builder/TargetPanel.js";
 
 const WB = "world-boss", GR = "guild-raid";
@@ -184,8 +185,9 @@ describe("what the team or the build decides", () => {
 
   it("the panel says which the build decides, and what isn't counted for this hero", () => {
     const html = (who: TargetHeroDef) => renderToStaticMarkup(createElement(TargetPanel, { picked: gr(), hero: who, team: null, game: game(167), dispatch: () => {} }));
-    expect(html(h)).toContain("by build");
-    expect(html(h)).toContain("Boss broken, for 3 turns");
+    const context = renderToStaticMarkup(createElement(ContextPanel, { buffs: undefined, picked: gr(), hero: h, team: null, game: game(167), dispatch: () => {} }));
+    expect(context).toContain("by build");
+    expect(context).toContain("Boss broken, for 3 turns");
     expect(html(h)).toContain("Not counted: damage held at 1000 a turn");
     expect(html(hero("CET_FIRE"))).not.toContain("Not counted: damage held");
   });
@@ -279,11 +281,12 @@ describe("the choice", () => {
     expect(againstBoss(c, VENION, [], { mode: WB })).toEqual(wb(VENION));
   });
 
-  it("the panel: modes, fights, ranks, Geas, conditions", () => {
+  it("the panels: modes, fights, ranks, Geas; the conditions in Context", () => {
     const html = (picked: TargetChoice, team: TargetHero[] | null = null, h = hero("CET_DARK")) =>
-      renderToStaticMarkup(createElement(TargetPanel, { picked, hero: h, team, game: GAME, dispatch: () => {} }));
-    const raid = html(gr({ geas: ["94"] }));
-    for (const s of ["World Boss", "Guild Raid", "Main boss: Gornolf", "Sub-boss: Ex-78", "Per Dark Ally", "Stage", "per Dark in the team, this hero included", "+30% DMG"]) expect(raid).toContain(s);
+      renderToStaticMarkup(createElement(ContextPanel, { buffs: undefined, picked, hero: h, team, game: GAME, dispatch: () => {} }));
+    const raid = renderToStaticMarkup(createElement(TargetPanel, { picked: gr({ geas: ["94"] }), hero: hero("CET_DARK"), team: null, game: GAME, dispatch: () => {} }));
+    for (const s of ["per Dark in the team, this hero included", "+30% DMG"]) expect(html(gr({ geas: ["94"] }))).toContain(s);
+    for (const s of ["World Boss", "Guild Raid", "Main boss: Gornolf", "Sub-boss: Ex-78", "Per Dark Ally", "Stage"]) expect(raid).toContain(s);
     expect(raid).not.toContain("EX Buff</div>");
     const sentinel = html(wb("4086007"), [m("CET_DARK")]);
     expect(sentinel).toContain("only with a Defender in the team");

@@ -11,11 +11,13 @@ import { SOLVER_STATS } from "./statColumns.js";
 /* ─────────────────────────────────────────────────────────────────────────
  * Stat filters panel — min ≤ X ≤ max per raw stat
  * ───────────────────────────────────────────────────────────────────────── */
-export function StatFiltersPanel({ filters, dispatch, fromTeam }: {
+export function StatFiltersPanel({ filters, dispatch, fromTeam, chcBuff }: {
   filters: Record<string, MinMax>;
   dispatch: Dispatch<SolverAction>;
   /** Team context: what the team passives add to each stat (`passivesByStat`). */
   fromTeam?: Record<string, string>;
+  /** The CHC buff in force (Context), counted in the CHC, %. */
+  chcBuff?: number;
 }) {
   return (
     <Panel
@@ -35,6 +37,7 @@ export function StatFiltersPanel({ filters, dispatch, fromTeam }: {
               onMin={(v) => dispatch({ type: "setStatFilter", stat: s.key, bound: "min", value: v })}
               onMax={(v) => dispatch({ type: "setStatFilter", stat: s.key, bound: "max", value: v })}
               fromTeam={fromTeam?.[s.key]}
+              fromBuff={s.key === "critRate" ? chcBuff : undefined}
             />
           );
         })}
@@ -44,7 +47,7 @@ export function StatFiltersPanel({ filters, dispatch, fromTeam }: {
 }
 
 function FilterRow({
-  iconKey, label, minValue, maxValue, onMin, onMax, fromTeam,
+  iconKey, label, minValue, maxValue, onMin, onMax, fromTeam, fromBuff,
 }: {
   iconKey?: string;
   label?: string;
@@ -53,6 +56,7 @@ function FilterRow({
   onMin: (v: number | undefined) => void;
   onMax: (v: number | undefined) => void;
   fromTeam?: string;
+  fromBuff?: number;
 }) {
   // Inverted bound (min > max) silently returns zero builds — surface it as
   // a rose tint on both inputs so the user sees the misconfig at a glance.
@@ -71,6 +75,14 @@ function FilterRow({
           title="Team passives, counted in the stat these bounds apply to. The in-game sheet doesn't show them."
         >
           {fromTeam} from team
+        </div>
+      )}
+      {fromBuff && (
+        <div
+          className="col-span-3 -mt-0.5 text-right text-[9.5px] text-cyan-200/80"
+          title="The buff ticked in Context, counted in the stat these bounds apply to. The in-game sheet doesn't show it."
+        >
+          {`+${fromBuff}% from the buff in Context`}
         </div>
       )}
     </>

@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GameData, GearPiece, Inventory, TeamBossesTable } from "@gear-solver/core";
 import { TeamsScreen, type TeamsView } from "../src/screens/teams/TeamsScreen.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
-import { addMember, createTeam, retainBuild, type Team, type TeamBuild, setMemberTeamCritRate } from "../src/lib/teams/teams.js";
+import { addMember, createTeam, retainBuild, type Team, type TeamBuild } from "../src/lib/teams/teams.js";
 import { HeroPicker } from "../src/design/HeroPicker.js";
 
 const piece = (slot: GearPiece["slot"], uid: string): GearPiece => ({
@@ -267,15 +267,12 @@ describe("TeamsScreen", () => {
     // Maxie's build shares h1 with Akarie, member 1: stale.
     t = retainBuild(t, "ma", build("w2", "h1"));
     t = retainBuild(t, "ro", build("w4"));
-    t = setMemberTeamCritRate(t, "ro", 41);
     const html = render([t]);
     expect(html).toContain("GR PCU Ep1");
-    // Each member: its typed crit chance (demand 7), empty when none.
-    expect(html.match(/aria-label="Crit chance from the team, in %"/g)).toHaveLength(4);
     // Each member: how Build team picks their build (demand 6), the class default first.
     expect(html.match(/aria-label="How Build team picks this member&#x27;s build"/g)).toHaveLength(4);
     expect(html).toMatch(/<option value="" class="bg-zinc-900" selected="">[A-Za-z ×]+ \(class\)<\/option>/);
-    expect(html).toMatch(/value="41"[^>]*aria-label="Crit chance from the team, in %"|aria-label="Crit chance from the team, in %"[^>]*value="41"/);
+    expect(html).not.toContain("CHC from team");
     expect(html).toContain("4/4");
     const order = ["Akarie", "Maxie", "Roxie", "Vlada"].map((n) => html.indexOf(`>${n}<`));
     expect(order.every((i) => i > 0)).toBe(true);

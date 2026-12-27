@@ -51,7 +51,7 @@ import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { TEAM_MODES_KEY, parseTeamModes } from "../../lib/storage/teamModes.js";
 import {
-  addMember, addTeam, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberRule, setMemberTeamCritRate,
+  addMember, addTeam, createTeam, defaultTeamName, freeTeamName, moveMember, moveTeam, removeMember, removeTeam, renameTeam, setMemberRule,
   TEAM_NAME_MAX, validTeamName, type Team,
   type LooseGems, type PlanPart,
 } from "../../lib/teams/teams.js";
@@ -421,7 +421,6 @@ export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, hero
                 onAddMember={(uid) => edit(team.id, (t) => addMember(t, uid, filterDefaults(defaultReforgeMode, defaultRerollPotential)))}
                 onRemoveMember={(uid) => edit(team.id, (t) => removeMember(t, uid))}
                 onMoveMember={(uid, to) => edit(team.id, (t) => moveMember(t, uid, to))}
-                onSetTeamCrit={(uid, v) => edit(team.id, (t) => setMemberTeamCritRate(t, uid, v))}
                 onSetRule={(uid, rule) => edit(team.id, (t) => setMemberRule(t, uid, rule))}
                 onOptimize={(uid) => onOptimizeMember(team.id, uid)}
                 noBuildReasons={teamBuildReasons[team.id] ?? {}}

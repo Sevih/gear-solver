@@ -6,6 +6,7 @@
  *
  * Pure: no React, no worker.
  */
+import { sheetBuffsOf } from "./givenBuffs.js";
 import type { TargetHero } from "./target.js";
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import type { EstimateArgs, SolveArgs } from "./orchestrator.js";
@@ -82,13 +83,15 @@ export function estimateArgsOf(i: SolveInputs): EstimateArgs {
 /** The solve request: the estimate's plus the result-set size and per-worker
  *  heap depth (Settings › Solver) and the pieces kept through the prunes (only a result cell's "Min ≥ / Max ≤" passes them). */
 export function solveArgsOf(i: SolveInputs, extra: { topN: number; topK: number; pinPieceUids?: readonly string[] }): SolveArgs {
+  // The CHC buff declared counts as a buff of the team: in the sheet, not in the CP.
+  const teamBuffs = [...(i.teamTalismanBuffs ?? []), ...sheetBuffsOf(i.filters.buffs)];
   return {
     ...estimateArgsOf(i),
     topN: extra.topN,
     topK: extra.topK,
     ...(i.rule && i.rule !== "score" ? { column: i.rule } : {}),
     ...(i.oneSearch ? { oneSearch: true } : {}),
-    ...(i.teamTalismanBuffs?.length ? { teamTalismanBuffs: i.teamTalismanBuffs.map((b) => ({ ...b })) } : {}),
+    ...(teamBuffs.length ? { teamTalismanBuffs: teamBuffs.map((b) => ({ ...b })) } : {}),
     ...(extra.pinPieceUids?.length ? { pinPieceUids: [...extra.pinPieceUids] } : {}),
   };
 }

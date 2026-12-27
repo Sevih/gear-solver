@@ -3,6 +3,7 @@
  * heatmap and the columns menu.
  */
 import { targetLabel } from "./TargetPanel.js";
+import { GIVEN_BUFFS } from "../../lib/solver/givenBuffs.js";
 import { SINGULARITY_MODE, fightOf, passivesAgainst, targetMode } from "../../lib/solver/target.js";
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -477,6 +478,7 @@ export function ResultsTable({
   const colSpan = 1 + (showWpn ? 1 : 0) + (showAcc ? 1 : 0) + statCols.length + statCols.filter((c) => halfHpKeys.has(c.key)).length + ratingCols.length + (showScore ? 1 : 0) + (showUpg ? 1 : 0) + (showTodo ? 1 : 0) + 1;
   // The boss of the solve, which the toolbar may have left since.
   const against = builds.length > 0 ? targetLabel(game, reforge.target) : null;
+  const buffs = builds.length > 0 ? GIVEN_BUFFS.filter((b) => reforge.buffs?.[b.key]).map((b) => b.name) : [];
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/8 bg-bg-elev-2">
       <div className="flex shrink-0 items-center justify-between border-b border-white/8 px-3 py-1.5">
@@ -486,6 +488,7 @@ export function ResultsTable({
             {solving ? "Solving…" : error ? "Solver error — see below." : "Click a row to reveal the equipment that produced it. Click a column header to sort."}
           </span>
           {against && <span className="text-[10.5px] text-cyan-200/90" data-results-target="">Damage against {against}</span>}
+          {buffs.length > 0 && <span className="text-[10.5px] text-cyan-200/90" data-results-buffs="" title={`Counted for every build (Context): ${buffs.join(", ")}`}>{`${buffs.length} buff${buffs.length > 1 ? "s" : ""} in force`}</span>}
         </div>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-1.5" title="Results table height (rows visible before scrolling) — lower it to keep the gear cards below in view">

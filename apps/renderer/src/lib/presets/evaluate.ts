@@ -18,6 +18,7 @@
  */
 import { heroKitOf, type HeroKit } from "../heroKit.js";
 import { launchOf, type Launch, type LaunchBuffs } from "../launchBonus.js";
+import { sheetBuffsOf, type DeclaredBuffs } from "../solver/givenBuffs.js";
 import { heroFightOf, inFight, SINGULARITY_MODE, withTargetCounted, type DamageTarget, type HeroFight, type TargetHeroDef } from "../solver/target.js";
 import type { Character, CharacterDef, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf, isChaosSlot, resolveStat } from "@gear-solver/core";
@@ -53,6 +54,8 @@ export interface HeroBase {
   profile?: TargetHeroDef;
   /** The boss the damage ratings score against (`scoredContext`). */
   target?: DamageTarget;
+  /** The buffs in force (`SolverFilters.buffs`). */
+  buffs?: DeclaredBuffs;
   /** PEN of the hero's attacks: the buffs they have, and what those bring
    *  against `target` (`launchOf`). */
   launchBuffs?: LaunchBuffs;
@@ -124,6 +127,15 @@ export interface BestKnown extends PresetEval {
   source: "saved" | "current";
 }
 
+/** The CHC the buffs in force add to the sheet. */
+const chcDeclared = (hero: HeroBase): number => sheetBuffsOf(hero.buffs)[0]?.value ?? 0;
+
+/** The sheet without that CHC, for the CP. */
+function ownSheet(hero: HeroBase, s: FinalStats): FinalStats {
+  const chc = chcDeclared(hero);
+  return chc ? { ...s, critRate: Math.min(100, Math.max(0, (s.critRateUncapped ?? s.critRate) - chc)) } : s;
+}
+
 function rate(hero: HeroBase, { finalStats, pieces }: Composed): PresetEval {
   return {
     finalStats,
@@ -131,7 +143,7 @@ function rate(hero: HeroBase, { finalStats, pieces }: Composed): PresetEval {
     score: hero.priority ? computeScore(finalStats, scorePriority(hero.priority, hero.noCrit)) : null,
     cp: hero.cp
       ? calcBattlePower({
-          ...hero.cp, stats: finalStats,
+          ...hero.cp, stats: ownSheet(hero, finalStats),
           ee: pieces.find((g) => g.slot === "exclusive") ?? null,
           ooparts: pieces.find((g) => g.slot === "ooparts") ?? null,
         })
@@ -154,7 +166,9 @@ function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalCo
   const worn = piecesOf(hero.uid, uids, ctx);
   const pieces = target ? worn.map((p) => withTargetCounted(p, target)) : worn;
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
-  return { finalStats: computeFinalStats(hero.baseline, inFight(hero.scaling, target), pieces, ctx.game, override), pieces };
+  const chc = chcDeclared(hero);
+  const baseline = chc ? { ...hero.baseline, chc: hero.baseline.chc + chc } : hero.baseline;
+  return { finalStats: computeFinalStats(baseline, inFight(hero.scaling, target, hero.buffs), pieces, ctx.game, override), pieces };
 }
 
 /** The outfit's pieces, plus the Chaos pieces the hero wears in a Chaos slot

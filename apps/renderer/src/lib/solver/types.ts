@@ -2,6 +2,7 @@
  * Solver contract — the message shapes exchanged between the BuilderScreen
  * (main thread) and the worker pool. Pure types, no runtime code.
  */
+import type { DeclaredBuffs } from "./givenBuffs.js";
 import type { TargetChoice, TargetHero } from "./target.js";
 import type { ChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
@@ -134,6 +135,8 @@ export interface SolveFilters {
   chaos?: ChaosPrefs;
   /** The boss the damage ratings score against. Absent → the reference enemy. */
   target?: TargetChoice;
+  /** The buffs in force (`givenBuffs.ts`). */
+  buffs?: DeclaredBuffs;
 }
 
 /** The reference of a search whose pieces are picked on a rating column. */
@@ -227,6 +230,9 @@ export interface SolveRequest {
    *  that row stays reachable under its own bound (a Min re-splits the prune's
    *  budget, `keepTopUnion`). Absent = no such pin (every other solve). */
   pinPieceUids?: string[];
+  /** Set to rate one build (`rateBuild`): each slot's pool is its piece alone,
+   *  if the filters let it in, or whatever they say of it (`free`). */
+  onlyPieces?: { uids: string[]; free: boolean };
   /** Set on a solve's second search (`SolveArgs.column`): the combo-budget
    *  prune ranks each piece by the `column` rating of the `pieceUids` build
    *  with that piece in its slot, instead of its priority score. The build is

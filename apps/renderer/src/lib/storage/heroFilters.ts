@@ -13,6 +13,7 @@
  * else in `SolverFilters` is already JSON-safe. A map left in sessionStorage by
  * an older version is ignored, not migrated.
  */
+import { withBuffsRead } from "../solver/givenBuffs.js";
 import { emptyPassivePicks, type SolverFilters } from "../solver/builderFilters.js";
 
 export const HERO_FILTERS_KEY = "gs.solver.heroFilters";
@@ -28,7 +29,7 @@ export function serializeFilters(f: SolverFilters): SerializedFilters {
 }
 
 export function deserializeFilters(s: SerializedFilters): SolverFilters {
-  return { ...s, excludedHeroes: new Set(Array.isArray(s.excludedHeroes) ? s.excludedHeroes : []) };
+  return withBuffsRead({ ...s, excludedHeroes: new Set(Array.isArray(s.excludedHeroes) ? s.excludedHeroes : []) });
 }
 
 export const loadHeroFilters = (): HeroFiltersMap => loadFiltersMap(HERO_FILTERS_KEY);

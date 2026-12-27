@@ -10,7 +10,8 @@
  * dropped), a malformed build reads as none.
  */
 import { cloneFilters, deserializeFilters, serializeFilters, type SerializedFilters } from "./heroFilters.js";
-import { LOOSENED, PLAN_PARTS, TEAM_MAX_MEMBERS, teamCritRateOf, validTeamName, type PlanPart, type Team, type TeamBuild, type RankedModel, type TeamMember } from "../teams/teams.js";
+import { LOOSENED, PLAN_PARTS, TEAM_MAX_MEMBERS, validTeamName, type PlanPart, type Team, type TeamBuild, type RankedModel, type TeamMember } from "../teams/teams.js";
+import { CHC_BUFF, withBuffsRead } from "../solver/givenBuffs.js";
 import { isPickRule } from "../solver/pickRule.js";
 
 export const TEAMS_KEY = "gs.teams";
@@ -44,15 +45,18 @@ function readBuild(b: unknown): TeamBuild | null {
   return { pieceUids: [...b.pieceUids], ...(chaosUids ? { chaosUids } : {}), ...(emptySlots ? { emptySlots } : {}), ...(b.noGems === true ? { noGems: true as const } : {}), ...(gemAllocation ? { gemAllocation } : {}), mode: b.mode, cp: b.cp, at: b.at, ...(b.fromLineup === true ? { fromLineup: true as const } : {}), ...(b.worn === true ? { worn: true as const } : {}), ...(reached ? { ranked: { ...reached, loosened: LOOSENED.filter((x) => gaveUp.includes(x)) } } : {}) };
 }
 
-function readMember(m: unknown): TeamMember | null {
+/** A member as stored. The CHC once typed for them (`teamCritRate`) reads as
+ *  their CHC buff, at the value typed; `supporter`: it counted for nothing. */
+function readMember(m: unknown, supporter: boolean): TeamMember | null {
   if (!isRecord(m) || typeof m.heroUid !== "string") return null;
   const f = m.filters;
   if (!isRecord(f) || !isRecord(f.options)) return null;
-  const teamCritRate = teamCritRateOf(m.teamCritRate);
+  const filters = deserializeFilters(f as unknown as SerializedFilters);
+  const typed = !supporter && !filters.buffs?.[CHC_BUFF] && typeof m.teamCritRate === "number" ? { [CHC_BUFF]: m.teamCritRate } : null;
   const goals = readRanked(m.ranked);
   return {
-    heroUid: m.heroUid, filters: cloneFilters(deserializeFilters(f as unknown as SerializedFilters)), build: readBuild(m.build),
-    ...(teamCritRate ? { teamCritRate } : {}), ...(isPickRule(m.rule) ? { rule: m.rule } : {}),
+    heroUid: m.heroUid, filters: cloneFilters(typed ? withBuffsRead({ ...filters, buffs: { ...filters.buffs, ...typed } }) : filters), build: readBuild(m.build),
+    ...(isPickRule(m.rule) ? { rule: m.rule } : {}),
     ...(typeof m.slot === "number" && Number.isInteger(m.slot) && m.slot >= 0 && m.slot < TEAM_MAX_MEMBERS ? { slot: m.slot } : {}),
     ...(typeof m.order === "number" && Number.isInteger(m.order) && m.order >= 0 ? { order: m.order } : {}),
     ...(goals ? { ranked: { ...goals, stars: Number((m.ranked as Record<string, unknown>).stars) || 0 } } : {}),
@@ -66,7 +70,7 @@ function readTeam(e: unknown): Team | null {
   if (typeof e.createdAt !== "number" || !Array.isArray(e.members)) return null;
   const members: TeamMember[] = [];
   for (const raw of e.members) {
-    const m = readMember(raw);
+    const m = readMember(raw, e.plan === "supporters");
     if (!m || members.length >= TEAM_MAX_MEMBERS || members.some((x) => x.heroUid === m.heroUid)) continue;
     members.push(m);
   }

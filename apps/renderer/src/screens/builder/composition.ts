@@ -10,6 +10,7 @@ import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
 import type { FinalStats, FinalStatsBaseline, ScalingMap } from "../../lib/composeBuild.js";
 import { heroKitOf } from "../../lib/heroKit.js";
 import { heroFightOf, inFight, ratedDef, resolveTarget, targetInForce, withTargetCounted } from "../../lib/solver/target.js";
+import { givenBuffsOf, sheetBuffsOf, type DeclaredBuffs } from "../../lib/solver/givenBuffs.js";
 import type { TeamContext } from "../../lib/teams/teamContext.js";
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { composeCharStats, personalGiftOf, effectiveCharacter, expToLevel, gameRulesOf } from "@gear-solver/core";
@@ -53,6 +54,8 @@ export interface SelectedComposition {
   /** What a target reads of the hero, and the part that isn't their kit. */
   profile: TargetHeroDef;
   fight: HeroFight;
+  /** The buffs in force (`SolverFilters.buffs`), counted in `current`. */
+  buffs?: DeclaredBuffs;
   /** The hero's kit as another target rates it (the one of the solve). */
   kitAgainst: (choice: TargetChoice | null | undefined) => HeroKit;
 }
@@ -61,7 +64,7 @@ export interface SelectedComposition {
  *  composeBuild helpers, on the hero's effective character (the Core Fusion
  *  variant when fused). Same pipeline the Builds tab uses — so a hero's
  *  Current column here matches their card there. */
-export function composeSelected({ inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, targetChoice, team }: {
+export function composeSelected({ inventory, game, selected, userGeasLevels, userCodexLevel, teamBuffs, targetChoice, buffs, team }: {
   inventory: Inventory | null;
   game: GameData | null;
   selected: Character | null;
@@ -70,6 +73,8 @@ export function composeSelected({ inventory, game, selected, userGeasLevels, use
   teamBuffs: readonly TeamBuff[];
   /** The filters' target; the team's own goes first (`targetInForce`). */
   targetChoice: TargetChoice | null | undefined;
+  /** The buffs in force: the CHC on the sheet, the others in the damage. */
+  buffs?: DeclaredBuffs;
   team: TeamContext | null;
 }): SelectedComposition | null {
   if (!inventory || !game || !selected) return null;
@@ -93,14 +98,15 @@ export function composeSelected({ inventory, game, selected, userGeasLevels, use
   const choice = targetInForce(targetChoice, team?.target);
   const fight = heroFightOf(game, selected, meta, userGeasLevels);
   const profile = { ...ratedDef(meta, choice), ...fight };
-  const target = resolveTarget(game, choice, profile, team?.passives?.roster ?? null);
-  const scaling = inFight(composed.scaling, target);
+  const target = resolveTarget(game, choice, profile, team?.passives?.roster ?? null, buffs);
+  const scaling = inFight(composed.scaling, target, buffs);
+  const added = [...teamBuffs, ...sheetBuffsOf(buffs)];
   const equippedPieces = inventory.gear.filter((g) => g.equippedBy === selected.uid).map((g) => withTargetCounted(g, target));
   // The CP reads the hero's own sheet; in team context the Current column
   // counts the other members' Talisman mains, as the results do.
   const own = computeFinalStats(composed.noGearStats, scaling, equippedPieces, game);
-  const current = teamBuffs.length > 0
-    ? computeFinalStatsInTeam(composed.noGearStats, scaling, equippedPieces, game, teamBuffs)
+  const current = added.length > 0
+    ? computeFinalStatsInTeam(composed.noGearStats, scaling, equippedPieces, game, added)
     : own;
   // Current-loadout Battle Power — same CalcBattlePower the Builds tab computes,
   // so ΔCP in the gear-band header reads against a faithful baseline. Needs the
@@ -125,8 +131,9 @@ export function composeSelected({ inventory, game, selected, userGeasLevels, use
   const { dmgSec, launchBuffs, dmgSkill } = heroKitOf(meta, selected, ee, choice);
   // The Astral Prisms and the buffs in force against the target amplify like the hero's own rates.
   const GIVEN = { vsAtkPct: "vsNamedAtk", vsDefPct: "vsNamedDef" } as const;
-  const prisms = (k: string) => (target?.given?.[GIVEN[k as "vsAtkPct"]] ?? 0) + (target?.twice?.[k as "vsAtkPct"] ?? 0) + (target?.bonus?.[k as "vsAtkPct"] ?? 0) + equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
+  const given = target ? target.given : givenBuffsOf(buffs);
+  const prisms = (k: string) => (given?.[GIVEN[k as "vsAtkPct"]] ?? 0) + (target?.twice?.[k as "vsAtkPct"] ?? 0) + (target?.bonus?.[k as "vsAtkPct"] ?? 0) + equippedPieces.reduce((n, p) => n + p.main.reduce((m, l) => m + ((l.stat as string) === k ? l.value : 0), 0), 0);
   const amp = (k: "atk" | "def" | "hp") => 1 + ((composed.scaling[k]?.buffPct ?? 0) + prisms(`vs${k[0]!.toUpperCase()}${k.slice(1)}Pct`)) / 100;
   const dmgAmp = { atk: amp("atk"), def: amp("def"), hp: amp("hp") };
-  return { current, currentCp, baseFlat, dmgStat, dmgSec, launchBuffs, dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill, sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile, kitAgainst: (c) => heroKitOf(meta, selected, ee, c), fight };
+  return { current, currentCp, baseFlat, dmgStat, dmgSec, launchBuffs, dmgAmp, noCrit: meta.noCrit ?? false, dmgSkill, sheet: { baseline: composed.noGearStats, scaling: composed.scaling }, target, profile, kitAgainst: (c) => heroKitOf(meta, selected, ee, c), fight, ...(buffs ? { buffs } : {}) };
 }

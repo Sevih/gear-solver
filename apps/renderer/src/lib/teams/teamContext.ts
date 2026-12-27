@@ -145,13 +145,7 @@ export function talismanBuffsNotice(
   labelOf: (stat: string) => string,
 ): string | null {
   const value = (b: TeamTalismanBuff) => `+${Math.round(b.value * 10) / 10}${b.percent ? "%" : ""}`;
-  const talismans = buffs.filter((b) => !b.stacks);
-  const typed = buffs.filter((b) => b.stacks);
-  const parts = [
-    talismans.length > 0 && `Team talismans: ${talismans.map((b) => `${labelOf(b.stat)} ${value(b)} (${nameOf(b.heroUid)})`).join(", ")}`,
-    ...typed.map((b) => `${labelOf(b.stat)} from the team ${value(b)}`),
-  ].filter((p): p is string => !!p);
-  return parts.length > 0 ? parts.join(" · ") : null;
+  return buffs.length > 0 ? `Team talismans: ${buffs.map((b) => `${labelOf(b.stat)} ${value(b)} (${nameOf(b.heroUid)})`).join(", ")}` : null;
 }
 
 const NO_PRIORITY: HeroPriority = {};

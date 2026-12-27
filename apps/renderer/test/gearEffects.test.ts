@@ -10,7 +10,7 @@ import { launchBuffsOf, launchOf } from "../src/lib/launchBonus.js";
 import { gearConditionsOf, gearEffectLines, gearForOthers, gearKeys, knownGearEffect, type GearFight } from "../src/lib/solver/gearEffects.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
 import { inFight, resolveTarget, withTargetCounted, type DamageTarget, type TargetChoice, type TargetHeroDef } from "../src/lib/solver/target.js";
-import { TargetPanel } from "../src/screens/builder/TargetPanel.js";
+import { ContextPanel } from "../src/screens/builder/ContextPanel.js";
 
 const T: Record<string, GearEffect[]> = {
   1001: [{ buff: "W01", effect: "dmg", apply: "rate", values: [10, 12, 15, 17, 20], range: "single", scale: { of: "target", stat: "hp", cap: 1000 } }],
@@ -179,7 +179,7 @@ describe("per enemy missing, and per own stack", () => {
   });
 });
 
-describe("the Target panel", () => {
+describe("the Context panel", () => {
   const ids = new Map([["2001", "Death's Hold"], ["2004", "Spirit of Unification"], ["4032", "Clever Frost Talisman"], ["1014", "Thumping Odyssey"], ["2025", "Absolute Music"], ["1011", "Violent Sledgehammer"], ["2011", "Dancer's Necklace"]]);
   it("one row per question, the named effects once", () => {
     const rows = gearConditionsOf(T, ids);
@@ -197,7 +197,7 @@ describe("the Target panel", () => {
       gearEffects: T, bossTargets: { modes: { [DS]: { bosses: { b: { element: "CET_WATER", tiers: { SSS: { def: 1000, dmgRed: 0 } } } } } } },
       teamBosses: { modes: [{ id: DS, name: "DS", icon: "", bosses: [{ id: "b", name: "B", image: "", windows: [] }] }] },
     } as unknown as GameData;
-    const html = renderToStaticMarkup(createElement(TargetPanel, { picked: { mode: DS, boss: "b" }, hero: { element: "CET_DARK", cls: "CCT_MAGE" } as TargetHeroDef, gear: ids, team: null, game, dispatch: () => {} }));
+    const html = renderToStaticMarkup(createElement(ContextPanel, { buffs: undefined, picked: { mode: DS, boss: "b" }, hero: { element: "CET_DARK", cls: "CCT_MAGE" } as TargetHeroDef, gear: ids, team: null, game, dispatch: () => {} }));
     expect(html).toContain("Weapon and accessory effects");
     expect(html).toMatch(/Spirit of Unification, Clever Frost Talisman \(\+30% ATK\).*?: its Increased Attack is active/);
     expect(html).toContain("Absolute Music: its effect goes to the allies, not to the hero wearing it");

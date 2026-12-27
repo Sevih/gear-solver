@@ -8,6 +8,13 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎯 Target et Context séparés, CHC de l'équipe dans les buffs, épingle qui survit au solve (sevih, 27/12, 2026-12-27)
+
+- ✅ « CHC from team + » retiré de Teams : le buff CHC de « Buffs in force » le remplace. Il compte sur la fiche, les bornes et le Score (pas le CP), la recherche vise donc 100 % avec lui. Les valeurs saisies sont reprises telles quelles dans les filtres du membre.
+- ✅ Les buffs se déclarent aussi sans boss, contre l'ennemi de référence. Ils ne dépendent plus du boss choisi (`SolverFilters.buffs`), et Re-optimize presets les compte.
+- ✅ Bouton **Context** à côté de Target : buffs, forme notée, conditions du combat, effets des armes et accessoires, avec un compteur. Les deux panneaux tiennent dans la fenêtre et défilent (tous les boss vérifiés en 1366×768 et 1100×720).
+- ✅ Un build épinglé survit aux solves suivants du héros, noté avec leurs paramètres, même absent des résultats ou écarté par les filtres (c'est dit). Il tombe au changement de héros, sur « unpin », ou si une de ses pièces a disparu.
+
 ### 🎯 Target : les buffs en place, et l'équipement que la recherche peut prendre (demande du 27/12, 2026-12-27)
 
 - ✅ Section « Buffs in force » : ATK, PEN, CHC, CHD, SPD du héros, DEF du boss en baisse et Marked, comptés dans tous les builds ; DEF et EFF si les dégâts du héros les lisent. Le même effet donné par une pièce ne s'ajoute pas, le plus fort compte. Rien de coché : calcul inchangé.

@@ -1,7 +1,8 @@
 /**
  * The buffs the player says are on the hero in this fight, and the Decreased
  * Defense and Marked on the boss (the Target's « Buffs in force »): counted for
- * every build, whatever puts them on (an ally, the hero's own skills).
+ * every build, whatever puts them on (an ally, the hero's own skills), with a
+ * boss or against the reference enemy.
  *
  * At the game's standard values, the same on every such buff of its tables
  * (named effects, `GearEffect.tooltipId`). A named effect doesn't add up with
@@ -9,12 +10,18 @@
  * accessory's; the Increased Penetration an attack carries is held to the same
  * (`FinalStats.vsSharedPen`).
  *
+ * The CHC buff alone also enters the sheet (`sheetBuffsOf`), as a team buff:
+ * the bounds, the Score and the gems then aim for 100 % with it, so nothing is
+ * spent past the cap. The CP doesn't count it.
+ *
  * Pure.
  */
+import type { TeamBuff } from "../composeBuild.js";
 import type { NamedBucket } from "./gearEffects.js";
+import type { TargetChoice } from "./target.js";
 
 export interface GivenBuff {
-  /** Key in `TargetChoice.on`. */
+  /** Key in `SolverFilters.buffs`. */
   key: string;
   bucket: NamedBucket;
   /** The game's id of the effect, and its standard value, display units. */
@@ -38,6 +45,49 @@ export const GIVEN_BUFFS: readonly GivenBuff[] = [
   { key: "buff:marked", bucket: "vsMarked", tooltipId: 36, value: 15, what: "+15% damage", name: "Boss Marked" },
 ];
 
+/** The buffs declared, by `GivenBuff.key`: its value. Only the CHC's can differ
+ *  from the game's: one typed for a team member before the buffs were here. */
+export type DeclaredBuffs = Readonly<Record<string, number>>;
+
+/** Of the CHC buff, the one the sheet counts. */
+export const CHC_BUFF = "buff:chc";
+
+/** `declared` with `b` on (at the game's value) or off; undefined for none left. */
+export function withBuff(declared: DeclaredBuffs | undefined, b: GivenBuff, on: boolean): DeclaredBuffs | undefined {
+  const { [b.key]: _was, ...rest } = declared ?? {};
+  const next = on ? { ...rest, [b.key]: b.value } : rest;
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+/** Stored buffs, the unknown and the malformed left out; undefined for none. */
+export function readBuffs(v: unknown): DeclaredBuffs | undefined {
+  const from = v && typeof v === "object" ? v as Record<string, unknown> : {};
+  const out: Record<string, number> = {};
+  for (const b of GIVEN_BUFFS) {
+    const n = from[b.key];
+    if (typeof n === "number" && n > 0) out[b.key] = b.key === CHC_BUFF ? Math.min(100, Math.max(1, Math.round(n))) : b.value;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** `f` as stored, its buffs read (`readBuffs`), those a first version kept in
+ *  the target (`TargetChoice.on`) included. */
+export function withBuffsRead<F extends { target?: TargetChoice | null; buffs?: DeclaredBuffs }>(f: F): F {
+  const on = f.target?.on ?? {};
+  const old = GIVEN_BUFFS.filter((b) => on[b.key]);
+  if (old.length === 0 && f.buffs === undefined) return f;
+  const { buffs: _stored, ...rest } = f;
+  const buffs = readBuffs({ ...Object.fromEntries(old.map((b) => [b.key, b.value])), ...f.buffs });
+  const target = old.length > 0 ? { target: { ...f.target!, on: Object.fromEntries(Object.entries(on).filter(([k]) => !k.startsWith("buff:"))) } } : {};
+  return { ...rest, ...target, ...(buffs ? { buffs } : {}) } as F;
+}
+
+/** What the declared buffs add to the sheet: the CHC. */
+export function sheetBuffsOf(declared: DeclaredBuffs | undefined): TeamBuff[] {
+  const value = declared?.[CHC_BUFF] ?? 0;
+  return value > 0 ? [{ stat: "critRate", value, percent: true, fromBuff: true, stacks: true }] : [];
+}
+
 /** What a boss is immune to (`BossTarget`). */
 export interface Immunity { immune?: readonly string[]; statImmune?: readonly string[] }
 
@@ -47,9 +97,9 @@ export const refuses = (im: Immunity, bucket: NamedBucket | null): boolean =>
 
 export type GivenBuffs = Partial<Record<NamedBucket, number>>;
 
-/** The buffs ticked in `on` that hold against a boss with `im`; undefined for none. */
-export function givenBuffsOf(on: Readonly<Record<string, number>> | undefined, im: Immunity): GivenBuffs | undefined {
+/** The buffs declared that hold against a boss with `im`; undefined for none. */
+export function givenBuffsOf(declared: DeclaredBuffs | undefined, im: Immunity = {}): GivenBuffs | undefined {
   const out: GivenBuffs = {};
-  for (const b of GIVEN_BUFFS) if ((on?.[b.key] ?? 0) > 0 && !refuses(im, b.bucket)) out[b.bucket] = b.value;
+  for (const b of GIVEN_BUFFS) if ((declared?.[b.key] ?? 0) > 0 && !refuses(im, b.bucket)) out[b.bucket] = declared![b.key]!;
   return Object.keys(out).length > 0 ? out : undefined;
 }

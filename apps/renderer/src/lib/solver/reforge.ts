@@ -4,6 +4,7 @@
  * filter presets both go through `legacyReforgeMode`) and the mode list the
  * Optimizer toolbar and Settings › Solver show.
  */
+import { withBuffsRead, type DeclaredBuffs } from "./givenBuffs.js";
 import type { TargetChoice } from "./target.js";
 import type { ReforgeMode, ReforgeTickWeights } from "./reforgeProjection.js";
 import type { SingularityGrade } from "../singularityPassives.js";
@@ -30,6 +31,8 @@ export interface ReforgeContext {
    *  by for it; absent without a target. */
   target?: TargetChoice;
   sortBy?: string;
+  /** The buffs in force of the solve (`SolverFilters.buffs`). */
+  buffs?: DeclaredBuffs;
 }
 
 /** The passive picks as a solve request carries them (`SolveFilters.passivePicks`). */
@@ -44,13 +47,15 @@ export function legacyReforgeMode(o: { reforgeMode?: ReforgeMode; useReforged?: 
 
 /** Migrate a persisted reforge context (saved builds) to the current shape
  *  (`legacyReforgeMode`). */
-export function migrateReforge(r: { reforgeMode?: ReforgeMode; useReforged?: boolean; priority: Record<string, number>; byCp?: true; tickWeights?: ReforgeTickWeights | null; rerollPotential?: boolean; passivePicks?: PassivePicksContext; target?: TargetChoice; sortBy?: string } | undefined): ReforgeContext {
+export function migrateReforge(r: { reforgeMode?: ReforgeMode; useReforged?: boolean; priority: Record<string, number>; byCp?: true; tickWeights?: ReforgeTickWeights | null; rerollPotential?: boolean; passivePicks?: PassivePicksContext; target?: TargetChoice; sortBy?: string; buffs?: DeclaredBuffs } | undefined): ReforgeContext {
   if (!r) return { reforgeMode: "disable", priority: {} };
+  const { target, buffs } = withBuffsRead({ target: r.target, buffs: r.buffs });
   return {
     reforgeMode: legacyReforgeMode(r), priority: r.priority, tickWeights: r.tickWeights ?? null, rerollPotential: r.rerollPotential ?? false,
     ...(r.byCp ? { byCp: true as const } : {}),
     ...(r.passivePicks ? { passivePicks: r.passivePicks } : {}),
-    ...(r.target ? { target: r.target } : {}),
+    ...(target ? { target } : {}),
+    ...(buffs ? { buffs } : {}),
     ...(r.sortBy ? { sortBy: r.sortBy } : {}),
   };
 }

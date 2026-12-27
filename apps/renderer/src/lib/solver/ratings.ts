@@ -173,7 +173,9 @@ export function computeCheapRatings(
   const dmgRedTaken = Math.max(DR_FLOOR, 1 - s.dmgReduce / 100);
   const ehp = s.hp * (1 + s.def / 1000) / dmgRedTaken;
   const ehps = ehp * s.spd;
-  if (target) return { hps, ehp, ehps, ...targetRatings(s, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launch) };
+  // Buffs declared without a boss: the fight's stats, against the reference enemy.
+  const against = target ?? (s.fight ? REFERENCE : null);
+  if (against) return { hps, ehp, ehps, ...targetRatings(s, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, against, launch) };
   // CRC capped at 100% in-game — overflow is wasted. dmgUp (attacker's
   // DMGBoost) folds into the DR rate per §3.2 — dmgRed is the *defender's*
   // stat, so it doesn't reduce a build's own offensive output, only its
@@ -221,6 +223,12 @@ export function computeCheapRatings(
   return { hps, ehp, ehps, dmg, dmgs, mcd, mcds, dmgh };
 }
 
+/** What `targetRatings` reads of a target. */
+type Rated = Pick<DamageTarget, "def" | "dmgRed" | "atk" | "eff" | "rate" | "effShort" | "critDmg" | "critRate" | "critFactor" | "final" | "ultHit" | "ultTurn">;
+
+/** The enemy scored against without a boss: `TARGET_DEF`, and nothing else. */
+const REFERENCE: Rated = { def: TARGET_DEF, rate: 0, critDmg: 0, critRate: 0, final: 1, ultHit: 0, ultTurn: 0 };
+
 /** The offensive ratings against a chosen boss. Same scale as without one (a
  *  hit on the 2000 DEF reference is worth 1), so a boss that takes less reads
  *  lower. The game floors the rate of EACH hit: a normal hit at the floor and a
@@ -228,7 +236,7 @@ export function computeCheapRatings(
  *  boss's reduction makes the common case. */
 function targetRatings(
   s: FinalStats, dmgStat: "atk" | "def" | "hp", dmgSec: readonly DmgRate[] | undefined, noCrit: boolean,
-  skillFactor: number, turnFactor: number, target: DamageTarget, launch: Launch | undefined,
+  skillFactor: number, turnFactor: number, target: Rated, launch: Launch | undefined,
 ): Pick<CheapRatings, "dmg" | "dmgs" | "mcd" | "mcds" | "dmgh"> {
   const crits = 1 + (target.critFactor ?? 0);
   // The stats a fight changes; the others are the sheet's.

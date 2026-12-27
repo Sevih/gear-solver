@@ -73,18 +73,18 @@ describe("the twelve", () => {
     const gone = planOf(importDeck([], "V", DECK, { roster: new Set(["a"]), worn: new Map(), filters, ...io }), "V");
     expect([gone.team1?.members.length, gone.team2, gone.supporters]).toEqual([1, undefined, undefined]);
   });
-  it("a second import takes what is worn as the builds, keeps a hero's filters, rule and team crit, and leaves other teams alone", () => {
+  it("a second import takes what is worn as the builds, keeps a hero's filters (buffs included) and rule, and leaves other teams alone", () => {
     const other = { id: "o", name: "Mine", members: [], createdAt: 0, place: { mode: "world-boss", boss: "V" } } as Team;
-    const mine = { ...filters(), priority: { spd: 3 } };
+    const mine = { ...filters(), priority: { spd: 3 }, buffs: { "buff:chc": 12 } };
     let teams = [other, ...retain(imported(), "team1", "a", build("p1"))];
-    teams = updatePart(teams, "V", "team1", io, (t) => ({ ...t, members: t.members.map((m) => (m.heroUid === "a" ? { ...m, teamCritRate: 12, rule: "ehp" as const, filters: mine } : m)) }));
+    teams = updatePart(teams, "V", "team1", io, (t) => ({ ...t, members: t.members.map((m) => (m.heroUid === "a" ? { ...m, rule: "ehp" as const, filters: mine } : m)) }));
     const gear = [{ uid: "wA", slot: "weapon", main: [], equippedBy: "a" }, { uid: "cA", slot: "chaosReactor", main: [], equippedBy: "a" }] as unknown as GearPiece[];
     const again = importDeck(teams, "V", DECK, { roster: new Set(["a", "d"]), worn: wornGear(gear), filters, ...io });
     const now = new Map(gear.map((g) => [g.uid, g]));
     for (const t of again.filter((x) => x.plan)) for (const m of t.members) expect(buildStaleness(t, m.heroUid, now, planOutside(again, t, m.heroUid, now))?.stale ?? false).toBe(false);
     const a = planOf(again, "V").team1!.members[0]!;
     expect(a.build).toMatchObject({ pieceUids: ["wA", "", "", "", "", "", "", ""], chaosUids: ["cA"], worn: true });
-    expect([a.teamCritRate, a.rule, a.filters, a.slot]).toEqual([12, "ehp", mine, 0]);
+    expect([a.rule, a.filters, a.slot]).toEqual(["ehp", mine, 0]);
     expect(planOf(again, "V").team2!.members[0]!.build).toBeNull();
     expect(again[0]).toBe(other);
     expect(clearPlan(again, "V")).toEqual([other]);

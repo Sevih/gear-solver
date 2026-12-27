@@ -35,7 +35,7 @@ import {
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
 import { gearEffectLines, gearKeys } from "./gearEffects.js";
-import { givenBuffsOf, type GivenBuffs } from "./givenBuffs.js";
+import { givenBuffsOf, type DeclaredBuffs, type GivenBuffs } from "./givenBuffs.js";
 import { ownTeamBonus, talismanTwice, type FightBonus } from "./infusedTeamBonus.js";
 import { passiveOf, passiveRowKey, type CountedPassive } from "../singularityPassives.js";
 
@@ -408,12 +408,13 @@ const isOfBuild = (p: TargetPassive, tier: BossTargetTier | undefined): boolean 
   p.state?.en === EFF_SHORT && p.effect === "dmg" && !p.skills && !p.range && !p.each && !p.when && tier?.eff != null;
 
 /** The numbers of `choice` for a hero; null without a target, or with one the
- *  data doesn't know. `team`: see `timesOf`. */
+ *  data doesn't know. `team`: see `timesOf`. `declared`: `SolverFilters.buffs`. */
 export function resolveTarget(
   game: Pick<GameData, "bossTargets" | "gearEffects">,
   choice: TargetChoice | null | undefined,
   hero: TargetHeroDef,
   team: readonly TargetHero[] | null = null,
+  declared?: DeclaredBuffs,
 ): DamageTarget | null {
   const table = choice ? targetMode(game, choice.mode) : undefined;
   const boss = choice && fightOf(table, choice)?.boss;
@@ -448,7 +449,7 @@ export function resolveTarget(
   const broken = list.some((p) => p.state?.en === BROKEN && (choice.on?.[p.id] ?? 0) > 0);
   const counts = { boss: true, advantage: element > 1, break: broken };
   const nodes = (hero.nodes ?? []).reduce((n, x) => n + (!x.when || counts[x.when] ? x.value : 0), 0);
-  const buffs = givenBuffsOf(choice.on, boss);
+  const buffs = givenBuffsOf(declared, boss);
   const final = element * (element > 1 ? 1 : 1 - (tier.offElement ?? 0) / 1000);
   return {
     mode: choice.mode,
@@ -487,9 +488,10 @@ export function resolveTarget(
 }
 
 /** `scaling` for a build composed against `target`: its `FinalStats` then carry
- *  the fight's stats. */
-export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined): ScalingMap =>
-  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice || target.bonus ? { bonus: addBonus(target.twice, target.bonus) } : {}), ...(target.given ? { given: target.given } : {}) } } : scaling;
+ *  the fight's stats. Without a target, the buffs declared alone (`declared`)
+ *  make a fight against the reference enemy. */
+export const inFight = (scaling: ScalingMap, target: DamageTarget | null | undefined, declared?: DeclaredBuffs): ScalingMap =>
+  target ? { ...scaling, fight: { ...target.affinity, ...(target.twice || target.bonus ? { bonus: addBonus(target.twice, target.bonus) } : {}), ...(target.given ? { given: target.given } : {}) } } : givenBuffsOf(declared) ? { ...scaling, fight: { given: givenBuffsOf(declared)! } } : scaling;
 
 function addBonus(a: FightBonus = {}, b: FightBonus = {}): FightBonus {
   const out = { ...a };
@@ -640,9 +642,9 @@ export function withCount(choice: TargetChoice, id: string, n: number): TargetCh
   return Object.keys(on).length > 0 ? { ...rest, on } : rest;
 }
 
-/** What the player said of the gear and of the buffs in force: kept from one
- *  boss to the next, the lines the filters hide included. */
-const ofHero = (key: string): boolean => /^(gear|buff):/.test(key) || key === gearKeys.heroBuffs;
+/** What the player said of the gear: kept from one boss to the next, the lines
+ *  the filters hide included. */
+const ofHero = (key: string): boolean => key.startsWith("gear:") || key === gearKeys.heroBuffs;
 
 /** `choice` against another boss, or another fight of it (`to`): what concerns the hero stays (the states and
  *  counts `ids`, the gear's, the buffs in force, the Quirk Infusion, the form), what concerned the boss goes. */

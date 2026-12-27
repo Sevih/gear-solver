@@ -8,7 +8,8 @@ import { heroKitOf } from "../src/lib/heroKit.js";
 import { scoredContext } from "../src/lib/presets/reoptimize.js";
 import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { againstBoss, ratedDef, sanitizeTarget, type TargetChoice, type TargetHeroDef } from "../src/lib/solver/target.js";
-import { TargetPanel, targetLabel } from "../src/screens/builder/TargetPanel.js";
+import { ContextPanel } from "../src/screens/builder/ContextPanel.js";
+import { targetLabel } from "../src/screens/builder/TargetPanel.js";
 import { ratingTitle, SOLVER_RATINGS } from "../src/screens/builder/statColumns.js";
 
 const DS = "dimensional-singularity" as const;
@@ -59,7 +60,7 @@ describe("the choice", () => {
   });
 
   it("is shown for a hero who transforms only, and the rated form is named", () => {
-    const html = (hero: unknown, picked = normal) => renderToStaticMarkup(createElement(TargetPanel, { picked, hero: hero as TargetHeroDef, team: null, game: GAME, dispatch: () => {} }));
+    const html = (hero: unknown, picked = normal) => renderToStaticMarkup(createElement(ContextPanel, { buffs: undefined, picked, hero: hero as TargetHeroDef, team: null, game: GAME, dispatch: () => {} }));
     expect(html(luna)).toContain("Form rated");
     expect(html({ ...luna, form: undefined })).not.toContain("Form rated");
     const infused = { ...luna, infusion: { value: 200, today: true }, transforms: true };
@@ -67,7 +68,7 @@ describe("the choice", () => {
     expect(html(infused, transformed)).toContain("Quirk Infusion given today");
     expect(html(infused, transformed)).not.toContain("own team bonuses twice</span>");
     const polar = { ...luna, form: { ...luna.form!, kitDmg: [{ id: "m", value: 500, per: "missing_ally" }] } } as CharacterDef;
-    const count = (picked: TargetChoice) => renderToStaticMarkup(createElement(TargetPanel, { picked, hero: polar as TargetHeroDef, kit: heroKitOf(polar, c, null, picked).launchBuffs, team: null, game: GAME, dispatch: () => {} }));
+    const count = (picked: TargetChoice) => renderToStaticMarkup(createElement(ContextPanel, { buffs: undefined, picked, hero: polar as TargetHeroDef, kit: heroKitOf(polar, c, null, picked).launchBuffs, team: null, game: GAME, dispatch: () => {} }));
     expect(count(transformed)).toContain("per ally missing");
     expect(count(normal)).not.toContain("per ally missing");
     expect(targetLabel(GAME, transformed)).toContain("transformed");

@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, Inventory, RolledStat } from "@gear-solver/core";
-import { finalizeBuilds, prepareContext, reevaluateBuilds, solveChunk } from "../src/lib/solver/engine.js";
+import { finalizeBuilds, prepareContext, rateBuild, reevaluateBuilds, solveChunk } from "../src/lib/solver/engine.js";
 import type { SolveBuild, SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
 
 const derived = (f: string): unknown =>
@@ -80,5 +80,57 @@ describe("reevaluateBuilds", () => {
     const after = await reevaluateBuilds(reqOf(gear().filter((g) => g.uid !== "helmeta")), before);
     expect(after.length).toBe(before.filter((b) => !b.pieceUids.includes("helmeta")).length);
     expect(after.every((b) => !b.pieceUids.includes("helmeta"))).toBe(true);
+  });
+});
+
+describe("rateBuild: a build pinned through a solve with other filters", () => {
+  const asked = (over: Partial<SolveFilters>, more: Partial<SolveRequest> = {}): SolveRequest => ({ ...reqOf(gear()), filters: { ...filters, ...over }, ...more });
+  const pinned = async () => (await solve(reqOf(gear()))).find((b) => weapon(b) === "weaponb")!;
+
+  it("scored with the new solve's priority and buffs, its pieces kept", async () => {
+    const b = await pinned();
+    const r = (await rateBuild(asked({ priority: { atk: 2, spd: 1 }, buffs: { "buff:atk": 30 } }), b))!;
+    expect(r.outside).toBe(false);
+    expect(r.build.pieceUids).toEqual(b.pieceUids);
+    expect(r.build.score).not.toBe(b.score);
+    expect(r.build.ratings.dmg / b.ratings.dmg).toBeGreaterThan(1.2);
+  });
+
+  it("the same numbers as the row the solve lists", async () => {
+    const req = asked({ priority: { atk: 1, hp: 2 } });
+    const b = await pinned();
+    const row = (await solve(req)).find((x) => x.pieceUids.join() === b.pieceUids.join())!;
+    // But for the equivalent pieces: its own are the ones asked.
+    const { alternatives: _alternatives, ...listed } = row;
+    expect((await rateBuild(req, b))!.build).toEqual(listed);
+  });
+
+  it("outside the filters: said, and scored all the same", async () => {
+    const b = await pinned();
+    const free = (await rateBuild(asked({}), b))!.build;
+    for (const req of [
+      asked({ statFilters: { atk: { min: b.finalStats.atk + 1 } } }),
+      asked({ ratingFilters: { cp: { min: b.cp! + 1 } } }),
+      asked({ excludedSets: ["none"], setPlans: [[{ setId: "S", count: 2 }]] }),
+      asked({}, { excludedPieceUids: ["weaponb"] }),
+      asked({ options: { ...filters.options, emptySlots: ["weapon"] } }),
+      asked({ options: { ...filters.options, allowBrokenSets: false } }),
+    ]) {
+      const r = (await rateBuild(req, b))!;
+      expect(r.outside).toBe(true);
+      expect(r.build).toMatchObject({ pieceUids: b.pieceUids, score: free.score, cp: free.cp, finalStats: free.finalStats });
+    }
+  });
+
+  it("a slot it leaves empty stays empty", async () => {
+    const req = asked({ options: { ...filters.options, emptySlots: ["boots"] } });
+    const b = (await solve(req))[0]!;
+    expect(b.pieceUids[4]).toBe("");
+    expect(await rateBuild(asked({}), b)).toMatchObject({ outside: true, build: { pieceUids: b.pieceUids, score: b.score } });
+  });
+
+  it("a piece gone: nothing to score", async () => {
+    const b = await pinned();
+    expect(await rateBuild(reqOf(gear().filter((g) => g.uid !== "weaponb")), b)).toBeNull();
   });
 });

@@ -437,7 +437,13 @@ bord gauche), puis :
   only** ; snapshoté dans le contexte d'affichage et sauvé avec le build, les gear cards marquent
   la ligne (`T+n`, titre « Transistone »). C'est un plafond : en jeu le palier 4 est un tirage à 5 %.
 
-#### Target (`screens/builder/TargetPanel.tsx`, `lib/solver/target.ts`)
+#### Target et Context (`screens/builder/TargetPanel.tsx`, `ContextPanel.tsx`, `lib/solver/target.ts`)
+Deux boutons (sevih, 27/12 : un seul panneau dépassait des petits écrans). **Target** : le boss, le combat, le rang, l'EX Buff, les geas.
+**Context** : ce qui est vrai dans le combat ; « Buffs in force » toujours, et avec un boss la forme notée, « In this fight » et les effets
+des armes et accessoires. Son compteur (`contextCount`) dit combien de choses y sont déclarées et comptées. Les deux panneaux sont
+tenus dans la fenêtre (`heldInWindow` : hauteur jusqu'au pied de page avec défilement interne, décalés à gauche au bord droit),
+vérifié sur tous les boss en 1366×768 et à la taille minimale de l'app (1100×720).
+
 Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; `SolverFilters.target`). **Tout le modèle est dans
 `target.ts` et `boss-targets.json`** ; le moteur et les notes ne lisent que des nombres résolus (`DamageTarget`).
 - Formule du calculateur du site : taux d'un coup = 1 (CHD en critique) + DMG+ + EX Buff − réduction (boss et rang),
@@ -518,11 +524,18 @@ Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; 
   - le panneau pose les questions des armes et accessoires que la recherche peut prendre sous les filtres (`targetGearOf` :
     `poolAdmission` et `openPoolOf`, ceux du moteur, avant les coupes), une ligne par clé (`gearConditionsOf`). Une ligne masquée
     garde sa coche dans `TargetChoice.on`, aussi en changeant de boss : aucune pièce de la recherche ne la lit.
-- **Buffs in force** (`lib/solver/givenBuffs.ts`, sevih 27/12) : les effets nommés que le joueur dit présents, clés `buff:…` de
-  `TargetChoice.on`, comptés dans **tous** les builds, d'où qu'ils viennent (allié, compétence du héros). Valeurs standard des tables
+- **Buffs in force** (`lib/solver/givenBuffs.ts`, sevih 27/12) : les effets nommés que le joueur dit présents, `SolverFilters.buffs` (clé
+  `buff:…` → valeur), hors du Target : gardés sans boss, d'un boss à l'autre et quand une équipe change de place. Comptés dans **tous** les builds, d'où qu'ils viennent (allié, compétence du héros). Valeurs standard des tables
   du jeu : ATK, PEN, SPD +30 %, CHC, CHD, DEF +50 %, EFF +100 %, DEF du boss −50 %, Marked ×1,15 ; un test les compare à
   `gear-effects.json`. DEF et EFF ne s'affichent que si les dégâts du héros les lisent (stat de dégâts, `dmgSec`, module de sa
   classe ou boss qui compare l'EFF), ou si elles sont cochées.
+  - **Le CHC compte aussi sur la fiche** (`sheetBuffsOf`) : un `TeamBuff` ajouté en entier (`stacks`) aux buffs d'équipe du solve, donc dans
+    les bornes, le Score, les gemmes et l'élagage, pas dans le CP. La recherche vise ainsi 100 % buff compris et ne paie pas de CHC
+    au-delà. Il remplace « CHC from team » de l'onglet Teams (retiré le 27/12). Le CHC nommé d'une pièce n'ajoute alors que ce qu'il a de plus.
+    Une valeur saisie autrefois dans Teams (`teamCritRate`) devient ce buff à sa valeur (`readMember`), dite dans le panneau ; décocher
+    puis recocher remet 50. Aucune compétence de héros ne donne autre chose que +50 % à l'équipe (tables du jeu, 27/12).
+  - Sans boss : `ScalingMap.fight` ne porte que ces buffs et les notes passent par `targetRatings` contre l'ennemi de référence
+    (`REFERENCE`, DEF 2000). Sans buff, le calcul d'avant.
   - Portés par `DamageTarget.given`, puis `ScalingMap.fight.given` : le compositeur garde le plus fort de l'arme, de l'accessoire
     et de celui-ci. L'Increased Penetration que l'attaque porte elle-même (`shared`, sept kits) ne s'y ajoute pas non plus, ni à
     celle d'une pièce (`FinalStats.vsSharedPen`, `Launch.sharedPen`) : avant le 27/12, celle d'une pièce s'y ajoutait.
@@ -750,9 +763,12 @@ SOLVE relancé à la main avec la même borne peut de nouveau la perdre. Pas de 
 compare** (G128) : le même menu, ouvert depuis n'importe quelle cellule d'une ligne (`onContextMenu` du `<tr>`,
 sauté quand une cellule de valeur a déjà traité l'événement), porte une entrée « Pin for compare »
 (`menuitemcheckbox` ; sur la ligne épinglée « 📌 Unpin compare ») ; la ligne épinglée montre un 📌 dans sa
-première cellule tant qu'elle survit aux filtres de la table. L'épingle vit dans `BuilderScreen` (`pin`, une
-référence `SolveBuild` plus le tableau `solveResults` dont elle vient : un nouveau solve apporte un nouveau
-tableau et la fait tomber), en session seulement. Panneau **Compare** (`screens/builder/ComparePanel.tsx`)
+première cellule tant qu'elle survit aux filtres de la table. L'épingle (`usePinnedBuild`, en session seulement) tient au
+héros, pas au solve (sevih, 27/12) : après chaque solve elle devient la ligne du même build s'il est listé, sinon elle est
+notée comme ce solve note les siens (`rateBuild` : priorité, cible, buffs, projection ; ses 7 pièces gardées, gemmes et pièces
+Chaos choisies comme pour les lignes). Le panneau dit si elle n'est pas dans les résultats, ou si les filtres l'écartent : elle est
+alors notée sans eux. Elle tombe au changement de héros, sur « unpin », ou quand une de ses pièces a disparu (un message le dit). Un
+build sauvegardé rouvert, ou un autre preset du même héros, la cache jusqu'au solve suivant. Panneau **Compare** (`screens/builder/ComparePanel.tsx`)
 au-dessus des cartes de pièces, dans leur zone de défilement : le build épinglé (à gauche) contre la ligne
 sélectionnée, ou le loadout actuel (bascule « vs loadout », forcée quand aucune ligne n'est sélectionnée ou sur la
 ligne épinglée elle-même — les stats du loadout sont `composition.current` tel que capturé, ses ratings
