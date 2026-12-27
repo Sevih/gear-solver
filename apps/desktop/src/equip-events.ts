@@ -697,6 +697,9 @@ export function createEquipJournalFollower(captureOut: string) {
         return 0;
       }
       const { next, applied, skipped } = foldEquipEvents(raw, events);
+      // The game wrote a new inventory while this one was folded: it stays, the
+      // next sync() folds what follows it.
+      if (mtimeOf(snapshot) !== mtime) return 0;
       if (applied > 0) writeAtomic(snapshot, JSON.stringify(next));
       const written = mtimeOf(snapshot);
       save({ ...now, mtime: written });

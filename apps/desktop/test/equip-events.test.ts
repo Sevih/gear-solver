@@ -13,12 +13,16 @@ import {
 // Counts the reads of the follower (journal, snapshot) by file name; the
 // real readFileSync does the work.
 const reads = vi.hoisted(() => new Map<string, number>());
+/** Run once, right after the next read of `user_item.json`. */
+const onRead = vi.hoisted(() => ({ snapshot: null as (() => void) | null }));
 vi.mock("node:fs", async (importOriginal) => {
   const real = await importOriginal<typeof import("node:fs")>();
   const readFileSync = ((file: Parameters<typeof real.readFileSync>[0], ...rest: unknown[]) => {
     const name = String(file).split(/[\\/]/).pop()!;
     reads.set(name, (reads.get(name) ?? 0) + 1);
-    return (real.readFileSync as (...a: unknown[]) => unknown)(file, ...rest);
+    const out = (real.readFileSync as (...a: unknown[]) => unknown)(file, ...rest);
+    if (name === "user_item.json" && onRead.snapshot) { const f = onRead.snapshot; onRead.snapshot = null; f(); }
+    return out;
   }) as typeof real.readFileSync;
   return { ...real, default: { ...real, readFileSync }, readFileSync };
 });
@@ -900,6 +904,17 @@ describe("createEquipJournalFollower", () => {
     f.journal([equip(1, { CharUID: HERO_B, ToEquipUID: W1 }), equip(2, { CharUID: HERO_A, ToInvenUID: W2 })]);
     expect(follower.sync()).toBe(1);
     expect(f.read()).toMatchObject({ [W1]: HERO_B, [W2]: "0" });
+  });
+
+  it("an inventory the game writes meanwhile stays; the next look folds onto it", () => {
+    const f = folder();
+    const follower = createEquipJournalFollower(f.dir);
+    f.journal([equip(1, { CharUID: HERO_B, ToEquipUID: W1 })]);
+    onRead.snapshot = () => writeFileSync(f.file, JSON.stringify({ ...snapshot(), ItemList: snapshot().ItemList.slice(0, 3) }));
+    expect(follower.sync()).toBe(0);
+    expect(f.read()).toEqual({ [W1]: "0", [W2]: HERO_A, [H1]: HERO_B });
+    expect(follower.sync()).toBe(1);
+    expect(f.read()).toEqual({ [W1]: HERO_B, [W2]: HERO_A, [H1]: HERO_B });
   });
 
   it("remembers what it folded across an app restart", () => {

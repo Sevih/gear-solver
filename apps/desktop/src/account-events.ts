@@ -282,6 +282,9 @@ export function createAccountJournalFollower(captureOut: string) {
         try { snaps[s] = JSON.parse(readFileSync(fileOf(s), "utf-8")) as Json; } catch { snaps[s] = null; }
       }
       const { next, applied } = foldAccountEvents(snaps, events);
+      // The game wrote while these were folded: its files stay, the next sync()
+      // starts over.
+      if (look() !== before) return 0;
       for (const s of ACCOUNT_SNAPSHOTS) if (next[s] !== snaps[s] && next[s]) writeAtomic(fileOf(s), JSON.stringify(next[s]));
       save(look());
       if (applied > 0) dlog("capture", `account journal #${events[0]!.seq}-#${events.at(-1)!.seq}: ${applied} entr${applied === 1 ? "y" : "ies"} changed`);
