@@ -10,6 +10,7 @@
  * in storage but ignored on read (`presetHeroesFor`), so a hero coming back
  * from a re-capture finds its place again.
  */
+import { saveLocal } from "./saveLocal.js";
 
 export interface PresetHeroes {
   referenceUid: string | null;
@@ -47,11 +48,7 @@ export function loadPresetHeroes(): PresetHeroesMap {
 }
 
 export function persistPresetHeroes(map: PresetHeroesMap): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(map));
-  } catch {
-    // Quota exceeded — silently skip. The next edit retries.
-  }
+  saveLocal(KEY, JSON.stringify(map));
 }
 
 /** A preset's heroes as the screen reads them — uids outside `roster` dropped. */

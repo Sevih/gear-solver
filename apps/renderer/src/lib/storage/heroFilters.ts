@@ -13,6 +13,7 @@
  * else in `SolverFilters` is already JSON-safe. A map left in sessionStorage by
  * an older version is ignored, not migrated.
  */
+import { saveLocal } from "./saveLocal.js";
 import { withBuffsRead } from "../solver/givenBuffs.js";
 import { emptyPassivePicks, type SolverFilters } from "../solver/builderFilters.js";
 
@@ -54,13 +55,9 @@ export function loadFiltersMap(key: string): HeroFiltersMap {
 }
 
 export function persistFiltersMap(key: string, map: HeroFiltersMap): void {
-  try {
-    const out: Record<string, SerializedFilters> = {};
-    for (const [uid, f] of Object.entries(map)) out[uid] = serializeFilters(f);
-    localStorage.setItem(key, JSON.stringify(out));
-  } catch {
-    // Quota / locked-down context — skip; the next change retries.
-  }
+  const out: Record<string, SerializedFilters> = {};
+  for (const [uid, f] of Object.entries(map)) out[uid] = serializeFilters(f);
+  saveLocal(key, JSON.stringify(out));
 }
 
 /** Defensive clone (top-level + the `excludedHeroes` Set) so a stored snapshot

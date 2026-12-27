@@ -3,7 +3,7 @@ import { accountStock, type AccountStock, type GameData, type GearPiece, type In
 import { useLineups } from "./hooks/useLineups.js";
 import { useChaosRift } from "./hooks/useChaosRift.js";
 import { useRiftPlayed } from "./hooks/useRiftPlayed.js";
-import { autoImport, keepManualImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, type KeptGameData } from "./data.js";
+import { autoImport, keepManualImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, unknownGearNotice, type KeptGameData } from "./data.js";
 import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.js";
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
 import { applyBlockedReason } from "./equip.js";
@@ -37,6 +37,7 @@ import { useRankDefaults } from "./hooks/useRankDefaults.js";
 import { appliedNotice, equippedByHero, goneNotice, loadWorklist, persistWorklist, reconcileWorklist, remainingChangeCount, upsertWorklistEntry, withLocalLines, worklistClaims, type WorklistEntry } from "./lib/storage/worklist.js";
 import type { InventoryDrill } from "./screens/inventory/InventoryScreen.js";
 import { loadExcludedPieces, persistExcludedPieces, toggleExcludedPiece } from "./lib/storage/excludedPieces.js";
+import { onSaveFailed, SAVE_FAILED } from "./lib/storage/saveLocal.js";
 import { onDataPruned, reconcileDataHash } from "./lib/storage/dataHash.js";
 import { cloneFilters, loadHeroFilters, persistHeroFilters, type HeroFiltersMap } from "./lib/storage/heroFilters.js";
 import { loadTeams, persistTeams } from "./lib/storage/teams.js";
@@ -158,6 +159,7 @@ export function App() {
   const [status, setStatus] = useState("");
   // Floating notices for what changes out of sight (see design/Toast.tsx).
   const { toasts, notify, dismiss: dismissToast } = useToasts();
+  useEffect(() => onSaveFailed(() => notify(SAVE_FAILED)), [notify]);
   const [capStatus, setCapStatus] = useState<CaptureStatus | null>(null);
   const { lineups, deck: worldBossDeck, ranked, complete: lineupsRead } = useLineups(capStatus?.lineups, game);
   const { state: rift, fights: riftFights, wins: riftWins } = useChaosRift(capStatus?.rift);
@@ -382,6 +384,7 @@ export function App() {
    *  `seeded`: the snapshot follower already took the mtimes as seen (its own
    *  imports); an explicit one (Reload, after a write by the app, a data sync)
    *  seeds it first, or its next tick would import the same files again. */
+  const unknownSaid = useRef("");
   async function refreshInventory(label: string, seeded = false): Promise<string> {
     const [version] = await Promise.all([loadDataVersion(), seeded ? null : follower.reseed()]);
     const r = await autoImport(keptGameData(version, keptGame.current));
@@ -409,6 +412,9 @@ export function App() {
       // own visual signal (tab badges fill in, tiles render). Only chime
       // when an explicit user action (Reload, Capture OK, Manual import)
       // produced the refresh.
+      const unknown = unknownGearNotice(r.inventory);
+      if (unknown && unknownSaid.current !== unknown) notify(unknown);
+      unknownSaid.current = unknown;
       if (label === "Auto-import") { setStatus(""); return ""; }
       const message = `${label} · ${r.game ? "stats resolved" : "engine-only fallback"}`;
       report(message);
@@ -687,6 +693,7 @@ export function App() {
                   worklist={worklist}
                   onChange={setWorklist}
                   onAfterApply={() => void refreshInventory("Applied worklist change")}
+                  applyBlockedReason={applyBlockedReason(steam)}
                   onOptimize={optimizeHero}
                   onShowPiece={showPiece}
                 />

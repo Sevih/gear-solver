@@ -9,6 +9,7 @@
  * a malformed member is skipped (and a hero listed twice, or past the fourth,
  * dropped), a malformed build reads as none.
  */
+import { saveLocal } from "./saveLocal.js";
 import { cloneFilters, deserializeFilters, serializeFilters, type SerializedFilters } from "./heroFilters.js";
 import { LOOSENED, PLAN_PARTS, TEAM_MAX_MEMBERS, validTeamName, type PlanPart, type Team, type TeamBuild, type RankedModel, type TeamMember } from "../teams/teams.js";
 import { CHC_BUFF, withBuffsRead } from "../solver/givenBuffs.js";
@@ -130,9 +131,5 @@ export function loadTeams(): Team[] {
 }
 
 export function persistTeams(teams: readonly Team[]): void {
-  try {
-    localStorage.setItem(KEY, serializeTeams(teams));
-  } catch {
-    // Quota — skip; the next edit retries.
-  }
+  saveLocal(KEY, serializeTeams(teams));
 }

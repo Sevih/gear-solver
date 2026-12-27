@@ -10,6 +10,7 @@
  *
  * Pure apart from the `seen` list helpers (localStorage, keyed by the caller).
  */
+import { saveLocal } from "./saveLocal.js";
 
 /** key → unique integer rank. Absent = unranked (lowest priority). */
 export type PriorityRank = Record<string, number>;
@@ -26,11 +27,7 @@ export function loadSeen(storageKey: string): Set<string> {
 }
 
 export function persistSeen(storageKey: string, keys: Iterable<string>): void {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify([...new Set(keys)]));
-  } catch {
-    // Quota / locked-down context — skip; next pass retries.
-  }
+  saveLocal(storageKey, JSON.stringify([...new Set(keys)]));
 }
 
 /** Comparable rank order — the stored rank (1 = highest priority), or +Infinity

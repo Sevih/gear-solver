@@ -43,6 +43,8 @@ interface WorklistScreenProps {
   onChange: (next: WorklistEntry[]) => void;
   /** Re-import the inventory after a local apply rewrote the snapshot. */
   onAfterApply: () => void;
+  /** Why the snapshot can't be edited now (`applyBlockedReason`), or null. */
+  applyBlockedReason?: string | null;
   /** Open the Builder on a hero — a card's hero, or a piece's current wearer.
    *  Without it, those names stay plain text. */
   onOptimize?: (heroUid: string) => void;
@@ -73,7 +75,7 @@ function useMountedRef() {
   return mounted;
 }
 
-export function WorklistScreen({ inventory, game, equipped, worklist, onChange, onAfterApply, onOptimize, onShowPiece }: WorklistScreenProps) {
+export function WorklistScreen({ inventory, game, equipped, worklist, onChange, onAfterApply, applyBlockedReason = null, onOptimize, onShowPiece }: WorklistScreenProps) {
   const [applyingAll, setApplyingAll] = useState(false);
   const [applyAllError, setApplyAllError] = useState<string | null>(null);
   const mounted = useMountedRef();
@@ -163,14 +165,14 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
             <button
               type="button"
               onClick={() => void applyAll()}
-              disabled={applyingAll || !game || !plan.applicable}
+              disabled={applyingAll || !game || !plan.applicable || !!applyBlockedReason}
               className={cx(
                 "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[11.5px] font-medium transition-colors",
-                applyingAll || !game || !plan.applicable
+                applyingAll || !game || !plan.applicable || applyBlockedReason
                   ? "cursor-not-allowed border-white/6 bg-white/2 text-white/45"
                   : "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25",
               )}
-              title="Apply every queued change across all heroes in one snapshot rewrite (does NOT touch the game)."
+              title={applyBlockedReason ?? "Apply every queued change across all heroes in one snapshot rewrite (does NOT touch the game)."}
             >
               {applyingAll ? "Applying…" : "Apply all"}
             </button>
@@ -217,6 +219,7 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
             onChange={onChange}
             worklist={worklist}
             onAfterApply={onAfterApply}
+            blockedReason={applyBlockedReason}
             onOptimize={onOptimize}
             onShowPiece={onShowPiece}
           />
@@ -227,7 +230,7 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
 }
 
 function WorklistCard({
-  entry, game, equippedOnHero, invUids, contended, localEdit, gemSlots, pieceByUid, charByUid, step, cyclic, worklist, onChange, onAfterApply, onOptimize, onShowPiece,
+  entry, game, equippedOnHero, invUids, contended, localEdit, gemSlots, pieceByUid, charByUid, step, cyclic, worklist, onChange, onAfterApply, blockedReason, onOptimize, onShowPiece,
 }: {
   entry: WorklistEntry;
   game: GameData | null;
@@ -247,6 +250,8 @@ function WorklistCard({
   step: number | null;
   /** Caught in a dependency cycle — no human order, apply atomically. */
   cyclic: boolean;
+  /** Why the snapshot can't be edited now, or null. */
+  blockedReason: string | null;
   worklist: WorklistEntry[];
   onChange: (next: WorklistEntry[]) => void;
   onAfterApply: () => void;
@@ -494,14 +499,14 @@ function WorklistCard({
         <button
           type="button"
           onClick={() => void applyLocally()}
-          disabled={applying || !pieceTodo || !game}
+          disabled={applying || !pieceTodo || !game || !!blockedReason}
           className={cx(
             "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11.5px] font-medium transition-colors",
-            applying || !pieceTodo || !game
+            applying || !pieceTodo || !game || blockedReason
               ? "cursor-not-allowed border-white/6 bg-white/2 text-white/45"
               : "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25",
           )}
-          title="Rewrite the captured snapshot so the app reflects these swaps (does NOT touch the game)."
+          title={blockedReason ?? "Rewrite the captured snapshot so the app reflects these swaps (does NOT touch the game)."}
         >
           {applying ? "Applying…" : allApplied ? "Applied" : "Apply to snapshot"}
         </button>

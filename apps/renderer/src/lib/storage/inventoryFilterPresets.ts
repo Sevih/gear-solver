@@ -14,6 +14,7 @@
  * unknown). Older lists are read through `readScrapIds`. Its Special Gear
  * counterpart is `gs.gear.scrap.specialDefault`, with its own built-ins.
  */
+import { saveLocal } from "./saveLocal.js";
 import { RARITY, type DesignRarity } from "../../design/tokens.js";
 import { BETTER_REACTORS } from "../inventory/betterReactors.js";
 import { MODULE_COPIES_KEPT, TALISMAN_COPIES_KEPT } from "../inventory/copies.js";
@@ -198,11 +199,7 @@ export function isReadableInventoryPreset(entry: unknown): boolean {
 }
 
 function persist(list: StoredPreset[]): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    // Quota — silently skip. Next save retries.
-  }
+  saveLocal(KEY, JSON.stringify(list));
 }
 
 /** The user's presets, in save order. A malformed entry is skipped. */
@@ -300,11 +297,7 @@ export function scrapDefaultPresets(category: ScrapCategory = "gear"): ScrapDefa
 /** Make `ids` (built-ins' or the user's sets) the Scrap default, in order;
  *  an empty list writes the category's built-ins'. */
 export function setScrapDefault(ids: string[], category: ScrapCategory = "gear"): void {
-  try {
-    localStorage.setItem(DEFAULT_KEY[category], JSON.stringify(ids.length > 0 ? storedScrapIds(ids) : BUILTINS_OF[category].map((b) => b.id)));
-  } catch {
-    // Quota — silently skip.
-  }
+  saveLocal(DEFAULT_KEY[category], JSON.stringify(ids.length > 0 ? storedScrapIds(ids) : BUILTINS_OF[category].map((b) => b.id)));
 }
 
 /** Append a set to the Scrap default (the sets it opens on today, then `id`). */

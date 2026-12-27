@@ -8,6 +8,7 @@
  * Distinct from the per-hero "Don't take from…" multi-select (which excludes a
  * HERO's gear). Toggled from the Inventory (right-click a tile).
  */
+import { saveLocal } from "./saveLocal.js";
 export const EXCLUDED_PIECES_KEY = "gs.solver.excludedPieces";
 const KEY = EXCLUDED_PIECES_KEY;
 
@@ -23,11 +24,7 @@ export function loadExcludedPieces(): Set<string> {
 }
 
 export function persistExcludedPieces(set: Set<string>): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...set]));
-  } catch {
-    // Quota / locked-down context — skip; next toggle retries.
-  }
+  saveLocal(KEY, JSON.stringify([...set]));
 }
 
 /** Immutable toggle — returns a new set with `uid` flipped. */

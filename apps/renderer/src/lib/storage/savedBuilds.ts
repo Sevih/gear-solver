@@ -8,6 +8,7 @@
  * one-key-per-build which would scatter writes), and the read on mount is
  * a single localStorage hit.
  */
+import { saveLocal } from "./saveLocal.js";
 import type { ReforgeMode } from "../solver/engine.js";
 import type { PassivePicksContext } from "../solver/reforge.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
@@ -83,11 +84,7 @@ function migrateSavedBuild(b: SavedBuild): SavedBuild {
 }
 
 export function persistSavedBuilds(map: SavedBuildsMap): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(map));
-  } catch {
-    // Quota exceeded — silently skip. Future saves will retry.
-  }
+  saveLocal(KEY, JSON.stringify(map));
 }
 
 export function addSavedBuild(map: SavedBuildsMap, entry: SavedBuild): SavedBuildsMap {

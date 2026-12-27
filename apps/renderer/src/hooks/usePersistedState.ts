@@ -20,6 +20,7 @@
  * component: the next write would otherwise put the pre-import value back.
  */
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { saveLocal } from "../lib/storage/saveLocal.js";
 import { onBackupImported } from "../lib/storage/importSignal.js";
 
 export interface PersistedCodec<T> {
@@ -70,7 +71,9 @@ function useStorageState<T>(
   useEffect(() => {
     try {
       const ser = codecRef.current?.serialize ?? (JSON.stringify as (v: T) => string);
-      store.setItem(key, ser(value));
+      const text = ser(value);
+      if (store === localStorage) saveLocal(key, text);
+      else store.setItem(key, text);
     } catch {
       // storage quota exceeded — silently skip persistence
     }

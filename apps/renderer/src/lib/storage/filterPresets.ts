@@ -7,6 +7,7 @@
  * Sets need conversion before/after JSON. `excludedHeroes` is the only
  * non-JSON-safe field; we round-trip via array.
  */
+import { saveLocal } from "./saveLocal.js";
 import { withBuffsRead } from "../solver/givenBuffs.js";
 import { sanitizeTarget } from "../solver/target.js";
 import { sanitizeChaosPrefs } from "../chaos/chaosPrefs.js";
@@ -171,15 +172,11 @@ export function loadFilterPresets(): FilterPresetsMap {
 }
 
 export function persistFilterPresets(map: FilterPresetsMap): void {
-  try {
-    const serialized: Record<string, SerializedPreset[]> = {};
-    for (const [uid, list] of Object.entries(map)) {
-      serialized[uid] = list.map(toSerialized);
-    }
-    localStorage.setItem(KEY, JSON.stringify(serialized));
-  } catch {
-    // Quota — silently skip. Next save retries.
+  const serialized: Record<string, SerializedPreset[]> = {};
+  for (const [uid, list] of Object.entries(map)) {
+    serialized[uid] = list.map(toSerialized);
   }
+  saveLocal(KEY, JSON.stringify(serialized));
 }
 
 export function addFilterPreset(map: FilterPresetsMap, entry: FilterPreset): FilterPresetsMap {

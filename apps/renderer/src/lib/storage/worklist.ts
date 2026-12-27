@@ -19,6 +19,7 @@
  *    the rest of the app reflects the new loadout, and the lines stay, to do
  *    in the game, until a capture shows them done (`Inventory.editedInApp`).
  */
+import { saveLocal } from "./saveLocal.js";
 import type { SolveMode } from "../solver/types.js";
 import type { Inventory } from "@gear-solver/core";
 
@@ -178,11 +179,7 @@ export function withLocalLines(list: readonly WorklistEntry[], entry: WorklistEn
 }
 
 export function persistWorklist(list: WorklistEntry[]): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    // Quota / serialization error — skip; the next mutation retries.
-  }
+  saveLocal(KEY, JSON.stringify(list));
 }
 
 /** heroUid → set of currently-equipped piece uids. */

@@ -13,6 +13,7 @@
  * rationale as `inventoryFilterPresets.ts`. Read tolerantly: a malformed entry
  * is skipped, the rest loads.
  */
+import { saveLocal } from "./saveLocal.js";
 import type { GearSlot, Preset } from "@gear-solver/core";
 import { ENGINE_SLOTS, engineSlotUids } from "../solver/buildSlots.js";
 
@@ -117,11 +118,7 @@ function readStored(): LocalPreset[] {
 }
 
 function persist(list: LocalPreset[]): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    // Quota — silently skip. The next edit retries.
-  }
+  saveLocal(KEY, JSON.stringify(list));
 }
 
 /** The local presets, most recent first. A malformed entry is skipped. */
