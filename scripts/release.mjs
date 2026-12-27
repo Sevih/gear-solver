@@ -30,7 +30,7 @@
  *   7. git add + commit "chore: release vX.Y.Z" + tag + push (--follow-tags)
  *   8. Promote the draft to a live release via gh + post the curated,
  *      player-facing notes from docs/release-notes.md ([Unreleased] section).
- *      Falls back to the `${prevTag}..HEAD~1` commit log when that section is
+ *      Falls back to the `${prevTag}..HEAD` commit log when that section is
  *      empty (skip undraft with --no-undraft to edit the body manually).
  *
  * Token: ~/.config/gear-solver/github-release-token (scripts/release-token.mjs),
@@ -51,7 +51,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { behindOrigin, lockfileWithVersion, RELEASE_FILES, rescueCommands, unpushedWorkflowCommits } from "./release-git.mjs";
+import { behindOrigin, lockfileWithVersion, NOTES_FILE, RELEASE_FILES, rescueCommands, unpushedWorkflowCommits } from "./release-git.mjs";
 import { findReleaseToken, GIT_TOKEN_OPTIONS, TOKEN_HINT, withoutToken, withToken } from "./release-token.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -265,6 +265,45 @@ function integrityNote(artifacts, tag) {
   return lines.join("\n");
 }
 
+/** The release notes of `tag`: the curated player-facing section, else the
+ *  commit subjects, with the checksums of `artifacts`. */
+function releaseNotes(artifacts, { tag, prevTag, unreleasedBody }) {
+  // Release notes: prefer the curated player-facing notes (release-notes.md
+  // [Unreleased] section, captured before stamping). Fall back to the commit
+  // subjects when that section had nothing staged.
+  let notesBody = "";
+  if (unreleasedBody) {
+    notesBody = `${unreleasedBody}\n`;
+    if (prevTag) notesBody += `\n**Full changelog:** https://github.com/Sevih/gear-solver/compare/${prevTag}...${tag}\n`;
+    notesBody += integrityNote(artifacts, tag);
+  } else {
+    // Before the release commit. Falls back to the whole history when there's no previous tag (first release).
+    const range = prevTag ? `${prevTag}..HEAD` : "HEAD";
+    try {
+      const log = runSilent(`git log ${range} --pretty=format:%s`);
+      const lines = log.split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .filter((l) => !/^chore: release/i.test(l))            // shouldn't appear, defensive
+        .filter((l) => !/^Merge (branch|pull request)/i.test(l)) // drop merge noise
+        .map((l) => `- ${l.replace(/\s*\[no-discord\]\s*$/i, "")}`); // strip outerpedia tag
+      if (lines.length > 0) {
+        notesBody = `## What's new in ${tag}\n\n${lines.join("\n")}\n`;
+        if (prevTag) {
+          notesBody += `\n**Full changelog:** https://github.com/Sevih/gear-solver/compare/${prevTag}...${tag}\n`;
+        }
+        notesBody += integrityNote(artifacts, tag);
+      }
+    } catch (err) {
+      console.error(`  \x1b[33m! Couldn't gather commit log: ${err?.message ?? err}\x1b[0m`);
+    }
+  }
+  // Even with no curated notes and an empty commit range, still publish the
+  // checksum block so every release carries a verifiable hash.
+  if (!notesBody && artifacts.length) notesBody = `## ${tag}\n${integrityNote(artifacts, tag)}`;
+  return notesBody;
+}
+
 // ── version arithmetic ─────────────────────────────────────────────────
 function bumpVersion(current, kind) {
   // Explicit X.Y.Z passes through (matches npm convention).
@@ -433,6 +472,9 @@ try {
   // SHA-256 for each alongside the notes. A release missing one of them would
   // leave a platform without its update: stop (the catch prints how to finish).
   const artifacts = hashArtifacts(toVersion);
+  // Written before anything can fail: the rescue commands publish this file.
+  const writeNotes = () => { if (!DRY_RUN) writeFileSync(join(ROOT, NOTES_FILE), releaseNotes(artifacts, { tag, prevTag, unreleasedBody }), "utf-8"); };
+  writeNotes();
   if (!DRY_RUN) {
     const missing = ARTIFACTS.filter(({ label }) => !artifacts.some((a) => a.label === label)).map(({ label }) => label);
     if (missing.length) throw new Error(`${missing.join(" + ")} for ${toVersion} not found in ${relative(ROOT, INSTALLER_DIR)}`);
@@ -441,6 +483,7 @@ try {
 
   // Auto-submit to VirusTotal (best-effort; adds the scan links to the notes).
   for (const a of artifacts) a.vt = await submitToVirusTotal(a);
+  writeNotes();
 
   // ── COMMIT + PUSH ────────────────────────────────────────────────────
   step(7, `Commit + tag ${tag} + push`);
@@ -453,7 +496,7 @@ try {
   const commitMsg = `chore: release ${tag}`;
   run(`git commit -m "${commitMsg}"`);
   committed = true;
-  run(`git tag ${tag}`);
+  run(`git tag -a ${tag} -m ${tag}`); // annotated: --follow-tags pushes no other
   run(`git ${GIT_TOKEN_OPTIONS} push --follow-tags origin ${branch}`, withGitHub());
 
   // ── UNDRAFT + RELEASE NOTES ──────────────────────────────────────────
@@ -466,54 +509,10 @@ try {
     if (!hasGh) {
       skip("gh CLI not installed — promote manually at https://github.com/Sevih/gear-solver/releases");
     } else {
-      // Release notes: prefer the curated player-facing notes (release-notes.md
-      // [Unreleased] section, captured before stamping). Fall back to the commit
-      // subjects when that section had nothing staged.
-      let notesBody = "";
-      if (unreleasedBody) {
-        notesBody = `${unreleasedBody}\n`;
-        if (prevTag) notesBody += `\n**Full changelog:** https://github.com/Sevih/gear-solver/compare/${prevTag}...${tag}\n`;
-        notesBody += integrityNote(artifacts, tag);
-      } else {
-        // `HEAD~1` excludes the `chore: release ${tag}` commit (plumbing). Falls
-        // back to the whole history when there's no previous tag (first release).
-        const range = prevTag ? `${prevTag}..HEAD~1` : "HEAD~1";
-        try {
-          const log = runSilent(`git log ${range} --pretty=format:%s`);
-          const lines = log.split("\n")
-            .map((l) => l.trim())
-            .filter(Boolean)
-            .filter((l) => !/^chore: release/i.test(l))            // shouldn't appear, defensive
-            .filter((l) => !/^Merge (branch|pull request)/i.test(l)) // drop merge noise
-            .map((l) => `- ${l.replace(/\s*\[no-discord\]\s*$/i, "")}`); // strip outerpedia tag
-          if (lines.length > 0) {
-            notesBody = `## What's new in ${tag}\n\n${lines.join("\n")}\n`;
-            if (prevTag) {
-              notesBody += `\n**Full changelog:** https://github.com/Sevih/gear-solver/compare/${prevTag}...${tag}\n`;
-            }
-            notesBody += integrityNote(artifacts, tag);
-          }
-        } catch (err) {
-          console.error(`  \x1b[33m! Couldn't gather commit log: ${err?.message ?? err}\x1b[0m`);
-        }
-      }
-      // Even with no curated notes and an empty commit range, still publish the
-      // checksum block so every release carries a verifiable hash.
-      if (!notesBody && artifacts.length) notesBody = `## ${tag}\n${integrityNote(artifacts, tag)}`;
-      const NOTES_FILE = join(ROOT, ".release-notes.tmp.md");
-      const hasNotes = notesBody.length > 0;
-      if (hasNotes) {
-        writeFileSync(NOTES_FILE, notesBody, "utf-8");
-        // --notes-file dodges shell escaping of multi-line / quoted content.
-        run(`gh release edit ${tag} --draft=false --latest --notes-file "${NOTES_FILE}"`, withGitHub());
-        try { unlinkSync(NOTES_FILE); } catch { /* best-effort cleanup */ }
-        ok(`Release notes posted (${notesBody.split("\n").length - 4} commits)`);
-      } else {
-        // No commits in range → just flip the draft. The user can fill the
-        // body in manually if they want.
-        run(`gh release edit ${tag} --draft=false --latest`, withGitHub());
-        skip("Empty commit range — release published without auto-notes");
-      }
+      // --notes-file dodges shell escaping of multi-line / quoted content.
+      run(`gh release edit ${tag} --draft=false --latest --notes-file ${NOTES_FILE}`, withGitHub());
+      try { unlinkSync(join(ROOT, NOTES_FILE)); } catch { /* best-effort cleanup */ }
+      ok("Release notes posted");
     }
   }
 

@@ -52,7 +52,7 @@ describe("who gets it", () => {
   it("release.mjs: the upload, the push and gh release, nothing else", () => {
     const src = readFileSync(new URL("../../../scripts/release.mjs", import.meta.url), "utf-8");
     const given = src.split("\n").filter((l) => /\brun(Silent)?\(.*withGitHub\(\)/.test(l)).map((l) => /`?(gh release \w+|git \$\{GIT_TOKEN_OPTIONS\} push|npm run dist)/.exec(l)?.[1]);
-    expect(given).toEqual(["gh release view", "npm run dist", "git ${GIT_TOKEN_OPTIONS} push", "gh release edit", "gh release edit"]);
+    expect(given).toEqual(["gh release view", "npm run dist", "git ${GIT_TOKEN_OPTIONS} push", "gh release edit"]);
     expect(src.match(/env: BARE_ENV/g)).toHaveLength(2);
   });
 

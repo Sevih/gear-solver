@@ -39,9 +39,14 @@ export function lockfileWithVersion(text, version) {
   return text.replace(line, (_, before) => before + version);
 }
 
+/** The release's notes, written before the push and named by `rescueCommands`;
+ *  ignored by git, removed once posted. */
+export const NOTES_FILE = ".release-notes.tmp.md";
+
 /** What to type to finish a release whose files are already on GitHub.
  *  `committed`: the release commit was made before the failure. The rebase
- *  takes what origin got meanwhile; the tag follows the rebased commit. */
+ *  takes what origin got meanwhile; the tag follows the rebased commit, and is
+ *  annotated: `--follow-tags` leaves a lightweight one behind. */
 export function rescueCommands({ tag, branch, committed }) {
   return [
     ...(committed ? [] : [
@@ -49,8 +54,8 @@ export function rescueCommands({ tag, branch, committed }) {
       `git commit -m "chore: release ${tag}"`,
     ]),
     `git pull --rebase origin ${branch}`,
-    `git tag -f ${tag}`,
+    `git tag -f -a ${tag} -m ${tag}`,
     `git push --follow-tags origin ${branch}`,
-    `gh release edit ${tag} --draft=false --latest`,
+    `gh release edit ${tag} --draft=false --latest --notes-file ${NOTES_FILE}`,
   ];
 }

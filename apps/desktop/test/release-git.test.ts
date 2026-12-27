@@ -66,13 +66,15 @@ it("counts what origin has and this branch lacks", () => {
 it.each([false, true])("the rescue commands push the release over a data-sync (committed before the failure: %s)", (committed) => {
   const { pc, dataSync } = repos();
   for (const f of RELEASED) writeFileSync(join(pc, f), "2\n");
-  if (committed) sh(pc, 'git add . && git commit -q -m "chore: release v9.9.9" && git tag v9.9.9');
+  if (committed) sh(pc, 'git add . && git commit -q -m "chore: release v9.9.9" && git tag -a v9.9.9 -m v9.9.9');
   dataSync();
   const cmds = rescueCommands({ tag: "v9.9.9", branch: "main", committed });
-  expect(cmds.at(-1)).toMatch(/^gh release edit v9\.9\.9 /);
+  expect(cmds.at(-1)).toMatch(/^gh release edit v9\.9\.9 .*--notes-file \.release-notes\.tmp\.md$/);
   for (const cmd of cmds.slice(0, -1)) sh(pc, cmd);
   expect(sh(pc, "git ls-remote origin refs/heads/main").split("\t")[0]).toBe(sh(pc, "git rev-parse HEAD"));
-  expect(sh(pc, "git rev-parse v9.9.9")).toBe(sh(pc, "git rev-parse HEAD"));
+  expect(sh(pc, "git rev-list -n 1 v9.9.9")).toBe(sh(pc, "git rev-parse HEAD"));
+  // The tag went with the branch.
+  expect(sh(pc, "git ls-remote --tags origin v9.9.9").split("\t")[0]).toBe(sh(pc, "git rev-parse v9.9.9"));
   expect(sh(pc, "git log --format=%s")).toBe("chore: release v9.9.9\ndata-sync\nfirst");
 });
 

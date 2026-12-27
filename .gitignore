@@ -13,6 +13,7 @@ coverage/
 # generated (private key inside, NEVER commit): no longer produced nor packaged
 # (scripts/before-pack.mjs), still ignored if left over.
 apps/desktop/release/
+.release-notes.tmp.md
 apps/desktop/resources/prod-cert/
 
 # Steam capture plugin — dotnet build output (dist/ is already ignored globally)
