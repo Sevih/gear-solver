@@ -442,20 +442,20 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
 
   const sorted = useMemo(() => {
     const out = [...filtered];
-    // Pre-parse the sub-sort target so we don't slice the string on every
-    // comparator call (sort runs O(n log n) times).
+    // Each piece's value is read once, not at every comparison.
     const subSortStat = sort.startsWith("sub:") ? sort.slice(4) : null;
     const subValue = (p: UiPiece) => {
       const s = p.subs.find((x) => x.stat === subSortStat);
       // Pieces without the requested sub get a 0 floor so they sink to the
       // bottom in desc (highest first) and float to the top in asc — same
       // behaviour as a missing stat being "least invested".
-      return s ? parseFloat(s.value.replace(/%$/, "")) : 0;
+      return s ? parseFloat(s.value) : 0;
     };
+    const subOf = subSortStat ? new Map(out.map((p) => [p.id, subValue(p)])) : null;
     out.sort((a, b) => {
       let cmp = 0;
-      if (subSortStat) {
-        cmp = subValue(a) - subValue(b);
+      if (subOf) {
+        cmp = subOf.get(a.id)! - subOf.get(b.id)!;
       } else switch (sort) {
         case "stars": cmp = a.stars - b.stars; break;
         // Default sort cascade: enhance (+N) → reforge (x/9) → tier (x/4) —
