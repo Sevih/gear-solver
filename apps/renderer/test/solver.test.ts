@@ -1688,6 +1688,17 @@ describe("solveChunk — the gems serve a stat filter's minimum before the prior
     expect(out.get("w2")!.finalStats.atk).toBe(1560);
   });
 
+  it("ATK ≤ 1350 passed by the ATK gems of the priority alone: as many as fit stay, the other slots go on", async () => {
+    const scored: ScoredGem[] = SCORED.map((g) => (g.id === ATK_GEM ? { ...g, score: 0.9 } : { ...g, score: 0.5 })).sort((a, b) => b.score - a.score);
+    const ctx = ctxFor({ atk: { max: 1350 } }, "score", { atk: 3, critDmg: 1 }, scored);
+    expect(ctx.gemAllocByTalismanSlots.get(5)!.talisman).toEqual([ATK_GEM, ATK_GEM, ATK_GEM, ATK_GEM, ATK_GEM]);
+    const out = byWeapon((await solveChunk(ctx, 0, 1, 100)).builds);
+    // w1: 1200 bare, 60 a gem → two of them. w2 is past the bound without any.
+    expect([...out.keys()]).toEqual(["w1"]);
+    expect(out.get("w1")!.gemAllocation.talisman).toEqual([ATK_GEM, ATK_GEM, CHD_GEM, CHD_GEM, CHD_GEM]);
+    expect(out.get("w1")!.finalStats.atk).toBe(1320);
+  });
+
   it("a minimum out of reach with the served allocation and with the socketed gems: no result", async () => {
     // Best possible: w2 + five ATK% = 1800.
     const out = await solveChunk(ctxFor({ atk: { min: 1900 } }), 0, 1, 100);

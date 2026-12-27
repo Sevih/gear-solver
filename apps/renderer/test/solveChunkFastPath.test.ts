@@ -23,7 +23,7 @@ import {
   setBonusBucketAdds, type FinalStats, type FinalStatsBaseline, type GemOverride, type ScalingMap, type SetBonusList,
 } from "../src/lib/composeBuild.js";
 import {
-  allocateGems, allocateGemsCapped, allocateGemsReachingCap, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemSlotsOf,
+  allocateGems, allocateGemsCapped, allocateGemsReachingCap, critGemWasted, gemDeltaEquals, gemSlotsOf, smallestCritGem,
   type ScoredGem,
 } from "../src/lib/solver/gems.js";
 import { makeCpEvaluator } from "../src/lib/solver/cp.js";
@@ -243,7 +243,7 @@ function referenceBuilds(ctx: SolveContext): Array<{ uids: string; fs: FinalStat
           fs = computeFinalStats(BASELINE, SCALING, pieces, GAME, reached.delta ?? undefined);
           alloc = reached.alloc;
         }
-      } else if (fs.critRateUncapped! > CRC_OVERSHOOT_CEIL && defaultCrc > 0) {
+      } else if (critGemWasted(fs.critRateUncapped!, smallestCritGem(scoredGems, alloc))) {
         const capped = allocateGemsCapped(scoredGems, slots, eeSlots, pre);
         if (!gemDeltaEquals(capped.delta, delta)) {
           const cappedFs = computeFinalStats(BASELINE, SCALING, pieces, GAME, capped.delta ?? undefined);

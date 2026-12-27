@@ -46,7 +46,7 @@ import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
 import { isLowerPriority } from "../storage/heroPriority.js";
 import { passiveGroupOf, requiredFamiliesOf, withRequestedPassiveCounted } from "../singularityPassives.js";
-import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, CRC_OVERSHOOT_CEIL, gemDeltaEquals, gemDeltaOf, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem, withoutGems } from "./gems.js";
+import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, buildGemPool, critGemWasted, pickOrder, smallestCritGem, gemDeltaEquals, gemDeltaOf, gemRemoveCost, gemSlotsOf, isCritGem, placeGems, scoreGemPool, type GemAllocation, type GemMinNeed, type ScoredGem, withoutGems } from "./gems.js";
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { buildSig } from "./buildSlots.js";
 import { withColumnGems } from "./columnGems.js";
@@ -878,7 +878,8 @@ export async function solveChunk(
   /** What each talisman of the pool gets by default (its slots, the gems). */
   const talismanGems = talismans.map((t) => {
     const slots = gemSlotsOf(t, rules);
-    return { slots, delta: gemDeltaByTalismanSlots.get(slots) ?? null, alloc: gemAllocByTalismanSlots.get(slots) ?? { talisman: [], ee: [] } };
+    const alloc = gemAllocByTalismanSlots.get(slots) ?? { talisman: [], ee: [] };
+    return { slots, delta: gemDeltaByTalismanSlots.get(slots) ?? null, alloc, critGem: smallestCritGem(scoredGems, alloc) };
   });
   const partitionDepth = partitionDepthOf(
     [weapons.length, helmets.length, armors.length, glovesPool.length, bootsPool.length], chunkCount);
@@ -995,7 +996,6 @@ export async function solveChunk(
   // allocation differs and retested; failing that, retested with the pieces'
   // socketed gems, kept with an empty allocation ("keep the piece's gems").
   // SOLVE CP keeps whichever of the two is worth more CP.
-  const hasMinSpec = statFilterSpecs.some((sp) => sp.min > -Infinity);
   const gemGain = (g: ScoredGem): number => rollGainOnSheet(scaling, STAT_TO_PRIORITY[g.stat] ?? g.stat, g.value, g.percent);
   // `gemMemo` holds the serving allocations — a trie of integer keys: the variant and
   // pre-gem CHC (`capAllocCache`'s key), then one level per minimum missed on
@@ -1011,6 +1011,57 @@ export async function solveChunk(
     for (const k in d.pct) if (minSpecKeys.has(STAT_TO_PRIORITY[k] ?? k)) return true;
     return false;
   };
+  // Only a maximum missed: the gems of the stats past it are cut down to what
+  // its room takes (in their usual order), the slots left go to the others.
+  // `null` when the pieces alone are past it.
+  const maxSpecs = statFilterSpecs.filter((sp) => sp.max < Infinity);
+  let maxOrder: ScoredGem[] | null = null;
+  const maxMemo = new Map<string, GemAllocation>();
+  const serveMaxFilters = (
+    fsRec: Record<string, number>, talismanSlots: number, preGemCrc: number, appliedDelta: GemOverride,
+  ): { fs: FinalStats; alloc: { talisman: number[]; ee: number[] }; delta: GemOverride | undefined } | null => {
+    const over = maxSpecs.filter((sp) => { const v = fsRec[sp.key]; return typeof v === "number" && v > sp.max; });
+    const fedByGems = (key: string) => [appliedDelta.flat, appliedDelta.pct].some((d) => Object.keys(d).some((k) => (STAT_TO_PRIORITY[k] ?? k) === key));
+    if (over.length === 0 || !over.every((sp) => fedByGems(sp.key))) return null;
+    const bare = composeCombo(NO_GEMS) as unknown as Record<string, number>;
+    if (over.some((sp) => bare[sp.key]! > sp.max)) return null;
+    maxOrder ??= pickOrder(scoredGems);
+    const order = maxOrder;
+    /** How many gems of each stat past its maximum fit under it. */
+    const fitting = over.map((sp) => {
+      let room = sp.max - bare[sp.key]!;
+      let n = 0;
+      for (const g of order) {
+        if ((STAT_TO_PRIORITY[g.stat] ?? g.stat) !== sp.key) continue;
+        room -= gemGain(g);
+        if (room < 0) break;
+        n++;
+      }
+      return Math.min(n, talismanSlots + eeSlots);
+    });
+    // The gain is an estimate, the sheet rounds: failing that, none of them.
+    for (const kept of fitting.some((n) => n > 0) ? [fitting, fitting.map(() => 0)] : [fitting]) {
+      const memoKey = `${talismanSlots}|${preGemCrc}|${over.map((sp, i) => `${sp.key}:${kept[i]}`).join()}`;
+      let a = maxMemo.get(memoKey);
+      if (!a) {
+        const left = new Map(over.map((sp, i) => [sp.key, kept[i]!]));
+        const usable = order.filter((g) => {
+          const key = STAT_TO_PRIORITY[g.stat] ?? g.stat;
+          const n = left.get(key);
+          if (n === undefined) return true;
+          if (n > 0) left.set(key, n - 1);
+          return n > 0;
+        });
+        a = allocateGemsServingMins(usable, talismanSlots, eeSlots, [], preGemCrc, wantCritCap);
+        maxMemo.set(memoKey, a);
+      }
+      const delta = a.delta ?? NO_GEMS;
+      const fs = composeCombo(delta);
+      if (passesSpecs(fs, statFilterSpecs)) return { fs, alloc: a.alloc, delta };
+    }
+    const socketed = composeCombo(undefined);
+    return passesSpecs(socketed, statFilterSpecs) ? { fs: socketed, alloc: { talisman: [], ee: [] }, delta: undefined } : null;
+  };
   const serveMinFilters = (
     fs: FinalStats,
     talismanSlots: number,
@@ -1019,14 +1070,13 @@ export async function solveChunk(
     talisman: GearPiece,
   ): { fs: FinalStats; alloc: { talisman: number[]; ee: number[] }; delta: GemOverride | undefined } | null => {
     const fsRec = fs as unknown as Record<string, number>;
-    // Only a `max` bound failed: the gems that serve it are out of scope.
     let missed = false;
     for (let i = 0; i < statFilterSpecs.length; i++) {
       const sp = statFilterSpecs[i]!;
       const v = fsRec[sp.key];
       if (typeof v === "number" && v < sp.min) { missed = true; break; }
     }
-    if (!missed) return null;
+    if (!missed) return serveMaxFilters(fsRec, talismanSlots, preGemCrc, appliedDelta);
     // The serving allocation starts from no gem at all, so the shortfalls are
     // measured on the sheet WITHOUT gems. Measured with the applied gems, a
     // stat they already fed came out short by their worth (one ATK gem in
@@ -1248,7 +1298,7 @@ export async function solveChunk(
                 // gem resolve. `null` delta = no priority set → no override,
                 // talisman+EE pieces contribute their currently-socketed
                 // gems via their `subs` (correct in-game-equivalent stats).
-                const { slots: talismanSlots, delta: gemDelta, alloc } = talismanGems[ti]!;
+                const { slots: talismanSlots, delta: gemDelta, alloc, critGem } = talismanGems[ti]!;
                 let gemAlloc = alloc;
                 let appliedDelta = gemDelta;
 
@@ -1292,9 +1342,9 @@ export async function solveChunk(
                     gemAlloc = reached.alloc;
                     appliedDelta = reached.delta;
                   }
-                } else if (crcUncapped > CRC_OVERSHOOT_CEIL && defaultCrcGem > 0) {
+                } else if (critGemWasted(crcUncapped, critGem)) {
                   // No crc priority (e.g. SOLVE CP raw-gem fallback): just avoid
-                  // overshoot. `crcUncapped > 102` ⟺ ≥1 crit gem landed past the cap;
+                  // overshoot. `critGemWasted` ⟺ ≥1 crit gem landed past the cap;
                   // reallocate this combo's pre-gem CHC so wasted crit gems
                   // become useful non-crit ones. Untriggered combos pay nothing.
                   const preGemCrc = crcUncapped - defaultCrcGem;
@@ -1336,9 +1386,9 @@ export async function solveChunk(
                 if (!fs) fs = finalStatsFromBucketArray(baseline, scaling, comboBuckets);
 
                 if (!passesSpecs(fs, statFilterSpecs)) {
-                  // A missed minimum with gems applied: serve it (see
+                  // A bound missed with gems applied: serve it (see
                   // `serveMinFilters`), else drop the combo as before.
-                  if (!appliedDelta || !hasMinSpec) continue;
+                  if (!appliedDelta) continue;
                   const served = serveMinFilters(fs, talismanSlots, crcUncapped - defaultCrcGem, appliedDelta, talisman);
                   if (!served) continue;
                   fs = served.fs;

@@ -192,16 +192,26 @@ export function gemSlotsOf(piece: GearPiece | null, rules: GameRules = DEFAULT_R
 
 /** CHC% (crit rate) at/above which crit-rate gems are wasted — in-game CHC
  *  caps at 100%. Crit gems come in 3% steps, so we accept gems while CHC is
- *  still below 100 (the one that crosses 100 is kept, overshooting to ~102 at
- *  most) and skip any further crit gem. This guarantees CHC reaches 100 without
+ *  still below 100 (the one that crosses 100 is kept) and skip any further crit gem. This guarantees CHC reaches 100 without
  *  burning slots that could hold ATK/CHD/SPD. */
 const CRC_GEM_CAP = 100;
 /** Engine stat key for a crit-rate gem — the only capped allocation axis. */
 const CRC_GEM_STAT = "critRate";
-/** Max CHC a capped allocation can produce (cap + one 3% overshoot). A combo
- *  whose crc-blind compose exceeds this provably wasted ≥1 crit gem → the only
+
+/** The smallest crit gem of an allocation, in CHC points; 0 without any. */
+export function smallestCritGem(scored: readonly ScoredGem[], alloc: { talisman: readonly number[]; ee: readonly number[] }): number {
+  const ids = new Set([...alloc.talisman, ...alloc.ee]);
+  let min = 0;
+  for (const g of scored) if (g.stat === CRC_GEM_STAT && ids.has(g.id) && (min === 0 || g.value < min)) min = g.value;
+  return min;
+}
+
+/** Whether a crit gem of a cap-blind allocation is wasted: its smallest one
+ *  (`smallestCritGem`) taken out, the build is still at the cap. The only
  *  trigger for the per-combo reallocation. */
-export const CRC_OVERSHOOT_CEIL = 102;
+export function critGemWasted(crcUncapped: number, smallest: number): boolean {
+  return smallest > 0 && crcUncapped - smallest >= CRC_GEM_CAP - 1e-9;
+}
 
 /** A gem allocation: the OptionIDs to socket per piece (for display) and the
  *  bucketed delta they compose to (for `computeFinalStats`), derived from the

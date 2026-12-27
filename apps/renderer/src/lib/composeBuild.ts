@@ -359,6 +359,17 @@ export function teamBuffTopUp(buffs: readonly TeamBuff[], talisman: Pick<GearPie
   return out;
 }
 
+/** Talisman `p` with, of its mains, only what they add over the team's
+ *  (`teamBuffTopUp`'s other half: a sheet takes the stronger of the two). */
+export function overTeamMains(p: GearPiece, buffs: readonly TeamBuff[]): GearPiece {
+  const main = p.main.map((m) => {
+    if (m.combatOnly || (m.source ?? "option") !== "option") return m;
+    const team = buffs.reduce((v, b) => (!b.stacks && b.stat === m.stat ? Math.max(v, b.value) : v), 0);
+    return team > 0 ? { ...m, value: Math.max(0, m.value - team) } : m;
+  });
+  return { ...p, main };
+}
+
 /** The team buffs' additions over Talisman `talisman` (`teamBuffTopUp`). */
 export function teamBuffBucketAdds(buffs: readonly TeamBuff[], talisman: Pick<GearPiece, "main"> | null): BucketAdds {
   return collectAdds((add) => { for (const s of teamBuffTopUp(buffs, talisman)) forEachMainAdd(s, add); });
@@ -374,9 +385,10 @@ export function computeFinalStatsInTeam(
   pieces: GearPiece[],
   game: GameData | null,
   buffs: readonly TeamBuff[],
+  gemOverride?: GemOverride,
 ): FinalStats {
-  if (buffs.length === 0) return computeFinalStats(baseline, scaling, pieces, game);
-  const b = aggregateGearBuckets(pieces, game);
+  if (buffs.length === 0) return computeFinalStats(baseline, scaling, pieces, game, gemOverride);
+  const b = aggregateGearBuckets(pieces, game, gemOverride);
   const add = recordAdd(b);
   for (const s of teamBuffTopUp(buffs, pieces.find((p) => p.slot === "ooparts") ?? null)) forEachMainAdd(s, add);
   return finalStatsFromBuckets(baseline, scaling, b);

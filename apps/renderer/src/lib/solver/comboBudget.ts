@@ -6,7 +6,7 @@
 import type { Launch } from "../launchBonus.js";
 import type { GameRules, GearPiece } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
-import { computeFinalStats, type FinalStatsBaseline, type ScalingMap } from "../composeBuild.js";
+import { computeFinalStats, computeFinalStatsInTeam, overTeamMains, type FinalStatsBaseline, type ScalingMap } from "../composeBuild.js";
 import type { DamageTarget } from "./target.js";
 import { makeCpEvaluator } from "./cp.js";
 import { cpRankings } from "./cpRanking.js";
@@ -106,9 +106,13 @@ export function pruneToBudget(req: SolveRequest, {
   // slice and its strongest pieces overshot a Max on the same stat — Max SPD
   // 164 alone gave builds at 162, Min 162 + Max 164 none. A Min the slice
   // reaches therefore leaves the pools as without it.
+  // A Talisman main the team already gives brings only what it has over it.
+  const teamBuffs = req.teamTalismanBuffs ?? [];
+  const inTeam = (scoreOf: (p: GearPiece) => number) => (teamBuffs.length === 0 ? scoreOf
+    : (p: GearPiece) => scoreOf(p.slot === "ooparts" ? overTeamMains(p, teamBuffs) : p));
   const minBounds = Object.entries(filters.statFilters)
     .filter(([, b]) => b?.min != null)
-    .map(([k, b]) => ({ key: k, min: b!.min!, score: priorityScoreOf({ [k]: 1 }) }));
+    .map(([k, b]) => ({ key: k, min: b!.min!, score: inTeam(priorityScoreOf({ [k]: 1 })) }));
   // SOLVE CP pins the currently-equipped piece of each slot so the current
   // build is always reachable → the solver can never return a lower CP than
   // the hero already has, even when the piece doesn't rank in the budget's
@@ -146,7 +150,7 @@ export function pruneToBudget(req: SolveRequest, {
       return (p: GearPiece): number => {
         let v = memo.get(p);
         if (v === undefined) {
-          const fs = computeFinalStats(composed.noGearStats, composed.scaling, others.concat(p), game, refGems);
+          const fs = computeFinalStatsInTeam(composed.noGearStats, composed.scaling, others.concat(p), game, teamBuffs, refGems);
           v = computeCheapRatings(fs, dmgStat, dmgSec, noCrit, 1, 1, target, launch)[column];
           memo.set(p, v);
         }
@@ -158,7 +162,7 @@ export function pruneToBudget(req: SolveRequest, {
     // per-roll priority score. The build score is largely additive over
     // per-piece scores, so the highest-scoring pieces per slot make the best
     // builds; the budget just drops the long tail of weak combos.
-    const scoreOf = priorityScoreOf(priority);
+    const scoreOf = inTeam(priorityScoreOf(priority));
     objectives = capSlots.map(() => scoreOf);
   } else if (req.mode === "cp") {
     // CP-weighted auto-prune — makes "max CP" tractable without a hand-tuned

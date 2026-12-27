@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, gemDeltaEquals, type GemMinNeed, type ScoredGem } from "../src/lib/solver/gems.js";
+import { critGemWasted, smallestCritGem, allocateGemsCapped, allocateGemsReachingCap, allocateGemsServingMins, gemDeltaEquals, type GemMinNeed, type ScoredGem } from "../src/lib/solver/gems.js";
 
 // Helper to build a scored gem. Pool must be pre-sorted by score desc (the
 // allocator assumes the same ordering `scoreGemPool` produces).
 const crit = (id: number, score = 100): ScoredGem => ({ id, stat: "critRate", value: 3, percent: true, score });
 const atk = (id: number, score = 50): ScoredGem => ({ id, stat: "atkPct", value: 6, percent: true, score });
+
+describe("critGemWasted", () => {
+  it("a crit gem is wasted when the build stays at the cap without its smallest one", () => {
+    const small: ScoredGem = { ...crit(2), value: 1.5 };
+    const alloc = { talisman: [1, 2, 9, 0], ee: [] };
+    expect(smallestCritGem([crit(1), small, atk(9)], alloc)).toBe(1.5);
+    expect(smallestCritGem([crit(1), small, atk(9)], { talisman: [9], ee: [] })).toBe(0);
+    expect(critGemWasted(101.5, 1.5)).toBe(true); // under 102, and yet
+    expect(critGemWasted(101.4, 1.5)).toBe(false);
+    expect(critGemWasted(103, 3)).toBe(true);
+    expect(critGemWasted(130, 0)).toBe(false);
+  });
+});
 
 describe("allocateGemsCapped", () => {
   it("no crit gems → fills slots with the top-scoring gems (parity with greedy)", () => {

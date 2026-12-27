@@ -17,7 +17,7 @@ import { solveArgsOf } from "../src/lib/solver/solveArgs.js";
 import type { SolveBuild, SolveMode, SolveRequest } from "../src/lib/solver/types.js";
 import { teamContextOf, teamSolveScope, type SolveScope } from "../src/lib/teams/teamContext.js";
 import { addMember, createTeam, retainBuild, type Team } from "../src/lib/teams/teams.js";
-import { teamBuffTopUp } from "../src/lib/composeBuild.js";
+import { overTeamMains, teamBuffTopUp, type TeamBuff } from "../src/lib/composeBuild.js";
 
 const derived = (f: string): unknown =>
   JSON.parse(readFileSync(new URL(`../../../data/derived/${f}`, import.meta.url), "utf8"));
@@ -174,6 +174,15 @@ describe("team context — the other members' Talisman mains in a member's stats
     expect(withCrit.cp).toBe(without.cp);
     // Outside a team too.
     expect((await solve(inv, false, { bCrit: 41 }))[0]!.finalStats.critRate).toBe(withCrit.finalStats.critRate);
+  });
+
+  it("a Talisman is ranked on what its main adds over the team's", () => {
+    const own = talisman("t", ATK_PCT_6, 10, null);
+    const buff = (value: number, stacks?: true): TeamBuff[] => [{ stat: "atkPct", value, percent: true, fromBuff: true, ...(stacks ? { stacks } : {}) }];
+    expect(overTeamMains(own, buff(12)).main[0]!.value).toBe(3);
+    expect(overTeamMains(own, buff(20)).main[0]!.value).toBe(0);
+    expect(overTeamMains(own, buff(20, true)).main[0]!.value).toBe(15);
+    expect(overTeamMains(talisman("t", HP_PCT_6, 10, null), buff(12)).main).toEqual(talisman("t", HP_PCT_6, 10, null).main);
   });
 
   it("the CHC buff stacks with a CHC Talisman, where two Talismans don't", () => {
