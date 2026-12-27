@@ -33,6 +33,30 @@ namespace GearSolverCapture
         private static readonly Dictionary<int, Waiting> Changed = new Dictionary<int, Waiting>();
         private static DateTime _next;
 
+        /// <summary>The names <see cref="Read"/> can't do without that the client no
+        /// longer has, from the type of <c>CPlayer.Deck</c>; empty when all are there (R-532).</summary>
+        internal static List<string> Missing(Type decks)
+        {
+            var list = TypeOf(decks, "CharacterDeckList");
+            var deck = list != null && list.IsGenericType && typeof(IList).IsAssignableFrom(list) ? list.GetGenericArguments()[0] : null;
+            if (deck == null) return new List<string> { decks.Name + ".CharacterDeckList" };
+            var missing = new List<string>();
+            var members = TypeOf(deck, "MemberList");
+            if (members == null || !typeof(IList).IsAssignableFrom(members)) missing.Add(deck.Name + ".MemberList");
+            // Without it a friend's hero would pass for the player's.
+            if (TypeOf(deck, "SupporterCharUID") == null) missing.Add(deck.Name + ".SupporterCharUID");
+            return missing;
+        }
+
+        private static Type TypeOf(Type t, string name) => t.GetProperty(name, Any)?.PropertyType ?? t.GetField(name, Any)?.FieldType;
+
+        /// <summary>A read failed: nothing more until the next login's teams.</summary>
+        internal static void Stop()
+        {
+            _known = null;
+            Changed.Clear();
+        }
+
         /// <summary>The client just took the account's teams, those of
         /// <c>user_character.json</c>. <paramref name="decks"/> is <c>CPlayer.Deck</c>.</summary>
         internal static void Loaded(object decks)
@@ -60,7 +84,7 @@ namespace GearSolverCapture
             _next = now.AddSeconds(EverySeconds);
             var teams = Read(decks());
             // Logged out: the next login loads them again.
-            if (teams == null) { _known = null; Changed.Clear(); return null; }
+            if (teams == null) { Stop(); return null; }
             var list = new JArray();
             foreach (var t in teams)
             {
@@ -101,16 +125,20 @@ namespace GearSolverCapture
             return false;
         }
 
-        /// <summary>null when there is no team, or when they can't be read.</summary>
+        /// <summary>null when there is no team; throws when they can't be read.</summary>
         private static List<Team> Read(object decks)
         {
+            if (decks == null) return null;
             var list = Value(decks, "CharacterDeckList") as IList;
-            if (list == null || list.Count == 0) return null;
+            if (list == null) throw new MissingMemberException(decks.GetType().Name, "CharacterDeckList");
+            if (list.Count == 0) return null;
             var teams = new List<Team>();
             for (var num = 0; num < list.Count; num++)
             {
+                if (list[num] == null) continue;
                 var members = Value(list[num], "MemberList") as IList;
-                if (members == null || members.Count != Size) continue;
+                if (members == null) throw new MissingMemberException(list[num].GetType().Name, "MemberList");
+                if (members.Count != Size) continue;
                 var lent = Uid(Value(list[num], "SupporterCharUID")?.ToString());
                 var t = new Team { Num = num, Deck = list[num], LentUid = lent, Members = new string[Size] };
                 for (var i = 0; i < Size; i++)

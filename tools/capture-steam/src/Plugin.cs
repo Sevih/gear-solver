@@ -260,7 +260,6 @@ namespace GearSolverCapture
 
         /// <summary><c>CPlayer.Deck</c>; null = the teams aren't followed.</summary>
         private static PropertyInfo _playerDecks;
-        private static bool _teamsFailed;
 
         private static void HookTeams(Harmony harmony)
         {
@@ -270,9 +269,11 @@ namespace GearSolverCapture
                 var answer = AccessTools.TypeByName("CWebRES_UserCharacter");
                 var decks = player == null ? null : AccessTools.Property(player, "Deck");
                 var apply = answer == null ? null : AccessTools.DeclaredMethod(answer, "OnApply");
-                if (decks == null || apply == null)
+                var missing = decks == null ? new List<string> { "CPlayer.Deck" } : TeamFollow.Missing(decks.PropertyType);
+                if (apply == null) missing.Add("CWebRES_UserCharacter.OnApply");
+                if (missing.Count > 0)
                 {
-                    Plugin.Log.LogWarning("the game changed: a team it doesn't send itself won't reach the app.");
+                    Plugin.Log.LogWarning($"the game changed, {string.Join(", ", missing)} not found: a team it doesn't send itself won't reach the app.");
                     return;
                 }
                 harmony.Patch(apply, postfix: new HarmonyMethod(typeof(Hooks), nameof(AfterUserCharacterApply)));
@@ -303,12 +304,11 @@ namespace GearSolverCapture
             catch (Exception e) { TeamsFailed(e); }
         }
 
-        /// <summary>One line in the log, not one a second.</summary>
+        /// <summary>Off until the next login: one line in the log, not one a second.</summary>
         private static void TeamsFailed(Exception e)
         {
-            if (_teamsFailed) return;
-            _teamsFailed = true;
-            Plugin.Log.LogError($"the client's teams: {e}");
+            TeamFollow.Stop();
+            Plugin.Log.LogError($"the client's teams can't be read, not followed until the next login: {e}");
         }
 
         /// <summary>A request property, or a field when there is no such

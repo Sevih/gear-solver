@@ -163,6 +163,9 @@ when the team screen opens, so a change made before opening a hero's page and co
 Singularity lineup loaded. From the login's teams on, `CPlayer.Deck` is read once a second on the main thread; a change that
 holds for 3 seconds is journaled as a `/user/deckUpdate` line, without a name. No request is sent. A friend's hero is written as an
 empty position, as the game does. On leaving the screen the game may send the same team again: a second line, same heroes.
+The names it needs are checked when the game starts (`TeamFollow.Missing`): one gone is a warning in BepInEx's log, and the teams aren't
+followed. A read that fails later turns it off until the next login.
+Known limit: the World Boss team is another one, read only from `/worldBoss/info`, when its screen opens.
 
 The Custom Gear responses (`/item/customUpdate*`) aren't journaled: out of the solver's scope. Since
 0.6.0 the login's first snapshot (`/user/info`) truncates the journal, as a new `/user/item` already did

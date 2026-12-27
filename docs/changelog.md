@@ -12,6 +12,9 @@
 
 - ✅ Plugin 0.10.5 : le jeu n'envoie que ce qui diffère d'une copie prise à l'ouverture de l'écran d'équipe, et la reprend au retour d'une fiche de héros. Un changement fait avant ce détour était joué sans jamais être envoyé. Le plugin lit maintenant les équipes du client une fois par seconde et journalise un changement tenu 3 s (`TeamFollow.cs`), sans requête au serveur.
 - ✅ Vaut aussi pour une lineup de Singularity chargée. Un héros prêté par un ami est écrit comme une place vide.
+- ✅ Un nom que le jeu a changé est signalé au démarrage dans le journal de BepInEx ; une lecture qui échoue éteint le suivi jusqu'à la connexion suivante (R-532).
+- L'app montre l'état réel du client : une équipe laissée à moitié composée plus de 3 s, ou la place vidée après un combat avec un héros prêté, y apparaît telle quelle (R-533).
+- Limite connue : l'équipe de World Boss n'est lue qu'à l'ouverture de son écran.
 - Essayé hors jeu (`capture-steam-test`), pas encore en jeu.
 
 ### 🧹 Scrap garde les pièces des lineups du jeu (GS-1 de l'audit, 2026-12-27)

@@ -14,6 +14,7 @@ namespace GearSolverCapture
     {
         // The client's classes, by the names TeamFollow reads.
         private sealed class Decks { public List<Deck> CharacterDeckList { get; set; } }
+        private sealed class RenamedDecks { public List<Hero> CharacterDeckList { get; set; } }
         private sealed class Hero { public long UID; public int BattlePower { get; set; } }
         private sealed class Deck
         {
@@ -171,6 +172,26 @@ namespace GearSolverCapture
                 Equal("", at(72) + at(80));
                 TeamFollow.Loaded(decks);
                 Equal("", at(81) + at(90));
+
+                // A read that fails: off until the next login.
+                decks.CharacterDeckList[0] = new Deck(1, 2, 3, 4);
+                try { TeamFollow.Take(() => throw new Exception("read"), t0.AddSeconds(91)); throw new Exception("not thrown"); }
+                catch (Exception e) when (e.Message == "read") { TeamFollow.Stop(); }
+                Equal("", TeamFollow.Take(() => throw new Exception("read again"), t0.AddSeconds(95))?.ToString() ?? "");
+                TeamFollow.Loaded(decks);
+                decks.CharacterDeckList[0] = new Deck(1, 2, 3, 9);
+                Equal("", at(96));
+                Equal(line(0, "\"1\",\"2\",\"3\",\"9\"") + "15}]}", at(100));
+            });
+
+            Case("the client's teams: a name the game changed is told", dir =>
+            {
+                Equal("", string.Join(",", TeamFollow.Missing(typeof(Decks))));
+                Equal("Hero.CharacterDeckList", string.Join(",", TeamFollow.Missing(typeof(Hero))));
+                Equal("Hero.MemberList,Hero.SupporterCharUID", string.Join(",", TeamFollow.Missing(typeof(RenamedDecks))));
+                try { TeamFollow.Loaded(new Hero()); throw new Exception("not thrown"); }
+                catch (MissingMemberException) { }
+                TeamFollow.Stop();
             });
 
             Case("a journal held for a moment is emptied once it is free", dir =>
