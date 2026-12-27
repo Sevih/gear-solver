@@ -181,6 +181,17 @@ describe("Scrap outclassed reactors", () => {
     expect(offered(ps, [SCRAP_REACTOR_BETTER.filters(), trash])).toEqual(["b"]);
   });
 
+  it("a rule for 1 better and a rule for 2: each leaves its own number", () => {
+    const two = SCRAP_REACTOR_BETTER.filters();
+    const hpOnly = { ...two, betterOwned: 1, chaosLines: new Set(["hpPct"]) };
+    // x is outclassed by a, b and c; the rule for 1 already offers a and b.
+    const ps = [x, rct("a", ["atkPct:7", "atkPct:7", "hpPct:9"]), rct("b", ["atkPct:7", "atkPct:7", "hpPct:8"]), rct("c", ["atkPct:7", "atkPct:7", "hpPct:7"])];
+    expect(offered(ps, [two])).toEqual(["x", "a"]);
+    expect(offered(ps, [hpOnly]).sort()).toEqual(["a", "b"]);
+    expect(offered(ps, [two, hpOnly]).sort()).toEqual(["a", "b"]);
+    expect(offered(ps, [hpOnly, two]).sort()).toEqual(["a", "b"]);
+  });
+
   it("selling everything the Reactor rules offer always leaves 2 as good or better", () => {
     let seed = 7;
     const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;

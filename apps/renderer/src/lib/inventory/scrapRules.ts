@@ -47,8 +47,17 @@ export function offeredOn(pieces: readonly UiPiece[], tab: InvTab, rules: Record
  *  or better: one another rule already offers doesn't count, so selling all of
  *  what the rules offer still leaves that many. */
 export function withBetterKept(ui: UiPiece[], special: readonly FilterState[]): UiPiece[] {
-  const others = special.filter((f) => f.betterOwned === 0);
-  return withBetterReactors(ui, (p) => !offeredBy(p, "special", others));
+  const rules = special.filter((f) => f.betterOwned === 0);
+  const limits = [...new Set(special.map((f) => f.betterOwned))].filter((n) => n > 0).sort((a, b) => a - b);
+  let out = withBetterReactors(ui, (p) => !offeredBy(p, "special", rules));
+  // A rule asking for more better ones doesn't count those a rule asking for
+  // fewer offers either: each keeps its own number.
+  for (let i = 1; i < limits.length; i++) {
+    rules.push(...special.filter((f) => f.betterOwned === limits[i - 1]));
+    const offered = new Map(out.flatMap((p) => (offeredBy(p, "special", rules) ? [[p.id, p] as const] : [])));
+    out = withBetterReactors(out, (p) => !offered.has(p.id)).map((p) => offered.get(p.id) ?? p);
+  }
+  return out;
 }
 
 /** The rules Gear › Scrap opens a category on: one per Scrap default filter set. */
