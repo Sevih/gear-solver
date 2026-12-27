@@ -67,6 +67,8 @@ export interface PieceDelta {
   total: number;
   /** The build keeps the worn piece — every value zero. */
   identical: boolean;
+  /** The build keeps the piece but sockets other gems on it. */
+  gemsChange: boolean;
   /** Nothing is worn in this slot today. */
   emptySlot: boolean;
   /** The piece changes the armor set of the slot — set bonuses not counted. */
@@ -87,6 +89,12 @@ function contributionOf(piece: GearPiece, ctx: PieceDeltaContext, gems?: readonl
   for (const key of FINAL_STAT_KEYS) out[key] = read(withPiece, key) - read(without, key);
   return out;
 }
+
+/** The same gems, wherever they sit. */
+const sameGems = (a: readonly number[], b: readonly number[]): boolean => {
+  const key = (ids: readonly number[]) => ids.filter((id) => id > 0).sort((x, y) => x - y).join();
+  return key(a) === key(b);
+};
 
 const isGemSlot = (p: GearPiece) => p.slot === "ooparts" || p.slot === "exclusive";
 
@@ -115,6 +123,8 @@ export function pieceDelta(
     rows,
     total,
     identical,
+    // No allocation = the piece's own gems (`candidateGems`).
+    gemsChange: identical && isGemSlot(candidate) && !ctx.noGems && !!ctx.candidateGems?.some((id) => id > 0) && !sameGems(ctx.candidateGems, current.gemSlots ?? []),
     emptySlot: current == null,
     setChanged: !identical && (candidate.armorSetId ?? null) !== (current?.armorSetId ?? null),
   };

@@ -169,6 +169,15 @@ describe("pieceDelta — the build's piece vs the worn one", () => {
     expect(renderToStaticMarkup(createElement(PieceDeltaTooltip, { delta: d }))).toMatch(/already equipped/i);
   });
 
+  it("a kept talisman whose gems change says so; the same gems in another order don't count", () => {
+    const worn = gemPiece("ooparts", "tK", [], [HP6, ATK6, 0, 0, 0]);
+    const headline = (gems: number[], noGems = false) => pieceDeltaHeadline(pieceDelta(worn, { ...worn }, { atk: 1 }, { ...CTX, candidateGems: gems, noGems }));
+    expect(headline([ATK6, ATK6, 0, 0, 0])).toMatch(/changes its gems/);
+    expect(headline([ATK6, HP6, 0, 0, 0])).toMatch(/keeps this piece\.$/);
+    expect(headline([0, 0, 0, 0, 0])).toMatch(/keeps this piece\.$/);
+    expect(headline([ATK6, ATK6, 0, 0, 0], true)).toMatch(/keeps this piece\.$/);
+  });
+
   it("talisman with gems: the candidate carries the build's allocation, the worn one its socketed gems", () => {
     const wornT = gemPiece("ooparts", "tW", [], [HP6, HP6, HP6, HP6, 0]);
     const candT = gemPiece("ooparts", "tC", [], [HP6, HP6, 0, 0, 0]);
@@ -212,7 +221,7 @@ function deltaOf(over: Record<string, Partial<{ worn: number; candidate: number;
     total += weighted;
     return { key, worn, candidate, delta, weight, weighted };
   });
-  return { rows, total, identical: false, emptySlot: false, setChanged: false, ...extra };
+  return { rows, total, identical: false, gemsChange: false, emptySlot: false, setChanged: false, ...extra };
 }
 
 const render = (d: PieceDelta) => renderToStaticMarkup(createElement(PieceDeltaTooltip, { delta: d }));

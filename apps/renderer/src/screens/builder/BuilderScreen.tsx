@@ -721,6 +721,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         resultsReforge.reforgeMode,
         REFORGE_MODES.find((m) => m.value === resultsReforge.reforgeMode)?.label ?? resultsReforge.reforgeMode,
         selectedBuild?.noGems,
+        resultsReforge.rerollPotential ?? false,
       )
     : null;
 

@@ -31,6 +31,7 @@ const touched = (r: PieceDeltaRow) => r.worn !== 0 || r.candidate !== 0;
 
 /** The lead sentence: the score the swap gains, or why a losing piece is kept. */
 export function pieceDeltaHeadline(d: PieceDelta): string {
+  if (d.gemsChange) return "Already equipped — the build keeps this piece and changes its gems.";
   if (d.identical) return "Already equipped — the build keeps this piece.";
   if (!d.rows.some((r) => r.weight !== 0)) return "No stat is weighted in this solve's priority.";
   if (d.total < 0) return `${signed(d.total)} score — kept for its set / effect`;

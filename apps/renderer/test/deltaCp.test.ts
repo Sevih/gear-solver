@@ -20,6 +20,10 @@ describe("deltaCpLabel — the ΔCP headline says its base", () => {
     expect(deltaCpLabel(-12, "disable", "Off", true)).toEqual({
       text: "ΔCP -12 vs equipped (build without gems)", title: "The build counts no gem; your equipped gear counts its own.",
     });
+    expect(deltaCpLabel(12, "disable", "Off", false, true)).toEqual({
+      text: "ΔCP +12 vs equipped (build with Transistone)", title: expect.stringMatching(/Transistone/),
+    });
+    expect(deltaCpLabel(12, "classic", "+10R6", false, true).text).toBe("ΔCP +12 vs equipped (build at +10R6, with Transistone)");
     expect(deltaCpLabel(-12, "classic", "+10R6", true).text).toBe("ΔCP -12 vs equipped (build at +10R6, without gems)");
   });
 });
