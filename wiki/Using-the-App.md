@@ -937,7 +937,7 @@ passed).
   developer settings (and the Presets loss threshold). The list is shown under the Export button.
   Never the captured gear: that comes from the game (re-capture it on the other PC). Import merges:
   builds and presets already present are kept (a filter set whose name you already use is
-  skipped, and so is a World Boss plan when you have one for that boss); ranks, worklist entries, notes, the Scrap default and settings from the file replace
+  skipped, and so is a World Boss plan when you have one for that boss: the report names it; **Clear** that plan and import again to take the file's); ranks, worklist entries, notes, the Scrap default and settings from the file replace
   yours (settings held within their bounds; the Scrap default points at your own set where the
   file's set of the same name was skipped, and stays yours when none of its sets is here). A file exported by
   an older version (builds & presets only) still imports.

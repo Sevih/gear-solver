@@ -327,7 +327,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
               <span title={canChoose ? "Take the two teams of a player of the ranking, each hero set up like theirs: sets, effects, main stats, stat priorities, speed and turn order. Build all then looks in your own gear." : "Open this league's World Boss ranking in the game once, with the capture plugin up to date (Settings › Setup)"}>
                 <GhostButton onClick={() => setChoosing(!choosing)} disabled={!canChoose || pass != null || reading != null}>{reading ? "Reading…" : "Ranked team"}</GhostButton>
               </span>
-              <GhostButton onClick={() => setConfirm("clear")} disabled={planHeroes(plan).size === 0 || pass != null}>Clear</GhostButton>
+              <GhostButton onClick={() => setConfirm("clear")} disabled={Object.keys(plan).length === 0 || pass != null}>Clear</GhostButton>
               <span title="Queue every build of the plan that isn't stale">
                 <GhostButton onClick={() => onAddToWorklist?.(PLAN_LABEL, stamped(entries))} disabled={!onAddToWorklist || entries.length === 0 || pass != null}>{`+ Worklist${entries.length > 0 ? ` (${entries.length})` : ""}`}</GhostButton>
               </span>

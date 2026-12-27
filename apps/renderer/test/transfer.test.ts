@@ -297,12 +297,18 @@ describe("transfer — merge rules", () => {
     const part = (id: string, plan: string, boss: string) => ({ id, name: id, members: [], createdAt: 0, place: { mode: "world-boss", boss }, plan });
     const plain = (id: string) => ({ id, name: id, members: [], createdAt: 0, place: { mode: "world-boss", boss: "b1" } });
     store.set("gs.teams", JSON.stringify([part("new1", "team1", "b1")]));
-    const res = applyBackup(v2({ "gs.teams": [
+    const kept: unknown[] = [];
+    const file = v2({ "gs.teams": [
       part("old1", "team1", "b1"), part("old2", "team2", "b1"), part("oldS", "supporters", "b1"),
       part("other1", "team1", "b2"), part("other2", "team2", "b2"), plain("t1"),
-    ] }));
+    ] });
+    const res = applyBackup(file, (key, groups) => kept.push([key, groups]));
     expect((stored("gs.teams") as Array<{ id: string }>).map((t) => t.id)).toEqual(["new1", "other1", "other2", "t1"]);
     expect(res["gs.teams"]).toBe(3);
+    // The boss left out is told once (R-527); the plan just imported isn't.
+    expect(kept).toEqual([["gs.teams", ["b1"]]]);
+    applyBackup(file, (key, groups) => kept.push([key, groups]));
+    expect(kept).toEqual([["gs.teams", ["b1"]], ["gs.teams", ["b1"]]]);
   });
 
   it("settings: the imported value replaces, held within the setting's bounds; a value of the wrong type is ignored", () => {
@@ -409,6 +415,13 @@ describe("Settings › Backup", () => {
     expect(importSummary({ [SAVED_KEY]: 1, "gs.solver.topN": 1, "gs.solver.topK": 1 }))
       .toBe("Imported: 1 saved build · solver settings");
     expect(importSummary({ [SAVED_KEY]: 0 })).toMatch(/^Nothing new to import/);
+  });
+
+  it("names the bosses whose plan was left out, and what to do (R-527)", () => {
+    expect(importSummary({ [SAVED_KEY]: 1 }, ["Venion"]))
+      .toBe("Imported: 1 saved build. World Boss plan not imported, you already have one: Venion. To take the file's, click Clear on that plan in Teams › World Boss, then import again.");
+    expect(importSummary({}, ["Venion", "Ragnakeus"]))
+      .toBe("Nothing imported. World Boss plans not imported, you already have one: Venion, Ragnakeus. To take the file's, click Clear on those plans in Teams › World Boss, then import again.");
   });
 });
 

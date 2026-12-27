@@ -248,7 +248,7 @@ export function SettingsModal({
               {tab === "solver" && <SolverPane solver={solver} showAdvanced={showAdvanced} onToggleAdvanced={() => setShowAdvanced((v) => !v)} />}
               {tab === "display" && <DisplayPane display={display} />}
               {tab === "heroes" && <HeroesPane heroes={heroes} />}
-              {tab === "backup" && <BackupPane importInputRef={importInputRef} onStatus={onStatus} />}
+              {tab === "backup" && <BackupPane importInputRef={importInputRef} onStatus={onStatus} bosses={heroes.game?.teamBosses ?? null} />}
               {tab === "advanced" && <AdvancedPane debugStatLocks={debugStatLocks} onToggleDebugStatLocks={onToggleDebugStatLocks} debugSolver={debugSolver} onToggleDebugSolver={onToggleDebugSolver} onResetOnboarding={() => { onResetOnboarding(); onClose(); }} log={log} onClearLog={onClearLog} />}
             </div>
 

@@ -32,6 +32,7 @@
 
 - ✅ Les trois parties d'un plan (deux équipes, supporters) vont ensemble : si le boss a déjà une partie ici, aucune de celles du fichier n'entre. Avant, les parties manquantes étaient complétées par l'ancien plan, et les autres restaient cachées en gardant leurs pièces.
 - Un mélange déjà importé n'est pas réparé : « Clear » sur le plan du boss retire toutes ses parties, cachées comprises.
+- ✅ Le compte rendu de l'import nomme les boss dont le plan est resté dehors, et dit quoi faire : « Clear », puis réimporter (R-527). « Clear » marche aussi sur un plan resté sans héros.
 
 ### 📴 Un message au lancement hors ligne (demande du 26/12, 2026-12-26)
 

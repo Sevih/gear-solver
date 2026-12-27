@@ -88,7 +88,8 @@ export function buildBackup(exportedAt: number): BackupBundle {
  * many entries it added or changed.
  * ───────────────────────────────────────────────────────────────────────── */
 
-interface Merged { merged: unknown; count: number }
+/** `kept`: the groups left out because one of theirs is stored (list rule). */
+interface Merged { merged: unknown; count: number; kept?: string[] }
 
 /** `heroUid → entries[]`: an entry whose id is already stored for that hero is
  *  skipped (the stored one wins), one `accept` refuses is neither merged nor
@@ -119,6 +120,7 @@ function mergeList(stored: unknown, incoming: unknown[], rule: Extract<MergeRule
   merged.forEach((e, i) => { if (idOf(e) !== undefined) at.set(idOf(e), i); });
   const names = new Set(rule.uniqueName ? merged.map(nameOf) : []);
   const groups = new Set(merged.flatMap((e) => (rule.accept(e) && rule.group?.(e)) || []));
+  const kept = new Set<string>();
   let count = 0;
   for (const e of incoming) {
     if (!rule.accept(e)) continue;
@@ -131,13 +133,13 @@ function mergeList(stored: unknown, incoming: unknown[], rule: Extract<MergeRule
     }
     if (rule.uniqueName && names.has(nameOf(e))) continue;
     const group = rule.group?.(e);
-    if (group && groups.has(group)) continue;
+    if (group && groups.has(group)) { kept.add(group); continue; }
     at.set(idOf(e), merged.length);
     names.add(nameOf(e));
     merged.push(e);
     count++;
   }
-  return { merged, count };
+  return { merged, count, kept: [...kept] };
 }
 
 /** A record by identifier: the imported value replaces the stored one of the
@@ -250,8 +252,10 @@ function bundleValues(value: unknown): Map<string, unknown> {
  * their serialized array form, so loadFilterPresets() deserializes them
  * correctly), only for a key the import changed, then notifies the
  * `onBackupImported` listeners. Returns what each key took from the file.
+ * `onKept`: the groups of `key` left out, one of theirs being here (the bosses
+ * whose World Boss plan stays, R-527).
  */
-export function applyBackup(value: unknown): ImportResult {
+export function applyBackup(value: unknown, onKept?: (key: string, groups: string[]) => void): ImportResult {
   const values = bundleValues(value);
   const result: ImportResult = {};
   const writes: Array<[string, unknown]> = [];
@@ -264,8 +268,9 @@ export function applyBackup(value: unknown): ImportResult {
   for (const { key, merge: rule } of BACKUP_KEYS) {
     result[key] = 0;
     if (!values.has(key)) continue;
-    const { merged, count } = merge(rule, readStored(key), values.get(key), ctx);
+    const { merged, count, kept } = merge(rule, readStored(key), values.get(key), ctx);
     result[key] = count;
+    if (kept?.length) onKept?.(key, kept);
     if (count > 0) {
       writes.push([key, merged]);
       after.set(key, merged);

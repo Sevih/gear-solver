@@ -4,12 +4,15 @@
  */
 import { applyBackup, buildBackup, type ImportResult } from "../../lib/storage/transfer.js";
 import { BACKUP_KEYS, backupLabels } from "../../lib/storage/keys.js";
+import { TEAMS_KEY } from "../../lib/storage/teams.js";
+import { WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
+import type { TeamBossesTable } from "@gear-solver/core";
 import { localDateStamp } from "../../lib/dateStamp.js";
 import { SectionStrip, DataAction } from "./SettingsControls.js";
 import { useEffect, useRef, useState } from "react";
 import { httpSyncApi, onSyncConfig, readSyncConfig, restorePrevious, writeSyncConfig, type SyncListing } from "../../lib/sync/settingsSync.js";
 
-export function BackupPane({ importInputRef, onStatus }: { importInputRef: { current: HTMLInputElement | null }; onStatus: (message: string) => void }) {
+export function BackupPane({ importInputRef, onStatus, bosses = null }: { importInputRef: { current: HTMLInputElement | null }; onStatus: (message: string) => void; bosses?: TeamBossesTable | null }) {
   return (
     <div className="flex flex-col gap-3">
       <SectionStrip title="Backup" />
@@ -37,7 +40,7 @@ export function BackupPane({ importInputRef, onStatus }: { importInputRef: { cur
         type="file"
         accept="application/json,.json"
         className="hidden"
-        onChange={(e) => void importBackupFile(e.target.files?.[0] ?? null, onStatus, () => { if (importInputRef.current) importInputRef.current.value = ""; })}
+        onChange={(e) => void importBackupFile(e.target.files?.[0] ?? null, onStatus, bosses, () => { if (importInputRef.current) importInputRef.current.value = ""; })}
       />
     </div>
   );
@@ -143,20 +146,23 @@ async function restoreCopy(folder: string, id: string, lastWritten: { content: s
 
 /** « Imported: 12 saved builds · 3 filter sets · hero ranks · worklist (4) » —
  *  what an import took, by registry label (keys sharing a label add up), each
- *  cited as its `summary` says. */
-export function importSummary(result: ImportResult): string {
+ *  cited as its `summary` says. Then the World Boss plans left out, their boss
+ *  (`plansKept`) having one here, and how to take the file's (R-527). */
+export function importSummary(result: ImportResult, plansKept: readonly string[] = []): string {
   const byLabel = new Map<string, { summary: (typeof BACKUP_KEYS)[number]["summary"]; count: number }>();
   for (const { key, label, summary } of BACKUP_KEYS) {
     const n = result[key] ?? 0;
     if (n > 0) byLabel.set(label, { summary, count: (byLabel.get(label)?.count ?? 0) + n });
   }
-  if (byLabel.size === 0) return "Nothing new to import — everything in this file is already here.";
+  const one = plansKept.length === 1;
+  const kept = plansKept.length === 0 ? "" : ` World Boss plan${one ? "" : "s"} not imported, you already have one: ${plansKept.join(", ")}. To take the file's, click Clear on ${one ? "that plan" : "those plans"} in Teams › World Boss, then import again.`;
+  if (byLabel.size === 0) return kept ? `Nothing imported.${kept}` : "Nothing new to import — everything in this file is already here.";
   const parts = [...byLabel].map(([label, { summary, count }]) => {
     const word = label.charAt(0).toLowerCase() + label.slice(1);
     if (summary === "count") return `${count} ${count === 1 ? word.replace(/s$/, "") : word}`;
     return summary === "paren" ? `${word} (${count})` : word;
   });
-  return `Imported: ${parts.join(" · ")}`;
+  return `Imported: ${parts.join(" · ")}${kept && `.${kept}`}`;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -188,11 +194,14 @@ function exportBackupFile(onStatus: (message: string) => void): void {
 /** Read a user-picked JSON file, merge it into localStorage, and report what
  *  it took. Always clears the input (via `done`) so re-picking the same file
  *  fires `onChange` again. */
-async function importBackupFile(file: File | null, onStatus: (message: string) => void, done: () => void): Promise<void> {
+async function importBackupFile(file: File | null, onStatus: (message: string) => void, bosses: TeamBossesTable | null, done: () => void): Promise<void> {
   if (!file) return;
   try {
     const parsed = JSON.parse(await file.text()) as unknown;
-    onStatus(importSummary(applyBackup(parsed)));
+    let plansKept: string[] = [];
+    const result = applyBackup(parsed, (key, groups) => { if (key === TEAMS_KEY) plansKept = groups; });
+    const named = bosses?.modes.find((m) => m.id === WORLD_BOSS_MODE)?.bosses ?? [];
+    onStatus(importSummary(result, plansKept.map((id) => named.find((b) => b.id === id)?.name ?? `boss ${id}`)));
   } catch (err) {
     onStatus(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
   } finally {
