@@ -48,6 +48,7 @@ namespace GearSolverCapture
         internal static string Decks(string current, string response, string league, string player, DateTime now)
         {
             if (!(Read(response)["RankingUserDeckData"] is JObject deck)) return null;
+            Renumber(deck);
             var decks = new JArray { new JObject { ["At"] = now.ToString("o"), ["League"] = league, ["Player"] = player, ["RankingUserDeckData"] = deck } };
             if (Read(current)["Decks"] is JArray former)
                 foreach (var d in former.OfType<JObject>())
@@ -56,9 +57,30 @@ namespace GearSolverCapture
                     if (decks.Count >= KeepDecks) break;
                     if ((string)d["Player"] == player && (string)d["League"] == league) continue;
                     if (!DateTime.TryParse((string)d["At"], null, System.Globalization.DateTimeStyles.RoundtripKind, out at) || (now - at).TotalDays > KeepDays) continue;
+                    if (d["RankingUserDeckData"] is JObject old) Renumber(old);
                     decks.Add(d);
                 }
             return new JObject { ["Decks"] = decks }.ToString(Formatting.None);
+        }
+
+        /// <summary>The game's own numbers for this player's heroes and pieces
+        /// become 1, 2, 3…, the same one everywhere in the team, and the server
+        /// group goes: two shared files can't be matched by them. 0 (nobody
+        /// wears it) stays 0. Doing it twice changes nothing.</summary>
+        private static void Renumber(JObject deck)
+        {
+            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var p in deck.Descendants().OfType<JProperty>().ToList())
+            {
+                if (p.Name == "ServerGroupUID") { p.Remove(); continue; }
+                if ((p.Name != "CharUID" && p.Name != "ItemUID") || !(p.Value is JValue v)) continue;
+                var id = Convert.ToString(v.Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (string.IsNullOrEmpty(id) || id == "0") continue;
+                var key = p.Name + id;
+                int n;
+                if (!seen.TryGetValue(key, out n)) seen[key] = n = seen.Count + 1;
+                p.Value = n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
         }
 
         /// <summary>The answers seen and not yet applied, one per path. The

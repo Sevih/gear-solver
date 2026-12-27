@@ -83,6 +83,19 @@ namespace GearSolverCapture
                 Equal("40", shown(f).Split(',').Length.ToString());
             });
 
+            Case("an opened team keeps no number of the game: heroes and pieces renumbered, still linked", dir =>
+            {
+                var now = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+                var deck = "{\"RankingUserDeckData\":{\"CharAndItemList\":[{\"CharData\":{\"CharUID\":\"9000001\",\"CharID\":7},\"ItemList\":[{\"ItemUID\":\"9000001\",\"CharUID\":\"9000001\"},{\"ItemUID\":\"8000002\",\"CharUID\":\"0\"}]}],\"ServerGroupUID\":5}}";
+                var f = RankedFiles.Decks(null, deck, "9", "a", now);
+                var want = "{\"CharAndItemList\":[{\"CharData\":{\"CharUID\":\"1\",\"CharID\":7},\"ItemList\":[{\"ItemUID\":\"2\",\"CharUID\":\"1\"},{\"ItemUID\":\"3\",\"CharUID\":\"0\"}]}]}";
+                Equal("True", f.Contains(want).ToString());
+                // A team kept from before is renumbered as the file is rewritten.
+                var old = "{\"Decks\":[{\"At\":\"2026-12-22T12:00:00Z\",\"League\":\"9\",\"Player\":\"b\"," + deck.Substring(1) + "]}";
+                f = RankedFiles.Decks(old, deck, "9", "a", now);
+                Equal("False False 3", $"{f.Contains("900000")} {f.Contains("ServerGroupUID")} {f.Split(new[] { want }, StringSplitOptions.None).Length}");
+            });
+
             Case("a login empties the journal and writes the snapshot", dir =>
             {
                 var journal = Path.Combine(dir, "equip-events.ndjson");
