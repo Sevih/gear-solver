@@ -716,7 +716,9 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
         )}
         {scrapMode && inventory && !uses && (
           <p role="alert" className="pb-2 text-[11.5px] text-amber-200">
-            Your presets, lineups, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.
+            {lineups
+              ? <>Your presets, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.</>
+              : <>The lineups saved in the game couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing. Open the team screens of their modes in the game again, or restart the app.</>}
           </p>
         )}
         {scrapMode && uses && lineupsNeverRead.length > 0 && [...gearRules, ...specialRules].some((r) => r.notInPreset) && (

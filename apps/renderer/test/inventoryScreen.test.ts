@@ -7,6 +7,7 @@
 // ItemDetail.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { GameData, GearPiece, GearSlot, Inventory, Lineup } from "@gear-solver/core";
 import { toUiPiece } from "../src/design/adapter.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, type FilterState } from "../src/screens/inventory/filters.js";
@@ -157,12 +158,12 @@ describe("InventoryScreen — Scrap and the lineups saved in the game", () => {
       const tree = runtime.render(() => InventoryScreen({ inventory: inv, game: null, lineups, mode: "scrap" }));
       return {
         ids: find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id).sort(),
-        alert: [...walk(tree)].some((el) => (el.props as { role?: string }).role === "alert"),
+        alert: renderToStaticMarkup(([...walk(tree)].find((el) => (el.props as { role?: string }).role === "alert") ?? null) as ReactElement),
       };
     };
-    expect(of([])).toEqual({ ids: ["5", "6"], alert: false });
-    expect(of([lineup])).toEqual({ ids: ["6"], alert: false });
-    expect(of(null)).toEqual({ ids: [], alert: true });
+    expect(of([])).toEqual({ ids: ["5", "6"], alert: "" });
+    expect(of([lineup])).toEqual({ ids: ["6"], alert: "" });
+    expect(of(null)).toEqual({ ids: [], alert: expect.stringContaining("or restart the app") as string });
   });
 });
 

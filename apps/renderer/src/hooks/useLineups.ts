@@ -21,6 +21,19 @@ export interface Ranked {
 
 const FILES: ReadonlyArray<{ file: LineupFile }> = [...LINEUP_CONTENTS, { file: "lineups_world_boss_ranking" }, { file: "lineups_world_boss_ranked" }];
 
+/** Read a captured file; three tries, two seconds apart: a file whose date
+ *  doesn't move any more would otherwise stay unread (R-513). */
+export async function readCaptured(file: string, wanted: () => boolean, onJson: (json: unknown) => void, tries = 3): Promise<void> {
+  try {
+    const r = await fetch(`/captured/${file}.json`);
+    if (!r.ok) throw new Error(String(r.status));
+    const json: unknown = await r.json();
+    if (wanted()) onJson(json);
+  } catch {
+    if (tries > 1 && wanted()) setTimeout(() => { if (wanted()) void readCaptured(file, wanted, onJson, tries - 1); }, 2000);
+  }
+}
+
 export function useLineups(mtimes: Partial<Record<LineupFile, number | null>> | undefined, game: GameData | null): { lineups: Lineup[]; deck: WorldBossDeck | null; ranked: Ranked; complete: boolean } {
   const [raw, setRaw] = useState<Partial<Record<LineupFile, { mtime: number; json: unknown }>>>({});
   const known = mtimes !== undefined;
@@ -31,9 +44,7 @@ export function useLineups(mtimes: Partial<Record<LineupFile, number | null>> | 
     FILES.forEach((c, i) => {
       const mtime = want[i] === "-" ? null : Number(want[i]);
       if (mtime == null) return;
-      void fetch(`/captured/${c.file}.json`).then((r) => (r.ok ? r.json() : null)).then((json: unknown) => {
-        if (alive) setRaw((cur) => (cur[c.file]?.mtime === mtime ? cur : { ...cur, [c.file]: { mtime, json } }));
-      }).catch(() => { /* half written or unreachable: the next change reads it again */ });
+      void readCaptured(c.file, () => alive, (json) => setRaw((cur) => (cur[c.file]?.mtime === mtime ? cur : { ...cur, [c.file]: { mtime, json } })));
     });
     return () => { alive = false; };
   }, [key]);
