@@ -16,10 +16,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { filterDefaults, type SolverFilters } from "../src/lib/solver/builderFilters.js";
 import type { SolveBuild } from "../src/lib/solver/types.js";
-import { addMember, clearBuild, createTeam, retainBuild, setMemberRule, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
+import { addMember, createTeam, retainBuild, setMemberFilters, setMemberRule, type Team, type TeamBuild, type TeamPieces } from "../src/lib/teams/teams.js";
 import type { PickRule } from "../src/lib/solver/pickRule.js";
 import {
-  buildTeamBlockedReason, runTeamBuild, teamBuildNotice, type MemberBuilt, type MemberSolveOutcome, type MemberSolveRequest,
+  buildTeamBlockedReason, landMember, runTeamBuild, teamBuildNotice, type MemberBuilt, type MemberSolveOutcome, type MemberSolveRequest,
 } from "../src/lib/teams/buildTeam.js";
 import { deadSlotsReason, emptySolveReason } from "../src/lib/solver/emptyReason.js";
 import { TeamsScreen } from "../src/screens/teams/TeamsScreen.js";
@@ -72,7 +72,7 @@ async function run(t: Team, solve: (req: MemberSolveRequest) => Promise<MemberSo
     onMemberStart: (uid) => started.push(uid),
     onMemberDone: (d) => {
       done.push(d);
-      live = d.build ? retainBuild(live, d.heroUid, d.build) : clearBuild(live, d.heroUid);
+      live = landMember(live, d);
     },
   });
   return { summary, done, started, live };
@@ -224,12 +224,35 @@ describe("runTeamBuild", () => {
     expect(asked).toEqual(["ak", "ma"]);
     expect(calls[0]).toMatchObject({ mode: "score" });
     expect(calls[0]!.filters.priority).toEqual({ atk: 3, critRate: 2 });
-    expect(done[0]!.filters?.priority).toEqual({ atk: 3, critRate: 2 });
+    expect(live.members[0]!.filters.priority).toEqual({ atk: 3, critRate: 2 });
     expect(calls[1]).toMatchObject({ mode: "cp" });
     expect(done[1]).toMatchObject({ cpFallback: true });
-    expect(done[1]!.filters).toBeUndefined();
+    expect(done[1]!.reco).toBeUndefined();
     expect(live.members[1]!.build?.mode).toBe("cp");
     expect(summary.cpFallback).toEqual(["ma"]);
+  });
+});
+
+describe("landMember (GS-3)", () => {
+  const done: MemberBuilt = { heroUid: "ak", build: retained(["w1"]), reason: null, reco: { weights: { atk: 3 }, noCrit: false }, cpFallback: false };
+  const landed = (filters: SolverFilters, over: Partial<MemberBuilt> = {}) =>
+    landMember(setMemberFilters(team({ ak: blank() }), "ak", filters), { ...done, ...over }).members[0]!;
+
+  it("filters set during the pass stay; the reco's weights only fill a priority still empty", () => {
+    const statFilters = { spd: { min: 200 } };
+    expect(landed({ ...withPriority({ spd: 3 }), statFilters }).filters).toMatchObject({ priority: { spd: 3 }, statFilters });
+    const bounded = landed({ ...blank(), statFilters });
+    expect(bounded.filters).toMatchObject({ priority: { atk: 3 }, statFilters });
+    expect(bounded.build?.pieceUids[0]).toBe("w1");
+  });
+
+  it("a hero who can't crit, weighted on crit alone, still has no priority", () => {
+    expect(landed(withPriority({ critRate: 3 }), { reco: { weights: { atk: 2 }, noCrit: true } }).filters.priority).toEqual({ critRate: 3, atk: 2 });
+  });
+
+  it("a member removed during the pass stays out", () => {
+    const t = { ...team(), members: team().members.slice(1) };
+    expect(landMember(t, done).members.map((m) => [m.heroUid, m.build])).toEqual([["ma", null], ["ro", null], ["vl", null]]);
   });
 });
 

@@ -13,9 +13,9 @@ import { effectiveCharacter } from "@gear-solver/core";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { recoPriorityOf } from "../../lib/reco/recoPriority.js";
-import { runTeamBuild, teamBuildNotice, type TeamBuildSummary } from "../../lib/teams/buildTeam.js";
+import { landMember, runTeamBuild, teamBuildNotice, type TeamBuildSummary } from "../../lib/teams/buildTeam.js";
 import { teamPassivesReader } from "../../lib/teams/teamPassives.js";
-import { clearBuild, retainBuild, setMemberFilters, updateTeam, type LooseGems, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
+import { updateTeam, type LooseGems, type PlanPart, type Team, type TeamMember } from "../../lib/teams/teams.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { planHeroes, planOf, planOrder, planOutside, PART_NAME, WORLD_BOSS_MODE } from "../../lib/teams/worldBossPlan.js";
@@ -139,11 +139,9 @@ export function useTeamBuild({ teams, setTeams, inventory, game, userGeasLevels,
             progress.set(ZERO_SOLVE_COUNTS);
             setPass((p) => (p ? { ...p, teamId, heroUid, since: Date.now() } : p));
           },
-          onMemberDone: ({ heroUid, build, reason, filters, again }) => {
-            const land = (ts: Team[]) => updateTeam(ts, teamId, (t) => {
-              const next = filters ? setMemberFilters(t, heroUid, filters) : t;
-              return build ? retainBuild(next, heroUid, build) : clearBuild(next, heroUid);
-            });
+          onMemberDone: (member) => {
+            const { heroUid, reason, again } = member;
+            const land = (ts: Team[]) => updateTeam(ts, teamId, (t) => landMember(t, member));
             work = land(work);
             setTeams(land);
             if (!again) setPass((p) => (p ? { ...p, done: p.done + 1 } : p));

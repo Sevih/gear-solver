@@ -93,13 +93,13 @@ export interface MemberSolveRequest {
 export type MemberSolver = (req: MemberSolveRequest) => Promise<MemberSolveOutcome>;
 
 /** One member done: the build to retain (null = back to "no build"), why there
- *  is none, and the member's filters when the reco's weights were set. */
+ *  is none, and the reco's weights when they stood in for their priority. */
 export interface MemberBuilt {
   heroUid: string;
   build: TeamBuild | null;
   reason: string | null;
-  /** Set when the pass wrote the reco's weights as the member's priority. */
-  filters?: SolverFilters;
+  /** Set when the pass solved with the reco's weights as the member's priority. */
+  reco?: { weights: Priority; noCrit: boolean };
   /** Score without a priority nor reco weights: solved by CP this once. */
   cpFallback: boolean;
   /** Already done in this pass, built again to keep the turn order. */
@@ -160,6 +160,15 @@ function withPriority(filters: SolverFilters, weights: Priority): SolverFilters 
   return out;
 }
 
+/** A member's outcome in the list as it is by now. The reco's weights become
+ *  their priority only if they still have none: one set during the pass, and
+ *  any other filter, stays (GS-3). */
+export function landMember(team: Team, { heroUid, build, reco }: MemberBuilt): Team {
+  const filters = team.members.find((m) => m.heroUid === heroUid)?.filters;
+  const next = reco && filters && !hasScorePriority(filters.priority, reco.noCrit) ? setMemberFilters(team, heroUid, withPriority(filters, reco.weights)) : team;
+  return build ? retainBuild(next, heroUid, build) : clearBuild(next, heroUid);
+}
+
 /** Run the pass; resolves once every member is done or the pass stopped. */
 export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummary> {
   const { team, excludedPieces } = pass;
@@ -198,11 +207,12 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     let filters = member.filters;
     let runMode = mode;
     let cpFallback = false;
+    let reco: MemberBuilt["reco"];
     const noCrit = pass.cannotCrit?.(member.heroUid) ?? false;
     if (mode === "score" && !hasScorePriority(filters.priority, noCrit) && pass.recoPriority) {
       const weights = scoreRecoPriority(await pass.recoPriority(member.heroUid), noCrit);
       const decision = solveDecision({ mode, hasPriority: false, recoPriority: weights });
-      if (decision === "score-with-reco" && weights) filters = withPriority(filters, weights);
+      if (decision === "score-with-reco" && weights) { filters = withPriority(filters, weights); reco = { weights, noCrit }; }
       else if (decision === "cp-fallback") { runMode = "cp"; cpFallback = true; }
     }
     if (filters !== member.filters) working = setMemberFilters(working, member.heroUid, filters);
@@ -243,7 +253,7 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     if (build) summary.built.push(member.heroUid);
     else summary.noBuild.push({ heroUid: member.heroUid, reason: reason! });
     if (cpFallback) summary.cpFallback.push(member.heroUid);
-    pass.onMemberDone?.({ heroUid: member.heroUid, build, reason, ...(filters !== member.filters ? { filters } : {}), cpFallback });
+    pass.onMemberDone?.({ heroUid: member.heroUid, build, reason, ...(reco ? { reco } : {}), cpFallback });
     for (const a of again) pass.onMemberDone?.(a);
   }
   return summary;

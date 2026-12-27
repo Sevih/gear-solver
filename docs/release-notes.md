@@ -17,6 +17,10 @@
   Operation, World Boss, Guild Raid) is no longer offered, even when nobody wears it. **Not in a preset** in the filters does the
   same. The app knows a mode's lineups once you have opened its screen in the game with the capture plugin on.
 
+### Teams
+- **Build team keeps the filters you set while it runs**: a priority or a limit set on a member waiting for their turn is no longer
+  overwritten when the pass reaches them.
+
 ## [2.10.0] — 2026-12-26
 
 ### Launch

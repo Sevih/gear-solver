@@ -654,7 +654,7 @@ first, « Live now » on the current one (Chaos Rift and the Pursuit Operation h
 - **Build team** rebuilds the whole team at once, member 1 first: each member is solved with
   their own filters and mode (the one of their kept build, Score if they have none; without a
   priority, Score takes the weights of the hero's reco — or goes by CP when there are none — as
-  **SOLVE** does), on everything but your never-use pieces and the builds just kept for the members
+  **SOLVE** does; filters you change during the pass are kept, for the next one), on everything but your never-use pieces and the builds just kept for the members
   before them (and without a Talisman of the main stat a member before them just got), and the
   result their **Pick** rule chooses becomes their build: the best Damage, DPS, EHP or EHP × SPD
   among the results, or the first by Score — by default the class's (Striker, Ranger, Mage:
