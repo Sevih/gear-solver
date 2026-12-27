@@ -26,12 +26,13 @@ export type AdmissionRequest = Pick<SolveRequest, "game" | "inventory" | "filter
 
 /** The pieces of `gear` that open a slot's pool. `locked`: the player settled
  *  the slot, no prune touches it. « Keep current » holds the piece worn there
- *  (the solver then only fills the empty slots, Talisman and gems aside); a slot
- *  left empty (`options.emptySlots`) has none. */
-export function openPoolOf(req: Pick<AdmissionRequest, "filters" | "heroUid">, allow: PoolAdmission["allow"], gear: readonly GearPiece[], slot: string): { pool: GearPiece[]; locked: boolean } {
+ *  (the solver then only fills the empty slots, gems aside), but not a Talisman
+ *  whose main stat a teammate placed before took: the build would come out
+ *  stale; a slot left empty (`options.emptySlots`) has none. */
+export function openPoolOf(req: Pick<AdmissionRequest, "filters" | "heroUid" | "reservedTalismanMains">, allow: PoolAdmission["allow"], gear: readonly GearPiece[], slot: string): { pool: GearPiece[]; locked: boolean } {
   const { emptySlots, keepCurrent } = req.filters.options;
   if ((emptySlots as readonly string[] | undefined)?.includes(slot)) return { pool: [], locked: true };
-  const worn = keepCurrent ? gear.find((g) => g.slot === slot && g.equippedBy === req.heroUid) : undefined;
+  const worn = keepCurrent ? gear.find((g) => g.slot === slot && g.equippedBy === req.heroUid && !(slot === "ooparts" && mainStatKeysOf(g).some((s) => req.reservedTalismanMains?.includes(s)))) : undefined;
   return worn ? { pool: [worn], locked: true } : { pool: gear.filter((g) => allow(g, slot)), locked: false };
 }
 

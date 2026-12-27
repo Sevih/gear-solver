@@ -74,12 +74,12 @@ function team(): Team {
 }
 
 /** A member's Optimizer solve in team context, CHD as priority. */
-async function solve(inv: Inventory, heroUid: "A" | "B"): Promise<{ builds: SolveBuild[]; poolSizes: PoolSizes; mainExcludes: unknown }> {
+async function solve(inv: Inventory, heroUid: "A" | "B", keepCurrent = false): Promise<{ builds: SolveBuild[]; poolSizes: PoolSizes; mainExcludes: unknown }> {
   const ctx = teamContextOf([team()], { teamId: "t1", heroUid }, new Set(), new Map(inv.gear.map((g) => [g.uid, g])))!;
   const base = filterDefaults("classic", false);
   const filters = {
     ...base, priority: { critDmg: 1 },
-    options: { ...base.options, reforgeMode: "disable" as const, allowBrokenSets: true },
+    options: { ...base.options, reforgeMode: "disable" as const, allowBrokenSets: true, keepCurrent },
   };
   const scope = teamSolveScope(
     { filters, heroPriority: {}, excludedPieceUids: undefined, worklistClaims: undefined, presetHolds: undefined, targetPresetNum: null },
@@ -124,5 +124,18 @@ describe("team context — one Talisman main stat per team", () => {
     expect(first.builds.length).toBeGreaterThan(0);
     expect(first.poolSizes.talisman!.mainExcluded).toBeUndefined();
     expect(["tA", "tC"]).toContain(talismanOf(first.builds[0]!));
+  });
+
+  it("« Keep current » doesn't hold a Talisman whose main stat member 1 took; the other pieces stay", async () => {
+    const inv = (main: "defPct" | "critDmg"): Inventory => {
+      const i = inventory(main);
+      return { ...i, gear: i.gear.map((g) => (g.uid === "tC" ? { ...g, equippedBy: "B" } : g)) };
+    };
+    const kept = await solve(inv("defPct"), "B", true);
+    expect(kept.builds.length).toBeGreaterThan(0);
+    expect(kept.builds.every((b) => talismanOf(b) === "tC")).toBe(true);
+    const taken = await solve(inv("critDmg"), "B", true);
+    expect(taken.builds.length).toBeGreaterThan(0);
+    expect(taken.builds.every((b) => talismanOf(b) === "tD")).toBe(true);
   });
 });
