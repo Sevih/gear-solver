@@ -5,18 +5,22 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tsImpl from "../src/data-sync.js";
-import { OPTIONAL_SOLVER_FILES, SOLVER_FILES, syncGameData } from "../src/data-sync.js";
+import { OPTIONAL_SOLVER_FILES, seedDerived, SOLVER_FILES, syncGameData } from "../src/data-sync.js";
 
-// `writeFileSync` that fails for the paths `fsFault.failWrite` picks — a
+// `writeFileSync` and `renameSync` that fail for the paths `fsFault` picks — a
 // read-only folder can't be made portably (the CI also runs on Windows).
-const fsFault = vi.hoisted(() => ({ failWrite: null as ((path: string) => boolean) | null }));
+const fsFault = vi.hoisted(() => ({ failWrite: null as ((path: string) => boolean) | null, failRename: null as ((to: string) => boolean) | null }));
 vi.mock("node:fs", async (importOriginal) => {
   const real = await importOriginal<typeof import("node:fs")>();
   const writeFileSync: typeof real.writeFileSync = (file, ...rest) => {
     if (fsFault.failWrite?.(String(file))) throw Object.assign(new Error(`EACCES: permission denied, open '${String(file)}'`), { code: "EACCES" });
     real.writeFileSync(file, ...rest);
   };
-  return { ...real, default: { ...real, writeFileSync }, writeFileSync };
+  const renameSync: typeof real.renameSync = (from, to) => {
+    if (fsFault.failRename?.(String(to))) throw Object.assign(new Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+    real.renameSync(from, to);
+  };
+  return { ...real, default: { ...real, writeFileSync, renameSync }, writeFileSync, renameSync };
 });
 
 const OLD_SHA = "a".repeat(40);
@@ -48,7 +52,7 @@ function stubRemote(remoteHash: string, extra: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => { vi.stubEnv("OUTERPEDIA_NO_CHECKOUT", "1"); });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); fsFault.failWrite = null; });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); fsFault.failWrite = null; fsFault.failRename = null; });
 
 describe("syncGameData — REPO mode", () => {
   it("says there is no network when nothing answers, not when GitHub refuses", async () => {
@@ -264,16 +268,55 @@ describe("syncGameData — an optional table the cache lacks, at an unchanged ha
   });
 });
 
+describe("a broken or outdated cache", () => {
+  it("a table cut short is downloaded again, though the data hash didn't move", async () => {
+    const { derivedDir, shaStateFile } = cache("h1");
+    writeFileSync(shaStateFile, JSON.stringify({ sha: NEW_SHA, resolvedAt: 0 }));
+    writeFileSync(join(derivedDir, "characters.json"), '{"1": {"na');
+    stubRemote("h1");
+    expect((await syncGameData({ derivedDir, shaStateFile, force: false })).status).toBe("synced");
+    expect(JSON.parse(readFileSync(join(derivedDir, "characters.json"), "utf-8"))).toEqual({ from: "remote" });
+  });
+
+  /** The tables shipped with the app. */
+  function bundle(hash: string, builtAt: string): string {
+    const dir = mkdtempSync(join(tmpdir(), "gs-bundle-"));
+    for (const f of SOLVER_FILES) writeFileSync(join(dir, f), '{"from":"app"}');
+    writeFileSync(join(dir, "version.json"), JSON.stringify({ hash, builtAt }));
+    return dir;
+  }
+  const from = (derivedDir: string) => readFileSync(join(derivedDir, "characters.json"), "utf-8");
+
+  it("the app's own tables replace a cache older than them, and the synced commit is forgotten", () => {
+    const c = cache("h1"); // built 2026-01-01
+    expect(seedDerived({ bundled: bundle("h0", "2025-12-01"), ...c })).toBeNull();
+    expect(seedDerived({ bundled: bundle("h1", "2026-03-01"), ...c })).toBeNull();
+    expect(from(c.derivedDir)).toBe("{}");
+    expect(seedDerived({ bundled: bundle("h2", "2026-03-01"), ...c })).toMatch(/newer/);
+    expect(from(c.derivedDir)).toBe('{"from":"app"}');
+    expect(existsSync(c.shaStateFile)).toBe(false);
+    expect(readdirSync(c.derivedDir).filter((f) => f.endsWith(".tmp"))).toEqual([]);
+  });
+
+  it("they also fill an empty folder, and repair a broken table even when older", () => {
+    const c = cache("h1");
+    writeFileSync(join(c.derivedDir, "characters.json"), "{");
+    expect(seedDerived({ bundled: bundle("h0", "2025-12-01"), ...c })).toMatch(/seeded/);
+    expect(from(c.derivedDir)).toBe('{"from":"app"}');
+    const empty = join(mkdtempSync(join(tmpdir(), "gs-seed-")), "derived");
+    expect(seedDerived({ bundled: bundle("h0", "2025-12-01"), derivedDir: empty, shaStateFile: c.shaStateFile })).toMatch(/seeded/);
+    expect(from(empty)).toBe('{"from":"app"}');
+  });
+});
+
 /** Temp files left in `derivedDir`. */
 const leftoverTmps = (derivedDir: string) => readdirSync(derivedDir).filter((f) => f.endsWith(".tmp"));
 
 describe("syncGameData — version.json is the commit marker", () => {
-  it("a rename failure mid-sync is an error status that names it, old data hash in place", async () => {
+  it("a rename failure mid-sync is an error status that names it, every table as it was", async () => {
     const { derivedDir, shaStateFile } = cache("h1");
     stubRemote("h2");
-    // A non-empty directory where a table goes makes its rename fail.
-    rmSync(join(derivedDir, "trust-character.json"));
-    mkdirSync(join(derivedDir, "trust-character.json", "x"), { recursive: true });
+    fsFault.failRename = (to) => to === join(derivedDir, "trust-character.json");
     const r = await syncGameData({ derivedDir, shaStateFile, force: false });
     expect(r.status).toBe("error");
     expect(r.message).toMatch(/^could not write trust-character\.json to the game data folder \(\w+\); keeping the cached data$/);
@@ -281,6 +324,8 @@ describe("syncGameData — version.json is the commit marker", () => {
     // instead of trusting a half-written tree as "fresh".
     expect(JSON.parse(readFileSync(join(derivedDir, "version.json"), "utf-8")).hash).toBe("h1");
     expect(JSON.parse(readFileSync(shaStateFile, "utf-8")).sha).toBe(OLD_SHA);
+    // The tables replaced before it are put back.
+    for (const f of SOLVER_FILES) if (f !== "version.json") expect(readFileSync(join(derivedDir, f), "utf-8"), f).toBe("{}");
     expect(leftoverTmps(derivedDir)).toEqual([]);
   });
 });

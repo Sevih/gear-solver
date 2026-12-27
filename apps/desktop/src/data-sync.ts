@@ -47,7 +47,7 @@
  *
  * Electron-free (paths passed in) so the Vite config can import it.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findOuterpediaCheckout } from "./outerpedia-checkout.js";
 import { askLatestSha, fetchRepoFile, readShaState, writeShaState } from "./repo-source.js";
@@ -164,12 +164,16 @@ let tmpCounter = 0;
  *  given, into `derivedDir` in two steps: every body to a sibling temp file
  *  first, then the renames, version.json last — its hash is what the next
  *  launch compares, so it must never claim tables a failed write didn't
- *  deliver. Returns null when done, else why, naming the file; the temp files
- *  are removed. Never throws. */
+ *  deliver. A rename that fails puts the tables already replaced back: never
+ *  half of one snapshot and half of another. Returns null when done, else why,
+ *  naming the file; the temp files are removed. Never throws. */
 function commitFiles(derivedDir: string, tables: ReadonlyMap<string, string>, version: string | null): string | null {
   const files = [...tables];
   if (version != null) files.push(["version.json", version]);
   const tmps = new Map<string, string>();
+  /** Each file replaced → the copy of what it held (null: it wasn't there). */
+  const replaced = new Map<string, string | null>();
+  const removeTmps = () => { for (const tmp of [...tmps.values(), ...replaced.values()]) if (tmp) try { rmSync(tmp, { force: true }); } catch { /* best-effort */ } };
   let current = "";
   try {
     for (const [f, body] of files) {
@@ -180,12 +184,27 @@ function commitFiles(derivedDir: string, tables: ReadonlyMap<string, string>, ve
     }
     for (const [f] of files) {
       current = f;
-      renameSync(tmps.get(f)!, join(derivedDir, f));
+      const dst = join(derivedDir, f);
+      const old = `${dst}.${process.pid}.${tmpCounter++}.old.tmp`;
+      const existed = existsSync(dst);
+      if (existed) { tmps.set(`${f} (old)`, old); copyFileSync(dst, old); }
+      renameSync(tmps.get(f)!, dst);
       tmps.delete(f);
+      tmps.delete(`${f} (old)`);
+      replaced.set(f, existed ? old : null);
     }
+    removeTmps();
     return null;
   } catch (err) {
-    for (const tmp of tmps.values()) try { rmSync(tmp, { force: true }); } catch { /* best-effort */ }
+    for (const [f, old] of replaced) {
+      const dst = join(derivedDir, f);
+      try {
+        if (old) renameSync(old, dst);
+        else rmSync(dst, { force: true });
+        replaced.delete(f);
+      } catch { /* the next sync repairs it: version.json still names the old data */ }
+    }
+    removeTmps();
     const code = (err as NodeJS.ErrnoException).code ?? (err instanceof Error ? err.message : String(err));
     return `could not write ${current} to the game data folder (${code})`;
   }
@@ -209,11 +228,41 @@ function refreshVersionStamp(derivedDir: string, body: Buffer | string): string 
   return cur.toString() !== next ? commitFiles(derivedDir, new Map(), next) : null;
 }
 
-/** A usable cache holds every required artifact of the list: one missing
- *  table (a half-seeded or hand-pruned folder) is neither "fresh" nor an
- *  offline fallback. An optional one may be missing. */
-function cacheComplete(derivedDir: string): boolean {
-  return SOLVER_FILES.every((f) => isOptional(f) || existsSync(join(derivedDir, f)));
+/** A usable cache holds every required artifact of the list, each readable
+ *  JSON: one missing (a half-seeded or hand-pruned folder) or cut short (a full
+ *  disk, a power cut) is neither "fresh" nor an offline fallback. An optional
+ *  one may be missing, not broken. */
+function cacheUsable(derivedDir: string): boolean {
+  return SOLVER_FILES.every((f) => {
+    const file = join(derivedDir, f);
+    if (!existsSync(file)) return isOptional(f);
+    try { JSON.parse(readFileSync(file, "utf-8")); return true; } catch { return false; }
+  });
+}
+
+/** When a derived tree was built (`version.json`), in ms; 0 when unknown. */
+function builtAtOf(dir: string): number {
+  try { return Date.parse((JSON.parse(readFileSync(join(dir, "version.json"), "utf-8")) as { builtAt?: string }).builtAt ?? "") || 0; } catch { return 0; }
+}
+
+/** Copy the tables shipped with the app (`bundled`) over the cache when it can't
+ *  be used, or holds older data than they do: an app just updated, or a broken
+ *  file, needs no network. Forgets the synced commit, which named other tables.
+ *  Returns what it did, for the journal; null when there was nothing to do. */
+export function seedDerived(opts: { bundled: string; derivedDir: string; shaStateFile: string }): string | null {
+  const { bundled, derivedDir, shaStateFile } = opts;
+  if (!existsSync(join(bundled, "version.json"))) return null;
+  mkdirSync(derivedDir, { recursive: true });
+  const usable = cacheUsable(derivedDir);
+  if (usable && (readVersionHash(bundled) === readVersionHash(derivedDir) || builtAtOf(bundled) <= builtAtOf(derivedDir))) return null;
+  const tables = new Map<string, string>();
+  for (const f of SOLVER_FILES) {
+    if (f !== "version.json" && existsSync(join(bundled, f))) tables.set(f, readFileSync(join(bundled, f), "utf-8"));
+  }
+  const unwritten = commitFiles(derivedDir, tables, readFileSync(join(bundled, "version.json"), "utf-8"));
+  if (unwritten) throw new Error(unwritten);
+  rmSync(shaStateFile, { force: true });
+  return usable ? "game data shipped with the app is newer than the cache: copied" : "seeded derived from bundle";
 }
 
 /** The optional tables this app knows that the cache lacks. */
@@ -278,7 +327,7 @@ export function syncGameData(opts: SyncOptions): Promise<SyncResult> {
 async function runSync(opts: SyncOptions): Promise<SyncResult> {
   const { derivedDir, shaStateFile, force, repoRoot = null, supportedSchema = SUPPORTED_SOLVER_SCHEMA } = opts;
   mkdirSync(derivedDir, { recursive: true });
-  const derivedReady = cacheComplete(derivedDir);
+  const derivedReady = cacheUsable(derivedDir);
 
   // ── CHECKOUT mode ─────────────────────────────────────────────────────────
   const checkout = findSolverCheckout(repoRoot);

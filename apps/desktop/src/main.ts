@@ -15,7 +15,7 @@
  */
 import { app, BrowserWindow, dialog, Menu, shell } from "electron";
 import type { Server } from "node:http";
-import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { freemem } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,7 @@ import { APP_PORT, cpuCores, startServer } from "./server.js";
 import { startOnPort } from "./port-conflict.js";
 import { setupAutoUpdate } from "./updater.js";
 import { dlog, dwarn, logToFile } from "./log.js";
-import { syncGameData } from "./data-sync.js";
+import { seedDerived, syncGameData } from "./data-sync.js";
 import { BUNDLED_DERIVED, CACHE_ROOT, CAPTURE_OUT, DERIVED, IMG_CACHE_DIR, REPO_ROOT, REPO_SHA_STATE } from "./paths.js";
 import { getCurrentRef, readShaState, setCurrentRef } from "./repo-source.js";
 import { prefetchImages } from "./img-cache.js";
@@ -180,10 +180,11 @@ if (!app.requestSingleInstanceLock()) {
     // The emulator capture source is gone: drop what it left in userData (its
     // CA with the private key, mitmdump, …). No-op once done.
     for (const p of removeEmulatorLeftovers(app.getPath("userData"), CAPTURE_OUT)) dlog("server", `removed emulator leftover ${p}`);
-    // Prod first-launch seed: copy the bundled derived tree into the writable
-    // cache so the renderer has working data before any network round-trip.
-    if (!IS_DEV && !existsSync(join(DERIVED, "characters.json")) && existsSync(BUNDLED_DERIVED)) {
-      try { cpSync(BUNDLED_DERIVED, DERIVED, { recursive: true }); dlog("server", "seeded derived from bundle"); }
+    // Prod seed: the bundled derived tree into the writable cache, on the first
+    // launch, after an update that ships newer data, or over a broken file, so
+    // the renderer has working data before any network round-trip.
+    if (!IS_DEV) {
+      try { const did = seedDerived({ bundled: BUNDLED_DERIVED, derivedDir: DERIVED, shaStateFile: REPO_SHA_STATE }); if (did) dlog("server", did); }
       catch (err) { dwarn("server", "derived seed failed:", err instanceof Error ? err.message : String(err)); }
     }
     // Seed the data-SHA display from the last sync before serving anything.
@@ -222,13 +223,7 @@ if (!app.requestSingleInstanceLock()) {
     if (line) dwarn("server", line);
   });
 
-  app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
-  });
-
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) void createWindow();
-  });
+  app.on("window-all-closed", () => app.quit());
 }
 
 // On quit: close the embedded HTTP server.
