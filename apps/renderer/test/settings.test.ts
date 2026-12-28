@@ -244,7 +244,7 @@ describe("DisplayPane — the settings applied at once", () => {
 
 describe("SettingsModal — reopens on the last pane, Setup until onboarding is done", () => {
   const modal = (onboardingDone: boolean) => renderToStaticMarkup(createElement(SettingsModal, {
-    open: true, onClose: () => {}, onboardingDone, onResetOnboarding: () => {},
+    open: true, onClose: () => {}, onboardingDone, onResetOnboarding: () => {}, onImportFiles: () => {},
     onSyncData: async () => ({}) as never, onStatus: () => {}, status: "",
     debugStatLocks: false, onToggleDebugStatLocks: () => {}, debugSolver: false, onToggleDebugSolver: () => {},
     solver: recordingSolver().solver, display: recordingDisplay().display,

@@ -612,6 +612,7 @@ export function App() {
         onSteamLaunch={() => void runSteamLaunch()}
         steamBusy={running !== "none"}
         onResetOnboarding={() => { onboardingGate.reset(); setOnboardingDone(false); }}
+        onImportFiles={(input) => void onFiles(input)}
         onAfterWipe={() => void refreshInventory("Wiped captured data")}
         onSyncData={syncGameData}
         onStatus={report}

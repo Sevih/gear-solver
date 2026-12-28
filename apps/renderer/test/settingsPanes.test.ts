@@ -59,7 +59,7 @@ function modal(pane: SettingsPane): string {
   stubStorage({ "gs.settings.pane": JSON.stringify(pane) });
   const { rec } = recorder();
   return renderToStaticMarkup(createElement(SettingsModal, {
-    open: true, onClose: noop, onboardingDone: true, onResetOnboarding: noop,
+    open: true, onClose: noop, onboardingDone: true, onResetOnboarding: noop, onImportFiles: noop,
     onSyncData: async () => ({}) as never, onStatus: noop, status: "",
     debugStatLocks: false, onToggleDebugStatLocks: noop, debugSolver: false, onToggleDebugSolver: noop,
     solver: solverSettings(rec), display: displaySettings(rec), heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: noop },
@@ -112,6 +112,12 @@ describe("SettingsModal — seven panes", () => {
     expect(h).toContain(SETTINGS.debugSolver.label);
     expect(h).toContain("Reset onboarding prompt");
     expect(h).toContain("Logs (0 lines)");
+  });
+
+  it("Data & updates: files can be imported with a capture already loaded", () => {
+    const html = modal("data");
+    expect(html).toContain("Import files");
+    expect(html).toMatch(/<input type="file"[^>]*multiple/);
   });
 
   it("Data & updates: the update card and the game data version, no onboarding reset", () => {

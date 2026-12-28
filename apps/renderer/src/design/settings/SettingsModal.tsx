@@ -65,6 +65,8 @@ interface Props {
   /** Reset the onboarding flag (so the modal re-pops on next launch). The
    *  parent owns the persisted state, hence the indirection. */
   onResetOnboarding: () => void;
+  /** Import snapshot files picked by hand (App reports the outcome). */
+  onImportFiles: (input: HTMLInputElement) => void;
   /** Refresh the inventory after a destructive action (wipe captured). */
   onAfterWipe?: () => void;
   /** "Sync game data" — App's single sync path (syncs + re-imports, no reload;
@@ -127,7 +129,7 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; icon: ReactNode }> =
 ];
 
 export function SettingsModal({
-  open, onClose, onboardingDone, openOn = null, onReady, onResetOnboarding, onAfterWipe, onSyncData, onStatus, status,
+  open, onClose, onboardingDone, openOn = null, onReady, onResetOnboarding, onImportFiles, onAfterWipe, onSyncData, onStatus, status,
   debugStatLocks, onToggleDebugStatLocks, debugSolver, onToggleDebugSolver,
   solver, display, heroes, update, onCheckUpdate, onInstallUpdate, steam, onRefreshSteam, onSteamInstall, onSteamLaunch, steamBusy, log, onClearLog,
 }: Props) {
@@ -244,7 +246,7 @@ export function SettingsModal({
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto px-4.5 py-4">
               {tab === "setup"  && <SteamSetupPane steam={steam} loading={loading} busy={steamBusy} onInstall={onSteamInstall} onLaunch={onSteamLaunch} onProbe={() => void probe()} onStatus={onStatus} />}
-              {tab === "data"   && <DataPane update={update} onCheckUpdate={onCheckUpdate} onInstallUpdate={onInstallUpdate} syncing={syncing} onSync={() => void runDataSync()} onAfterWipe={onAfterWipe} onStatus={onStatus} />}
+              {tab === "data"   && <DataPane update={update} onCheckUpdate={onCheckUpdate} onInstallUpdate={onInstallUpdate} syncing={syncing} onSync={() => void runDataSync()} onImportFiles={onImportFiles} onAfterWipe={onAfterWipe} onStatus={onStatus} />}
               {tab === "solver" && <SolverPane solver={solver} showAdvanced={showAdvanced} onToggleAdvanced={() => setShowAdvanced((v) => !v)} />}
               {tab === "display" && <DisplayPane display={display} />}
               {tab === "heroes" && <HeroesPane heroes={heroes} />}

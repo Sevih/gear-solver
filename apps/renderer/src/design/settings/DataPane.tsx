@@ -1,7 +1,9 @@
 /**
  * Settings › Data & updates — the update center (app version, check and
- * install), the game data version, game data sync and the captured-data wipe.
+ * install), the game data version, game data sync, the import of snapshot
+ * files and the captured-data wipe.
  */
+import { useRef } from "react";
 import { useDataVersion } from "../../hooks/useDataVersion.js";
 import { dataVersionLabel } from "../../lib/dataVersion.js";
 import type { UpdateStatus } from "../../lib/update.js";
@@ -10,7 +12,7 @@ import { useConfirmClick } from "./useConfirmClick.js";
 import { SectionStrip, DataAction } from "./SettingsControls.js";
 
 export function DataPane({
-  update, onCheckUpdate, onInstallUpdate, syncing, onSync, onAfterWipe, onStatus,
+  update, onCheckUpdate, onInstallUpdate, syncing, onSync, onImportFiles, onAfterWipe, onStatus,
 }: {
   /** App update status, polled by App (hooks/useAppUpdate.ts). */
   update: UpdateStatus;
@@ -18,10 +20,13 @@ export function DataPane({
   onInstallUpdate: () => void;
   syncing: boolean;
   onSync: () => void;
+  /** Read snapshot files picked by hand (App's manual import). */
+  onImportFiles: (input: HTMLInputElement) => void;
   onAfterWipe?: () => void;
   onStatus: (message: string) => void;
 }) {
   const [wipeArmed, confirmWipe] = useConfirmClick();
+  const filesRef = useRef<HTMLInputElement>(null);
   // Read-only stamp of the loaded derived-data snapshot (data/derived/version.json,
   // written by build.mjs). Fetched once on open; absent on data built before the
   // stamp existed → renders an em-dash.
@@ -41,6 +46,22 @@ export function DataPane({
         actionLabel={syncing ? "Syncing…" : "Sync"}
         disabled={syncing}
         onClick={onSync}
+      />
+      <SectionStrip title="Captured account" />
+      <DataAction
+        label="Import files"
+        description="Load an account from snapshot files, for a PC without the capture: pick user_item.json, and user_character.json with it. When the game is running or a capture is already there, nothing is overwritten: the imported account shows until the app closes or the game sends yours again."
+        actionLabel="Import…"
+        onClick={() => filesRef.current?.click()}
+      />
+      <input
+        ref={filesRef}
+        type="file"
+        accept="application/json"
+        multiple
+        hidden
+        aria-label="Snapshot files to import"
+        onChange={(e) => onImportFiles(e.currentTarget)}
       />
       <DataAction
         label="Wipe captured data"
