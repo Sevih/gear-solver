@@ -11,6 +11,24 @@
 
 ## Items de backlog clôturés (index)
 
+### 🖱️ Petits points d'interface (sevih, 2026-12-28)
+
+**Optimizer**
+- ✅ Rouvre sur le dernier héros (`gs.builder.hero`, hors sauvegarde) ; Entrée lance le calcul, jamais depuis un champ, un bouton ou avec une fenêtre ouverte (`enterStartsSolve`).
+- ✅ « Save filters » sans build calculé.
+- ✅ Les gemmes d'une pièce « Never use » sortent du pool (solveur, équipes, « Build team », Re-optimize, gemmes d'EE des presets). L'EE du héros lui-même fait exception : tous ses builds la gardent.
+- ✅ Une ligne quand le héros n'a pas de rang ; « to do » en +10R9 dit d'ascender d'abord ; Solve grisé pendant « Build team », avec la raison.
+
+**Gear**
+- ✅ Recherche au-dessus de la grille (`SearchField`), comptée à part du bouton Filter ; dans la fenêtre, elle ne reste que pour une règle de Scrap.
+- ✅ Échap et un clic dehors appliquent les filtres en cours ; Cancel et la croix les abandonnent.
+- ✅ Filtre « Never use only » (Pieces et Scrap), défilement jusqu'à la pièce demandée, et « Back to the previous filters » après un clic d'Overview (`gs.inv.before`, le temps de la session).
+
+**Heroes, Presets, Worklist, Settings**
+- ✅ Tous les presets d'une même tenue, sans nom compris ; un clic ouvre le preset. Le cadenas du jeu sur les petites images.
+- ✅ Worklist : Remove en deux clics, une ligne cochée sort du compte.
+- ✅ Import de fichiers toujours présent dans Data & updates ; un message au premier import automatique du compte.
+
 ### 🧰 Tour de corrections (2026-12-27)
 
 **Solver**

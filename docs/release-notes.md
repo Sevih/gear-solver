@@ -12,7 +12,29 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### Optimizer
+- **Opens on your last hero**, and **Enter** starts the solve (not while you type in a field or have a window open).
+- **Save filters**: save a hero's filters without calculating a build first.
+- **"Never use" covers the gems too**: the gems set in a piece you marked "Never use" are no longer offered in builds.
+- A line tells you when the hero has no rank, so nothing is taken from your other heroes.
+- **To do** tells you to ascend first when a piece is +10 with its 9 reforges.
+- **Solve** is greyed out while Build team is running, and says why.
+
+### Gear
+- **Search above the grid**, without opening the filters.
+- **Your filters are no longer lost**: Escape or a click outside the filter window now applies what you picked. Cancel and the X
+  still drop it.
+- **Never use only**: a new filter to list the pieces you marked.
+- Opening a piece from another tab scrolls to it, and after a click in Overview a link brings your previous filters back.
+
+### Heroes, Presets and Worklist
+- **All the presets of the same gear are listed** on a hero, unnamed ones too. Click one to open it in Presets.
+- **The game's lock** shows on the small gear pictures.
+- **Remove in the Worklist takes two clicks**, and a line you ticked no longer counts as left to do.
+
+### Settings
+- **Import files** is always available in Settings › Data & updates.
+- A message tells you when your account comes in by itself for the first time.
 
 ## [2.11.0] — 2026-12-28
 
