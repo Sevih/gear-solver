@@ -49,7 +49,7 @@ describe("Optimizer toolbar — rows", () => {
 
   it("Solve is greyed out with the reason while Build team runs", () => {
     const solve = (html: string) => /<button[^>]*>Solve<\/button>/.exec(html)![0];
-    expect(solve(rows()[0])).not.toMatch(/disabled=""|title=/);
+    expect(solve(rows()[0])).not.toContain('disabled=""');
     const off = solve(rows(false, INITIAL_FILTERS, "WB is being built")[0]);
     expect(off).toContain('disabled=""');
     expect(off).toContain('title="WB is being built"');

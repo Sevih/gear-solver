@@ -72,6 +72,7 @@ import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { RecoBuildPicker } from "./RecoBuildPicker.js";
 import { FilterFooter } from "./FilterFooter.js";
 import { PromptDialog } from "./PromptDialog.js";
+import { enterStartsSolve } from "./enterSolve.js";
 import { useHeroLibrary } from "./useHeroLibrary.js";
 import { useRecoLoad, useRecoSolve } from "./useReco.js";
 import { useSolverSession } from "./useSolverSession.js";
@@ -179,6 +180,9 @@ interface BuilderScreenProps {
   /** Whether a solve is running here — App greys the Teams tab's "Build
    *  team" out meanwhile (one solve at a time). */
   onSolvingChange?: (solving: boolean) => void;
+  /** The Optimizer tab is the one shown (the screen stays mounted behind the
+   *  others): Enter then starts a solve. */
+  active?: boolean;
   /** Why no solve can start here now ("Build team" is running on the Teams
    *  tab), or null: SOLVE is greyed out with it. */
   solveBlocked?: string | null;
@@ -220,8 +224,17 @@ function startFiltersFor(uid: string | null, map: HeroFiltersMap, savedBuilds: S
 /* ─────────────────────────────────────────────────────────────────────────
  * Top-level layout
  * ───────────────────────────────────────────────────────────────────────── */
-export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, presetRules, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange, solveBlocked = null, onSolveEnd }: BuilderScreenProps) {
-  const [selectedUid, setSelectedUid] = useState<string | null>(initialHeroUid ?? null);
+export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, presetRules, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange, active = false, solveBlocked = null, onSolveEnd }: BuilderScreenProps) {
+  // The hero reopened on at the next launch (`gs.builder.hero`); the solve mode
+  // isn't kept, by choice (`useSolverSession`).
+  const [lastHero, setLastHero] = usePersistedState<string | null>("gs.builder.hero", null);
+  const [openHero] = useState(() => initialHeroUid ?? (typeof lastHero === "string" ? lastHero : null));
+  const [selectedUid, setSelectedUid] = useState<string | null>(openHero);
+  useEffect(() => { if (selectedUid) setLastHero(selectedUid); }, [selectedUid, setLastHero]);
+  // Not in this account (another capture loaded): no hero then.
+  useEffect(() => {
+    if (inventory && selectedUid && !inventory.characters.some((c) => c.uid === selectedUid)) setSelectedUid(null);
+  }, [inventory, selectedUid]);
   // Team context applies while the open hero is the member it names; the
   // filters loaded follow it (`sourceKey`: the member, else the preset, else
   // the hero).
@@ -255,7 +268,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // The hero defaults (Settings › Solver), read at a hero change only —
   // changing them leaves the open hero's filters as they are.
   const defaultsRef = useRef(filterDefaults(defaultReforgeMode, defaultRerollPotential));
-  const [filters, dispatch] = useReducer(solverFiltersReducer, initialHeroUid ?? null,
+  const [filters, dispatch] = useReducer(solverFiltersReducer, openHero,
     (uid: string | null) => (teamActive ? cloneFilters(teamActive.filters) : startFiltersFor(uid, heroFilters, savedBuildsMap, filterDefaults(defaultReforgeMode, defaultRerollPotential))));
   // What the hero is built for: the member's rule, the preset's, else the
   // class's — Damage once a target is picked by hand.
@@ -371,6 +384,18 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // SOLVE, with the reco's priority when the hero has none (`useRecoSolve`).
   const { solve, solveByCp, cancelRecoSolve, recoLoading, priorityBanner } = useRecoSolve({
     selected, selectedUidRef, game, inventory, filters, filtersRef, dispatch, startSolve, setSolveMode, onNotify,
+  });
+
+  // Enter = SOLVE, while this tab is shown (`enterStartsSolve`).
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!selected || solving || recoLoading || solveBlocked || !enterStartsSolve(e, document)) return;
+      e.preventDefault();
+      void solve(solveMode);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   });
 
   /** Whether any stat/rating band is set — gates the Filter button (nothing to

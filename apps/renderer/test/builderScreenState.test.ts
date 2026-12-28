@@ -231,6 +231,24 @@ describe("Builder — selection kept by reference across the client Filter", () 
   });
 });
 
+describe("Builder — reopens on the last hero", () => {
+  const plain = () => BuilderScreen({
+    inventory, game, userGeasLevels: null, userCodexLevel: null, heroPriority: {}, heroFilters: {}, onHeroFiltersChange: () => {},
+  });
+  const heroOf = () => find<ToolbarProps>(runtime.render(plain), BuilderToolbar).selectedUid;
+
+  it("kept at the next launch; none on a first install, nor when the account doesn't have them", () => {
+    expect(heroOf()).toBeNull();
+    find<ToolbarProps>(runtime.render(plain), BuilderToolbar).onSelect("h1");
+    expect(heroOf()).toBe("h1");
+    runtime.reset(); // relaunch, same storage
+    expect(heroOf()).toBe("h1");
+    local.set("gs.builder.hero", '"gone"');
+    runtime.reset();
+    expect(heroOf()).toBeNull();
+  });
+});
+
 describe("Builder — an empty table after a solve (R-249)", () => {
   const solvedEmpty = (end: () => void) => {
     find<ToolbarProps>(render(), BuilderToolbar).onSolve("cp");

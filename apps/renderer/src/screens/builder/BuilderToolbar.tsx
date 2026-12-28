@@ -345,7 +345,7 @@ function SolveButton({ solving, canSolve, blocked, loading, onSolve, onCancelSol
       type="button"
       onClick={onSolve}
       disabled={!canSolve || loading || blocked != null}
-      title={blocked ?? undefined}
+      title={blocked ?? "Enter also starts it, outside a field"}
       style={grad}
       className="h-9 shrink-0 rounded-lg px-5 text-[12px] font-bold uppercase tracking-wider text-[#06262b] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
     >
