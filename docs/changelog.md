@@ -9629,6 +9629,10 @@
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
 
+## [2.11.0] — 2026-12-28
+
+_(rien en attente — les nouvelles entrées de session se mettent ici)_
+
 ## [2.10.1] — 2026-12-27
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_

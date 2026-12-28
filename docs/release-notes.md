@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.11.0] — 2026-12-28
+
 ### Optimizer
 - **Tell the solver which buffs are up**: a new **Context** button, next to Target, with the **Buffs in force** (ATK, PEN, CHC, CHD, SPD,
   the boss's Decreased Defense or Marked). They count for every build, with or without a boss, whether an ally or the hero puts them
