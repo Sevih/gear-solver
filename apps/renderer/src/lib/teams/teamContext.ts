@@ -82,7 +82,7 @@ export function teamContextOf(
     filters: team.members[index]!.filters,
     ...(team.members[index]!.rule ? { rule: team.members[index]!.rule } : {}),
     exclusion: memberExclusion(team, target.heroUid, excludedPieces, outside),
-    gemReserved: reservedGemPieces(team, target.heroUid, outside),
+    gemReserved: reservedGemPieces(team, target.heroUid, outside, excludedPieces),
     gemReservedIds: reservedGemIds(team, target.heroUid, pieces, outside, loose),
     talismanMains: reservedTalismanMains(team, target.heroUid, pieces),
     talismanBuffs: teamTalismanBuffs(team, target.heroUid, pieces),
@@ -106,8 +106,8 @@ export interface SolveScope {
   worklistClaims: Record<string, string> | undefined;
   presetHolds: PresetHolds | undefined;
   targetPresetNum: number | null;
-  /** Talisman / EE uids whose gems stay out of the gem pool (a team member's
-   *  solve only). */
+  /** Talisman / EE uids whose gems stay out of the gem pool: the « Never use »
+   *  pieces, and in a team those the other members' builds hold. */
   gemReservedPieceUids?: ReadonlySet<string>;
   /** Gems out of the pool wherever they sit, one id per copy (same). */
   gemReservedIds?: readonly number[];
@@ -177,12 +177,13 @@ export function teamBuffsOf(team: Pick<TeamSolveRule, "talismanBuffs" | "passive
  *  the gem pool, the earlier members' Talisman mains out of the Talisman pool
  *  (not written to the member's `mainExcludes`), the other members' Talisman
  *  mains and the team passives counted in its stats, and no hero rank, Worklist claim, preset hold
- *  or target preset. Without a team, `scope` as is. */
+ *  or target preset. Without a team, `scope` as is, the gems of the
+ *  « Never use » pieces out. */
 export function teamSolveScope(
   scope: SolveScope,
   team: TeamSolveRule | null,
 ): SolveScope {
-  if (!team) return scope;
+  if (!team) return scope.excludedPieceUids?.size ? { ...scope, gemReservedPieceUids: scope.excludedPieceUids } : scope;
   const options = scope.filters.options;
   const ruled: SolverFilters = options.equippedScope === "all" ? scope.filters : { ...scope.filters, options: { ...options, equippedScope: "all" } };
   return {

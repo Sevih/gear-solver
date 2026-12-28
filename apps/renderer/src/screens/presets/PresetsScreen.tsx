@@ -128,6 +128,8 @@ interface PresetsScreenProps {
    *  `solverWorklistClaims`, as Builder / Builds get it) — the EE gem pool
    *  leaves a free piece reserved for another hero out. */
   worklistClaims?: Readonly<Record<string, string>>;
+  /** App's « Never use » pieces — their gems are never proposed for an EE. */
+  excludedPieces?: ReadonlySet<string>;
   /** Builder filters kept per hero (App-owned, written by the Builder at every
    *  change) — the hero's priority is read from them first (`priorityOf`). */
   heroFilters: HeroFiltersMap;
@@ -184,7 +186,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, heroFilters, presetFilters, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -231,8 +233,8 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
     if (!inventory) return null;
     const bases = heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds }));
     // Indexed: the cards and the Re-optimize window read many outfits (R-160).
-    return withGearIndex({ inventory, game, heroes: bases, savedBuilds, worklistClaims });
-  }, [inventory, game, userGeasLevels, userCodexLevel, heroFilters, savedBuilds, worklistClaims]);
+    return withGearIndex({ inventory, game, heroes: bases, savedBuilds, worklistClaims, excludedPieces });
+  }, [inventory, game, userGeasLevels, userCodexLevel, heroFilters, savedBuilds, worklistClaims, excludedPieces]);
   const cards = useMemo(() => rows.map((row) => {
     const stored = presetHeroesFor(presetHeroes, presetId(row.preset), roster);
     return { row, stored, classes: presetClasses(row, stored, (uid) => heroes.get(uid)?.cls ?? null) };

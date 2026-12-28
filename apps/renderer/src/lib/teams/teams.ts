@@ -287,12 +287,13 @@ export function memberExclusion(team: Team, heroUid: string, excludedPieces: Rea
 }
 
 /** The Talisman / EE uids whose gems a member's solve leaves out of its gem
- *  pool: the pieces of the builds retained by the team's OTHER members, placed
+ *  pool: the pieces excluded by hand (`excludedPieces`, « Never use ») and
+ *  those of the builds retained by the team's OTHER members, placed
  *  before or after (a member's retained build is theirs), never the member's
  *  own; an empty slot, or a build solved without gems, holds none. Only the Talisman and the EE carry gems —
  *  the other uids are inert in the gem pool. */
-export function reservedGemPieces(team: Team, heroUid: string, outside?: TeamOutside): Set<string> {
-  const out = new Set<string>(outside?.gems);
+export function reservedGemPieces(team: Team, heroUid: string, outside?: TeamOutside, excludedPieces: Iterable<string> = []): Set<string> {
+  const out = new Set<string>([...(outside?.gems ?? []), ...excludedPieces]);
   for (const m of team.members) {
     if (m.heroUid === heroUid || !m.build || m.build.noGems) continue;
     for (const uid of buildPieces(m.build)) out.add(uid);

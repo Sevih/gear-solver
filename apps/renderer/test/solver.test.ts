@@ -26,6 +26,7 @@ import { collapseTalismanVariants, compareBuilds, maxedFloorOf, meetsMaxedFloor,
 import { toUiPiece } from "../src/design/adapter.js";
 import type { SolveBuild, SolveFilters, SolveMode, SolveRequest } from "../src/lib/solver/types.js";
 import { calcBattlePower, makeCpEvaluator } from "../src/lib/solver/cp.js";
+import { teamSolveScope, type SolveScope } from "../src/lib/teams/teamContext.js";
 import { allocateGems, buildGemPool, gemSlotsOf, scoreGemPool, type ScoredGem } from "../src/lib/solver/gems.js";
 import { computeCheapRatings, computeScore, STAT_NORMS, STAT_TO_PRIORITY } from "../src/lib/solver/ratings.js";
 
@@ -249,6 +250,16 @@ describe("buildGemPool", () => {
     const reserved = buildGemPool(inv, { ...ALL_GEMS, reservedPieceUids: new Set(["t-m1", "ee-free", "t-mine"]) });
     expect([...reserved.keys()]).toEqual([15049]); // only the hero outside the team
     expect(buildGemPool(inv, { ...ALL_GEMS, reservedPieceUids: new Set() })).toEqual(without);
+  });
+
+  it("« Never use » pieces: their gems are out, but for the hero's own EE, which every build keeps", () => {
+    const never = { ...talismanWithGems([15001]), uid: "t-never", equippedBy: null };
+    const ownEe = { ...talismanWithGems([15004]), slot: "exclusive" as const, uid: "ee-own", equippedBy: "hero-a" };
+    const inv = { gear: [never, ownEe], characters: [], presets: [] } as Inventory;
+    const excludedPieceUids = new Set(["t-never", "ee-own"]);
+    const scope = teamSolveScope({ excludedPieceUids } as unknown as SolveScope, null);
+    expect(scope.gemReservedPieceUids).toBe(excludedPieceUids);
+    expect([...buildGemPool(inv, { ...ALL_GEMS, reservedPieceUids: scope.gemReservedPieceUids! }).keys()]).toEqual([15004]);
   });
 });
 

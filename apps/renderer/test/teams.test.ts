@@ -150,6 +150,7 @@ describe("teams — the piece rule", () => {
 
   it("the pieces whose gems a member leaves out: every other member's build, before or after, never their own", () => {
     expect(reservedGemPieces(t, "a")).toEqual(new Set(["w2", "w3", "h3"]));
+    expect(reservedGemPieces(t, "a", undefined, new Set(["never"]))).toEqual(new Set(["never", "w2", "w3", "h3"]));
     expect(reservedGemPieces(t, "b")).toEqual(new Set(["w1", "h1", "w3", "h3"]));
     expect(reservedGemPieces(t, "c")).toEqual(new Set(["w1", "h1", "w2"]));
   });
@@ -398,7 +399,7 @@ describe("teams — Optimizer context", () => {
     expect(ctx).toMatchObject({ teamId: "t1", teamName: "GR PCU Ep1", heroUid: "b", position: 2, size: 2 });
     expect(ctx.filters).toBe(t.members[1]!.filters);
     expect(ctx.exclusion).toEqual(new Set(["junk", "w1"]));
-    expect(ctx.gemReserved).toEqual(new Set(["w1"]));
+    expect(ctx.gemReserved).toEqual(new Set(["junk", "w1"]));
     expect(ctx.talismanMains).toEqual(new Map());
     expect(teamContextOf([t], { teamId: "t1", heroUid: "a" }, new Set(), pieces([]))!.gemReserved).toEqual(new Set());
     expect(teamContextOf([t], null, new Set(), pieces([]))).toBeNull();
@@ -411,7 +412,10 @@ describe("teams — Optimizer context", () => {
       filters: blank(), heroPriority: { a: 1 }, excludedPieceUids: new Set(["junk"]),
       worklistClaims: { p: "x" }, presetHolds: { pieces: {}, rank: {}, locked: [] } as unknown as SolveScope["presetHolds"], targetPresetNum: 3,
     };
-    expect(teamSolveScope(scope, null)).toBe(scope);
+    // Without a team: as is, but for the gems of the never-use pieces.
+    expect(teamSolveScope(scope, null)).toEqual({ ...scope, gemReservedPieceUids: scope.excludedPieceUids });
+    const bare = { ...scope, excludedPieceUids: undefined };
+    expect(teamSolveScope(bare, null)).toBe(bare);
     const exclusion = new Set(["w1"]);
     const gemReserved = new Set(["t9"]);
     const s = teamSolveScope(scope, { exclusion, gemReserved, talismanMains: new Map([["atkPct", "a"]]), talismanBuffs: [{ stat: "critDmg", value: 12, percent: true, fromBuff: true, heroUid: "c" }] });

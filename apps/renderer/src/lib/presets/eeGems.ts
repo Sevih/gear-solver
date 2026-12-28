@@ -45,7 +45,7 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   const presetUids = new Set(presetPieces.map((p) => p.uid));
   const pool = buildGemPool(
     { ...ctx.inventory, gear: ctx.inventory.gear.filter((g) => g.uid === ee.uid || (!g.equippedBy && !presetUids.has(g.uid))) },
-    { heroUid, equippedScope: "none", heroPriority: {}, excludedHeroes: new Set(), worklistClaims: ctx.worklistClaims },
+    { heroUid, equippedScope: "none", heroPriority: {}, excludedHeroes: new Set(), worklistClaims: ctx.worklistClaims, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) },
   );
   if (pool.size === 0) return null;
 

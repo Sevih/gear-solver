@@ -202,8 +202,8 @@ export interface SolveRequest {
    *  plain hero solve — then only the locks apply. */
   targetPresetNum?: number | null;
   /** Talisman / EE uids whose socketed gems stay out of the gem pool (never
-   *  the piece pools) — in team context, the pieces of the builds retained by
-   *  the team's other members (`reservedGemPieces`). Absent = none. */
+   *  the piece pools) — the « Never use » pieces and, in team context, those of
+   *  the builds retained by the team's other members (`reservedGemPieces`). Absent = none. */
   gemReservedPieceUids?: string[];
   /** Gems out of the pool wherever they sit, one id per copy — those the
    *  team's other builds take from a piece none of them wears

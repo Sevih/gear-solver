@@ -108,6 +108,11 @@ describe("bestEeGemsFor", () => {
     expect(free.ee).not.toContain(DMGUP6);
   });
 
+  it("a free « Never use » Talisman's gems are not proposed", () => {
+    const gems = bestEeGemsFor("B", row().presentPieces, { ...ctxWith([base("B")]), excludedPieces: new Set(["tFree"]) });
+    expect(gems?.ee ?? []).not.toContain(ATK6);
+  });
+
   it("a free EE reserved by the worklist for another hero is off limits; reserved for this hero, it's on offer", () => {
     const inv: Inventory = { ...INVENTORY, gear: [...GEAR, piece("exclusive", "eeFree", null, [], [CRC6, CRC6, 0, 0, 0])] };
     const ctx = (claims?: Record<string, string>): PresetEvalContext => ({

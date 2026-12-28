@@ -599,7 +599,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // better-ranked preset keeps stay on offer — a preset holds pieces, not gems
   // (`presetBlocked` gates the piece pool only, in `allow()`). In team context
   // the gems of the pieces retained by the team's other members are out,
-  // whoever wears them (`gemReservedPieceUids`).
+  // whoever wears them (`gemReservedPieceUids`); so are those of the
+  // « Never use » pieces, the hero's own EE apart.
   //
   // Once the priority is served, the slots it leaves free take the zero-score
   // gems by the `dmg` gain they bring the hero (`gemDmgGains`, weighed once on

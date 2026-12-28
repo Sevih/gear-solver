@@ -194,7 +194,7 @@ export async function runTeamBuild(pass: TeamBuildPass): Promise<TeamBuildSummar
     const { heroUid } = member;
     const outside = pass.outsideOf?.(from, heroUid);
     const exclusion = memberExclusion(from, heroUid, excludedPieces, outside);
-    const gemReserved = reservedGemPieces(from, heroUid, outside);
+    const gemReserved = reservedGemPieces(from, heroUid, outside, excludedPieces);
     const gemReservedIds = reservedGemIds(from, heroUid, pass.pieces, outside, pass.loose);
     const talismanMains = reservedTalismanMains(from, heroUid, pass.pieces);
     const talismanBuffs = teamTalismanBuffs(from, heroUid, pass.pieces);

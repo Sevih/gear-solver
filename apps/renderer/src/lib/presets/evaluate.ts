@@ -77,6 +77,8 @@ export interface PresetEvalContext {
    *  value): a Talisman / EE reserved by an unapplied worklist entry counts as
    *  worn by that hero in the EE gem pool (`bestEeGemsFor`). */
   worklistClaims?: Readonly<Record<string, string>>;
+  /** The « Never use » pieces: their gems are out of the EE gem pool. */
+  excludedPieces?: ReadonlySet<string>;
   /** The inventory's gear by uid (`withGearIndex`): an outfit is then read
    *  without scanning the inventory — Re-optimize presets reads up to
    *  Result count builds per preset (R-160). Absent: scanned. */

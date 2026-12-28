@@ -40,7 +40,9 @@ export interface GemPoolOptions {
   worklistClaims?: Record<string, string>;
   /** Talisman / EE uids whose socketed gems are out of the pool whoever wears
    *  them, the hero included — in team context, the pieces of the builds
-   *  retained by the team's other members (`reservedGemPieces`). Absent = none. */
+   *  retained by the team's other members (`reservedGemPieces`), and always
+   *  the « Never use » pieces. The hero's own EE is exempt: it is in every
+   *  build, whatever its mark. Absent = none. */
   reservedPieceUids?: ReadonlySet<string>;
   /** Gems already promised to another build, one id per copy: out of the pool
    *  wherever they sit (`reservedGemIds`). Absent = none. */
@@ -60,7 +62,7 @@ export function buildGemPool(inv: Inventory, opts: GemPoolOptions): Map<number, 
   const pool = new Map<number, number>();
   for (const g of inv.gear) {
     if (g.slot !== "ooparts" && g.slot !== "exclusive") continue;
-    if (opts.reservedPieceUids?.has(g.uid)) continue;
+    if (opts.reservedPieceUids?.has(g.uid) && !(g.slot === "exclusive" && g.equippedBy === opts.heroUid)) continue;
     // Owned by another hero — physically equipped or worklist-claimed — gated
     // like the piece pool. Selected hero is exempt (the user might tick
     // himself; that shouldn't drop his own gems).
