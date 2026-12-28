@@ -512,6 +512,15 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       },
     });
   };
+  const saveCurrentFilters = () => {
+    if (!selectedUid) return;
+    const placeholder = `Filters ${library.filterPresets.length + 1}`;
+    setNamePrompt({
+      title: "Save filters",
+      placeholder,
+      onConfirm: (name) => library.saveFilters(name.trim() || placeholder, filters),
+    });
+  };
   const restoreBuild = (b: SavedBuild) => {
     // Push the saved build to the results table (visual confirmation) AND
     // select it so the BottomGearBand renders its 8 pieces. Replaces the
@@ -1117,6 +1126,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           <RightSidebar
             canSave={selectedBuild != null}
             onSaveBuild={saveCurrentBuild}
+            onSaveFilters={selectedUid ? saveCurrentFilters : null}
             onSaveLocalPreset={saveLocalPreset}
             canGetPreset={selectedUid != null}
             onGetPreset={() => void getPreset()}

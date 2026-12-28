@@ -36,6 +36,7 @@ function ActionButton({
 export function RightSidebar({
   canSave,
   onSaveBuild,
+  onSaveFilters,
   onSaveLocalPreset,
   canGetPreset, onGetPreset, recoBusy, recoStatus,
   savedBuilds, onRestoreBuild, onRemoveBuild,
@@ -43,6 +44,8 @@ export function RightSidebar({
 }: {
   canSave: boolean;
   onSaveBuild: () => void;
+  /** Save the filters as they are, no build needed; null without a hero. */
+  onSaveFilters: (() => void) | null;
   /** Save the selected build's pieces as a local preset under `name` (Presets
    *  tab, never sent to the game). Returns the saved name, null if refused. */
   onSaveLocalPreset?: (name: string) => string | null;
@@ -60,12 +63,13 @@ export function RightSidebar({
 }) {
   return (
     <aside className="flex w-full shrink-0 flex-col gap-2">
-      <Panel foldId="library" title="Library" hint="Load reco pulls the outerpedia build reco for this hero (mains / sets / effects / substat priority). Save build also saves its filter set under the same name. Kept per hero, on this PC." width="w-full">
+      <Panel foldId="library" title="Library" hint="Load reco pulls the outerpedia build reco for this hero (mains / sets / effects / substat priority). Save build also saves its filter set under the same name; Save filters keeps the filters alone, solved or not. Kept per hero, on this PC." width="w-full">
         <div className="grid grid-cols-1 gap-1">
           <ActionButton tone="primary" disabled={!canGetPreset || recoBusy} onClick={onGetPreset}>
             {recoBusy ? "Loading reco…" : "Load reco"}
           </ActionButton>
           <ActionButton disabled={!canSave} onClick={onSaveBuild}>Save build + filter set</ActionButton>
+          <ActionButton disabled={!onSaveFilters} onClick={onSaveFilters ?? undefined}>Save filters</ActionButton>
           {onSaveLocalPreset && <SaveLocalPreset canSave={canSave} onSave={onSaveLocalPreset} />}
         </div>
         <RecoStatusLines recoStatus={recoStatus} />

@@ -68,7 +68,7 @@ describe("Panel with a foldId", () => {
 
   it("the Library, Saved builds and Filter sets fold one by one", () => {
     const html = inSide({ saved: true }, createElement(RightSidebar, {
-      canSave: false, onSaveBuild: () => {}, canGetPreset: false, onGetPreset: () => {}, recoBusy: false, recoStatus: null,
+      canSave: false, onSaveBuild: () => {}, onSaveFilters: null, canGetPreset: false, onGetPreset: () => {}, recoBusy: false, recoStatus: null,
       savedBuilds: [], onRestoreBuild: () => {}, onRemoveBuild: () => {}, presets: [], onLoadPreset: () => {}, onRemovePreset: () => {},
     }));
     expect(html).toContain('data-fold="library"');
@@ -77,9 +77,18 @@ describe("Panel with a foldId", () => {
     expect(html).toContain("No filter sets for this hero.");
   });
 
+  it("Save filters needs a hero, not a build", () => {
+    const side = (onSaveFilters: (() => void) | null) => inSide({}, createElement(RightSidebar, {
+      canSave: false, onSaveBuild: () => {}, onSaveFilters, canGetPreset: true, onGetPreset: () => {}, recoBusy: false, recoStatus: null,
+      savedBuilds: [], onRestoreBuild: () => {}, onRemoveBuild: () => {}, presets: [], onLoadPreset: () => {}, onRemovePreset: () => {},
+    }));
+    const off = (html: string) => /<button[^>]*\sdisabled=""[^>]*>Save filters</.test(html);
+    expect([off(side(null)), off(side(() => {}))]).toEqual([true, false]);
+  });
+
   it("R-154: the reco result sits in the Library's body — folded, the Builder shows it under the toolbar; the preset's line is above the results", () => {
     const props = {
-      canSave: false, onSaveBuild: () => {}, canGetPreset: true, onGetPreset: () => {}, recoBusy: false,
+      canSave: false, onSaveBuild: () => {}, onSaveFilters: null, canGetPreset: true, onGetPreset: () => {}, recoBusy: false,
       recoStatus: { tone: "error" as const, text: "Reco fetch failed" },
       savedBuilds: [], onRestoreBuild: () => {}, onRemoveBuild: () => {}, presets: [], onLoadPreset: () => {}, onRemovePreset: () => {},
     };
