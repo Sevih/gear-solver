@@ -3,7 +3,7 @@ import { accountStock, type AccountStock, type GameData, type GearPiece, type In
 import { useLineups } from "./hooks/useLineups.js";
 import { useChaosRift } from "./hooks/useChaosRift.js";
 import { useRiftPlayed } from "./hooks/useRiftPlayed.js";
-import { autoImport, keepManualImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, unknownGearNotice, type KeptGameData } from "./data.js";
+import { autoImport, keepManualImport, keptGameData, loadDataVersion, parseFiles, readManualFiles, firstCaptureNotice, unknownGearNotice, type KeptGameData } from "./data.js";
 import { streamCapture, getCaptureStatus, type CaptureStatus } from "./capture.js";
 import { getSteamStatus, launchSteamGame, type SteamStatus } from "./steam.js";
 import { applyBlockedReason } from "./equip.js";
@@ -388,6 +388,8 @@ export function App() {
    *  imports); an explicit one (Reload, after a write by the app, a data sync)
    *  seeds it first, or its next tick would import the same files again. */
   const unknownSaid = useRef("");
+  /** The last import found no capture: the next automatic one is the first. */
+  const noCapture = useRef(false);
   async function refreshInventory(label: string, seeded = false): Promise<string> {
     const [version] = await Promise.all([loadDataVersion(), seeded ? null : follower.reseed()]);
     const r = await autoImport(keptGameData(version, keptGame.current));
@@ -418,11 +420,14 @@ export function App() {
       const unknown = unknownGearNotice(r.inventory);
       if (unknown && unknownSaid.current !== unknown) notify(unknown);
       unknownSaid.current = unknown;
+      if (noCapture.current && label === "Steam capture") notify(firstCaptureNotice(r.inventory));
+      noCapture.current = false;
       if (label === "Auto-import") { setStatus(""); return ""; }
       const message = `${label} · ${r.game ? "stats resolved" : "engine-only fallback"}`;
       report(message);
       return message;
     }
+    noCapture.current = true;
     const message = r.game ? "Game data loaded - no capture found." : "No data. Install the capture plugin, then play to the lobby.";
     report(message);
     return message;

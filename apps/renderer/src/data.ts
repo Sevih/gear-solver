@@ -197,6 +197,13 @@ export function unknownGearNotice(inventory: Inventory): string {
   return `${n} piece${n === 1 ? " is" : "s are"} too new for the game data and ${n === 1 ? "isn't" : "aren't"} shown. Sync the game data in Settings; if ${n === 1 ? "it stays" : "they stay"} missing, the data isn't published yet.`;
 }
 
+/** Said once, when the account first comes in by itself: the app was open
+ *  with nothing captured. */
+export function firstCaptureNotice(inventory: Inventory): string {
+  const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  return `Your account is in: ${count(inventory.characters.length, "hero", "heroes")}, ${count(inventory.gear.length, "piece", "pieces")} of gear. From now on the app follows the game by itself.`;
+}
+
 /** The kept game data when the tables on disk still carry its hash (same
  *  content: nothing to fetch, and the same reference keeps every memo on
  *  `game`); undefined = load them. No stamp on disk = no proof: load. */

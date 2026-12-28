@@ -5,8 +5,8 @@
 //    loaded GameData (`keptGameData` + `autoImport(kept)`): none of the
 //    `/gamedata/*` tables is fetched again and the reference is the same.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GameData } from "@gear-solver/core";
-import { unknownGearNotice, autoImport, keptGameData } from "../src/data.js";
+import type { GameData, Inventory } from "@gear-solver/core";
+import { firstCaptureNotice, unknownGearNotice, autoImport, keptGameData } from "../src/data.js";
 import { SOLVER_STATS, statColumnsOfKey, visibleStatKey } from "../src/screens/builder/statColumns.js";
 
 describe("visibleStatKey — the stat columns, stable while only the bounds change", () => {
@@ -33,6 +33,14 @@ describe("visibleStatKey — the stat columns, stable while only the bounds chan
     const cols = statColumnsOfKey(key);
     expect(cols.map((s) => s.key).join(",")).toBe(key);
     expect(cols.every((s) => SOLVER_STATS.includes(s))).toBe(true);
+  });
+});
+
+describe("firstCaptureNotice — the account's first automatic import", () => {
+  it("says what came in, and that the app follows the game", () => {
+    const of = (heroes: number, gear: number) => firstCaptureNotice({ characters: Array(heroes).fill({}), gear: Array(gear).fill({}) } as unknown as Inventory);
+    expect(of(84, 1250)).toBe("Your account is in: 84 heroes, 1,250 pieces of gear. From now on the app follows the game by itself.");
+    expect(of(1, 1)).toContain("1 hero, 1 piece of gear");
   });
 });
 
