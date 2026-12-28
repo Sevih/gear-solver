@@ -2,7 +2,7 @@
  * Hero picker — the one way to pick heroes: `mode="single"` (searchable
  * combobox, the Builder toolbar and Presets' Reference / Associated) and
  * `mode="multi"` (checkbox list, the Builder's "Don't take from…"). Same
- * search (`heroSearchHaystack`), same rows (portrait + displayed name), same
+ * search (`heroesMatching`), same rows (portrait + displayed name), same
  * keys: ↓ opens, ↑/↓ move, Enter picks (single) or ticks (multi), Escape
  * closes. Callers pass the heroes already sorted (`heroListOrder`).
  */
@@ -12,7 +12,7 @@ import { effectiveCharacter } from "@gear-solver/core";
 import { CharacterPortrait } from "./EquipmentIcon.js";
 import { CrossedOut } from "./CrossedOut.js";
 import { cx } from "./cx.js";
-import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
+import { displayNameOf, heroesMatching } from "../lib/heroes/heroName.js";
 import { useClickOutside } from "../screens/builder/useClickOutside.js";
 
 interface CommonProps {
@@ -63,7 +63,7 @@ function usePickerList(heroes: readonly Character[], game: GameData | null, defa
   const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
-  const filtered = useMemo(() => heroes.filter((c) => heroMatches(c, game, query)), [heroes, game, query]);
+  const filtered = useMemo(() => heroesMatching(heroes, game, query), [heroes, game, query]);
   const [seenList, setSeenList] = useState({ query, open });
   if (seenList.query !== query || seenList.open !== open) { setSeenList({ query, open }); setActiveIdx(0); }
   const wrapRef = useClickOutside<HTMLDivElement>(open, () => setOpen(false));

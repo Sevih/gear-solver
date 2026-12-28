@@ -39,3 +39,12 @@ export function heroMatches(c: Character, game: GameData | null, query: string):
   const q = query.trim().toLowerCase();
   return !q || heroSearchHaystack(c, game).includes(q);
 }
+
+/** The heroes that match `query`, in the order given but for the one whose
+ *  displayed name it is, first: « Fran » is Fran before Francesca. */
+export function heroesMatching(heroes: readonly Character[], game: GameData | null, query: string): Character[] {
+  const q = query.trim().toLowerCase();
+  const exact = (c: Character) => displayNameOf(c, effectiveCharacter(c, game?.characters).def).toLowerCase() === q;
+  const found = heroes.filter((c) => heroMatches(c, game, query));
+  return q ? [...found.filter(exact), ...found.filter((c) => !exact(c))] : found;
+}

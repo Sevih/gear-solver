@@ -14,6 +14,7 @@
 
 ### Optimizer
 - **Opens on your last hero**, and **Enter** starts the solve (not while you type in a field or have a window open).
+- Typing a hero's full name puts them first in the list: "Fran" then Enter picks Fran, not Francesca.
 - **Save filters**: save a hero's filters without calculating a build first.
 - **"Never use" covers the gems too**: the gems set in a piece you marked "Never use" are no longer offered in builds.
 - A line tells you when the hero has no rank, so nothing is taken from your other heroes.

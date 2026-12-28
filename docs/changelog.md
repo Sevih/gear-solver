@@ -34,6 +34,7 @@
 - ✅ Plan World Boss d'avant les positions : changer l'ordre de calcul fixe d'abord les positions affichées (`moveInOrder`).
 - ✅ Listes déroulantes : un seul style pour toutes les options (`theme.css`). Avant, texte clair sur la liste blanche du système : les choix permis se lisaient mal, les interdits ressortaient.
 - ✅ Passif d'équipe « dégâts par débuff de la cible » (`per: "target_debuffs"`) lu par Target, pour chaque membre, porteur compris. Sans effet tant que les données ne le servent pas.
+- ✅ Sélecteur de héros : le nom affiché tapé en entier passe en tête (`heroesMatching`).
 - Fenêtre du port occupé vue avec un autre port ; test ajouté : Retry redemande tant que le port reste pris.
 
 ### 🧰 Tour de corrections (2026-12-27)

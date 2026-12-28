@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GameData } from "@gear-solver/core";
 import { HeroPicker } from "../src/design/HeroPicker.js";
-import { heroMatches, heroSearchHaystack } from "../src/lib/heroes/heroName.js";
+import { heroMatches, heroSearchHaystack, heroesMatching } from "../src/lib/heroes/heroName.js";
 import { heroListOrder } from "../src/lib/heroes/heroListOrder.js";
 
 const hero = (uid: string, charId: number, name: string, fusionCharId = 0): Character =>
@@ -50,6 +50,17 @@ describe("HeroPicker — single", () => {
     expect(options[0]).toContain('aria-selected="false"');
     expect(options[1]).toContain('aria-selected="true"');
     expect(html).not.toContain('type="checkbox"');
+  });
+});
+
+describe("heroesMatching", () => {
+  const cesca = hero("C", 1003, "Francesca"), fran = hero("F", 1004, "Fran"), mystic = hero("M", 1002, "Fran");
+  const list = (q: string) => heroesMatching([cesca, mystic, ame, fran], game, q).map((c) => c.uid).join("");
+  it("the hero whose name is typed in full comes first, the others keep their order", () => {
+    expect(list(" fran ")).toBe("FCM");
+    expect(list("fra")).toBe("CMF");
+    expect(list("mystic fran")).toBe("M");
+    expect(list("")).toBe("CMAF");
   });
 });
 
