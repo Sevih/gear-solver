@@ -14,7 +14,8 @@
  *    and "already applied" are derived LIVE from the current inventory by the
  *    screen — the stored entry never goes out of sync with reality, it just gets
  *    re-interpreted against the latest snapshot.
- *  - `done` is the user's manual "I did this in-game" tick (cosmetic progress).
+ *  - `done` is the user's manual "I did this in-game" tick: the line leaves the
+ *    counts of what is left to do, its piece stays reserved until a capture.
  *    Applying locally (`equipPieces`) is separate: it rewrites the snapshot so
  *    the rest of the app reflects the new loadout, and the lines stay, to do
  *    in the game, until a capture shows them done (`Inventory.editedInApp`).
@@ -352,7 +353,8 @@ export function worklistClaims(
 /** Total changes still NOT applied (target piece not yet on the hero, gem not
  *  yet socketed) across the whole worklist — the Worklist tab's badge
  *  count. After an "Apply to snapshot", the lines applied there count too:
- *  they are still to do in the game. A line whose piece is gone is left out: nothing to do in-game.
+ *  they are still to do in the game. A line whose piece is gone is left out: nothing to do in-game,
+ *  and so is one the player ticked as done.
  *  Null when no inventory is loaded (can't tell what's applied yet). */
 export function remainingChangeCount(
   list: WorklistEntry[],
@@ -365,7 +367,7 @@ export function remainingChangeCount(
   let n = 0;
   for (const e of list) {
     const onHero = equipped.get(e.heroUid);
-    for (const c of e.changes) if ((isTakeOff(c) || present.has(c.toUid)) && (inventory.editedInApp || !isChangeApplied(c, onHero, gems, e.changes))) n++;
+    for (const c of e.changes) if (!c.done && (isTakeOff(c) || present.has(c.toUid)) && (inventory.editedInApp || !isChangeApplied(c, onHero, gems, e.changes))) n++;
   }
   return n;
 }

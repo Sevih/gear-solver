@@ -163,6 +163,14 @@ describe("gem lines — applied, counted, never claimed", () => {
     expect(remainingChangeCount(list, i)).toBe(1);
   });
 
+  it("a ticked line leaves the count; its piece stays reserved", () => {
+    const ticked = list.map((e) => ({ ...e, changes: e.changes.map((c, i) => (i === 0 ? { ...c, done: true } : c)) }));
+    const i = inv([{ uid: "T", gems: [0] }]);
+    expect([remainingChangeCount(list, i), remainingChangeCount(ticked, i)]).toEqual([2, 1]);
+    expect(remainingChangeCount(ticked, { ...i, editedInApp: true } as Inventory)).toBe(1);
+    expect(worklistClaims(ticked, i)).toEqual({ T: "h1" });
+  });
+
   it("not applied while the piece holds the gem but isn't on the hero", () => {
     expect(remainingChangeCount(list, inv([{ uid: "T", gems: [15001, 15002] }]))).toBe(2);
   });

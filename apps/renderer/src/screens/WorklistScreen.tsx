@@ -21,11 +21,12 @@
  * Inventory" shows the piece in the Inventory tab. A line above the cards says
  * what the queue reserves for the solver (`worklistClaims` in App).
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { CharacterPortrait, EquipmentIcon, SlotIcon, StatIcon } from "../design/EquipmentIcon.js";
 import { toUiPiece } from "../design/adapter.js";
 import { cx } from "../design/cx.js";
+import { useConfirmClick, useMountedRef } from "../design/settings/useConfirmClick.js";
 import { SLOT_BY, toDesignSlot } from "../design/tokens.js";
 import { EQUIP_FAILURE, equipAssignments, equipPieces } from "../equip.js";
 import { changeKey, gemSlotsByUid, isTakeOff, type EquippedByHero, type GemSlotsByUid, type WorklistChange, type WorklistEntry, type WorklistGem } from "../lib/storage/worklist.js";
@@ -63,17 +64,6 @@ export const RESERVATION_NOTE =
 /** Shown while the snapshot carries the app's own edits. */
 export const LOCAL_EDIT_NOTE =
   "Applied to the app's copy only: the game doesn't have these changes yet. The lines stay here, to do in the game, until your next login shows them done.";
-
-/** False once the component unmounted — an apply can outlive a tab switch,
- *  and its local state must not be set after that. */
-function useMountedRef() {
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
-  return mounted;
-}
 
 export function WorklistScreen({ inventory, game, equipped, worklist, onChange, onAfterApply, applyBlockedReason = null, onOptimize, onShowPiece }: WorklistScreenProps) {
   const [applyingAll, setApplyingAll] = useState(false);
@@ -279,7 +269,8 @@ function WorklistCard({
     const nested = c.kind === "gem" && entry.changes.some((x) => x.kind !== "gem" && x.toUid === c.toUid);
     return { c, applied, stale, conflict, ds, ui, target, hasPiece: !!piece, owner, nested };
   });
-  const remaining = rows.filter((r) => (localEdit || !r.applied) && !r.stale).length;
+  // Same count as the tab's badge (`remainingChangeCount`): a ticked line is done.
+  const remaining = rows.filter((r) => (localEdit || !r.applied) && !r.stale && !r.c.done).length;
   // A gone line is nothing left to do, but nothing applied either.
   const allApplied = rows.every((r) => r.applied);
   // Apply to snapshot moves pieces only — gems are socketed in-game.
@@ -294,6 +285,7 @@ function WorklistCard({
       ),
     );
   };
+  const [removeArmed, confirmRemove] = useConfirmClick();
   const remove = () => onChange(worklist.filter((e) => e.id !== entry.id));
 
   const applyLocally = async () => {
@@ -417,7 +409,7 @@ function WorklistCard({
                 <span className="shrink-0 text-[9.5px] uppercase tracking-wider text-white/45">{SLOT_BY[ds]?.label ?? ds}</span>
                 <span className={cx("min-w-0 truncate text-[12.5px] font-medium", applied && !localEdit ? "text-emerald-300" : "text-white")}>{target.name}</span>
                 {applied ? (
-                  <span className={cx("ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider", localEdit ? "text-amber-300" : "text-emerald-300")}>{localEdit ? "to do in game" : "applied"}</span>
+                  <span className={cx("ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider", localEdit && !c.done ? "text-amber-300" : "text-emerald-300")}>{!localEdit ? "applied" : c.done ? "done in game" : "to do in game"}</span>
                 ) : conflict ? (
                   <span className="ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-amber-300">contested</span>
                 ) : stale ? (
@@ -512,10 +504,14 @@ function WorklistCard({
         </button>
         <button
           type="button"
-          onClick={remove}
-          className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2.5 text-[11.5px] text-white/70 transition-colors hover:bg-white/6 hover:text-white"
+          onClick={() => confirmRemove(remove)}
+          title="Remove this hero's changes from the Worklist and free the pieces they reserve"
+          className={cx(
+            "inline-flex h-7 items-center rounded-md border px-2.5 text-[11.5px] transition-colors",
+            removeArmed ? "border-rose-400/40 bg-rose-500/15 text-rose-100" : "border-white/8 bg-white/3 text-white/70 hover:bg-white/6 hover:text-white",
+          )}
         >
-          Remove
+          {removeArmed ? "Click again to remove" : "Remove"}
         </button>
         {applyError && <span className="text-[11px] text-rose-300">{applyError}</span>}
       </div>
