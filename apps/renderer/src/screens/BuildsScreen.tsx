@@ -19,7 +19,7 @@ import { Pill } from "../design/Chips.js";
 import { TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
 import { GearGrid } from "../design/GearGrid.js";
 import { toUiPiece } from "../design/adapter.js";
-import { presetSignature } from "../lib/presets/presetRows.js";
+import { presetSignature, presetsByOutfit, type PresetRef } from "../lib/presets/presetRows.js";
 import { displayNameOf, heroMatches } from "../lib/heroes/heroName.js";
 import { heroListOrder } from "../lib/heroes/heroListOrder.js";
 import { SLOT_LABEL } from "../lib/heroes/slotChoices.js";
@@ -493,11 +493,11 @@ interface ComposedEntry {
   displayCharId: number;
   /** "Core Fusion X" / "Nickname X" / "X" — final string for the card title. */
   displayName: string;
-  /** Decoded preset name when this hero's equipped gear (all slots EXCEPT
-   *  the EE / exclusive piece) matches a saved preset 1:1. Null otherwise.
+  /** The in-game presets this hero's equipped gear (all slots EXCEPT the EE /
+   *  exclusive piece) matches 1:1, unnamed ones included; empty without any.
    *  EE is excluded because the in-game preset editor lets you swap EE
    *  independently — same preset, different EE is still the same preset. */
-  presetName: string | null;
+  presets: readonly PresetRef[];
   /** `inventory.gear` (one shared array) — the advice's free-4pc lookup. */
   inventoryPieces: GearPiece[];
   /** `char.uid` — the advice tells this hero's Worklist reservations apart. */
@@ -532,12 +532,17 @@ interface BuildCardProps {
   onChangeNote: (uid: string, value: string) => void;
   /** Jump to the Builder tab with this card's hero preselected. */
   onOptimize: (heroUid: string) => void;
+  /** Open Presets on a preset (`presetId`). Stable. */
+  onOpenPreset: (presetId: number) => void;
   /** Open the equip window of a slot. Stable. */
   onSlot: (heroUid: string, slot: SlotId) => void;
   /** This hero's rank (null = unranked = lowest), taken from the presets —
    *  shown, never edited here (sevih, 16/12). */
   rank: number | null;
 }
+
+/** The presets of a hero whose outfit is none of them. */
+const NO_PRESETS: readonly PresetRef[] = [];
 
 /** A card's usual height, before it is measured (it wraps on a narrow window). */
 const CARD_HEIGHT = 140;
@@ -608,8 +613,8 @@ function AdviceList({ items }: { items: AdviceItem[] }) {
  *  lock toggles, so unaffected cards skip the render entirely). All handlers
  *  use the functional updater form of `setLocks` so they never depend on
  *  the current `locks` map and stay referentially stable. */
-const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, onSlot, rank }: BuildCardProps) {
-  const { char, equipped, stats, baseline, scaling, rawPieces, level, bp, meta, displayCharId, displayName, presetName } = entry;
+const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, debug, note, onChangeNote, onOptimize, onOpenPreset, onSlot, rank }: BuildCardProps) {
+  const { char, equipped, stats, baseline, scaling, rawPieces, level, bp, meta, displayCharId, displayName, presets } = entry;
   // Auto-detected observations — recomputed only when the entry identity
   // changes (composedRoster ref stays stable across filter/lock toggles).
   const advice = useMemo(() => computeAdvice(entry, game), [entry, game]);
@@ -712,14 +717,17 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
             {num(bp)}
           </div>
         )}
-        {presetName && (
-          <div
-            className="max-w-22 truncate rounded-md border border-white/12 bg-white/4 px-1.5 py-0.5 text-center text-[10px] text-white"
-            title={`Preset: ${presetName}`}
+        {presets.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onOpenPreset(p.id)}
+            className="max-w-22 truncate rounded-md border border-white/12 bg-white/4 px-1.5 py-0.5 text-center text-[10px] text-white transition-colors hover:border-cyan-400/40 hover:text-cyan-100"
+            title={`Wears preset #${p.num} ${p.name || "(unnamed)"} — open it in Presets`}
           >
-            {presetName}
-          </div>
-        )}
+            {p.name || `Preset #${p.num}`}
+          </button>
+        ))}
       </div>
 
       <div className="relative shrink-0">
@@ -845,6 +853,8 @@ export interface BuildsScreenProps {
   /** Jump to the Builder tab with this hero preselected — wired to each
    *  card's "Optimize →" button. */
   onOptimize: (heroUid: string) => void;
+  /** Open Presets on a preset (`presetId`), the card's preset names. */
+  onOpenPreset: (presetId: number) => void;
   /** Unapplied Worklist reservations, pieceUid → claiming heroUid — the
    *  advice doesn't call a piece promised to another hero "free". */
   worklistClaims: Readonly<Record<string, string>>;
@@ -858,7 +868,7 @@ export interface BuildsScreenProps {
   onOpenSetup: () => void;
 }
 
-export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, debug, onOptimize, worklistClaims, onAfterEquip, applyBlockedReason, steam, onOpenSetup }: BuildsScreenProps) {
+export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, debug, onOptimize, onOpenPreset, worklistClaims, onAfterEquip, applyBlockedReason, steam, onOpenSetup }: BuildsScreenProps) {
   // The slot whose equip window is open.
   const [picking, setPicking] = useState<{ heroUid: string; slot: SlotId } | null>(null);
   const openSlot = useCallback((heroUid: string, slot: SlotId) => setPicking({ heroUid, slot }), []);
@@ -928,11 +938,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
     }
     // Index presets by their EE-excluded UID signature so each hero can be
     // matched in O(1) instead of scanning the preset list per char.
-    const presetByKey = new Map<string, string>();
-    for (const p of inventory.presets) {
-      const key = presetSignature(p.itemUids, slotByUid);
-      if (key) presetByKey.set(key, p.name);
-    }
+    const presetByKey = presetsByOutfit(inventory.presets, slotByUid);
     return inventory.characters.map((c): ComposedEntry => {
       const { charId: displayCharId, def: meta } = effectiveCharacter(c, game?.characters);
       const displayName = displayNameOf(c, meta);
@@ -960,13 +966,13 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
           })
         : null;
       const heroKey = presetSignature(raws.map((p) => p.uid), slotByUid);
-      const presetName = heroKey ? presetByKey.get(heroKey) ?? null : null;
+      const presets = presetByKey.get(heroKey) ?? NO_PRESETS;
       return {
         char: c, equipped, count: equipped.size, stats,
         baseline: composed?.intrinsicStats ?? null,
         scaling: composed?.scaling ?? null,
         rawPieces: raws, level, bp,
-        meta, displayCharId, displayName, presetName,
+        meta, displayCharId, displayName, presets,
         inventoryPieces: inventory.gear, heroUid: c.uid, claimedBy: worklistClaims,
       };
     });
@@ -1084,6 +1090,7 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
                     note={notes[entry.char.uid] ?? ""}
                     onChangeNote={setNote}
                     onOptimize={onOptimize}
+                    onOpenPreset={onOpenPreset}
                     onSlot={openSlot}
                     rank={heroPriority[entry.char.uid] ?? null}
                   />

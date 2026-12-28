@@ -44,6 +44,17 @@ export function presetSignature(uids: Iterable<string>, slotByUid: ReadonlyMap<s
   return out.sort().join(",");
 }
 
+/** The presets of each outfit, by signature, in the game's order: two presets
+ *  can hold the same pieces, and a preset can have no name. */
+export function presetsByOutfit(presets: readonly Preset[], slotByUid: ReadonlyMap<string, GearPiece["slot"]>): Map<string, PresetRef[]> {
+  const out = new Map<string, PresetRef[]>();
+  for (const p of presets) {
+    const key = presetSignature(p.itemUids, slotByUid);
+    if (key) out.set(key, [...(out.get(key) ?? []), { id: presetId(p), num: p.num, name: p.name }]);
+  }
+  return out;
+}
+
 /** A preset that holds a given piece. */
 export interface PresetRef {
   /** `presetId`. */

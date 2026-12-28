@@ -111,6 +111,10 @@ import { presetId } from "../../lib/presets/presetId.js";
 import { num } from "../../lib/format.js";
 
 interface PresetsScreenProps {
+  /** Preset to open and scroll to (`presetId`) — a name clicked in Heroes. */
+  focusPreset?: number | null;
+  /** Called once `focusPreset` is taken, so a later visit doesn't replay it. */
+  onFocusConsumed?: () => void;
   inventory: Inventory | null;
   game: GameData | null;
   userGeasLevels: UserGeasLevels | null;
@@ -186,7 +190,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -240,6 +244,23 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
     return { row, stored, classes: presetClasses(row, stored, (uid) => heroes.get(uid)?.cls ?? null) };
   }), [rows, presetHeroes, roster, heroes]);
   const shown = useMemo(() => filterPresets(cards, classFilter), [cards, classFilter]);
+  // The preset asked for: its card opens, whatever the class filter hides, and
+  // the list scrolls to it once it is rendered.
+  const [focused, setFocused] = useState<number | null>(null);
+  useEffect(() => {
+    if (focusPreset == null) return;
+    if (!shown.some((c) => presetId(c.row.preset) === focusPreset)) setClassFilter(new Set());
+    chooseOpen(String(focusPreset), true);
+    setFocused(focusPreset);
+    onFocusConsumed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPreset]);
+  useEffect(() => {
+    if (focused == null) return;
+    document.querySelector(`[data-preset-card="${focused}"]`)?.scrollIntoView({ block: "start" });
+    const t = window.setTimeout(() => setFocused(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [focused]);
   const orderRows = useMemo(
     () => reoptimizeOrderRows(rows, presetRank, presetHeroes, roster, classOf),
     [rows, presetRank, presetHeroes, roster, classOf],
@@ -387,6 +408,7 @@ export function PresetsScreen({ inventory, game, userGeasLevels, userCodexLevel,
         {shown.map(({ row, stored, classes }) => (
           <PresetCard
             key={presetId(row.preset)}
+            highlighted={focused === presetId(row.preset)}
             row={row}
             classes={classes}
             game={game}
@@ -482,8 +504,10 @@ interface LocalActions {
 function PresetCard({
   row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset, presetFilters,
   onSetReference, onAddAssociated, onRemoveAssociated,
-  onCopyLocal, local, rule = null, onSetRule,
+  onCopyLocal, local, rule = null, onSetRule, highlighted = false,
 }: {
+  /** Just opened from Heroes: its border says which card it is. */
+  highlighted?: boolean;
   row: PresetRow;
   /** Raw `CCT_*` ids (`presetClasses`), empty when unknown. */
   classes: readonly string[];
@@ -538,7 +562,8 @@ function PresetCard({
     // No backdrop-filter on the card: it would make it a stacking context, and
     // the HeroPicker list (z-30) would then slide under the next card.
     <section
-      className="relative flex flex-col gap-2.5 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5"
+      data-preset-card={local ? undefined : presetId(preset)}
+      className={cx("relative flex scroll-mt-2 flex-col gap-2.5 rounded-xl border bg-bg-elev-2 px-3 py-2.5", highlighted ? "border-cyan-400/60" : "border-white/7")}
     >
       <header className="flex flex-wrap items-center gap-2">
         {/* No rank on the card: it lives in « Re-optimize order ». */}

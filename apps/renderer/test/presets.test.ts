@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Character, GameData, GearPiece, Inventory, Preset, RolledStat, StatScaling } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
-import { filterPresets, presetClasses, presetGearClass, unwearablePieces, presetRows, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
+import { filterPresets, presetClasses, presetGearClass, unwearablePieces, presetRows, presetsByOutfit, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
 import { bestKnownFor, evaluateOutfitFor, evaluatePresetFor, presetLoss, withGearIndex, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { pickInRealRolls } from "../src/lib/presets/reoptimize.js";
 import type { SolveBuild } from "../src/lib/solver/types.js";
@@ -118,6 +118,14 @@ describe("presetRows", () => {
     expect(p1!.pieces.some((p) => p.uid === "r1")).toBe(false);
     expect(p1!.wearerUids).toEqual(["A"]);
     expect(p2!.chaosPieces.map((p) => p.uid)).toEqual(["r1"]);
+  });
+
+  it("presetsByOutfit keeps every preset of an outfit, the unnamed ones too", () => {
+    const p = (num: number, name: string, itemUids: string[], presetType = 0) => ({ num, name, itemUids, favorite: false, presetType, sortOrder: 0 });
+    const by = presetsByOutfit([p(1, "Raid", ["w", "a"]), p(2, "", ["a", "w"]), p(1, "ML", ["w"], 1), p(4, "Empty", ["0"])], new Map());
+    expect(by.get("a,w")!.map((r) => [r.num, r.name])).toEqual([[1, "Raid"], [2, ""]]);
+    expect(by.get("w")).toEqual([{ id: 1_000_001, num: 1, name: "ML" }]);
+    expect(by.size).toBe(2);
   });
 
   it("presetSignature skips the EE and empty slots, order-free", () => {
