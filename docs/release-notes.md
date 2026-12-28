@@ -14,6 +14,9 @@
 
 ### Optimizer
 - **Opens on your last hero**, and **Enter** starts the solve (not while you type in a field or have a window open).
+- **Ember's team bonus counts**: +5% damage per debuff on the boss, for her whole team. Pick a boss in Target, then give the number
+  of debuffs in Context.
+- **Ame's damage per turn was too low**: part of the hits of her S1 after her S3 was missing.
 - Typing a hero's full name puts them first in the list: "Fran" then Enter picks Fran, not Francesca.
 - **Save filters**: save a hero's filters without calculating a build first.
 - **"Never use" covers the gems too**: the gems set in a piece you marked "Never use" are no longer offered in builds.
