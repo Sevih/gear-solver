@@ -13,6 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GearPiece, Inventory, Preset } from "@gear-solver/core";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, type CardOpenCommand } from "../src/lib/presets/cardOpen.js";
+import { numberedPresets } from "../src/lib/presets/presetNumber.js";
 import { loadPresetHeroes } from "../src/lib/storage/presetHeroes.js";
 
 // The screen's starting command, swapped per test (null = the real one).
@@ -171,6 +172,21 @@ describe("PresetsScreen, Expand all", () => {
     expect(html).toContain(">Re-optimize presets</button>");
     expect(html.match(/aria-label="How Re-optimize presets picks this preset&#x27;s outfit"/g)).toHaveLength(1);
     expect(html).toContain('<option value="ehps" selected="">EHP × SPD</option>');
+  });
+
+  it("the game's number shows only for a preset without a name or that shares it; always in the hover text and for screen readers", () => {
+    expect([...numberedPresets([{ id: 1, name: "Tank" }, { id: 2, name: " " }, { id: 3, name: "tank " }, { id: 4, name: "Heal" }])]).toEqual([1, 2, 3]);
+    const names = ["Tank", "Heal", "  ", "heal"];
+    const html = renderToStaticMarkup(createElement(PresetsScreen, {
+      inventory: { ...inventory, presets: names.map((name, i) => ({ ...preset(i + 1, inventory.presets![0]!.itemUids), name, sortOrder: i })) },
+      game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
+      rankFollowsOrder: true, onRankFollowsOrderChange: () => {}, presetRank: {}, onPresetRankChange: () => {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
+    }));
+    const seen = (n: number) => !html.includes(`<span class="sr-only">#${n}</span>`);
+    expect([1, 2, 3, 4].map(seen)).toEqual([false, true, true, true]);
+    for (const n of [1, 2, 3, 4]) expect(html).toContain(`title="Preset #${n} in the game"`);
+    expect(html).toContain("Unnamed preset");
+    expect(html).toContain("shared with #4 heal, #3, Tank — two");
   });
 
   it("no sort and no rank on the cards; « Re-optimize order » opens the order panel", () => {

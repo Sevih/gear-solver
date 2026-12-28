@@ -10,6 +10,7 @@ import { cx } from "../../design/cx.js";
 import { Switch } from "../../design/settings/SettingsControls.js";
 import { dropsBelow, rankAfterDrop, rankAfterStep, type OrderRow } from "../../lib/presets/reoptimizeOrder.js";
 import { presetIdNum } from "../../lib/presets/presetId.js";
+import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
 import { reorderRank, type PriorityRank } from "../../lib/storage/rankPriority.js";
 
 export const REOPTIMIZE_ORDER_HINT =
@@ -34,13 +35,15 @@ export function dropMarker(rows: readonly OrderRow[], drag: string | null, over:
   return key === over ? (dropsBelow(rows, drag, over) ? "below" : "above") : null;
 }
 
-export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, rank, onRankChange, heroName }: {
+export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, numbered, rank, onRankChange, heroName }: {
   /** The order is the preset order (on): the list can't be edited. */
   follows: boolean;
   onFollowsChange: (next: boolean) => void;
   /** The player's own order isn't the preset order. */
   differs: boolean;
   rows: readonly OrderRow[];
+  /** The presets whose number shows (`numberedPresets`). */
+  numbered: ReadonlySet<number>;
   rank: PriorityRank;
   onRankChange: (next: PriorityRank) => void;
   heroName: (uid: string) => string;
@@ -66,7 +69,7 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
         <div role="list" className="flex max-w-xl flex-col gap-1">
           {rows.map((r) => {
             const target = markerOf(r.key);
-            const label = `${presetIdNum(r.num)}. ${r.name || "(unnamed)"}`;
+            const name = r.name.trim() || "(unnamed)", label = `#${presetIdNum(r.num)} ${name}`;
             const onKey = (e: KeyboardEvent) => {
               if (e.key === "ArrowUp") { e.preventDefault(); apply(rankAfterStep(rank, rows, r.key, -1)); }
               else if (e.key === "ArrowDown") { e.preventDefault(); apply(rankAfterStep(rank, rows, r.key, 1)); }
@@ -90,7 +93,7 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
                 }}
                 onDragEnd={end}
                 className={cx(
-                  "flex h-7 items-center gap-1.5 rounded-md border px-1.5",
+                  "relative flex h-7 items-center gap-1.5 rounded-md border px-1.5",
                   !follows && "cursor-grab",
                   target === "above" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_-2px_0_#22d3ee]"
                     : target === "below" ? "border-cyan-300/90 bg-cyan-500/18 shadow-[0_2px_0_#22d3ee]"
@@ -109,7 +112,9 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
                   </button>
                 )}
                 <span className="w-5 shrink-0 text-right font-mono text-[10px] text-white/50">{r.rank ?? "—"}</span>
-                <span className={cx("min-w-0 flex-1 truncate", r.rank == null ? "text-white/55" : "text-white/90")}>{label}</span>
+                <span className={cx("min-w-0 flex-1 truncate", r.rank == null ? "text-white/55" : "text-white/90")} title={presetNumberTitle(presetIdNum(r.num))}>
+                  <PresetNumber num={presetIdNum(r.num)} shown={numbered.has(r.num)} /> {name}
+                </span>
                 <span className={cx("shrink-0 truncate text-[10.5px]", r.heroUid ? "text-zinc-400" : "italic text-zinc-500")}>
                   {r.heroUid ? heroName(r.heroUid) : "no reference — not re-optimized"}
                 </span>

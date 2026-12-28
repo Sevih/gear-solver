@@ -38,6 +38,8 @@
 
 ### Heroes, Presets and Worklist
 - **All the presets of the same gear are listed** on a hero, unnamed ones too. Click one to open it in Presets.
+- **Presets show their name without the game's number**: it is fixed and read like a wrong place once you moved a preset. It
+  stays in the hover text, and shows for presets with no name or the same name.
 - **The game's lock** shows on the small gear pictures.
 - **Remove in the Worklist takes two clicks**, and a line you ticked no longer counts as left to do.
 

@@ -108,6 +108,8 @@ import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
 import { scrollOnDragOver } from "../../lib/ui/dragAutoScroll.js";
 import { presetId } from "../../lib/presets/presetId.js";
+import { numberedPresets, presetRefLabel } from "../../lib/presets/presetNumber.js";
+import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
 import { num } from "../../lib/format.js";
 
 interface PresetsScreenProps {
@@ -215,6 +217,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
   }, [setChoices]);
 
   const rows = useMemo(() => (inventory ? presetRows(inventory) : []), [inventory]);
+  const numbered = useMemo(() => numberedPresets(rows.map(({ preset }) => ({ id: presetId(preset), name: preset.name }))), [rows]);
   const roster = useMemo(() => new Set(inventory?.characters.map((c) => c.uid) ?? []), [inventory]);
   // Hero picker order (Reference / Associated): rank, then capture — the
   // screen holds no CP for the whole roster.
@@ -389,6 +392,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
             onFollowsChange={onRankFollowsOrderChange}
             differs={orderOff}
             rows={orderRows}
+            numbered={numbered}
             rank={presetRank}
             onRankChange={(next) => onPresetRankChange(next)}
             heroName={(uid) => heroes.get(uid)?.name ?? "Unknown hero"}
@@ -409,6 +413,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           <PresetCard
             key={presetId(row.preset)}
             highlighted={focused === presetId(row.preset)}
+            numbered={numbered}
             row={row}
             classes={classes}
             game={game}
@@ -501,11 +506,15 @@ interface LocalActions {
   onDelete: () => void;
 }
 
+const NO_NUMBER: ReadonlySet<number> = new Set();
+
 function PresetCard({
   row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset, presetFilters,
   onSetReference, onAddAssociated, onRemoveAssociated,
-  onCopyLocal, local, rule = null, onSetRule, highlighted = false,
+  onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER,
 }: {
+  /** The presets whose number shows (`numberedPresets`). */
+  numbered?: ReadonlySet<number>;
   /** Just opened from Heroes: its border says which card it is. */
   highlighted?: boolean;
   row: PresetRow;
@@ -573,16 +582,17 @@ function PresetCard({
         <button
           type="button"
           onClick={() => onChoose(!open)}
+          title={local ? undefined : presetNumberTitle(preset.num)}
           className="flex items-center gap-2 text-left"
           aria-expanded={open}
         >
           <span className={cx("inline-block text-[9px] text-zinc-400 transition-transform", open && "rotate-90")}>▸</span>
-          {!local && <span className="font-mono text-[11px] tabular-nums text-zinc-400">#{preset.num}</span>}
+          {!local && <PresetNumber num={preset.num} shown={numbered.has(presetId(preset))} className="text-[11px] tabular-nums" />}
           {classes.map((id) => {
             const label = classLabel(id);
             return label ? <ClassIcon key={id} label={label} /> : null;
           })}
-          <span className="font-display text-[13px] font-semibold text-white">{preset.name || "Unnamed preset"}</span>
+          <span className="font-display text-[13px] font-semibold text-white">{preset.name.trim() || "Unnamed preset"}</span>
           {preset.favorite && <span className="text-[12px] text-amber-300" title="Favorite in-game">★</span>}
         </button>
         {row.empty && <span className="text-[11px] italic text-zinc-400">Empty preset</span>}
@@ -629,8 +639,8 @@ function PresetCard({
                 <span>{row.missingCount} piece{row.missingCount === 1 ? " is" : "s are"} no longer in your inventory — scores use the remaining pieces.</span>
               )}
               {sharedWith.length > 0 && (
-                <span>
-                  {row.sharedCount} piece{row.sharedCount === 1 ? "" : "s"} shared with {sharedWith.map((r) => `#${r.num} ${r.name}`).join(", ")} — two presets can't be worn at once.
+                <span title={sharedWith.map((r) => `#${r.num} ${r.name}`.trim()).join(", ")}>
+                  {row.sharedCount} piece{row.sharedCount === 1 ? "" : "s"} shared with {sharedWith.map((r) => presetRefLabel(r, numbered)).join(", ")} — two presets can't be worn at once.
                 </span>
               )}
             </div>

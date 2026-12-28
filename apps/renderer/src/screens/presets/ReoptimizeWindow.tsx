@@ -31,6 +31,8 @@ import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickR
 import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
 import type { ReoptimizeState } from "./useReoptimizePresets.js";
 import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
+import { numberedPresets } from "../../lib/presets/presetNumber.js";
+import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
 import { Modal } from "../../design/Modal.js";
 import { num } from "../../lib/format.js";
 
@@ -108,7 +110,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
           </p>
         )}
         {pass.phase === "deciding" && pass.current && (
-          <PresetStep hook={hook} o={pass.current} row={rows.find((r) => presetId(r.preset) === pass.current!.presetNum)} ctx={ctx} game={game} hero={hero} records={pass.records} queued={pass.queued} />
+          <PresetStep hook={hook} o={pass.current} numbered={numberedPresets(rows.map(({ preset }) => ({ id: presetId(preset), name: preset.name }))).has(pass.current.presetNum)} row={rows.find((r) => presetId(r.preset) === pass.current!.presetNum)} ctx={ctx} game={game} hero={hero} records={pass.records} queued={pass.queued} />
         )}
         {pass.phase === "done" && <Summary pass={pass} rows={rows} ctx={ctx} hero={hero} onClose={hook.onClose} />}
       </section>
@@ -118,7 +120,9 @@ export function ReoptimizeWindow({ hook, game, hero }: {
 }
 
 /** One preset, solved, waiting for Apply or Skip. */
-function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
+function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }: {
+  /** Its number shows (`numberedPresets`). */
+  numbered: boolean;
   hook: ReoptimizeHook;
   o: ReoptimizeOutcome;
   row: PresetRow | undefined;
@@ -170,8 +174,8 @@ function PresetStep({ hook, o, row, ctx, game, hero, records, queued }: {
     <div className="flex flex-col gap-4" data-reoptimize-preset={o.presetNum}>
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <span className="font-mono text-[12px] text-zinc-400">#{presetIdNum(o.presetNum)}</span>
-          <h2 className="font-display text-[19px] font-bold text-white">{o.presetName || "Unnamed preset"}</h2>
+          <PresetNumber num={presetIdNum(o.presetNum)} shown={numbered} className="text-[12px]" />
+          <h2 className="font-display text-[19px] font-bold text-white" title={presetNumberTitle(presetIdNum(o.presetNum))}>{o.presetName.trim() || "Unnamed preset"}</h2>
           <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
           <span className="rounded-md border border-white/12 px-2 py-0.5 text-[11px] text-zinc-300">Rule: {pickRuleLabel(o.rule)}</span>
           {solvedOnKept(o) && <KeptTag />}

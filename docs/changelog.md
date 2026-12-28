@@ -34,6 +34,7 @@
 - ✅ Plan World Boss d'avant les positions : changer l'ordre de calcul fixe d'abord les positions affichées (`moveInOrder`).
 - ✅ Listes déroulantes : un seul style pour toutes les options (`theme.css`). Avant, texte clair sur la liste blanche du système : les choix permis se lisaient mal, les interdits ressortaient.
 - ✅ Passif d'équipe « dégâts par débuff de la cible » (`per: "target_debuffs"`) lu par Target, pour chaque membre, porteur compris. Sert à Ember, dès que la synchro des données l'apporte.
+- ✅ Onglet Presets : le numéro du jeu n'est plus affiché devant un nom (cartes, « Re-optimize order », fenêtre de ré-optimisation, pièces partagées) ; il reste pour un preset sans nom ou de même nom, dans l'infobulle et pour les lecteurs d'écran (`numberedPresets`).
 - ✅ Sélecteur de héros : le nom affiché tapé en entier passe en tête (`heroesMatching`).
 - Fenêtre du port occupé vue avec un autre port ; test ajouté : Retry redemande tant que le port reste pris.
 

@@ -94,7 +94,7 @@ describe("effectivePresetRank, orderDiffers (sevih 17/12)", () => {
 
 describe("ReoptimizeOrderPanel", () => {
   const panel = (follows: boolean, differs: boolean) => renderToStaticMarkup(createElement(ReoptimizeOrderPanel, {
-    follows, differs, onFollowsChange: () => {}, rows: rowsOf(RANK), rank: RANK, onRankChange: () => {}, heroName: (uid: string) => `Hero ${uid}`,
+    follows, differs, onFollowsChange: () => {}, rows: rowsOf(RANK), numbered: new Set([5]), rank: RANK, onRankChange: () => {}, heroName: (uid: string) => `Hero ${uid}`,
   }));
 
   it("following the preset order: the list only shows it", () => {
@@ -109,8 +109,12 @@ describe("ReoptimizeOrderPanel", () => {
   it("one draggable row per listed preset, a keyboard handle, ✕ on the ranked only", () => {
     const html = panel(false, false);
     expect(html.match(/role="listitem" draggable="true"/g)).toHaveLength(6);
-    expect(html).toContain('aria-label="Move 1. P1 (place 3): arrow up or down"');
-    expect(html).toContain('aria-label="5. P5, unranked: arrow up to rank it"');
+    expect(html).toContain('aria-label="Move #1 P1 (place 3): arrow up or down"');
+    expect(html).toContain('aria-label="#5 P5, unranked: arrow up to rank it"');
+    // The number: seen only where asked, always in the hover text.
+    expect(html).toContain('<span class="sr-only">#1</span> P1');
+    expect(html).toMatch(/<span class="font-mono[^"]*">#5<\/span> P5/);
+    expect(html).toContain('title="Preset #1 in the game"');
     expect(html.match(/aria-label="Unrank /g)).toHaveLength(4);
     expect(html).toContain("Hero b");
     expect(html).toContain("no reference — not re-optimized");
