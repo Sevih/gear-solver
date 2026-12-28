@@ -10,7 +10,7 @@ import { launchOf } from "../src/lib/launchBonus.js";
 import { countedPassivesOfBuild } from "../src/lib/singularityPassives.js";
 import { computeCheapRatings } from "../src/lib/solver/ratings.js";
 import {
-  againstBoss, fightOf, inFight, passivesAgainst, resolveTarget, sanitizeTarget, targetOfPlace, tierOf, withCondition, withTargetCounted,
+  againstBoss, bossCounts, fightOf, inFight, passivesAgainst, resolveTarget, sanitizeTarget, targetOfPlace, tierOf, withCondition, withTargetCounted,
   type TargetChoice, type TargetHero, type TargetHeroDef,
 } from "../src/lib/solver/target.js";
 import { ContextPanel } from "../src/screens/builder/ContextPanel.js";
@@ -83,6 +83,13 @@ describe("a team passive per debuff on the boss", () => {
     const h = { ...hero("CET_FIRE"), debuffDmg: 50 };
     expect(dmg(h, null, 4)).toBeCloseTo(0.2);
     expect(dmg(h, [ember, m("CET_FIRE")], 4)).toBeCloseTo(0.2);
+  });
+  it("the boss's own, only for the element it asks for: advantage or disadvantage", () => {
+    const boss = { ...TABLE.modes[GR]!.bosses.SEASON4_SUB1!, element: "CET_EARTH", passives: [{ id: "edge", effect: "dmg", value: 300, per: "target_debuffs", when: "advantage" }] } as never;
+    const ids = (element: string, more: object = {}) => bossCounts({ ...(boss as object), ...more } as never, { on: {} }, m(element)).map((c) => c.id);
+    expect([ids("CET_FIRE"), ids("CET_WATER"), ids("CET_EARTH")]).toEqual([["edge"], [], []]);
+    // An advantage the boss gives is one.
+    expect(ids("CET_WATER", { passives: [...(boss as { passives: object[] }).passives, { id: "given", effect: "advantage" }] })).toEqual(["edge"]);
   });
   it("the Target asks for the number", () => {
     const html = (team: TargetHero[]) => renderToStaticMarkup(createElement(ContextPanel, { ofTeam: undefined, picked: choice(0), hero: hero("CET_FIRE"), kit: KIT, team, game: GAME, set: () => {}, dispatch: () => {} } as never));

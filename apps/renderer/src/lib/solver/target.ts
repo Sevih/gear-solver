@@ -356,6 +356,10 @@ function timesOf(
   return Math.max(0, Math.min(Math.floor(on[p.id] ?? 0), maxTimes(p)));
 }
 
+/** Where `hero` stands against `boss`, an advantage it gives (`list`) included. */
+const standsIn = (list: readonly TargetPassive[], boss: BossTarget, choice: Pick<TargetChoice, "on">, hero: TargetHero, team: readonly TargetHero[] | null) =>
+  list.some((p) => p.effect === "advantage" && timesOf(p, list, hero, team, choice.on ?? {}) > 0) ? "advantage" as const : standing(hero.element, boss.element);
+
 /** The passives of `choice`'s boss that can concern `hero`: whether the player
  *  has to say if each is in force, and how many times it is. Those of one state
  *  of the fight (« Boss enraged ») go together, as one entry. `members`: how many
@@ -368,7 +372,7 @@ export function passivesFor(
   const tier = boss && rankOf(table, boss, choice);
   const rows: ReturnType<typeof passivesFor> = [];
   const list = boss ? passivesOf(boss, choice) : [];
-  const stands = list.some((p) => p.effect === "advantage" && timesOf(p, list, hero, team, choice.on ?? {}) > 0) ? "advantage" : boss && standing(hero.element, boss.element);
+  const stands = boss && standsIn(list, boss, choice, hero, team);
   for (const p of list) {
     // Per debuff on the boss: one of the counts of the fight (`bossCounts`).
     if (!isOf(hero, p) || p.per === "target_debuffs" || (p.when && p.when !== stands)) continue;
@@ -405,9 +409,10 @@ function rankOf(table: BossTargetMode, boss: BossTarget, choice: TargetChoice): 
 
 /** The damage per debuff on the boss that isn't the hero's kit, from the boss and
  *  from the team's passives, for the count the Target asks (`countsOf`). */
-export function bossCounts(boss: BossTarget, choice: Pick<TargetChoice, "geas">, hero: TargetHero, team: readonly TargetHero[] | null = null): LaunchBonus[] {
+export function bossCounts(boss: BossTarget, choice: Pick<TargetChoice, "geas" | "on">, hero: TargetHero, team: readonly TargetHero[] | null = null): LaunchBonus[] {
+  const list = passivesOf(boss, choice), stands = standsIn(list, boss, choice, hero, team);
   return [
-    ...passivesOf(boss, choice).flatMap((p) => (p.per === "target_debuffs" && isOf(hero, p) ? [{ id: p.id, value: p.value ?? 0, per: p.per }] : [])),
+    ...list.flatMap((p) => (p.per === "target_debuffs" && isOf(hero, p) && (!p.when || p.when === stands) ? [{ id: p.id, value: p.value ?? 0, per: p.per }] : [])),
     ...teamCounts(hero, team),
   ];
 }
