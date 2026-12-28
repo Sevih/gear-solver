@@ -397,7 +397,7 @@ function WorklistCard({
             />
             {/* Item image (or slot-type fallback when the piece is gone). */}
             {ui ? (
-              <EquipmentIcon piece={ui.iconPiece} size={40} className="shrink-0" />
+              <EquipmentIcon piece={ui.iconPiece} size={40} lock className="shrink-0" />
             ) : (
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-white/8 bg-black/20">
                 <SlotIcon slot={ds} size={20} className="opacity-50" />

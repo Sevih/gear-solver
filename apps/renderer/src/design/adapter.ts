@@ -365,7 +365,7 @@ export function toUiPiece(g: GearPiece, game?: GameData | null): UiPiece {
       slot: slot ?? "weapon",
       rarity, stars, enhance, bt, singularity,
       reforge: g.reforgeCount,
-      image, effectIcon, setIcon, class: cls,
+      image, effectIcon, setIcon, class: cls, locked: g.locked,
     },
   };
 }

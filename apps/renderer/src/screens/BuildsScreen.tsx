@@ -732,7 +732,7 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
             const mini = (
               <button type="button" onClick={() => onSlot(char.uid, id)} aria-label={`${SLOT_LABEL[id]}: ${p ? "change or take off" : "equip"}`}
                 className="block cursor-pointer rounded-md hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-400">
-                <SlotMini slot={id} piece={p?.iconPiece ?? null} size={55} />
+                <SlotMini slot={id} piece={p?.iconPiece ?? null} size={55} lock />
               </button>
             );
             return p

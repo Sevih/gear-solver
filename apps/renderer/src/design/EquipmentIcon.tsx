@@ -135,6 +135,8 @@ export interface IconPiece {
   setIcon?: string | null;
   /** Class restriction display name — served at /img/ui/class/IG_Turn_Class_<class>.webp */
   class?: string | null;
+  /** Locked in the game — drawn only where asked for (`lock`). */
+  locked?: boolean;
 }
 
 const STAR_YELLOW = "/img/ui/star/CM_icon_star_y.webp";
@@ -167,6 +169,9 @@ export interface EquipmentIconProps {
   piece: IconPiece;
   size?: number;
   detail?: "full" | "compact" | "mini";
+  /** Draw the game's lock on a locked piece, top-left. Off where the card
+   *  around the tile already shows it. */
+  lock?: boolean;
   className?: string;
 }
 
@@ -174,7 +179,7 @@ export interface EquipmentIconProps {
  *  actually skip renders. Callers should hand `UiPiece.iconPiece` (cached
  *  once when the UiPiece is built) rather than an IconPiece built inline. */
 export const EquipmentIcon = memo(EquipmentIconImpl);
-function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: EquipmentIconProps) {
+function EquipmentIconImpl({ piece, size = 50, detail = "full", lock = false, className }: EquipmentIconProps) {
   const k = size / 50;
   const showOverlays = detail === "full";
   const showEnhance = detail !== "mini";
@@ -230,6 +235,16 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: Equ
         )}
       </div>
 
+      {/* the game's lock — top-left, the corner nothing else uses. */}
+      {lock && piece.locked && (
+        <img
+          src="/img/ui/inven/CT_Slot_Lock.webp"
+          alt="Locked"
+          title="Locked in-game"
+          className="pointer-events-none absolute left-0.5 top-0.5 object-contain"
+          style={{ width: Math.max(12, overlaySize), height: Math.max(12, overlaySize) }}
+        />
+      )}
       {/* effect / set icon — top-right. `effectIcon` (curated unique-option
            badge) wins when present; otherwise the armor 4-piece set icon
            takes the slot. A piece never carries both in practice (weapons /
@@ -341,10 +356,10 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", className }: Equ
  *  tiles drop them to stay legible — compare against the per-overlay size
  *  formula `max(10, size * 0.25)` in EquipmentIcon. */
 export const SlotMini = memo(SlotMiniImpl);
-function SlotMiniImpl({ slot, piece, size = 32 }: { slot: SlotId | string; piece?: IconPiece | null; size?: number }) {
+function SlotMiniImpl({ slot, piece, size = 32, lock = false }: { slot: SlotId | string; piece?: IconPiece | null; size?: number; lock?: boolean }) {
   if (piece) {
     const detail = size >= 50 ? "full" : size >= 30 ? "compact" : "mini";
-    return <EquipmentIcon piece={piece} size={size} detail={detail} />;
+    return <EquipmentIcon piece={piece} size={size} detail={detail} lock={lock} />;
   }
   return (
     <div

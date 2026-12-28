@@ -736,7 +736,7 @@ function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPi
   const unknown = pieces.filter((p) => !p.slot);
   const cell = (key: string, slot: string, p: PresetPiece | null) => {
     const ui = p?.piece ? toUiPiece(p.piece, game) : null;
-    const tile = <SlotMini slot={slot} piece={ui?.iconPiece ?? null} size={55} />;
+    const tile = <SlotMini slot={slot} piece={ui?.iconPiece ?? null} size={55} lock />;
     return (
       <div key={key} className="flex w-16 flex-col items-center gap-0.5">
         <div className={cx("relative rounded-lg", p?.missing && "ring-1 ring-rose-400/60", p && p.sharedWith.length > 0 && "ring-1 ring-amber-400/60")}>
@@ -751,7 +751,7 @@ function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPi
   };
   const eeCell = () => {
     const ui = ee ? toUiPiece(ee, game) : null;
-    const tile = <SlotMini slot="exclusive" piece={ui?.iconPiece ?? null} size={55} />;
+    const tile = <SlotMini slot="exclusive" piece={ui?.iconPiece ?? null} size={55} lock />;
     return (
       <div key="exclusive" className="flex w-16 flex-col items-center gap-0.5 opacity-60">
         {ui ? (
