@@ -28,8 +28,8 @@ export function RulePicker({ rule, fallback, onChange, label, title }: {
         aria-label={label}
         className="bg-transparent text-[11px] text-white focus:outline-none"
       >
-        <option value="" className="bg-zinc-900">{`${pickRuleLabel(fallback)} (class)`}</option>
-        {PICK_RULES.map((r) => <option key={r.key} value={r.key} className="bg-zinc-900">{r.label}</option>)}
+        <option value="">{`${pickRuleLabel(fallback)} (class)`}</option>
+        {PICK_RULES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
       </select>
     </label>
   );

@@ -271,7 +271,7 @@ describe("TeamsScreen", () => {
     expect(html).toContain("GR PCU Ep1");
     // Each member: how Build team picks their build (demand 6), the class default first.
     expect(html.match(/aria-label="How Build team picks this member&#x27;s build"/g)).toHaveLength(4);
-    expect(html).toMatch(/<option value="" class="bg-zinc-900" selected="">[A-Za-z ×]+ \(class\)<\/option>/);
+    expect(html).toMatch(/<option value="" selected="">[A-Za-z ×]+ \(class\)<\/option>/);
     expect(html).not.toContain("CHC from team");
     expect(html).toContain("4/4");
     const order = ["Akarie", "Maxie", "Roxie", "Vlada"].map((n) => html.indexOf(`>${n}<`));

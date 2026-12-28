@@ -69,6 +69,14 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* The open list of every <select>, ours to color: left to the system it is
+   white, where an option in the light text of its field can't be read and a
+   disabled one, gray, stands out. */
+select { color-scheme: dark; }
+option, optgroup { background-color: #18181b; color: #fafafa; }
+optgroup { color: #67e8f9; }
+option:disabled { color: #71717a; }
+
 /* hide all scrollbars in the app (matches the design's gs-scope styling) */
 .gs-scope ::-webkit-scrollbar { width: 0; height: 0; }
 .gs-scope * { scrollbar-width: none; }
