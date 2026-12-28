@@ -26,6 +26,11 @@
   still drop it.
 - **Never use only**: a new filter to list the pieces you marked.
 - Opening a piece from another tab scrolls to it, and after a click in Overview a link brings your previous filters back.
+- The tick of a selected piece no longer covers its set icon.
+
+### Teams
+- **Drop-down lists are readable**: in "Move to…" and the other lists, what you can pick is white and what you can't is gray.
+- In a World Boss plan made in an older version, changing the build order no longer moves the heroes' positions.
 
 ### Heroes, Presets and Worklist
 - **All the presets of the same gear are listed** on a hero, unnamed ones too. Click one to open it in Presets.

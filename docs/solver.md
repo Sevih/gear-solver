@@ -506,7 +506,10 @@ Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; 
   `DamageTarget.launch` (`always` ; `forced` seulement sur une attaque à avantage forcé), un buff par nœud pris, même quand deux
   nœuds portent le même (il se cumule, R-273). Mesuré : les sept
   coups de H. Dianne du site (Harshna et VI=E-11-A) exacts à 0,007 % près ; sans le quirk, son S3 contre VI=E-11-A tombe à −1,3 %. Même somme que le moteur du site (`findBuffAdditionalDamage`) : 2 000 cas tirés,
-  aucun écart. Une autre valeur de `per` écarte l'entrée ; un passif d'équipe qui porte `per` n'est pas compté.
+  aucun écart. Une autre valeur de `per` écarte l'entrée. **Passif d'équipe par débuff** (`teamPassives`, `per: "target_debuffs"`,
+  `isDebuffDmg`) : il passe par la composition de l'équipe (`TargetHero.debuffDmg`) et compte pour chaque membre, porteur
+  compris, contre une cible, avec le même nombre de débuffs ; hors équipe, pour le porteur seul. Un passif d'équipe avec un
+  autre `per`, ou celui-ci avec une condition, n'est pas compté.
 - **Effets uniques des armes et accessoires** (`gear-effects.json`, par `setId`, valeur à la percée de la pièce ;
   `lib/solver/gearEffects.ts`, lignes ajoutées par `withTargetCounted`, contre une cible seulement) :
   - toujours actifs, comptés : DMG (sur les attaques nommées ou d'une portée : part du coup et du tour, comme le module), DMG
