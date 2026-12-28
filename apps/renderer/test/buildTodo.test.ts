@@ -42,8 +42,8 @@ describe("buildTodoOf", () => {
 
   it("+10R9: no enhance past +10, the 3 reforges and the ascension they need", () => {
     const todo = buildTodoOf([raw], "ascended10", RULES)!;
-    expect(todo).toEqual({ pieces: 1, enhance: 0, enhanceFrom: null, enhanceTo: null, reforges: 3, ascend: 1 });
-    expect(buildTodoTitle(todo)).toBe("1 piece — 3 reforges, 1 to ascend");
+    expect(todo).toEqual({ pieces: 1, enhance: 0, enhanceFrom: null, enhanceTo: null, reforges: 3, ascend: 1, ascendFirst: true });
+    expect(buildTodoTitle(todo)).toBe("1 piece — 1 to ascend first (reforges past the 6th need it), 3 reforges");
   });
 
   it("+10R9 on a piece already ascended at +10 R6 → the 3 reforges, no ascension", () => {

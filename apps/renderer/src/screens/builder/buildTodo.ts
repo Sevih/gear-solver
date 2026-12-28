@@ -23,6 +23,9 @@ export interface BuildTodo {
   /** Pieces whose plan in the mode goes through ascension (see `buildTodoOf`)
    *  that aren't ascended yet. */
   ascend: number;
+  /** The ascension is there for the reforges alone (+10R9): it comes before
+   *  the last ones. Absent when the mode enhances past it (+15R9). */
+  ascendFirst?: true;
 }
 
 /** The "to do" of a build's pieces in a reforge mode; null under `disable`
@@ -50,6 +53,7 @@ export function buildTodoOf(pieces: ReadonlyArray<GearPiece | undefined>, mode: 
     if (!piece.ascended && (ceiling.ascended || budget > maxReforgesOf(piece, false, rules))) {
       any = true;
       todo.ascend++;
+      if (!ceiling.ascended) todo.ascendFirst = true;
     }
     if (any) todo.pieces++;
   }
@@ -58,12 +62,14 @@ export function buildTodoOf(pieces: ReadonlyArray<GearPiece | undefined>, mode: 
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** The cell's tooltip: "3 pieces — 2 to enhance (+10 → +15), 5 reforges, 1 to ascend". */
+/** The cell's tooltip: "3 pieces — 2 to enhance (+10 → +15), 5 reforges, 1 to ascend",
+ *  at +10R9 "1 to ascend first (reforges past the 6th need it), 3 reforges". */
 export function buildTodoTitle(todo: BuildTodo): string {
   if (todo.pieces === 0) return "Reached as is — nothing to enhance, reforge or ascend";
   const parts: string[] = [];
   if (todo.enhance > 0) parts.push(`${todo.enhance} to enhance (+${todo.enhanceFrom} → +${todo.enhanceTo})`);
+  if (todo.ascendFirst) parts.push(`${todo.ascend} to ascend first (reforges past the 6th need it)`);
   if (todo.reforges > 0) parts.push(plural(todo.reforges, "reforge"));
-  if (todo.ascend > 0) parts.push(`${todo.ascend} to ascend`);
+  if (todo.ascend > 0 && !todo.ascendFirst) parts.push(`${todo.ascend} to ascend`);
   return `${plural(todo.pieces, "piece")} — ${parts.join(", ")}`;
 }
