@@ -35,6 +35,15 @@ describe("one build order for the two teams", () => {
     // Trading places keeps the order.
     expect(uids({ ...plan, team1: moveToPosition(plan.team1!, "c", 0) })).toBe("a e b c d s1");
   });
+  it("a plan made before positions were kept: they stay as shown", () => {
+    const old = imported().map((t) => ({ ...t, members: t.members.map(({ slot: _slot, ...m }) => m) })) as Team[];
+    const shown = (teams: Team[]) => { const p = planOf(teams, "V"); return [p.team1, p.team2].map((t) => positionsOf(t).map((m) => m?.heroUid ?? "-").join("")); };
+    const before = shown(old);
+    expect(before).toEqual(["abc-", "de--"]);
+    const teams = moveInOrder(moveInOrder(old, "V", "e", 0), "V", "c", 0);
+    expect(orderOf(teams)).toBe("c e a b d s1");
+    expect(shown(teams)).toEqual(before);
+  });
   it("past the ends or unknown, a supporter included: nothing changes", () => {
     const teams = imported();
     for (const [uid, to] of [["a", -1], ["e", 9], ["s1", 0], ["zz", 0]] as const) expect(moveInOrder(teams, "V", uid, to)).toBe(teams);

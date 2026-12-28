@@ -67,7 +67,8 @@ export function planOrder(plan: WorldBossPlan): PlanStep[] {
 }
 
 /** `heroUid` built at turn `to` among the fighters of the parts `played`; a
- *  team's own members follow the same order. Their positions don't change. */
+ *  team's own members follow the same order. Their positions don't change: a
+ *  plan made before they were kept takes the ones it shows. */
 export function moveInOrder(teams: Team[], boss: string, heroUid: string, to: number, played: readonly PlanPart[] = PLAN_PARTS): Team[] {
   const plan = planOf(teams, boss);
   const list = planOrder(plan).filter((s) => s.part !== "supporters" && played.includes(s.part));
@@ -75,8 +76,10 @@ export function moveInOrder(teams: Team[], boss: string, heroUid: string, to: nu
   const target = Math.max(0, Math.min(list.length - 1, Math.trunc(to)));
   if (from < 0 || from === target) return teams;
   list.splice(target, 0, ...list.splice(from, 1));
+  const at = { team1: positionsOf(plan.team1), team2: positionsOf(plan.team2) };
+  const slotOf = (s: PlanStep) => at[s.part as "team1" | "team2"].findIndex((m) => m?.heroUid === s.member.heroUid);
   return teams.map((t) => (t.plan && t === plan[t.plan] && list.some((s) => s.part === t.plan)
-    ? { ...t, members: list.flatMap((s, order) => (s.part === t.plan ? [{ ...s.member, order }] : [])) } : t));
+    ? { ...t, members: list.flatMap((s, order) => (s.part === t.plan ? [{ ...s.member, order, slot: slotOf(s) }] : [])) } : t));
 }
 
 /** Hero uid → the pieces they wear. */
