@@ -35,8 +35,7 @@ Stay focused: every feature should serve that sentence. Defer anything that does
 - **Repo sync (game data).** Au lancement, l'app télécharge les artefacts solver du repo
   public `Sevih/outerpedia` (`data-sync.ts` dual-mode checkout/repo SHA-gated ; images via le
   bucket R2 `img.outerpedia.com`, handler `/img/*` cascade bundlés→checkout→cache→R2) → suit
-  les patchs jeu **sans nouveau build**. Reste la vérification de la sync repo en prod packagé
-  (`docs/todo.md`).
+  les patchs jeu **sans nouveau build**.
 - **Home dashboard.** Onglet d'accueil (`HomeScreen.tsx`) : snapshot du compte (2×2),
   répartition de la qualité du gear par tier avec explications, breakdowns roster
   (élément / classe / rareté), centre de mise à jour inline (pas de popups natifs).
@@ -84,9 +83,9 @@ Stay focused: every feature should serve that sentence. Defer anything that does
 - *Détails complets* : [docs/solver.md](solver.md).
 
 ### M6 — Solver UX ✅
-- BuilderScreen (Fribbels-style dense layout) : 9 panneaux du haut, table résultats
+- BuilderScreen (Fribbels-style dense layout) : panneaux du haut, table résultats
   avec heatmap, bottom gear band 8 slots, footer fixé avec compteurs P/S/Results.
-- État centralisé via `useReducer(SolverFilters)` — 19 actions (a grandi depuis M6), tous les inputs contrôlés.
+- État centralisé via `useReducer(SolverFilters)`, tous les inputs contrôlés.
 - Boutons SOLVE / SOLVE CP / Cancel / Reset filters branchés sur l'orchestrator.
 
 ---

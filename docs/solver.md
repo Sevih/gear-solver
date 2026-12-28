@@ -14,7 +14,7 @@ son pipeline interne, et les choix d'architecture qui le sous-tendent.
 ```
 BuilderScreen.tsx (React, main thread)
   │
-  ├─ useReducer(SolverFilters)   ← 21 actions, 10 panneaux + sidebar/footer contrôlés
+  ├─ useReducer(SolverFilters)   ← panneaux + sidebar/footer contrôlés
   │
   ├─ SolverOrchestrator           ← pool de Web Workers (hardwareConcurrency-1, ou les cœurs permis moins un avec « Processor cores » ; override gs.solver.workerCount)
   │     │
@@ -706,7 +706,8 @@ car ils dépendent du loadout équipé / d'un calcul coûteux non disponible à 
   Le scope s'applique au **propriétaire effectif** = claim worklist ?? `equippedBy` : une pièce
   réservée par le build en attente d'un autre héros compte comme équipée sur lui (une entrée
   appliquée/retirée libère ses claims — dérivés live par `worklistClaims`). Le **gem pool**
-  (`buildGemPool`) suit la même règle. En contexte de team (« Optimize → » d'un membre, onglet Teams), le scope
+  (`buildGemPool`) suit la même règle, et les gemmes d'une pièce « Never use » n'y entrent pas, sauf celles de l'EE
+  du héros : tous ses builds la gardent. En contexte de team (« Optimize → » d'un membre, onglet Teams), le scope
   est figé sur `All` et grisé avec sa raison, et les gemmes des pièces retenues par les autres membres sortent
   du gem pool (cf. « Onglet Teams »).
   Les **presets du jeu** s'y ajoutent, quel que soit le scope (`presetHolds`, cf. reference.md §1.6) :
@@ -1583,7 +1584,7 @@ apps/renderer/src/
 │   │   └── filterPresets.ts        ← filter sets par héros (localStorage)
 │   └── solver/
 │       ├── types.ts                ← SolveRequest / SolveBuild / WorkerOutput / SolveFilters
-│       ├── builderFilters.ts       ← SolverFilters + reducer de l'Optimizer (21 actions) + INITIAL_FILTERS + filterDefaults + buildSolveFilters
+│       ├── builderFilters.ts       ← SolverFilters + reducer de l'Optimizer + INITIAL_FILTERS + filterDefaults + buildSolveFilters
 │       ├── reforge.ts              ← REFORGE_MODES (libellés, infobulles) + migration useReforged → reforgeMode
 │       ├── reroll.ts               ← potentiel Transistone (rerollPotential)
 │       ├── orchestrator.ts         ← pool de Web Workers, fan-out/fan-in, top-N merge
