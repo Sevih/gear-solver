@@ -17,7 +17,7 @@ const refused = (code: string) => Object.assign(new Error(`listen ${code}`), { c
 const close = (s: { close: Server["close"] }) => new Promise<void>((r) => s.close(() => r()));
 
 describe("the app's port is refused", () => {
-  it("a taken port: asks, and Retry opens on the same port once it is free", async () => {
+  it("a taken port: asks, asks again when Retry finds it still taken, and opens on the same port once it is free", async () => {
     const { startServer } = await import("../src/server.js");
     const squatter = createServer();
     await new Promise<void>((r) => squatter.listen(0, "127.0.0.1", r));
@@ -26,9 +26,9 @@ describe("the app's port is refused", () => {
     const started = await startOnPort({
       port, wait,
       start: () => startServer(port),
-      ask: async (o) => { asked.push(o); await close(squatter); return 0; },
+      ask: async (o) => { asked.push(o); if (asked.length === 2) await close(squatter); return 0; },
     });
-    expect(asked.map((o) => o.message)).toEqual([`Another program uses port ${port}.`]);
+    expect(asked.map((o) => o.message)).toEqual([`Another program uses port ${port}.`, `Another program uses port ${port}.`]);
     expect(started!.port).toBe(port);
     await close(started!.server);
   });
