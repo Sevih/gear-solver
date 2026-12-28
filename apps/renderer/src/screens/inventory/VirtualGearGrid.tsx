@@ -115,23 +115,13 @@ export const GearTile = memo(function GearTile({ piece, equippedChar, active, on
           </span>
         </>
       )}
-      {/* Top-right corner: the selection tick takes the very corner; the
-          "never used" mark steps left of it when both show, so neither
-          hides the other. The wearer's face lives on the left. */}
-      {excluded && (
-        <span
-          title="Never used (right-click to allow)"
-          className={cx("pointer-events-none absolute top-1 grid", selected ? "right-4" : "right-1", "h-4 w-4 place-items-center rounded-full bg-rose-500/85 text-[10px] font-bold leading-none text-white")}
-        >
-          ⊘
-        </span>
-      )}
-      {selected && (
-        <span
-          title="Selected"
-          className="pointer-events-none absolute -right-0.5 -top-0.5 z-10 grid h-3.5 w-3.5 place-items-center rounded-bl-md rounded-tr-md bg-amber-400 text-[9px] font-bold leading-none text-black"
-        >
-          ✓
+      {/* The tick and the "never used" mark, side by side in the 28 px left
+          free at the top between the wearer's face and the set icon: they
+          hide neither. */}
+      {(excluded || selected) && (
+        <span className="pointer-events-none absolute left-10 top-0.5 z-10 flex w-7 justify-center">
+          {selected && <span title="Selected" className="grid h-3.5 w-3.5 place-items-center rounded-sm bg-amber-400 text-[10px] font-bold leading-none text-black">✓</span>}
+          {excluded && <span title="Never used (right-click to allow)" className="grid h-3.5 w-3.5 place-items-center rounded-full bg-rose-500 text-[10px] font-bold leading-none text-white">⊘</span>}
         </span>
       )}
       {/* The wearer's face (35 px) sits on the icon's top-left art area, so

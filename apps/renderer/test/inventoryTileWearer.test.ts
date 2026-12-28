@@ -83,11 +83,10 @@ describe("Wearer face — shape and missing image", () => {
   });
 });
 
-// sevih, 12/12 16:41: face at 35 px, selection tick on the right. Classes
-// only (no layout engine): the face on the left, the tick in the top-right
-// corner, the "never used" mark stepping left of the tick, the lock lowered
-// to clear the bigger face.
-describe("Tile layout — 35 px face on the left, tick on the right", () => {
+// Classes only (no layout engine): the 35 px face on the left, the tick and the
+// "never used" mark between it and the set icon, the lock lowered to clear the
+// face.
+describe("Tile layout — 35 px face on the left, tick beside it", () => {
   const classesOf = (html: string, marker: string) => {
     const at = html.indexOf(marker);
     const open = html.lastIndexOf("<", at);
@@ -101,18 +100,12 @@ describe("Tile layout — 35 px face on the left, tick on the right", () => {
     expect(classesOf(html, "faceicon")).toEqual(expect.arrayContaining(["left-1", "top-0.5"]));
   });
 
-  it("the tick sits in the top-right corner, nothing of it on the left", () => {
-    const cls = classesOf(tile(worn(), ame, { selected: true }), 'title="Selected"');
-    expect(cls).toEqual(expect.arrayContaining(["-right-0.5", "-top-0.5", "rounded-bl-md", "rounded-tr-md"]));
-    expect(cls.filter((c) => /left/.test(c))).toEqual([]);
-  });
-
-  it("never used alone keeps the corner; with the tick it steps left of it", () => {
-    const mark = 'title="Never used (right-click to allow)"';
-    expect(classesOf(tile(worn(), ame, { excluded: true }), mark)).toContain("right-1");
-    const both = classesOf(tile(worn(), ame, { excluded: true, selected: true }), mark);
-    expect(both).toContain("right-4");
-    expect(both).not.toContain("right-1");
+  it("the tick and the \"never used\" mark sit at the top between the face and the set icon, one box for both", () => {
+    const html = tile(worn(), ame, { excluded: true, selected: true });
+    const box = /<span class="([^"]*)"><span title="Selected"[^>]*>✓<\/span><span title="Never used \(right-click to allow\)"/.exec(html)?.[1]?.split(" ");
+    expect(box).toEqual(expect.arrayContaining(["absolute", "left-10", "w-7", "pointer-events-none"]));
+    expect(tile(worn(), ame, { selected: true })).not.toContain("Never used");
+    expect(tile(worn(), ame, { excluded: true })).not.toContain('title="Selected"');
   });
 
   it("the lock sits below the face (bottom-10)", () => {
