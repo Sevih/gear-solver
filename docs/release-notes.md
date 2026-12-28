@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.12.0] — 2026-12-28
+
 ### Optimizer
 - **Opens on your last hero**, and **Enter** starts the solve (not while you type in a field or have a window open).
 - **Ember's team bonus counts**: +5% damage per debuff on the boss, for her whole team. Pick a boss in Target, then give the number
