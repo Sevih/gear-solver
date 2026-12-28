@@ -10,11 +10,12 @@
  *  - permanent damage dealt and damage taken, as DMG+ and DMG-: the game adds
  *    them to the same damage rate, so the ratings come out the same.
  *  - damage to bosses, apart (`vsDmg`): the ratings read it against a target.
- * Left out: what needs a condition (`when`) or a count (`per`), and Dual Attacks only (`dualOnly`).
+ *  - damage per debuff on the boss, by the Target, which asks for their number.
+ * Left out: what needs a condition (`when`) or another count (`per`), and Dual Attacks only (`dualOnly`).
  *
  * Pure.
  */
-import type { TargetHero } from "../solver/target.js";
+import { debuffDmgOf, isDebuffDmg, type TargetHero } from "../solver/target.js";
 import { effectiveCharacter, resolveOption, type Character, type CharactersTable, type GearPiece, type StatType, type TeamPassive } from "@gear-solver/core";
 import type { MinMax } from "../solver/builderFilters.js";
 import { buildPieces, type Team, type TeamMember, type TeamTalismanBuff } from "./teams.js";
@@ -33,7 +34,7 @@ export interface TeamPassives {
   /** The members whose passives for this one are left out, at least in part:
    *  a condition. */
   uncounted: readonly string[];
-  /** Every member's element and class, the receiver's included. */
+  /** Every member as a target sees them, the receiver included. */
   roster?: readonly TargetHero[];
 }
 
@@ -118,9 +119,10 @@ export function teamPassivesReader(
       for (const p of activeTeamPassives(passives, bearer, eeOf(m, self, pieces, worn))) {
         if (self && (p.to === "others" || p.inSheet)) continue;
         if ((p.class && p.class !== me.cls) || (p.element && p.element !== me.element)) continue;
-        if (p.dualOnly) continue;
+        // Per debuff on the boss: the Target counts it (`roster`).
+        if (p.dualOnly || isDebuffDmg(p)) continue;
         const st = STAT[p.effect];
-        const s = p.when || (p as { per?: unknown }).per !== undefined || !st ? null : resolveOption({ st, ap: p.ap === "rate" ? "OAT_RATE" : "OAT_ADD", v: p.value }, 1);
+        const s = p.when || p.per !== undefined || !st ? null : resolveOption({ st, ap: p.ap === "rate" ? "OAT_RATE" : "OAT_ADD", v: p.value }, 1);
         if (!s) { uncounted.add(m.heroUid); continue; }
         const boss = p.effect === "dmg_boss";
         buffs.push({ stat: boss ? ("vsDmg" as StatType) : s.stat, value: s.value, percent: s.percent, fromBuff: true, stacks: true, heroUid: m.heroUid, ...(p.endsOnDeath && !self ? { endsOnDeath: true } : {}), ...(boss ? { boss } : {}) });
@@ -129,7 +131,7 @@ export function teamPassivesReader(
     const roster = team.members.flatMap((m): TargetHero[] => {
       const h = heroes.get(m.heroUid);
       const def = h && effectiveCharacter(h, characters).def;
-      return def ? [{ element: def.element, cls: def.cls }] : [];
+      return def ? [{ element: def.element, cls: def.cls, ...debuffDmgOf(def) }] : [];
     });
     return { buffs, uncounted: [...uncounted], roster };
   };

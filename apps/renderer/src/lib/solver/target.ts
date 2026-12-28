@@ -30,7 +30,7 @@
 import {
   gameDayOf, trustExpToLevel,
   FORM_FIELDS, type BossTarget, type BossTargetMode, type Character, type CharacterDef, type DamageNode, type GameData, type GearPiece, type StatType,
-  type LaunchBonus, type LaunchSkill, type BossTargetTier, type TargetPassive, type UserGeasLevels,
+  type LaunchBonus, type LaunchSkill, type BossTargetTier, type TargetPassive, type TeamPassive, type UserGeasLevels,
 } from "@gear-solver/core";
 import type { FightFlats, ScalingMap } from "../composeBuild.js";
 import { dmgShareOf, moduleShareOf } from "../dmgRate.js";
@@ -186,7 +186,30 @@ export const unreadOf = (list: readonly TargetPassive[] | undefined, hero: Targe
   (list ?? []).filter((p) => !readable(p) && isOf(hero, p));
 
 /** A hero as a target sees them. */
-export interface TargetHero { element?: string | null; cls?: string | null }
+export interface TargetHero {
+  element?: string | null; cls?: string | null;
+  /** Damage they give their whole team, themselves included, per debuff on the
+   *  boss, ‰ (`debuffDmgOf`); absent = none. */
+  debuffDmg?: number;
+}
+
+/** Whether `p` is damage per debuff on the target, for the whole team and
+ *  always on: the one passive with a count this version reads. */
+export const isDebuffDmg = (p: TeamPassive): boolean =>
+  p.per === "target_debuffs" && p.effect === "dmg" && p.ap === "rate" && p.from === "skill" && p.level === undefined && p.to === "team"
+  && !p.class && !p.element && !p.when && !p.dualOnly;
+
+/** `TargetHero.debuffDmg` of `def`, as a field to spread. */
+export function debuffDmgOf(def: Pick<CharacterDef, "teamPassives">): Pick<TargetHero, "debuffDmg"> {
+  const debuffDmg = (def.teamPassives ?? []).reduce((n, p) => n + (isDebuffDmg(p) ? p.value : 0), 0);
+  return debuffDmg ? { debuffDmg } : {};
+}
+
+/** What the team's passives add to `hero`'s damage per debuff on the boss: the
+ *  hero's own alone when the team isn't known. */
+const teamCounts = (hero: TargetHero, team: readonly TargetHero[] | null): LaunchBonus[] =>
+  (team ?? [hero]).flatMap((m, i) => (m.debuffDmg ? [{ id: `team:debuffs:${i}`, value: m.debuffDmg, per: "target_debuffs" as const }] : []));
+
 type HeroAttacks = Pick<CharacterDef, "bestSkill" | "rotation" | "attackRange">;
 export type TargetHeroDef = TargetHero & HeroAttacks & Pick<CharacterDef, "form"> & Partial<HeroFight>;
 
@@ -200,7 +223,7 @@ export function ratedDef(def: CharacterDef, choice: TargetChoice | null | undefi
 }
 
 /** What a hero brings to a fight besides the sheet. */
-export interface HeroFight {
+export interface HeroFight extends Pick<TargetHero, "debuffDmg"> {
   affinity: FightFlats;
   /** Damage of the Geas and Personal Gift nodes, ‰. */
   nodes: ReadonlyArray<{ value: number; when?: DamageNode["when"] }>;
@@ -253,6 +276,7 @@ export function heroFightOf(
     ...(def.giftInfusion ? { infusion: { value: def.giftInfusion, today: c.giftDay === gameDayOf(Date.now()) }, twice: ownTeamBonus(def, c) } : {}),
     ...(def.form ? { transforms: true as const } : {}),
     ...(launch.length ? { launch } : {}),
+    ...debuffDmgOf(def),
   };
 }
 
@@ -379,9 +403,13 @@ function rankOf(table: BossTargetMode, boss: BossTarget, choice: TargetChoice): 
   return boss.tiers[choice.mode === SINGULARITY_MODE ? (ex != null && table.exBuffs?.[ex] ? "EX" : "SSS") : tierOf(boss, choice) ?? ""];
 }
 
-/** The boss's damage per debuff on it, for the count the Target asks (`countsOf`). */
-export function bossCounts(boss: BossTarget, choice: Pick<TargetChoice, "geas">, hero: TargetHero): LaunchBonus[] {
-  return passivesOf(boss, choice).flatMap((p) => (p.per === "target_debuffs" && isOf(hero, p) ? [{ id: p.id, value: p.value ?? 0, per: p.per }] : []));
+/** The damage per debuff on the boss that isn't the hero's kit, from the boss and
+ *  from the team's passives, for the count the Target asks (`countsOf`). */
+export function bossCounts(boss: BossTarget, choice: Pick<TargetChoice, "geas">, hero: TargetHero, team: readonly TargetHero[] | null = null): LaunchBonus[] {
+  return [
+    ...passivesOf(boss, choice).flatMap((p) => (p.per === "target_debuffs" && isOf(hero, p) ? [{ id: p.id, value: p.value ?? 0, per: p.per }] : [])),
+    ...teamCounts(hero, team),
+  ];
 }
 
 const ATTACKS: readonly LaunchSkill[] = ["S1", "S2", "S3", "B1", "B2", "B3"];
@@ -428,7 +456,7 @@ export function resolveTarget(
   const given = list.some((p) => p.effect === "advantage" && times(p) > 0);
   const stands = given ? "advantage" : standing(hero.element, boss.element);
   const sum = { dmg: 0, crit_dmg: 0, chc: 0, chc_rate: 0, def: 0 };
-  const bonus: FightBonus = {}, attacks: LaunchBonus[] = [];
+  const bonus: FightBonus = {}, attacks = bossCounts(boss, choice, hero, team);
   // What an attack that always has the advantage gains or loses of these.
   let forcedDmg = 0, effShort = 0;
   for (const p of list) {
@@ -436,7 +464,7 @@ export function resolveTarget(
     if (isOfBuild(p, tier)) { if (isOf(hero, p)) effShort += value; continue; }
     if (p.when && p.effect === "dmg" && !p.skills && !p.range && !p.per) forcedDmg += (p.when === "advantage" ? 1 : p.when === stands ? -1 : 0) * value * times(p);
     if (p.effect === "advantage" || (p.when && p.when !== stands)) continue;
-    if (p.per === "target_debuffs") { if (isOf(hero, p)) attacks.push({ id: p.id, value, per: p.per }); continue; }
+    if (p.per === "target_debuffs") continue; // `bossCounts`
     const n = times(p);
     if (!n) continue;
     const skills = attacksOf(p, hero), to = BONUS[p.effect];

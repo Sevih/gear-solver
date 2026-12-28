@@ -69,6 +69,28 @@ const stats = (o: Partial<FinalStats> = {}): FinalStats => ({
 });
 const KIT = { pen: [], dmg: [], advantage: [] };
 
+describe("a team passive per debuff on the boss", () => {
+  const ember = { ...m("CET_FIRE"), debuffDmg: 50 }, choice = (n: number) => wb(VENION, { on: { "count:targetDebuffs": n } });
+  const dmg = (h: TargetHeroDef, team: TargetHero[] | null, n: number) => launchOf(KIT, h, resolveTarget(GAME, choice(n), h, team))?.dmg ?? 0;
+  it("counts for every member as many times as the Target says, nothing without her", () => {
+    const h = hero("CET_FIRE");
+    expect(dmg(h, [m("CET_FIRE"), ember], 4)).toBeCloseTo(0.2);
+    expect(dmg(h, [m("CET_FIRE"), ember], 0)).toBe(0);
+    expect(dmg(h, [m("CET_FIRE")], 4)).toBe(0);
+    expect(dmg(h, null, 4)).toBe(0);
+  });
+  it("counts once for the bearer, in a team or alone", () => {
+    const h = { ...hero("CET_FIRE"), debuffDmg: 50 };
+    expect(dmg(h, null, 4)).toBeCloseTo(0.2);
+    expect(dmg(h, [ember, m("CET_FIRE")], 4)).toBeCloseTo(0.2);
+  });
+  it("the Target asks for the number", () => {
+    const html = (team: TargetHero[]) => renderToStaticMarkup(createElement(ContextPanel, { ofTeam: undefined, picked: choice(0), hero: hero("CET_FIRE"), kit: KIT, team, game: GAME, set: () => {}, dispatch: () => {} } as never));
+    expect(html([m("CET_FIRE"), ember])).toContain("per debuff on the boss");
+    expect(html([m("CET_FIRE")])).not.toContain("per debuff on the boss");
+  });
+});
+
 describe("the fights of a boss", () => {
   it("the last phase of the hardest league, or the raid's main boss, at its last rank, unless picked", () => {
     const t = TABLE.modes[WB]!, r = TABLE.modes[GR]!;

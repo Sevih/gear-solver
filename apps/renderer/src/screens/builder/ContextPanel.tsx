@@ -69,7 +69,7 @@ function contextOf({ buffs, picked, ofTeam, hero, kit, gear = NO_GEAR, team, gam
   const boss = choice ? fightOf(table, choice)?.boss : undefined;
   const fight = choice && table && boss ? { choice, table, boss } : null;
   const states = kit ? statesOf(kit) : [];
-  const counts = fight && hero ? countsOf({ pen: [], advantage: [], ...kit, dmg: [...(kit?.dmg ?? []), ...bossCounts(fight.boss, fight.choice, hero)] }) : [];
+  const counts = fight && hero ? countsOf({ pen: [], advantage: [], ...kit, dmg: [...(kit?.dmg ?? []), ...bossCounts(fight.boss, fight.choice, hero, team)] }) : [];
   // A count the kit asks for already: one input for both.
   const gearRows = gearConditionsOf(game?.gearEffects, gear).filter((r) => !counts.some((c) => c.id === r.key));
   const said = (id: string) => (choice?.on?.[id] ?? 0) > 0;

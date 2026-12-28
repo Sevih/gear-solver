@@ -523,6 +523,8 @@ export interface TeamPassive {
   element?: string;
   /** The condition it needs; absent = none. */
   when?: string;
+  /** Counted once per this: `value` for each debuff on the target. */
+  per?: "target_debuffs";
   /** Dual Attacks only. */
   dualOnly?: true;
   /** Already on the bearer's own sheet (never on the others'). */

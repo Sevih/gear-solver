@@ -32,9 +32,17 @@ const CHC: TeamPassive[] = [
 
 describe("teamPassivesReader", () => {
   it("a line that asks for a count (`per`) isn't counted, and is said", () => {
-    const rows = { 1: { teamPassives: [{ from: "skill", effect: "dmg", ap: "rate", value: 50, to: "team", per: "target_debuffs" }] as unknown as TeamPassive[] }, 2: {} };
+    const rows = { 1: { teamPassives: [{ from: "skill", effect: "dmg", ap: "rate", value: 50, to: "team", per: "own_stack" }] as unknown as TeamPassive[] }, 2: {} };
     const r = read([hero("a", 1), hero("b", 2)], [], rows, team("a", "b"), "b");
     expect([r.rows, r.uncounted]).toEqual([[], ["a"]]);
+  });
+
+  it("damage per debuff on the target goes to the Target, through the roster", () => {
+    const line: TeamPassive = { from: "skill", skill: "S2", effect: "dmg", ap: "rate", value: 50, to: "team", per: "target_debuffs" };
+    const at = (p: TeamPassive) => { const r = read([hero("a", 1), hero("b", 2)], [], { 1: { teamPassives: [p] }, 2: {} }, team("a", "b"), "b"); return [r.rows, r.uncounted, r.roster?.map((m) => m.debuffDmg)]; };
+    expect(at(line)).toEqual([[], [], [50, undefined]]);
+    // One that asks for more than we read stays out, and is said.
+    expect(at({ ...line, when: "target_burned" })).toEqual([[], ["a"], [undefined, undefined]]);
   });
 
   it("the highest tier reached replaces the lower ones; below the first, nothing", () => {
