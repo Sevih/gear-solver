@@ -10,6 +10,7 @@ import { withCopies } from "../../lib/inventory/copies.js";
 import { pieceUses, storedUses, withUses } from "../../lib/inventory/pieceUses.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
+import { SearchField } from "./SearchField.js";
 import { SubTabBar, SlotBar } from "./InventoryTabs.js";
 import { FilterButton, FilterModal } from "./FilterModal.js";
 import { VirtualGearGrid } from "./VirtualGearGrid.js";
@@ -246,6 +247,14 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     setF(next);
     if (!scrapMode && [...next.slots].some((s) => !TAB_SLOTS[tab].includes(s))) setTabState("all");
   }, [scrapMode, tab, setF, setTabState]);
+
+  // The search above the grid: one more criterion, the filter applied from the
+  // modal stays whole under it.
+  const search = useCallback((query: string) => {
+    const next = { ...f, query };
+    if (appliedRef.current === f) appliedRef.current = next;
+    setF(next);
+  }, [f, setF]);
 
   const toggleSlot = useCallback((s: SlotId) => {
     if (scrapMode) {
@@ -647,7 +656,9 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
       <div className="min-w-0 flex-1 flex flex-col min-h-0">
         <div className="flex items-center justify-between">
           <SubTabBar tab={tab} setTab={setTab} counts={tabCounts} />
-          <FilterButton onClick={() => (noRule ? addScrapRule(category) : setFilterModalOpen(true))} count={filterCount} />
+          {!scrapMode && <SearchField value={f.query} onChange={search} className="ml-auto mr-2 w-64" />}
+          {/* The search shows in its own field: not counted on the button. */}
+          <FilterButton onClick={() => (noRule ? addScrapRule(category) : setFilterModalOpen(true))} count={filterCount - (!scrapMode && f.query.trim() ? 1 : 0)} />
         </div>
         <div className="flex items-center justify-between gap-3">
           {scrapMode && shownRuleCount === 0 ? <span /> : <SlotBar tab={tab} scrap={scrapMode} selected={scrapMode ? scrapSlots : f.slots} onToggle={toggleSlot} />}

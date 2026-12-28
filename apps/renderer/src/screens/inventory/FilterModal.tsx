@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { cx } from "../../design/cx.js";
 import { StatIcon } from "../../design/EquipmentIcon.js";
 import { RARITY, SLOTS, STAT, type DesignRarity } from "../../design/tokens.js";
+import { SearchField } from "./SearchField.js";
 import { SlotBar } from "./InventoryTabs.js";
 import { QUALITY_REACHABLE_HELP, QUALITY_TIERS, type QualityTier } from "../../lib/quality.js";
 import { QUALITY_TONE } from "../../design/gearCardText.js";
@@ -540,14 +541,18 @@ export function FilterModal({
     setWasOpen(open);
     if (open) setDraft(current);
   }
-  // Close on Escape — matches the Esc behavior of the comboboxes (commit
-  // a40932c). The modal already closes on backdrop click + the X button.
+  // Escape and a click outside keep the choices in progress, as Apply does:
+  // only Cancel and the X drop them.
+  const keepAndClose = () => {
+    if (draft !== current) onApply(draft);
+    onClose();
+  };
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") keepAndClose(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  });
   const toggle = <T,>(s: Set<T>, v: T): Set<T> => {
     const n = new Set(s);
     if (n.has(v)) n.delete(v); else n.add(v);
@@ -597,7 +602,7 @@ export function FilterModal({
   const showChaos = shows("chaosMinRank") && (showChaosLines || showChaosEffects || draft.betterOwned > 0 || chaosCriteriaActive(draft));
   if (!open) return null;
   return createPortal(
-    <Modal label="Gear filters" onBackdrop={onClose} tint="bg-black/70 backdrop-blur-sm">
+    <Modal label="Gear filters" onBackdrop={keepAndClose} tint="bg-black/70 backdrop-blur-sm">
       <div
         className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-bg-elev-2 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -627,7 +632,8 @@ export function FilterModal({
           <button
             onClick={onClose}
             className="grid h-7 w-7 place-items-center rounded-md text-white hover:bg-white/6"
-            aria-label="Close"
+            aria-label="Close without applying"
+            title="Close without applying (Escape or a click outside applies)"
           >
             <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
               <path d="M3 3 L11 11 M11 3 L3 11" />
@@ -650,11 +656,7 @@ export function FilterModal({
               ))}
             </div>
           )}
-          {/* Search — matches name / slot / rarity / main / sub labels (the
-              same `hay` matchesFilters builds). Reintroduced here after the
-              old top-bar field was dropped: `query` still lived in the state +
-              codec + matchers, so without an input a stale persisted value
-              filtered the grid with no way to clear it. */}
+
           {/* A Scrap rule's slots: the chips above the grid only filter the view. */}
           {scrapMode && (
             <ModalSection label="Slots of this rule" right={<ModeBadge mode="or" />}>
@@ -665,30 +667,13 @@ export function FilterModal({
               }} />
             </ModalSection>
           )}
-          <ModalSection label="Search">
-            <div className="relative">
-              <input
-                type="text"
-                autoFocus
-                value={draft.query}
-                onChange={(e) => setDraft({ ...draft, query: e.target.value })}
-                placeholder="Name, slot, rarity, stat…"
-                className="w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 pr-7 text-[12px] text-white placeholder:text-white/55 focus:border-cyan-400/40 focus:outline-none"
-              />
-              {draft.query && (
-                <button
-                  type="button"
-                  onClick={() => setDraft({ ...draft, query: "" })}
-                  aria-label="Clear search"
-                  className="absolute right-1.5 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded text-white/70 hover:bg-white/8 hover:text-white"
-                >
-                  <svg viewBox="0 0 14 14" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
-                    <path d="M3 3 L11 11 M11 3 L3 11" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </ModalSection>
+          {/* A Scrap rule's search is part of the rule; Pieces has its field
+              above the grid. */}
+          {scrapMode && (
+            <ModalSection label="Search">
+              <SearchField autoFocus value={draft.query} onChange={(query) => setDraft({ ...draft, query })} className="w-full" />
+            </ModalSection>
+          )}
           {/* Star Level + Grade share a row — both are short pill lists,
               stacking them wastes vertical space the heavier sections
               (stats / sets) below could use. */}
@@ -1088,6 +1073,7 @@ export function FilterModal({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
+              title="Close without applying"
               className="rounded-md border border-white/10 bg-white/3 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-white/6"
             >
               Cancel

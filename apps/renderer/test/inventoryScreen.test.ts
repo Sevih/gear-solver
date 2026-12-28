@@ -89,7 +89,9 @@ vi.mock("react-dom", async (importOriginal) => ({
 
 const { InventoryScreen } = await import("../src/screens/inventory/InventoryScreen.js");
 const { SlotBar, SubTabBar } = await import("../src/screens/inventory/InventoryTabs.js");
-const { FilterModal } = await import("../src/screens/inventory/FilterModal.js");
+const { FilterButton, FilterModal } = await import("../src/screens/inventory/FilterModal.js");
+const { SearchField } = await import("../src/screens/inventory/SearchField.js");
+const { Modal } = await import("../src/design/Modal.js");
 const { SortHeader } = await import("../src/screens/inventory/SortHeader.js");
 const { ScrapCard } = await import("../src/screens/inventory/ScrapCard.js");
 const { VirtualGearGrid } = await import("../src/screens/inventory/VirtualGearGrid.js");
@@ -374,6 +376,40 @@ describe("InventoryScreen — drill from Gear › Overview", () => {
     const current = find<ModalProps>(tree, FilterModal).props.current;
     expect(current.quality).toEqual(new Set([helmetTier]));
     expect(current.slots.size).toBe(0);
+  });
+});
+
+describe("InventoryScreen — search and the filter window", () => {
+  const screen = () => runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
+  const shown = (tree: unknown) => find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.length;
+
+  it("the search sits above the grid on Pieces, not counted on the Filter button", () => {
+    let tree = screen();
+    const all = shown(tree);
+    find<{ onChange: (q: string) => void }>(tree, SearchField).props.onChange("no such piece");
+    tree = screen();
+    expect(all).toBeGreaterThan(0);
+    expect(shown(tree)).toBe(0);
+    expect(find<{ count: number }>(tree, FilterButton).props.count).toBe(0);
+    const scrap = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, mode: "scrap" }), "scrap");
+    expect([...walk(scrap)].some((el) => el.type === SearchField)).toBe(false);
+  });
+
+  it("a click outside keeps the choices in progress, Cancel drops them", () => {
+    const applied: FilterState[] = [];
+    const base = find<ModalProps & Parameters<typeof FilterModal>[0]>(screen(), FilterModal).props;
+    const props = { ...base, open: true, onClose: () => {}, onApply: (f: FilterState) => { applied.push(f); } };
+    const modal = () => runtime.render(() => FilterModal(props), "modal");
+    const outside = (tree: unknown) => find<{ onBackdrop: () => void }>(tree, Modal).props.onBackdrop();
+    outside(modal());
+    expect(applied).toEqual([]); // nothing changed, nothing applied
+    const box = [...walk(modal())].find((el) => (el.props as { label?: string }).label === "Hide locked") as ReactElement<{ onChange: () => void }>;
+    box.props.onChange();
+    const cancel = [...walk(modal())].find((el) => el.type === "button" && (el.props as { children?: unknown }).children === "Cancel") as ReactElement<{ onClick: () => void }>;
+    cancel.props.onClick();
+    expect(applied).toEqual([]);
+    outside(modal());
+    expect(applied.map((f) => f.hideLocked)).toEqual([true]);
   });
 });
 
