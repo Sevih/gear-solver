@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { Virtualizer } from "@tanstack/react-virtual";
-import { GRID_OVERSCAN, TILE_GAP, TILE_SIZE, gridColumns } from "../src/screens/inventory/VirtualGearGrid.js";
+import { GRID_OVERSCAN, TILE_GAP, TILE_SIZE, gridColumns, gridRowOf } from "../src/screens/inventory/VirtualGearGrid.js";
 
 const PIECES = 1500;
 const WIDTH = 1000; // grid column of a ~1480px window, beside the 320px detail panel
@@ -56,5 +56,14 @@ describe("inventory grid window", () => {
     const deep = mountedTiles(height, 100 * rowH);
     expect(deep).toBeLessThanOrEqual((Math.ceil(height / rowH) + 2 * GRID_OVERSCAN) * cols);
     expect(deep).toBeGreaterThanOrEqual(top);
+  });
+});
+
+describe("gridRowOf — the row to bring into view", () => {
+  it("follows the columns; -1 for a piece not listed", () => {
+    const items = Array.from({ length: 10 }, (_, i) => ({ id: String(i) }));
+    expect(gridRowOf(items, "7", 3)).toBe(2);
+    expect(gridRowOf(items, "7", 5)).toBe(1);
+    expect(gridRowOf(items, "x", 5)).toBe(-1);
   });
 });

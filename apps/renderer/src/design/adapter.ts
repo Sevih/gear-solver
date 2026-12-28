@@ -164,6 +164,8 @@ export interface UiPiece {
   /** What the player keeps it for (`lib/inventory/pieceUses.ts`), empty = nothing;
    *  absent = not known. */
   uses?: readonly string[];
+  /** Marked "Never use" for the solver (`withNeverUsed`). */
+  neverUse?: true;
   /** Free talisman / module: its place among its copies (`lib/inventory/copies.ts`). */
   copy?: number;
   /** Reactor: how many owned ones are as good or better (`lib/inventory/betterReactors.ts`). */

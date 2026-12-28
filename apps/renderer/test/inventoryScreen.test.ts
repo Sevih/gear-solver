@@ -379,6 +379,44 @@ describe("InventoryScreen — drill from Gear › Overview", () => {
   });
 });
 
+describe("InventoryScreen — back to the filters an Overview click replaced", () => {
+  type Drill = { quality?: typeof helmetTier; slot?: "helmet" | "talisman" };
+  const show = (d: Drill | null = null) => {
+    let drill = d;
+    return runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, drill, onDrillConsumed: () => { drill = null; } }));
+  };
+  const back = (tree: unknown) => [...walk(tree)].find((el) => el.type === "button" && (el.props as { children?: unknown }).children === "← Back to the previous filters") as ReactElement<{ onClick: () => void }> | undefined;
+
+  it("tab and filters come back, after two clicks in a row too", () => {
+    seedSession("gear", { ...emptyFilters(), slots: new Set(["helmet"]), hideLocked: true });
+    show({ quality: helmetTier });
+    const tree = show({ slot: "talisman" });
+    expect(find<ModalProps>(tree, FilterModal).props.current).toMatchObject({ slots: new Set(["talisman"]), hideLocked: false });
+    back(tree)!.props.onClick();
+    const restored = show();
+    expect(find<SlotBarProps>(restored, SlotBar).props.tab).toBe("gear");
+    expect(find<ModalProps>(restored, FilterModal).props.current).toMatchObject({ slots: new Set(["helmet"]), hideLocked: true, quality: new Set() });
+    expect(back(restored)).toBeUndefined();
+  });
+
+  it("nothing to go back to when nothing was filtered", () => {
+    expect(back(show({ quality: helmetTier }))).toBeUndefined();
+  });
+});
+
+describe("InventoryScreen — Never use only", () => {
+  it("keeps the marked pieces only", () => {
+    seedSession("all", { ...emptyFilters(), neverUse: true });
+    const ids = (excludedPieces: Set<string>) => {
+      runtime.reset();
+      const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, excludedPieces }));
+      return find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.map((p) => p.id);
+    };
+    expect(ids(new Set(["2"]))).toEqual(["2"]);
+    expect(ids(new Set())).toEqual([]);
+  });
+});
+
 describe("InventoryScreen — search and the filter window", () => {
   const screen = () => runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
   const shown = (tree: unknown) => find<{ items: Array<{ id: string }> }>(tree, VirtualGearGrid).props.items.length;
@@ -444,6 +482,15 @@ describe("InventoryScreen — piece drill from the Worklist", () => {
     expect(find<DetailProps>(tree, ItemDetail).props.piece).toBeNull();
     expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe("gear");
     expect(find<ModalProps>(tree, FilterModal).props.current.slots).toEqual(new Set(["helmet"]));
+  });
+
+  it("asks the grid to bring the piece into view, once", () => {
+    const tree = drillTo("2");
+    const grid = find<{ scrollTo: string | null; onScrolled: () => void }>(tree, VirtualGearGrid).props;
+    expect(grid.scrollTo).toBe("2");
+    grid.onScrolled();
+    const after = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
+    expect(find<{ scrollTo: string | null }>(after, VirtualGearGrid).props.scrollTo).toBeNull();
   });
 
   it("hands the wearer link to the piece card", () => {

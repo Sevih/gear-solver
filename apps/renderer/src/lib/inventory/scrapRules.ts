@@ -141,6 +141,7 @@ export function ruleLabel(f: FilterState): string {
     if (f.hideLocked) parts.push("unlocked");
     if (f.notInPreset) parts.push("not in a preset");
   }
+  if (f.neverUse) parts.push("never use");
   if (f.enhanceZero) parts.push("+0");
   if (f.breakthroughZero) parts.push("T0");
   if (f.notReforged) parts.push("not reforged");

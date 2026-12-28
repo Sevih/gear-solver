@@ -232,6 +232,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   session("gs.offlineSaid", "Offline notice shown", "lib/startupSync.ts"),
   session(FILTERS_STORAGE_KEY, "Gear filters", "screens/inventory/filters.ts"),
   session("gs.inv.tab", "Gear tab", "screens/inventory/InventoryScreen.tsx"),
+  session("gs.inv.before", "Gear view left by an Overview click", "screens/inventory/InventoryScreen.tsx"),
   session("gs.inv.sort", "Gear sort", "screens/inventory/InventoryScreen.tsx"),
   session("gs.inv.dir", "Gear sort direction", "screens/inventory/InventoryScreen.tsx"),
   session("gs.inv.selected", "Gear piece shown", "screens/inventory/InventoryScreen.tsx"),

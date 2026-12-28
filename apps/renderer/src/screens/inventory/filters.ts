@@ -60,6 +60,8 @@ export interface FilterState {
   /** "Not in a preset" — nothing keeps the piece (`UiPiece.uses`); one whose
    *  uses are unknown never passes. */
   notInPreset: boolean;
+  /** "Never use only" — the pieces marked "Never use" (`UiPiece.neverUse`). */
+  neverUse: boolean;
   /** "+0 only" — enhance level 0. */
   enhanceZero: boolean;
   /** "T0 only" — no breakthrough (`bt === 0`). */
@@ -126,6 +128,7 @@ export function emptyFilters(): FilterState {
     showEquipped: true,
     hideLocked: false,
     notInPreset: false,
+    neverUse: false,
     enhanceZero: false,
     breakthroughZero: false,
     notReforged: false,
@@ -248,7 +251,7 @@ interface Criterion {
 }
 
 /** The criteria that don't speak of every slot. The rest (slots, Hide
- *  equipped, Hide locked, Not in a preset, search) goes with any piece. */
+ *  equipped, Hide locked, Not in a preset, Never use, search) goes with any piece. */
 export const CRITERIA = {
   singularityOnly: { label: "Singularity only", slots: ROLLED, active: (f) => f.singularityOnly, off: () => ({ singularityOnly: false }) },
   enhanceZero: { label: "+0 only", slots: [...ROLLED, ...GEMMED], active: (f) => f.enhanceZero, off: () => ({ enhanceZero: false }) },
@@ -371,6 +374,7 @@ export function matchesFilters(p: UiPiece, f: FilterState): boolean {
   if (!f.showEquipped && p.status === "equipped") return false;
   if (f.hideLocked && p.locked) return false;
   if (f.notInPreset && p.uses?.length !== 0) return false;
+  if (f.neverUse && !p.neverUse) return false;
   if (f.copiesKept > 0 && !(p.copy !== undefined && p.copy > f.copiesKept)) return false;
   if (f.betterOwned > 0 && !(p.better !== undefined && p.better >= f.betterOwned)) return false;
   // Trim before testing so a whitespace-only query is a no-op here too —
@@ -477,6 +481,7 @@ export function activeFilterCount(f: FilterState): number {
   if (!f.showEquipped) n++;
   if (f.hideLocked) n++;
   if (f.notInPreset) n++;
+  if (f.neverUse) n++;
   if (f.enhanceZero) n++;
   if (f.breakthroughZero) n++;
   if (f.notReforged) n++;

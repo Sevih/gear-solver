@@ -7,7 +7,7 @@ import type { QualityTier } from "../../lib/quality.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, SCRAP_CATEGORIES, scopeSlots, strayCriteria, tabSlots, talismanEffectOf, type FilterState, type InvTab, type ScrapCategory } from "./filters.js";
 import { withBetterReactors } from "../../lib/inventory/betterReactors.js";
 import { withCopies } from "../../lib/inventory/copies.js";
-import { pieceUses, storedUses, withUses } from "../../lib/inventory/pieceUses.js";
+import { pieceUses, storedUses, withNeverUsed, withUses } from "../../lib/inventory/pieceUses.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
 import { SearchField } from "./SearchField.js";
@@ -54,6 +54,15 @@ export interface InventoryDrill {
   slot?: SlotId;
   armorSet?: string;
   pieceUid?: string;
+}
+
+/** The view an Overview click (or a piece asked from elsewhere) replaced, to go
+ *  back to: its tab and filters (`FILTER_CODEC`), and the filters put in their
+ *  place, to tell a second click from a view changed since. */
+interface ViewBefore {
+  tab: InvTab;
+  filters: string;
+  drilled: string;
 }
 
 export interface InventoryScreenProps {
@@ -158,6 +167,9 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   const selectMode = scrapMode ? scrapSelectMode && !!game && hasScrapFields(game.equipment) : piecesSelectMode;
   const setSelectMode = scrapMode ? setScrapSelectMode : setPiecesSelectMode;
   const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [before, setBefore] = useSessionState<ViewBefore | null>("gs.inv.before", null);
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const onScrolled = useCallback(() => setScrollTo(null), []);
   // The slot bar's link names the Scrap default sets, re-read when the filter
   // modal (where they are set) opens or closes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -166,7 +178,8 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // The grid's pieces, the Chaos reactors / modules among them (Special Gear).
   const stored = storedUses();
   const uses = useMemo(() => (inventory ? pieceUses(inventory, stored, lineups) : null), [inventory, stored, lineups]);
-  const owned = useMemo<UiPiece[]>(() => (inventory ? withCopies(withUses(inventory.gear.map((g) => toUiPiece(g, game)), uses)) : []), [inventory, game, uses]);
+  const known = useMemo<UiPiece[]>(() => (inventory ? withCopies(withUses(inventory.gear.map((g) => toUiPiece(g, game)), uses)) : []), [inventory, game, uses]);
+  const owned = useMemo(() => withNeverUsed(known, excludedPieces), [known, excludedPieces]);
   // Whether a Reactor is outclassed depends, on Scrap, on what the other rules offer.
   const ui = useMemo(() => (scrapMode ? withBetterKept(owned, specialRules) : withBetterReactors(owned)), [scrapMode, owned, specialRules]);
   // No inventory yet is not an empty one: until it loads, `ui` is empty and
@@ -212,18 +225,25 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // reset to the "all" tab, drop any selection, then clear the request. A
   // piece drill (Worklist) shows the piece instead, touching the view only
   // when it hides the piece; an unknown uid (no inventory yet, piece gone)
-  // changes nothing.
+  // changes nothing. The view replaced is kept for "Back to the previous
+  // filters", a second drill in a row keeping the first one's.
   useEffect(() => {
     if (!drill) return;
     appliedRef.current = null;
+    const replaceView = (next: FilterState) => {
+      const now = FILTER_CODEC.serialize!(f);
+      const drilled = FILTER_CODEC.serialize!(next);
+      if (before && tab === "all" && now === before.drilled) setBefore({ ...before, drilled });
+      else setBefore(tab === "all" && f.slots.size === 0 && activeFilterCount(f) === 0 ? null : { tab, filters: now, drilled });
+      setF(next);
+      setTabState("all");
+    };
     if (drill.pieceUid) {
       const p = ui.find((x) => x.id === drill.pieceUid);
       if (p) {
-        if (!(matchesTab(p, tab) && matchesFilters(p, f))) {
-          setF(emptyFilters());
-          setTabState("all");
-        }
+        if (!(matchesTab(p, tab) && matchesFilters(p, f))) replaceView(emptyFilters());
         setSelectedId(p.id);
+        setScrollTo(p.id);
       }
       onDrillConsumed?.();
       return;
@@ -232,11 +252,18 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     if (drill.quality) next.quality = new Set([drill.quality]);
     if (drill.slot) next.slots = new Set([drill.slot]);
     if (drill.armorSet) next.armorSets = new Set([drill.armorSet]);
-    setF(next);
-    setTabState("all");
+    replaceView(next);
     setSelectedId(null);
     onDrillConsumed?.();
-  }, [drill, ui, tab, f, setF, setTabState, setSelectedId, onDrillConsumed]);
+  }, [drill, ui, tab, f, before, setBefore, setF, setTabState, setSelectedId, onDrillConsumed]);
+  const backToBefore = () => {
+    if (!before) return;
+    const prev = FILTER_CODEC.deserialize!(before.filters);
+    appliedRef.current = prev; // whole, like filters applied from the modal
+    setF(prev);
+    setTabState(before.tab);
+    setBefore(null);
+  };
 
   // Apply from the filter modal. A loaded filter preset may carry a slot the
   // current tab doesn't show (saved on another tab): the view switches to
@@ -747,6 +774,12 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
             No {tab === "special" ? "Special Gear " : tab === "gear" ? "Gear " : ""}rule: no piece is offered. Add one to list the pieces you want to sell or dissolve.
           </p>
         )}
+        {!scrapMode && before && (
+          <p className="flex items-center gap-2 pb-2 text-[11.5px]">
+            <button type="button" onClick={backToBefore} className="text-cyan-300 underline-offset-2 hover:underline">← Back to the previous filters</button>
+            <button type="button" onClick={() => setBefore(null)} aria-label="Forget the previous filters" title="Forget them" className="text-white/60 hover:text-white">×</button>
+          </p>
+        )}
         {offTab && (
           <p className="pb-2 text-[11.5px] text-amber-200">
             {scrapMode
@@ -788,6 +821,8 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
           onToggleSelect={scrapReady ? onToggleSelect : undefined}
           highlighted={highlighted}
           warnPrisms={scrapMode}
+          scrollTo={scrollTo}
+          onScrolled={onScrolled}
         />
       </div>
       <FilterModal

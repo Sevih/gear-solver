@@ -88,6 +88,11 @@ export function pieceUses(inventory: Inventory, stored: string | null, lineups: 
   return uses;
 }
 
+/** `pieces` with `neverUse` on those of `excluded`; the others as they are. */
+export function withNeverUsed(pieces: UiPiece[], excluded: ReadonlySet<string> | undefined): UiPiece[] {
+  return excluded?.size ? pieces.map((p) => (excluded.has(p.id) ? { ...p, neverUse: true } : p)) : pieces;
+}
+
 const NO_USE: readonly string[] = [];
 
 /** `pieces` with `uses` on each; left absent, which no "Not in a preset" filter

@@ -191,8 +191,13 @@ export const GRID_OVERSCAN = 4;
 export function gridColumns(width: number): number {
   return Math.max(1, Math.floor((width + TILE_GAP) / (TILE_SIZE + TILE_GAP)));
 }
+/** The row holding `id`, -1 when it isn't listed. */
+export function gridRowOf(items: readonly { id: string }[], id: string, cols: number): number {
+  const i = items.findIndex((p) => p.id === id);
+  return i < 0 ? -1 : Math.floor(i / cols);
+}
 export function VirtualGearGrid({
-  items, selectedId, onSelect, charsByUid, excludedPieces, onToggleExclude, selection, onToggleSelect, highlighted, warnPrisms,
+  items, selectedId, onSelect, charsByUid, excludedPieces, onToggleExclude, selection, onToggleSelect, highlighted, warnPrisms, scrollTo = null, onScrolled,
 }: {
   items: UiPiece[];
   selectedId: string | null;
@@ -206,6 +211,9 @@ export function VirtualGearGrid({
   highlighted?: Set<string>;
   /** Mark the pieces carrying Astral Prisms (Scrap). */
   warnPrisms?: boolean;
+  /** A piece to bring into view once, then `onScrolled`. */
+  scrollTo?: string | null;
+  onScrolled?: () => void;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -231,6 +239,13 @@ export function VirtualGearGrid({
     estimateSize: () => TILE_SIZE + TILE_GAP,
     overscan: GRID_OVERSCAN,
   });
+  // Once the width is known: the columns, so the piece's row, depend on it.
+  useEffect(() => {
+    if (!scrollTo || width === 0) return;
+    const row = gridRowOf(items, scrollTo, cols);
+    if (row >= 0) virtualizer.scrollToIndex(row, { align: "center" });
+    onScrolled?.();
+  }, [scrollTo, width, items, cols, virtualizer, onScrolled]);
 
   return (
     <div ref={parentRef} className="mt-2 flex-1 min-h-0 overflow-y-auto pr-1">
