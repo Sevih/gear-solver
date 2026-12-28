@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RuleHelp } from "../src/design/RuleHelp.js";
-import { heroRuleNote, presetHead, PRESET_RANK_DETAIL, SCOPE_DETAIL } from "../src/lib/optimizerHeadline.js";
+import { heroRuleNote, noRankNote, presetHead, PRESET_RANK_DETAIL, SCOPE_DETAIL } from "../src/lib/optimizerHeadline.js";
 import { PRESET_KEPT_NOTE } from "../src/lib/presets/optimize.js";
 
 describe("optimizer headline", () => {
@@ -13,6 +13,11 @@ describe("optimizer headline", () => {
     expect(presetHead("#4", undefined)).toBe("Optimizing preset #4 (unranked)");
     expect(PRESET_KEPT_NOTE.rule).toBe("your last filters");
     expect(PRESET_RANK_DETAIL).toContain("ranked above");
+  });
+
+  it("a hero without a rank takes nothing under ≤ Lower: said there only", () => {
+    expect(noRankNote("lower", undefined)).toContain("takes no piece");
+    expect([noRankNote("lower", 3), noRankNote("all", undefined), noRankNote("none", undefined)]).toEqual([null, null, null]);
   });
 
   it("the hero alone: their filters, the pieces' scope, the sets", () => {

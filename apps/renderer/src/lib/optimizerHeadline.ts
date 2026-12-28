@@ -17,6 +17,12 @@ export const SCOPE_DETAIL: Record<EquippedScope, string> = {
   all: "Pieces: any, whoever wears them.",
 };
 
+/** Said beside the line when « ≤ Lower » can take nothing: only a ranked hero
+ *  may take from the others (`isLowerPriority`). Null otherwise. */
+export function noRankNote(scope: EquippedScope, rank: number | null | undefined): string | null {
+  return scope === "lower" && rank == null ? "No rank: takes no piece from another hero" : null;
+}
+
 /** A preset's line: « Optimizing preset ‹name› (rank N) ». */
 export function presetHead(name: string, rank: number | null | undefined): string {
   return `Optimizing preset ${name} (${rank != null ? `rank ${rank}` : "unranked"})`;

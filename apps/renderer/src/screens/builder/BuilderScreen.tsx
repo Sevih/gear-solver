@@ -35,7 +35,7 @@ import { worklistChangesFor } from "../../lib/worklist/changes.js";
 import { cloneFilters, filtersForHero, withHeroFilters, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
 import { PRESET_KEPT_NOTE, setPlanLabel, type BuilderPatch } from "../../lib/presets/optimize.js";
-import { heroRuleNote, presetHead, PRESET_RANK_DETAIL, type RuleNote } from "../../lib/optimizerHeadline.js";
+import { heroRuleNote, noRankNote, presetHead, PRESET_RANK_DETAIL, type RuleNote } from "../../lib/optimizerHeadline.js";
 import { RuleHelp } from "../../design/RuleHelp.js";
 import { passivesByStat, passivesOverMax, teamPassivesNotice } from "../../lib/teams/teamPassives.js";
 import { talismanBuffsNotice, talismanMainsNotice, teamBuffsOf, type TeamContext } from "../../lib/teams/teamContext.js";
@@ -614,6 +614,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     const note = heroRuleNote(filters.options.equippedScope ?? "lower", filters.setPlans.map((p) => setPlanLabel(p, game?.sets)));
     return { head: `Optimizing ${displayNameOf(selected, effectiveCharacter(selected, game?.characters).def)}`, ...note };
   }, [selected, teamActive, targetPresetNum, inventory, presetNote, presetHolds, filters.options.equippedScope, filters.setPlans, game]);
+  const unranked = selectedUid ? noRankNote(filters.options.equippedScope ?? "lower", heroPriority[selectedUid]) : null;
   const presetsOf = useCallback(
     (uid: string) => presetHoldersOf(presetHolds, uid, targetPresetNum).map((n) => presetNames.get(n) ?? `#${presetIdNum(n)}`),
     [presetHolds, targetPresetNum, presetNames],
@@ -899,6 +900,11 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           <span className="font-semibold text-white">{headline.head}</span>
           <span className="text-white/60">— {headline.rule}</span>
           <RuleHelp title={headline.rule} details={headline.details} />
+          {unranked && (
+            <span className="text-amber-200/90" data-no-rank="" title="Equipped items is on ≤ Lower: only the gear of lower-ranked heroes can be taken. A hero's rank comes from the order of the presets (Presets › Re-optimize order). Give them a preset there, or choose All in Options.">
+              · {unranked}
+            </span>
+          )}
         </div>
       )}
       {(sideHidden || sideFolds.library === true) && recoStatus && (
