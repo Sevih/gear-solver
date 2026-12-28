@@ -170,7 +170,7 @@ describe("PresetsScreen, Expand all", () => {
     }));
     expect(html).toContain(">Re-optimize presets</button>");
     expect(html.match(/aria-label="How Re-optimize presets picks this preset&#x27;s outfit"/g)).toHaveLength(1);
-    expect(html).toContain('<option value="ehps" class="bg-zinc-900" selected="">EHP × SPD</option>');
+    expect(html).toContain('<option value="ehps" selected="">EHP × SPD</option>');
   });
 
   it("no sort and no rank on the cards; « Re-optimize order » opens the order panel", () => {
