@@ -49,7 +49,7 @@ export function BuilderToolbar({
   armorSets, uniqueGear = [], passiveCatalog, chaosAvailable, chaosOwned, onLoadChaosReco,
   filters, dispatch,
   defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"),
-  solving, canSolve, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
+  solving, canSolve, solveBlocked = null, solveMode, setSolveMode, onSolve, onCancelSolve, recoLoading,
   priorityBanner, onLoadReco, onUseCp,
   canFilter, filterActive, onFilter, onClearFilter, dmgSkill, scopeLock = null, statsFromTeam, teamTarget, teamMembers = null, targetHero, targetKit, targetGear, targetReads,
 }: {
@@ -83,6 +83,8 @@ export function BuilderToolbar({
   defaultRerollPotential?: boolean;
   solving: boolean;
   canSolve: boolean;
+  /** Why no solve can start now (a "Build team" pass runs), or null. */
+  solveBlocked?: string | null;
   /** SOLVE mode (Score | CP control) — lifted so the parent's cartesian
    *  estimate can prepare pools for the mode that will fire. */
   solveMode: SolveMode;
@@ -172,7 +174,7 @@ export function BuilderToolbar({
           <HeroPicker mode="single" heroes={heroes} game={game} value={selectedUid} onChange={onSelect} />
         </div>
         <SolveModeControl value={solveMode} onChange={setSolveMode} disabled={solving || recoLoading} />
-        <SolveButton solving={solving} canSolve={canSolve} loading={recoLoading} onSolve={() => onSolve(solveMode)} onCancelSolve={onCancelSolve} />
+        <SolveButton solving={solving} canSolve={canSolve} blocked={solveBlocked} loading={recoLoading} onSolve={() => onSolve(solveMode)} onCancelSolve={onCancelSolve} />
         {/* Post-solve client filter: re-applies the stat/rating bands to the
          *  stored results without re-solving (instant after the first solve). */}
         <button
@@ -318,9 +320,10 @@ function SolveModeControl({ value, onChange, disabled }: { value: SolveMode; onC
 
 /** SOLVE — runs the current mode; "Loading reco…" while it fetches the
  *  hero's reco for a default priority; a Cancel button while solving. */
-function SolveButton({ solving, canSolve, loading, onSolve, onCancelSolve }: {
+function SolveButton({ solving, canSolve, blocked, loading, onSolve, onCancelSolve }: {
   solving: boolean;
   canSolve: boolean;
+  blocked: string | null;
   loading: boolean;
   onSolve: () => void;
   onCancelSolve: () => void;
@@ -341,7 +344,8 @@ function SolveButton({ solving, canSolve, loading, onSolve, onCancelSolve }: {
     <button
       type="button"
       onClick={onSolve}
-      disabled={!canSolve || loading}
+      disabled={!canSolve || loading || blocked != null}
+      title={blocked ?? undefined}
       style={grad}
       className="h-9 shrink-0 rounded-lg px-5 text-[12px] font-bold uppercase tracking-wider text-[#06262b] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
     >

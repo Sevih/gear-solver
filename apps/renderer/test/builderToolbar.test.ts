@@ -14,12 +14,12 @@ const POPOVERS = ["Stat filters", "Ratings", "Priority", "Sets", "Unique gear", 
 const POPOVER_GROUP = '<div class="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">';
 const ROW2 = '<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">';
 
-function rows(filterActive = false, filters: SolverFilters = INITIAL_FILTERS): [string, string] {
+function rows(filterActive = false, filters: SolverFilters = INITIAL_FILTERS, solveBlocked: string | null = null): [string, string] {
   const html = renderToStaticMarkup(createElement(BuilderToolbar, {
     heroes: [], game: null, selectedUid: null, onSelect: noop, dmgSkill: null,
     armorSets: [],
     filters, dispatch: noop,
-    solving: false, canSolve: true, solveMode: "score", setSolveMode: noop, onSolve: noop, onCancelSolve: noop,
+    solving: false, canSolve: true, solveBlocked, solveMode: "score", setSolveMode: noop, onSolve: noop, onCancelSolve: noop,
     recoLoading: false, priorityBanner: null, onLoadReco: noop, onUseCp: noop,
     canFilter: true, filterActive, onFilter: noop, onClearFilter: noop,
   }));
@@ -45,6 +45,14 @@ describe("Optimizer toolbar — rows", () => {
     expect(buttons(row1).slice(0, 4)).toEqual(["Score", "CP", "Solve", "Filter"]);
     // Compact triggers: h-6 at 10.5px (Score | CP, Solve and Filter keep h-9).
     for (const m of row1.matchAll(/<button[^>]*aria-expanded="[^"]*"[^>]*>/g)) expect(m[0]).toContain("h-6 ");
+  });
+
+  it("Solve is greyed out with the reason while Build team runs", () => {
+    const solve = (html: string) => /<button[^>]*>Solve<\/button>/.exec(html)![0];
+    expect(solve(rows()[0])).not.toMatch(/disabled=""|title=/);
+    const off = solve(rows(false, INITIAL_FILTERS, "WB is being built")[0]);
+    expect(off).toContain('disabled=""');
+    expect(off).toContain('title="WB is being built"');
   });
 
   it("the ✕ of an active filter sits between Filter and the popovers", () => {

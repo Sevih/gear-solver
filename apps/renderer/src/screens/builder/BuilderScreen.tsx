@@ -179,6 +179,9 @@ interface BuilderScreenProps {
   /** Whether a solve is running here — App greys the Teams tab's "Build
    *  team" out meanwhile (one solve at a time). */
   onSolvingChange?: (solving: boolean) => void;
+  /** Why no solve can start here now ("Build team" is running on the Teams
+   *  tab), or null: SOLVE is greyed out with it. */
+  solveBlocked?: string | null;
   /** A solve ended: App says it when another tab is shown. */
   onSolveEnd?: (text: string) => void;
 }
@@ -217,7 +220,7 @@ function startFiltersFor(uid: string | null, map: HeroFiltersMap, savedBuilds: S
 /* ─────────────────────────────────────────────────────────────────────────
  * Top-level layout
  * ───────────────────────────────────────────────────────────────────────── */
-export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, presetRules, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange, onSolveEnd }: BuilderScreenProps) {
+export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel, heroPriority, heroFilters, onHeroFiltersChange, presetFilters, onPresetFiltersChange, presetRules, excludedPieceUids, worklistClaims, presetHolds, worklistHeroUids, onToggleExclude, initialHeroUid, onInitialHeroConsumed, initialPatch, onAfterEquip, applyBlockedReason = null, onAddToWorklist, workerCount = settingDefault("workerCount"), topN = settingDefault("topN"), topK = settingDefault("topK"), heatmap = settingDefault("heatmap"), compactCards = settingDefault("compactCards"), resultRows = settingDefault("resultRows"), onResultRowsChange, onNotify, defaultReforgeMode = settingDefault("reforgeMode"), defaultRerollPotential = settingDefault("rerollPotential"), team = null, onTeamFiltersChange, onUseForTeam, onBackToTeams, onLeaveTeam, onSolvingChange, solveBlocked = null, onSolveEnd }: BuilderScreenProps) {
   const [selectedUid, setSelectedUid] = useState<string | null>(initialHeroUid ?? null);
   // Team context applies while the open hero is the member it names; the
   // filters loaded follow it (`sourceKey`: the member, else the preset, else
@@ -355,11 +358,12 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
    *  stale in this handler. */
   const [thresholdSolve, setThresholdSolve] = useState<{ seq: number; mode: SolveMode; pins: readonly string[] } | null>(null);
   const setThresholdAndResolve = useCallback((kind: "stat" | "rating", key: string, bound: "min" | "max", value: number, pinPieceUids: readonly string[]) => {
+    if (solveBlocked) { onNotify?.(solveBlocked); return; }
     dispatch(kind === "stat"
       ? { type: "setStatFilter", stat: key, bound, value }
       : { type: "setRatingFilter", rating: key, bound, value });
     setThresholdSolve((prev) => ({ seq: (prev?.seq ?? 0) + 1, mode: lastSolveMode, pins: pinPieceUids }));
-  }, [lastSolveMode]);
+  }, [lastSolveMode, solveBlocked, onNotify]);
   useEffect(() => {
     if (thresholdSolve) startSolve(thresholdSolve.mode, thresholdSolve.pins);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -876,6 +880,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         defaultRerollPotential={defaultRerollPotential}
         solving={solving}
         canSolve={selectedUid != null}
+        solveBlocked={solveBlocked}
         solveMode={solveMode}
         setSolveMode={setSolveMode}
         onSolve={(mode) => void solve(mode)}
@@ -886,7 +891,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         onLoadChaosReco={() => void getPreset("chaos")}
         chaosAvailable={chaosAvailable}
         chaosOwned={chaosOwned}
-        onUseCp={solveByCp}
+        onUseCp={solveBlocked ? () => { setSolveMode("cp"); onNotify?.(solveBlocked); } : solveByCp}
         canFilter={solveResults.length > 0 && hasAnyBand}
         filterActive={displayFilter != null}
         statsFromTeam={statsFromTeam}
@@ -943,7 +948,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           </span>
           <button
             type="button"
-            className="rounded border border-amber-300/40 px-1.5 py-px text-amber-100 hover:bg-amber-300/10"
+            className="rounded border border-amber-300/40 px-1.5 py-px text-amber-100 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={solveBlocked != null}
+            title={solveBlocked ?? undefined}
             onClick={() => void solve(lastSolveMode)}
           >
             Solve again for new candidates
