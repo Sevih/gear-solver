@@ -116,6 +116,26 @@ describe("the window", () => {
   });
 });
 
+describe("the reactor and the module, before and after", () => {
+  it("each with its rank and what it does, « None » on an empty slot", () => {
+    const chaos = (uid: string, slot: string, over: object) => ({ ...piece(uid, slot), rarity: "unique", star: 6, ...over }) as unknown as GearPiece;
+    const module = (uid: string, desc: string, grade: number) => chaos(uid, "chaosModule", { chaosEffect: { effect: "UO", desc, combatOnly: true, grade } });
+    const gear = [piece("w1", "weapon"), chaos("r1", "chaosReactor", { main: [{ stat: "atkPct", value: 14, percent: true, source: "option", chaosGrade: 4 }] }), module("m1", "Old effect", 8), module("m2", "New effect", 1)];
+    const inventory = { gear, characters: [], presets: [] } as unknown as Inventory;
+    const row = { preset: { num: 1, name: "Dianne" }, presentPieces: [gear[0]], pieces: [], chaosPieces: [gear[1], gear[2]].map((g) => ({ piece: g })), wearerUids: [], missingCount: 0, sharedCount: 0, empty: false } as unknown as PresetRow;
+    const html = renderToStaticMarkup(createElement(ReoptimizeWindow, {
+      game: null, hero: () => null,
+      hook: {
+        runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {},
+        pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: { ...build("w1"), chaosUids: ["m2"] }, reason: null, lost: [], sameHero: false }, records: [], queued: [], stopping: false, rows: [row], ctx: { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext },
+      } satisfies ReoptimizeHook,
+    }));
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Reactor AAA Attack +14% Module C Old effect");
+    expect(text).toContain("Reactor None Module SSS New effect");
+  });
+});
+
 describe("the editor", () => {
   const html = (base: SolverFilters) => renderToStaticMarkup(createElement(ReoptimizeEdit, { base, heroUid: "H", inventory: INV, game: GAME, onSolve: () => {}, onCancel: () => {} }));
   it("opens on the preset's weapon, accessory and Talisman, the sets beside, and never writes to what it was given", () => {

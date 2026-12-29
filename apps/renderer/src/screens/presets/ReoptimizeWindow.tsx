@@ -2,7 +2,8 @@
  * The « Re-optimize presets » window (sevih, 16/12 16:01), step by step: the
  * preset at hand — its reference hero's portrait, its rule, its outfit today
  * and the new one in the game's grid (5 × 2, `GearGrid`, sevih 16/12 16:35;
- * the pieces that change highlighted as in Compare), the stats below
+ * the pieces that change highlighted as in Compare), the reactor's lines and the
+ * module's effect in words (no stat below tells what a module brings), the stats below
  * (before → after, the rule's value first) — then Apply (its outfit goes to
  * the Worklist at once) or Skip (it stays as it is). « Change what it
  * requires » opens the weapon, accessory, set and Chaos filters to solve it again
@@ -14,6 +15,7 @@ import { createPortal } from "react-dom";
 import type { GameData, GearPiece } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
 import { CharacterPortrait, SlotMini, StatIcon } from "../../design/EquipmentIcon.js";
+import { ChaosLines } from "../../design/ChaosLines.js";
 import { GearGrid } from "../../design/GearGrid.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { SLOT_BY, toEngineSlot } from "../../design/tokens.js";
@@ -97,7 +99,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
     <Modal label="Re-optimize presets" tint="bg-black/70 backdrop-blur-sm">
       <section
         data-reoptimize-window={pass.phase}
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-xl border border-white/10 bg-bg-elev-2 p-5 text-[12px] shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-6xl flex-col gap-4 overflow-y-auto rounded-xl border border-white/10 bg-bg-elev-2 p-5 text-[12px] shadow-2xl"
       >
         <div className="flex items-center gap-3">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-zinc-400">Re-optimize presets</span>
@@ -328,9 +330,12 @@ function Banner({ tone, children }: { tone: "rose" | "amber"; children: ReactNod
   );
 }
 
+const CHAOS_ROWS = [["chaosReactor", "Reactor"], ["chaosModule", "Module"]] as const;
+
 /** One side's ten slots, the game's 5 × 2 grid: the slots whose piece
  *  differs from the other side highlighted (amber leaving, cyan coming, rose
- *  taken by an earlier preset), the others dimmed. */
+ *  taken by an earlier preset), the others dimmed; then what its reactor and
+ *  its module do, each with its rank. */
 function Outfit({ title, tone, pieces, other, lostUids, game }: {
   title: string;
   tone: "before" | "after";
@@ -342,8 +347,9 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
   const bySlot = new Map(pieces.map((g) => [g.slot, g] as const));
   const otherBySlot = new Map((other ?? pieces).map((g) => [g.slot, g] as const));
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-white/6 bg-black/20 p-3" data-reoptimize-side={tone}>
+    <div className="flex min-w-72 flex-1 flex-col gap-2 rounded-lg border border-white/6 bg-black/20 p-3" data-reoptimize-side={tone}>
       <span className={cx("font-mono text-[10.5px] uppercase tracking-widest", tone === "after" ? "text-cyan-300" : "text-zinc-400")}>{title}</span>
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
       <GearGrid gap="gap-1.5" label={title} cell={(slot) => {
         const piece = bySlot.get(toEngineSlot(slot)) ?? null;
         const differs = (piece?.uid ?? null) !== (otherBySlot.get(toEngineSlot(slot))?.uid ?? null);
@@ -362,6 +368,19 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
           </div>
         );
       }} />
+      <dl className="min-w-52 flex-1 space-y-2">
+        {CHAOS_ROWS.map(([slot, label]) => {
+          const piece = bySlot.get(slot);
+          const differs = piece?.uid !== otherBySlot.get(slot)?.uid;
+          return (
+            <div key={slot} data-chaos={slot} data-differs={differs ? "true" : undefined}>
+              <dt className={cx("text-[11px] font-semibold", !differs ? "text-zinc-400" : tone === "after" ? "text-cyan-300" : "text-amber-300")}>{label}</dt>
+              <dd>{piece ? <ChaosLines lines={toUiPiece(piece, game).chaosLines ?? []} compact /> : <span className="text-[11px] text-zinc-400">None</span>}</dd>
+            </div>
+          );
+        })}
+      </dl>
+      </div>
     </div>
   );
 }
