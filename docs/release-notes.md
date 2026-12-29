@@ -30,6 +30,8 @@
 - **New tab, Sort out** (Gear › Pieces, next to Special Gear): your Chaos reactors and modules sorted into what can be dissolved
   (**Outclassed**, **Weak**, **Extra**), what to **reroll**, and what to **keep**. Each piece says why, with the better ones next to it.
   A piece you wear, locked, use anywhere or put an Astral Prism in is never offered, and nothing is ticked for you.
+  When the app hasn't read a mode's lineups yet, an alert at the top names the mode and the screen to open in the game.
+- **Teams you haven't saved yet keep their pieces**: Sort out and Scrap's "Not in a preset" no longer offer them.
 
 ## [2.12.0] — 2026-12-28
 
