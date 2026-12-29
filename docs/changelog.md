@@ -11,6 +11,10 @@
 
 ## Items de backlog clôturés (index)
 
+### 🔁 Re-optimize presets : quatre demandes de sevih (2026-12-29)
+
+- ✅ **Changer ce que le preset demande, sans quitter la passe** : « Change what it requires… » ouvre les panneaux Unique gear et Sets de l'Optimizer (`ReoptimizeEdit`) sur les filtres du calcul, puis résout le même preset (`{ retry }` dans `ReoptimizeDecision`). La tenue trouvée s'affiche même si elle fait moins bien qu'aujourd'hui ; sans tenue à 100 % de CHC, résolu sans ce plancher, dit dans la fenêtre. « Back to its own filters » revient en arrière. Les filtres gardés du preset ne bougent que si la case « On Apply, keep these filters… » est cochée (décochée par défaut).
+
 ### 🖱️ Petits points d'interface (sevih, 2026-12-28)
 
 **Optimizer**

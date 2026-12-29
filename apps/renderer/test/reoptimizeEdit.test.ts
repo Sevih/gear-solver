@@ -1,0 +1,128 @@
+// « Change what it requires » (sevih, 29/12): the preset at hand solved again
+// with filters changed in the window, without leaving the pass.
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { GearPiece, Inventory } from "@gear-solver/core";
+import { filterDefaults, type SolverFilters } from "../src/lib/solver/builderFilters.js";
+import type { SolveBuild } from "../src/lib/solver/types.js";
+import type { PresetEvalContext } from "../src/lib/presets/evaluate.js";
+import type { PresetRow } from "../src/lib/presets/presetRows.js";
+import { chcFloorFilters, runPresetsReoptimize, type ReoptimizeOutcome, type ReoptimizePass, type ReoptimizeTarget } from "../src/lib/presets/reoptimize.js";
+import { createDecisionGate } from "../src/lib/presets/reoptimizeGate.js";
+import { ReoptimizeEdit } from "../src/screens/presets/ReoptimizeEdit.js";
+import { ReoptimizeWindow, type ReoptimizeHook } from "../src/screens/presets/ReoptimizeWindow.js";
+import { GAME, INV } from "./abfInventory.js";
+
+const piece = (uid: string, slot: string) => ({ uid, slot, itemId: 1, name: null, main: [], subs: [] }) as unknown as GearPiece;
+const build = (uid: string): SolveBuild => ({
+  pieceUids: [uid, "", "", "", "", "", "", ""], gemAllocation: { talisman: [], ee: [] },
+  finalStats: {} as SolveBuild["finalStats"], ratings: {} as SolveBuild["ratings"], score: 1, cp: null, upg: 0,
+});
+const wanting = (weapon: string, over: Partial<SolverFilters> = {}): SolverFilters =>
+  ({ ...filterDefaults("disable", false), priority: { spd: 1 }, weaponEffectPicks: { [weapon]: "required" }, ...over });
+const target: ReoptimizeTarget = { presetNum: 1, presetName: "Dianne", heroUid: "a", rule: "dmg", kept: true };
+const weaponOf = (f: SolverFilters) => Object.keys(f.weaponEffectPicks)[0]!;
+
+function run(over: Partial<ReoptimizePass>) {
+  const solved: SolverFilters[] = [];
+  return runPresetsReoptimize({
+    targets: [target], excluded: new Set(), presetPieces: new Map([[1, [piece("w1", "weapon")]]]),
+    filtersOf: async (_t, edited) => { const f = edited ?? wanting("own"); return { filters: f, asked: f }; },
+    solve: async (req) => { solved.push(req.filters); return { build: build(`w-${weaponOf(req.filters)}`), reason: null }; },
+    decide: () => "skip", shouldStop: () => false, ...over,
+  }).then((records) => ({ records, solved }));
+}
+
+describe("the pass", () => {
+  it("solves the same preset again with the changed filters, then goes on; its own ones come back on null", async () => {
+    const seen: ReoptimizeOutcome[] = [];
+    const started: number[] = [];
+    const answers = [{ retry: wanting("other") }, { retry: null }, { retry: wanting("other") }, "apply" as const, "skip" as const];
+    const { records, solved } = await run({
+      targets: [target, { ...target, presetNum: 2, heroUid: "b" }],
+      decide: (o) => { seen.push(o); return answers.shift()!; }, onStart: (t) => started.push(t.presetNum),
+    });
+    expect(solved.map(weaponOf)).toEqual(["own", "other", "own", "other", "own"]);
+    expect(seen.map((o) => o.edited ?? false)).toEqual([false, true, false, true, false]);
+    expect(started).toEqual([1, 1, 1, 1, 2]);
+    expect(records.map((r) => [r.presetNum, r.decision, r.build!.pieceUids[0]])).toEqual([[1, "apply", "w-other"], [2, "skip", "w-own"]]);
+    expect(weaponOf(records[0]!.asked!)).toBe("other");
+  });
+
+  it("the outfit asked for shows even when it does worse than today's: no search without the minimums", async () => {
+    const { records, solved } = await run({
+      filtersOf: async (_t, edited) => { const f = edited ?? wanting("own", { statFilters: { spd: { min: 200 } } }); return { filters: f, asked: f }; },
+      judge: () => ({ better: false, missed: [] }),
+      decide: (o) => (o.edited ? "apply" : { retry: wanting("other", { statFilters: { spd: { min: 200 } } }) }),
+    });
+    expect(solved.map((f) => [weaponOf(f), f.statFilters.spd?.min])).toEqual([["own", 200], ["own", undefined], ["other", 200]]);
+    expect(records[0]!.build!.pieceUids[0]).toBe("w-other");
+  });
+
+  it("nothing keeps 100 % CHC with them: solved without the floor, and said", async () => {
+    const { records } = await run({
+      filtersOf: async (_t, edited) => { const f = edited ?? wanting("own"); return { filters: f, floored: chcFloorFilters(f, 100, false)!, asked: f }; },
+      solve: async (req) => (weaponOf(req.filters) === "other" && req.filters.statFilters.critRate?.min === 100
+        ? { build: null, reason: "No result" } : { build: build(`w-${weaponOf(req.filters)}`), reason: null }),
+      decide: (o) => (o.edited ? "apply" : { retry: wanting("other") }),
+    });
+    expect(records[0]).toMatchObject({ chcDropped: true, decision: "apply" });
+  });
+
+  it("stopped while it solves again: no decision for it", async () => {
+    let stop = false;
+    const { records } = await run({
+      decide: () => ({ retry: wanting("other") }), shouldStop: () => stop,
+      solve: async (req) => { stop = weaponOf(req.filters) === "other"; return { build: build("x"), reason: null }; },
+    });
+    expect(records).toEqual([]);
+  });
+
+  it("the gate hands the filters over, once", async () => {
+    const gate = createDecisionGate(() => {});
+    const f = wanting("other");
+    const answer = gate.ask({} as ReoptimizeOutcome, 0, () => { throw new Error("not on a retry"); });
+    expect([gate.retry(f), gate.retry(f)]).toEqual([true, false]);
+    expect(await answer).toEqual({ retry: f });
+  });
+});
+
+describe("the window", () => {
+  const inventory = { gear: [piece("w1", "weapon"), piece("w2", "weapon")], characters: [], presets: [] } as unknown as Inventory;
+  const row = { preset: { num: 1, name: "Dianne" }, presentPieces: [inventory.gear[0]], pieces: [], chaosPieces: [], wearerUids: [], missingCount: 0, sharedCount: 0, empty: false } as unknown as PresetRow;
+  const ctx = { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
+  const render = (over: Partial<ReoptimizeOutcome>) => renderToStaticMarkup(createElement(ReoptimizeWindow, {
+    game: null, hero: () => null,
+    hook: {
+      runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {}, onRetry: () => {}, onKeepFilters: () => {},
+      pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: build("w2"), reason: null, lost: [], sameHero: false, ...over }, records: [], queued: [], stopping: false, rows: [row], ctx },
+    } satisfies ReoptimizeHook,
+  }));
+
+  it("the button on a solved preset, with or without an outfit; not on one that wasn't solved", () => {
+    expect(render({ asked: wanting("own") })).toContain("Change what it requires…");
+    expect(render({ asked: wanting("own"), build: null, reason: "No result" })).toContain("Change what it requires…");
+    expect(render({ sameHero: true, build: null })).not.toContain("Change what it requires…");
+  });
+
+  it("solved with changed filters: said, « Your filters » gone, keeping them is asked and off", () => {
+    const html = render({ asked: wanting("other"), edited: true });
+    expect(html).toContain("data-reoptimize-edited");
+    expect(html).not.toContain("data-reoptimize-kept");
+    expect(html).toContain("Back to its own filters");
+    expect(html).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*>\s*On Apply, keep these filters/);
+    expect(render({ asked: wanting("own") })).not.toContain("On Apply, keep these filters");
+  });
+});
+
+describe("the editor", () => {
+  const html = (base: SolverFilters) => renderToStaticMarkup(createElement(ReoptimizeEdit, { base, heroUid: "H", inventory: INV, game: GAME, onSolve: () => {}, onCancel: () => {} }));
+  it("opens on the preset's weapon, accessory and Talisman, the sets beside, and never writes to what it was given", () => {
+    const base = wanting("own");
+    const before = JSON.stringify(base);
+    const out = html(base);
+    for (const text of ["Unique gear", "Weapon", "Accessory", "Talisman", ">Sets<", ">Solve again<", ">Cancel<"]) expect(out).toContain(text);
+    expect(JSON.stringify(base)).toBe(before);
+  });
+});

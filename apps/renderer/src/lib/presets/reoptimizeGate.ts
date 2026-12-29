@@ -4,9 +4,11 @@
  * Skip and Stop answer. Apply runs the preset's « queue » (its Worklist
  * entry) before the answer; when it throws, nothing is answered (the
  * preset still waits) and the error goes to the caller. Stop, or the window
- * going away (`stop` at unmount), answers « stop ». Kept out of the hook so
- * it is tested without a DOM (`useReoptimizePresets`).
+ * going away (`stop` at unmount), answers « stop »; `retry` asks for the same
+ * preset again with other filters. Kept out of the hook so it is tested
+ * without a DOM (`useReoptimizePresets`).
  */
+import type { SolverFilters } from "../solver/builderFilters.js";
 import type { ReoptimizeDecision, ReoptimizeOutcome } from "./reoptimize.js";
 
 export interface DecisionGate {
@@ -18,6 +20,7 @@ export interface DecisionGate {
   apply: () => boolean;
   skip: () => boolean;
   stop: () => boolean;
+  retry: (filters: SolverFilters | null) => boolean;
   waiting: () => boolean;
 }
 
@@ -43,6 +46,7 @@ export function createDecisionGate(onAsk: (o: ReoptimizeOutcome, index: number) 
     apply: () => answer("apply"),
     skip: () => answer("skip"),
     stop: () => answer("stop"),
+    retry: (filters) => answer({ retry: filters }),
     waiting: () => pending != null,
   };
 }

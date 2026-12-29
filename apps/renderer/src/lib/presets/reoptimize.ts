@@ -38,6 +38,10 @@
  *   player. A second preset of a hero already applied can only be skipped:
  *   the Worklist keeps one entry per hero (R-145). Stop ends the pass; what
  *   was applied stays in the Worklist.
+ * - Another weapon, accessory or set (sevih, 29/12): on the preset at hand the
+ *   player changes the filters (`asked`) and has it solved again (`retry`),
+ *   without leaving the pass. The filters kept for the preset change only when
+ *   the player says so (`useReoptimizePresets`).
  *
  * Nothing is written to the game: the preset itself is saved again in-game
  * by the player.
@@ -249,6 +253,12 @@ export function chcFloorReason(reason: string | null): string {
 /** One preset solved: its new outfit, or none and why; the priority it was
  *  scored with (the outfit's and the reco's). */
 export interface ReoptimizeOutcome extends ReoptimizeTarget {
+  /** The filters it was solved with, before the real rolls, the lowered
+   *  minimums and the CHC floor: what the window's editor opens on. Absent when
+   *  it wasn't solved. */
+  asked?: SolverFilters;
+  /** Solved again with filters the player changed in the window. */
+  edited?: true;
   build: SolveBuild | null;
   reason: string | null;
   priority: Priority;
@@ -258,8 +268,9 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
   buffs?: DeclaredBuffs;
   /** Solved with CHC ≥ 100 %: its current outfit has it (`chcFloorFilters`). */
   chcKept?: boolean;
-  /** Its current outfit had 100 % CHC, but it lost a piece and no outfit
-   *  kept 100 %: solved again without the floor (R-157). */
+  /** Its current outfit had 100 % CHC, but it lost a piece, or the player
+   *  changed its filters, and no outfit kept 100 %: solved again without the
+   *  floor (R-157). */
   chcDropped?: boolean;
   /** The minimums brought down to what its current outfit has. */
   lowered?: LoweredMin[];
@@ -274,8 +285,9 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
   sameHero: boolean;
 }
 
-/** The player's answer to a solved preset. */
-export type ReoptimizeDecision = "apply" | "skip" | "stop";
+/** The player's answer to a solved preset; `retry`: the same preset again, with
+ *  these filters (null: its own again). */
+export type ReoptimizeDecision = "apply" | "skip" | "stop" | { retry: SolverFilters | null };
 
 /** A preset the player decided on: applied (its new outfit went to the
  *  Worklist, its pieces held) or skipped (it stays as it is). */
@@ -325,8 +337,10 @@ export interface ReoptimizePass {
    *  earlier preset keeps when it gets no new outfit. */
   presetPieces: ReadonlyMap<number, readonly GearPiece[]>;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
-   *  patch merged), null when they can't be made (with the reason). */
-  filtersOf: (t: ReoptimizeTarget) => Promise<{ filters: SolverFilters; floored?: SolverFilters; lowered?: LoweredMin[] } | { reason: string }>;
+   *  patch merged; `edited`: those the player set in the window instead), null
+   *  when they can't be made (with the reason). `asked`: the same as the window
+   *  edits them. */
+  filtersOf: (t: ReoptimizeTarget, edited?: SolverFilters) => Promise<{ filters: SolverFilters; floored?: SolverFilters; lowered?: LoweredMin[]; asked?: SolverFilters } | { reason: string }>;
   /** The inventory's pieces: of the Chaos ones, a solve takes those its hero
    *  wears and no other. Absent: the solver picks them. */
   gear?: readonly GearPiece[];
@@ -360,58 +374,71 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     // A piece another preset of the same hero took stays on that hero: not lost (R-146).
     const lost = current.filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== t.heroUid).map((uid) => ({ uid, by: takenBy.get(uid)!.by }));
     const queuedFor = appliedHeroes.get(t.heroUid);
-    // A hero already applied: only Skip is possible, so no solve (R-145).
-    const made = queuedFor != null ? { reason: `Its hero was applied for ${queuedFor}` }
-      : t.blocked ? { reason: t.blocked } : await pass.filtersOf(t);
     let outcome: ReoptimizeOutcome;
-    if ("reason" in made) {
-      outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
-    } else {
-      const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
-      for (const g of pass.gear ?? []) {
-        if (!isChaosSlot(g.slot)) continue;
-        // Worn but reserved for another hero: out, like a gear piece (R-235).
-        if (g.equippedBy === t.heroUid && (pass.claims?.[g.uid] ?? t.heroUid) === t.heroUid) exclusion.delete(g.uid);
-        else exclusion.add(g.uid);
-      }
-      const solveWith = (filters: SolverFilters) => pass.solve({
-        heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
-        exclusion, gemReserved: new Set(pass.excluded), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
-        ...(pass.pick ? { pick: pass.pick(t, filters.priority, filters.target, filters.buffs) } : {}),
-      });
-      let { build, reason } = await solveWith(made.floored ?? made.filters);
-      let chcKept = made.floored != null;
-      let chcDropped = false;
-      // Lost a piece and nothing keeps 100 %: it can't stay as it is either,
-      // so the best outfit left, without the floor (R-157, as R-144).
-      if (!build && chcKept && lost.length > 0 && !pass.shouldStop()) {
-        ({ build, reason } = await solveWith(made.filters));
-        chcKept = false;
-        chcDropped = true;
-      }
-      // Nothing better within the minimums: the best outfit without them,
-      // when it beats today's, or when today's can't stay (a lost piece).
-      let missed: MissedMin[] = [];
-      const open = pass.judge && !(build && pass.judge(t, build, made.filters).better) ? withoutMins(made.filters) : null;
-      if (pass.judge && open && !pass.shouldStop()) {
-        const free = (await solveWith((chcKept ? chcFloorFilters(open, CHC_FLOOR, false) : null) ?? open)).build;
-        const verdict = free && pass.judge(t, free, made.filters);
-        if (free && verdict && (verdict.better || (!build && lost.length > 0))) {
-          build = free;
-          reason = null;
-          missed = verdict.missed;
+    let answer: ReoptimizeDecision = "stop";
+    /** The filters the player set for this preset, solved again with them. */
+    let edited: SolverFilters | undefined;
+    for (;;) {
+      // A hero already applied: only Skip is possible, so no solve (R-145).
+      const made = queuedFor != null ? { reason: `Its hero was applied for ${queuedFor}` }
+        : t.blocked ? { reason: t.blocked } : await pass.filtersOf(t, edited);
+      if ("reason" in made) {
+        outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
+      } else {
+        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
+        for (const g of pass.gear ?? []) {
+          if (!isChaosSlot(g.slot)) continue;
+          // Worn but reserved for another hero: out, like a gear piece (R-235).
+          if (g.equippedBy === t.heroUid && (pass.claims?.[g.uid] ?? t.heroUid) === t.heroUid) exclusion.delete(g.uid);
+          else exclusion.add(g.uid);
         }
+        const solveWith = (filters: SolverFilters) => pass.solve({
+          heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
+          exclusion, gemReserved: new Set(pass.excluded), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
+          ...(pass.pick ? { pick: pass.pick(t, filters.priority, filters.target, filters.buffs) } : {}),
+        });
+        let { build, reason } = await solveWith(made.floored ?? made.filters);
+        let chcKept = made.floored != null;
+        let chcDropped = false;
+        // Lost a piece and nothing keeps 100 %: it can't stay as it is either,
+        // so the best outfit left, without the floor (R-157, as R-144). With the
+        // player's own filters: what they asked for, all the same.
+        if (!build && chcKept && (lost.length > 0 || edited) && !pass.shouldStop()) {
+          ({ build, reason } = await solveWith(made.filters));
+          chcKept = false;
+          chcDropped = true;
+        }
+        // Nothing better within the minimums: the best outfit without them,
+        // when it beats today's, or when today's can't stay (a lost piece). With
+        // the player's own filters, only when nothing comes out: another weapon
+        // may do worse than today's, and it is the one asked for.
+        let missed: MissedMin[] = [];
+        const open = pass.judge && !(build && (edited || pass.judge(t, build, made.filters).better)) ? withoutMins(made.filters) : null;
+        if (pass.judge && open && !pass.shouldStop()) {
+          const free = (await solveWith((chcKept ? chcFloorFilters(open, CHC_FLOOR, false) : null) ?? open)).build;
+          const verdict = free && pass.judge(t, free, made.filters);
+          if (free && verdict && (verdict.better || (!build && (lost.length > 0 || edited)))) {
+            build = free;
+            reason = null;
+            missed = verdict.missed;
+          }
+        }
+        outcome = {
+          ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
+          ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
+          ...(made.lowered?.length ? { lowered: made.lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
+          ...(made.asked ? { asked: made.asked } : {}), ...(edited ? { edited: true as const } : {}),
+          lost, sameHero: false,
+        };
       }
-      outcome = {
-        ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
-        ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
-        ...(made.lowered?.length ? { lowered: made.lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
-        lost, sameHero: false,
-      };
+      if (pass.shouldStop()) break;
+      answer = await pass.decide(outcome, i);
+      if (typeof answer !== "object") break;
+      edited = answer.retry ?? undefined;
+      pass.onStart?.(t, i);
     }
-    if (pass.shouldStop()) break;
-    const answer = await pass.decide(outcome, i);
-    if (answer === "stop") break;
+    // Stopped: during a solve, or as the answer.
+    if (answer === "stop" || typeof answer === "object") break;
     const decision = answer === "apply" && canApply(outcome) ? "apply" : "skip";
     // What this preset keeps from now on: its new outfit when applied, else
     // what is left of its current one.

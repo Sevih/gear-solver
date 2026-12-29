@@ -4,10 +4,12 @@
  * and the new one in the game's grid (5 × 2, `GearGrid`, sevih 16/12 16:35;
  * the pieces that change highlighted as in Compare), the stats below
  * (before → after, the rule's value first) — then Apply (its outfit goes to
- * the Worklist at once) or Skip (it stays as it is). Stop ends the pass; the
+ * the Worklist at once) or Skip (it stays as it is). « Change what it
+ * requires » opens the weapon, accessory and set filters to solve it again
+ * (`ReoptimizeEdit`, sevih 29/12). Stop ends the pass; the
  * summary lists every preset. Nothing is written to the game.
  */
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { GameData, GearPiece } from "@gear-solver/core";
 import { CyanButton } from "../../design/Shell.js";
@@ -29,7 +31,9 @@ import {
 import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
 import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
 import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
+import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import type { ReoptimizeState } from "./useReoptimizePresets.js";
+import { ReoptimizeEdit } from "./ReoptimizeEdit.js";
 import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
 import { numberedPresets } from "../../lib/presets/presetNumber.js";
 import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
@@ -48,6 +52,10 @@ export interface ReoptimizeHook {
   onSkip: () => void;
   onStop: () => void;
   onClose: () => void;
+  /** Solve the preset at hand again with these filters (null: its own). */
+  onRetry?: (filters: SolverFilters | null) => void;
+  /** Whether Apply keeps the changed filters for the preset. */
+  onKeepFilters?: (on: boolean) => void;
 }
 
 /** A hero as the window shows them. */
@@ -132,6 +140,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
   records: readonly ReoptimizeRecord[];
   queued: readonly number[];
 }) {
+  const [editing, setEditing] = useState(false);
   const h = hero(o.heroUid);
   const heroName = h?.name ?? "Unknown hero";
   const view = useMemo(() => {
@@ -178,7 +187,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
           <h2 className="font-display text-[19px] font-bold text-white" title={presetNumberTitle(presetIdNum(o.presetNum))}>{o.presetName.trim() || "Unnamed preset"}</h2>
           <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
           <span className="rounded-md border border-white/12 px-2 py-0.5 text-[11px] text-zinc-300">Rule: {pickRuleLabel(o.rule)}</span>
-          {solvedOnKept(o) && <KeptTag />}
+          {o.edited ? <EditedTag /> : solvedOnKept(o) && <KeptTag />}
           <span className="self-center"><RuleHelp {...reoptimizeRuleNote(solvedOnKept(o))} /></span>
         </div>
         {h && (
@@ -197,7 +206,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
       )}
       {!o.build && !o.sameHero && <Banner tone="amber"><strong className="text-amber-50">No new outfit</strong>{o.reason ? ` — ${o.reason}` : ""}.</Banner>}
       {o.missed && o.missed.length > 0 && (
-        <Banner tone="amber"><strong className="text-amber-50">No better outfit within this preset's minimums.</strong> Without them: {gainText(o.rule, line)}, but {missedText(o.missed)}.</Banner>
+        <Banner tone="amber"><strong className="text-amber-50">{o.edited ? "No outfit within these minimums." : "No better outfit within this preset's minimums."}</strong> Without them: {gainText(o.rule, line)}, but {missedText(o.missed)}.</Banner>
       )}
       <div className="flex flex-wrap justify-center gap-4">
         <Outfit title="Before · today" tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
@@ -205,7 +214,22 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
       </div>
       <StatTable rule={o.rule} before={view.beforeEval} after={view.afterEval} />
       {notes.length > 0 && <p className="text-[12px] leading-relaxed text-zinc-400">{notes.join(" · ")}</p>}
-      <div className="flex items-center justify-end gap-2 border-t border-white/7 pt-3">
+      {editing && o.asked && hook.onRetry && (
+        <ReoptimizeEdit base={o.asked} heroUid={o.heroUid} inventory={ctx.inventory} game={game} onSolve={hook.onRetry} onCancel={() => setEditing(false)} />
+      )}
+      {o.edited && hook.onKeepFilters && (
+        <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-200" title="Off: these filters count for this pass only, and the preset keeps the ones it had">
+          <input type="checkbox" checked={hook.pass?.keepFilters ?? false} onChange={(e) => hook.onKeepFilters?.(e.target.checked)} className="h-3.5 w-3.5 accent-cyan-400" />
+          On Apply, keep these filters for this preset&apos;s next solves
+        </label>
+      )}
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/7 pt-3">
+        {o.asked && hook.onRetry && !editing && (
+          <span className="mr-auto flex items-center gap-3">
+            <button type="button" onClick={() => setEditing(true)} title="Another weapon, accessory, Talisman or set for this preset, then solve it again" className="inline-flex h-10 items-center rounded-lg border border-white/14 bg-white/4 px-4 text-[12.5px] font-medium text-zinc-200 hover:text-white">Change what it requires…</button>
+            {o.edited && <button type="button" onClick={() => hook.onRetry?.(null)} className="text-[12px] text-cyan-300 hover:text-cyan-200">Back to its own filters</button>}
+          </span>
+        )}
         {skip}
         {apply}
       </div>
@@ -214,7 +238,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
 }
 
 /** Solved with its kept filters — not when it wasn't solved at all. */
-const solvedOnKept = (o: ReoptimizeOutcome): boolean => o.kept === true && !o.blocked && !o.sameHero;
+const solvedOnKept = (o: ReoptimizeOutcome): boolean => o.kept === true && !o.edited && !o.blocked && !o.sameHero;
 
 /** A preset solved with the filters the user last used on it, not with its
  *  outfit and the reco of today (R-200). */
@@ -230,6 +254,12 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
       "Presets come in the Re-optimize order (Presets tab).",
     ],
   };
+}
+
+function EditedTag() {
+  return (
+    <span data-reoptimize-edited="" title="Solved again with the filters you changed in this window" className="shrink-0 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-normal text-cyan-200">Changed filters</span>
+  );
 }
 
 function KeptTag() {
@@ -268,7 +298,7 @@ function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
 function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
   const out: string[] = [];
   if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
-  if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% without its lost piece: solved without the floor`);
+  if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% ${o.edited ? "with these filters" : "without its lost piece"}: solved without the floor`);
   else if (chcFallsShort(line)) out.push(`Falls to ${fmt(line.chcAfter, "%")} CHC in real rolls: below ${CHC_FLOOR}%`);
   else if (line.chcKept && o.build) out.push(`CHC kept at ${CHC_FLOOR}%`);
   for (const m of o.lowered ?? []) out.push(`${minText(m, m.to).label} minimum lowered from ${minText(m, m.from).value} to ${minText(m, m.to).value}: what this preset has today`);

@@ -39,7 +39,7 @@ import type { InventoryDrill } from "./screens/inventory/InventoryScreen.js";
 import { loadExcludedPieces, persistExcludedPieces, toggleExcludedPiece } from "./lib/storage/excludedPieces.js";
 import { onSaveFailed, SAVE_FAILED } from "./lib/storage/saveLocal.js";
 import { onDataPruned, reconcileDataHash } from "./lib/storage/dataHash.js";
-import { cloneFilters, loadHeroFilters, persistHeroFilters, type HeroFiltersMap } from "./lib/storage/heroFilters.js";
+import { cloneFilters, loadHeroFilters, persistHeroFilters, withHeroFilters, type HeroFiltersMap } from "./lib/storage/heroFilters.js";
 import { loadTeams, persistTeams } from "./lib/storage/teams.js";
 import { looseGemsIn, retainBuild, setMemberFilters, updateTeam, type LooseGems, type Team, type TeamBuild } from "./lib/teams/teams.js";
 import { teamContextOf } from "./lib/teams/teamContext.js";
@@ -355,6 +355,7 @@ export function App() {
     inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
     heroFilters, presetFilters, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
     topN: solverTopN, topK: solverTopK, notify, queue: addTeamToWorklist,
+    onKeepFilters: (key, filters) => setPresetFilters((m) => withHeroFilters(m, key, filters)),
   });
   // One pass at a time (Build team, Re-optimize presets), none while the
   // Optimizer solves.
@@ -744,7 +745,7 @@ export function App() {
               </ScreenErrorBoundary>
             </div>
           )}
-          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen focusPreset={presetFocus} onFocusConsumed={() => setPresetFocus(null)} inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} excludedPieces={excludedPieces} heroFilters={heroFilters} presetFilters={presetFilters} heroPriority={heroPriority} rankFollowsOrder={rankFollowsOrder} onRankFollowsOrderChange={setRankFollowsOrder} presetRank={presetRank} onPresetRankChange={setOwnPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, preset) => { setBuilderHero(uid); setBuilderPatch({ patch, note, preset }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
+          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen focusPreset={presetFocus} onFocusConsumed={() => setPresetFocus(null)} inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} excludedPieces={excludedPieces} heroFilters={heroFilters} presetFilters={presetFilters} heroPriority={heroPriority} rankFollowsOrder={rankFollowsOrder} onRankFollowsOrderChange={setRankFollowsOrder} presetRank={presetRank} onPresetRankChange={setOwnPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close, onRetry: reoptimize.retry, onKeepFilters: reoptimize.setKeepFilters }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, preset) => { setBuilderHero(uid); setBuilderPatch({ patch, note, preset }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
           {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} onOpenPreset={openPreset} worklistClaims={solverWorklistClaims} onAfterEquip={() => void refreshInventory("Applied to snapshot")} applyBlockedReason={applyBlockedReason(steam)} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} stock={stock} tracked={trackedHeroes} goals={heroGoals} onGoalsChange={setHeroGoals} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a

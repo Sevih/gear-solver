@@ -3,6 +3,7 @@
  * pass at a time, held above the Presets tab, step by step — each preset
  * solved waits for the player (`decide`): Apply queues its outfit in the
  * Worklist at once, Skip keeps it as it is, then the next preset is solved.
+ * `retry` solves the preset at hand again with the filters the window changed.
  * Stop ends the pass (after the solve in progress); the summary stays until
  * Close. The Presets tab shows the window (it holds the hero evaluation).
  */
@@ -11,7 +12,7 @@ import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { priorityOf } from "../../lib/heroPriority/weights.js";
-import { filterDefaults } from "../../lib/solver/builderFilters.js";
+import { filterDefaults, type SolverFilters } from "../../lib/solver/builderFilters.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
@@ -24,7 +25,7 @@ import {
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { createDecisionGate } from "../../lib/presets/reoptimizeGate.js";
 import { evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
-import { filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
+import { cloneFilters, filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
@@ -46,6 +47,9 @@ export interface ReoptimizeState {
    *  one left out wears its outfit already. */
   queued: readonly number[];
   stopping: boolean;
+  /** The preset at hand was solved with filters changed in the window: Apply
+   *  keeps them for it. */
+  keepFilters?: boolean;
   /** The presets and the evaluation the pass works on — the inventory as it
    *  was when it started: the window reads them, so what it shows is what
    *  the pass weighed (R-161). */
@@ -72,6 +76,8 @@ interface ReoptimizeInput {
   notify: (text: string) => void;
   /** Queue an applied preset's entry (App's team « + Worklist »: one toast). */
   queue: (name: string, entries: WorklistEntry[]) => void;
+  /** Keep `filters` for a preset (`presetFiltersKey`), as the Optimizer does. */
+  onKeepFilters?: (key: string, filters: SolverFilters) => void;
 }
 
 export function useReoptimizePresets(input: ReoptimizeInput) {
@@ -86,6 +92,11 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
   // The pass reads the inputs as they are when it starts.
   const inputs = useRef(input);
   useLayoutEffect(() => { inputs.current = input; });
+  const keepFiltersRef = useRef(false);
+  const setKeepFilters = useCallback((on: boolean) => {
+    keepFiltersRef.current = on;
+    setPass((p) => (p ? { ...p, keepFilters: on } : p));
+  }, []);
   useEffect(() => () => { stopRef.current = true; gate.stop(); disposeRef.current?.(); }, [gate]);
 
   const start = useCallback(() => {
@@ -112,6 +123,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     }
     runningRef.current = true;
     stopRef.current = false;
+    keepFiltersRef.current = false;
     setRunId((n) => n + 1);
     const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
     const excluded = new Set(excludedPieces);
@@ -126,6 +138,11 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     setPass({ targets, index: 0, phase: "solving", current: null, records: [], queued: [], stopping: false, rows, ctx: evalCtx });
     const defaults = filterDefaults(defaultReforgeMode, defaultRerollPotential);
     const talismanFamily = talismanFamilyKeys(game.equipment);
+    /** What an applied preset keeps in the app, once its outfit is on its way. */
+    const remember = (o: ReoptimizeOutcome) => {
+      const preset = presetOf.get(o.presetNum);
+      if (preset && o.edited && o.asked && keepFiltersRef.current) inputs.current.onKeepFilters?.(presetFiltersKey(preset, o.heroUid), o.asked);
+    };
     const run = async () => {
       const { createTeamSolver } = await import("../../lib/teams/teamSolver.js");
       const solver = createTeamSolver({ inventory, game, userGeasLevels, userCodexLevel, topN, topK });
@@ -146,14 +163,15 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
               inputs.current.queue(`Re-optimized ${o.presetName || "preset"}`, [entry]);
               setPass((p) => (p ? { ...p, queued: [...p.queued, o.presetNum] } : p));
             }
+            remember(o);
           }),
           presetPieces: new Map(rows.map((r) => [presetId(r.preset), r.presentPieces])),
-          filtersOf: async (t) => {
+          filtersOf: async (t, edited) => {
             const hero = inventory.characters.find((c) => c.uid === t.heroUid);
             if (!hero) return { reason: "No longer in the roster" };
             const noCrit = heroCannotCrit(game, inventory.characters, t.heroUid);
             const row = rowOf.get(t.presetNum);
-            const base = await presetBaseFilters({
+            const base = edited ? cloneFilters(edited) : await presetBaseFilters({
               kept: keptOf(t),
               noCrit,
               own: () => filtersForHero(heroFilters, t.heroUid, defaults, priorityOf(t.heroUid, { heroFilters, savedBuilds })?.priority),
@@ -175,7 +193,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             const { filters, lowered } = lowerMins(asked, row && row.missingCount === 0 ? today : null);
             // CHC at 100 % in real rolls today: kept (sevih, 16/12 15:44).
             const floored = chcFloorFilters(filters, today?.finalStats.critRate ?? null, noCrit);
-            return { filters, lowered, ...(floored ? { floored } : {}) };
+            return { filters, lowered, asked: base, ...(floored ? { floored } : {}) };
           },
           pick: (t, priority, target, buffs) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx, target, buffs),
           gear: inventory.gear,
@@ -183,7 +201,10 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           solve: solver.solve,
           shouldStop: () => stopRef.current,
           onStart: (_t, index) => setPass((p) => (p ? { ...p, index, phase: "solving", current: null } : p)),
-          onDone: (rec) => setPass((p) => (p ? { ...p, records: [...p.records, rec] } : p)),
+          onDone: (rec) => {
+            keepFiltersRef.current = false;
+            setPass((p) => (p ? { ...p, records: [...p.records, rec], keepFilters: false } : p));
+          },
         });
       } finally {
         solver.dispose();
@@ -210,6 +231,9 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
 
   const skip = useCallback(() => { gate.skip(); }, [gate]);
 
+  /** The preset at hand again, with these filters (null: its own). */
+  const retry = useCallback((filters: SolverFilters | null) => { gate.retry(filters); }, [gate]);
+
   /** Stop: at once while a preset waits, after the solve in progress else. */
   const stop = useCallback(() => {
     if (!runningRef.current) return;
@@ -219,5 +243,5 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
 
   const close = useCallback(() => { if (!runningRef.current) setPass(null); }, []);
 
-  return { pass, runId, start, apply, skip, stop, close };
+  return { pass, runId, start, apply, skip, stop, close, retry, setKeepFilters };
 }
