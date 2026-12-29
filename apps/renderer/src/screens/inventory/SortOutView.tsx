@@ -8,6 +8,7 @@ import { cx } from "../../design/cx.js";
 import type { UiPiece } from "../../design/adapter.js";
 import { ChaosLines } from "../../design/ChaosLines.js";
 import { EquipmentIcon } from "../../design/EquipmentIcon.js";
+import { LINEUP_CONTENTS } from "../../lib/teams/gameTeams.js";
 import { SORT_GROUPS, type SortedOut, type SortedPiece } from "../../lib/inventory/sortOut.js";
 
 export type SortKind = keyof SortedOut;
@@ -27,15 +28,25 @@ export interface SortOutViewProps {
   onSelectMany: (pieces: UiPiece[]) => void;
   selectedId: string | null;
   onShow: (id: string) => void;
-  /** The modes whose lineups the plugin never read. */
+  /** The modes whose lineups the plugin never read: said first, but the sort
+   *  goes on, a closed mode would block it for weeks. */
   lineupsNeverRead?: readonly string[];
 }
 
 export function SortOutView({ sorted, unread, kind, onKind, selection, onToggleSelect, onSelectMany, selectedId, onShow, lineupsNeverRead = [] }: SortOutViewProps) {
   if (!sorted) return <p role="alert" className="py-3 text-[12px] text-amber-200">{unread}</p>;
   const list = sorted[kind];
+  const neverRead = LINEUP_CONTENTS.filter((c) => lineupsNeverRead.includes(c.name));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {neverRead.length > 0 && (
+        <div role="alert" className="mt-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-200">
+          <strong className="text-amber-50">Lineups not read yet: a piece you use there can be offered here.</strong> Check before you dissolve, or open in the game:
+          <ul className="list-disc pl-5">
+            {neverRead.map((c) => <li key={c.id}><strong className="text-amber-50">{c.name}</strong>: {c.open}</li>)}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-1 py-2">
         {KINDS.map(([k, label]) => (
           <button
@@ -53,11 +64,6 @@ export function SortOutView({ sorted, unread, kind, onKind, selection, onToggleS
         ))}
         <span className="ml-2 text-[11.5px] text-zinc-300">Tick what you want to dissolve, then do it in the game. Nothing is ticked for you.</span>
       </div>
-      {lineupsNeverRead.length > 0 && (
-        <p className="pb-2 text-[11px] text-zinc-400">
-          Lineups not read yet: {lineupsNeverRead.join(", ")}. Their pieces can be offered here until you open the mode&apos;s team screen in the game.
-        </p>
-      )}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
         {list.length === 0 && <p className="py-6 text-center text-[13px] text-white">No {kind === "reactors" ? "Reactor" : "Module"} in your inventory.</p>}
         {SORT_GROUPS.map((g) => {

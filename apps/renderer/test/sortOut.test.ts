@@ -143,6 +143,16 @@ describe("the tab", () => {
     expect(draw({ sorted: null })).toBe('<p role="alert" class="py-3 text-[12px] text-amber-200">not read</p>');
   });
 
+  it("lineups never read: an alert first, with the modes and the screens to open; the sort goes on", () => {
+    expect(draw()).not.toContain('role="alert"');
+    const html = draw({ lineupsNeverRead: ["World Boss", "Guild Raid"] });
+    expect(html.indexOf('role="alert"')).toBeLessThan(html.indexOf("Reactors"));
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("a piece you use there can be offered here");
+    expect(text).toContain("World Boss : the World Boss screen Guild Raid : the Guild Raid&#x27;s team screen");
+    expect(html).toContain("data-sort-group");
+  });
+
   it("Outclassed, Weak and Extra only are offered", () => {
     expect((["outclassed", "weak", "extra", "reroll", "keep", "protected"] as const).filter(isOffered)).toEqual(["outclassed", "weak", "extra"]);
   });

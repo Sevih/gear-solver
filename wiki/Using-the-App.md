@@ -884,7 +884,8 @@ outclass it next to it. The number on the tab counts the pieces offered to disso
 
 Nothing is ticked for you: tick pieces one by one, a whole group (**Select these …**) or **Select all offered**, and the Scrap value card
 says what they return. The app dissolves nothing, you do it in the game. While your presets, teams or lineups can't all be read, nothing
-is sorted and the tab says why. The rules of Gear › Scrap are separate.
+is sorted and the tab says why. A mode whose lineups were never read doesn't stop the sort: an amber alert at the top names it, says its
+pieces can be offered, and which screen to open in the game. The rules of Gear › Scrap are separate.
 
 ### Scrap
 
