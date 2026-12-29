@@ -87,6 +87,7 @@ export interface PresetRow {
   presentPieces: GearPiece[];
   /** Heroes whose equipped gear, EE aside, is exactly this preset. */
   wearerUids: string[];
+  /** Pieces no longer in the inventory, the Chaos reactor and module included. */
   missingCount: number;
   sharedCount: number;
   /** No piece at all — listed collapsed. */
@@ -181,14 +182,15 @@ function toRow(
     return { slot, uid, piece, missing: piece == null, sharedWith: sharedWith(uid) };
   };
   const pieces = slots.map(toPiece);
+  const chaosPieces = presetChaosSlots(preset).map(toPiece);
   const sig = presetSignature(preset.itemUids, index.slotByUid);
   return {
     preset,
     pieces,
-    chaosPieces: presetChaosSlots(preset).map(toPiece),
+    chaosPieces,
     presentPieces: pieces.flatMap((p) => (p.piece ? [p.piece] : [])),
     wearerUids: sig ? index.heroesBySig.get(sig) ?? [] : [],
-    missingCount: pieces.filter((p) => p.missing).length,
+    missingCount: [...pieces, ...chaosPieces].filter((p) => p.missing).length,
     sharedCount: pieces.filter((p) => p.sharedWith.length > 0).length,
     empty: pieces.length === 0,
   };

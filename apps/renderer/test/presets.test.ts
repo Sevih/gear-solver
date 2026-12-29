@@ -113,6 +113,7 @@ describe("presetRows", () => {
     };
     const [p1, p2] = presetRows(inv);
     expect(p1!.chaosPieces.map((p) => [p.slot, p.uid, p.missing])).toEqual([["chaosReactor", "r1", false], ["chaosModule", "m9", true]]);
+    expect(p1!.missingCount).toBe(p1!.pieces.filter((p) => p.missing).length + 1);
     expect(p1!.chaosPieces[0]!.sharedWith).toEqual([{ id: 2, num: 2, name: "P2" }]);
     // The preset's own 8 slots, its wearers and classes are read without them.
     expect(p1!.pieces.some((p) => p.uid === "r1")).toBe(false);
