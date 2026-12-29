@@ -16,6 +16,9 @@
 - **Re-optimize presets: try another weapon without leaving the pass.** **Change what it requires…** opens the weapon, accessory,
   Talisman and set filters of the preset on screen, then solves it again. Your saved filters for that preset stay as they are,
   unless you tick the box to keep the new ones.
+- **Re-optimize presets picks the Chaos reactor and module too**, like the Optimizer. One already taken by an earlier preset, or
+  marked "Never use", is left out. Apply adds them to the Worklist with the rest.
+- **Optimize preset →** starts from the reco's Chaos reactor and module.
 
 ## [2.12.0] — 2026-12-28
 

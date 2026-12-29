@@ -163,10 +163,11 @@ interface Composed { finalStats: FinalStats; pieces: readonly GearPiece[] }
  *  A Chaos slot `uids` leaves empty takes the reactor / module the hero wears
  *  today, like the EE: a preset is read on its 8 regular slots, so every side
  *  of the comparison carries the same Chaos pieces.
- *  `gems` swaps the socketed gems of the slots it lists (`gemAllocationOverride`). */
-function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick): Composed {
+ *  `gems` swaps the socketed gems of the slots it lists (`gemAllocationOverride`);
+ *  `wornChaos` false: an empty Chaos slot stays empty. */
+function composeFor(hero: HeroBase, uids: ReadonlySet<string>, ctx: PresetEvalContext, gems?: GemAllocationPick, wornChaos = true): Composed {
   const { target } = hero;
-  const worn = piecesOf(hero.uid, uids, ctx);
+  const worn = piecesOf(hero.uid, uids, ctx, wornChaos);
   const pieces = target ? worn.map((p) => withTargetCounted(p, target)) : worn;
   const override = gems && ctx.game ? gemAllocationOverride(pieces, gems, ctx.game) : undefined;
   const chc = chcDeclared(hero);
@@ -252,12 +253,12 @@ export function presetPiecesFor(heroUid: string, presetPieces: readonly GearPiec
   return piecesOf(heroUid, presetUids(heroUid, presetPieces, ctx), ctx);
 }
 
-/** The pieces `evaluateOutfitFor` composes. */
-export function outfitPiecesFor(heroUid: string, pieceUids: readonly string[], ctx: PresetEvalContext): GearPiece[] {
-  return piecesOf(heroUid, outfitUids(heroUid, pieceUids, ctx), ctx);
-}
-
-function piecesOf(heroUid: string, uids: ReadonlySet<string>, ctx: PresetEvalContext): GearPiece[] {
+function piecesOf(heroUid: string, uids: ReadonlySet<string>, ctx: PresetEvalContext, wornChaos = true): GearPiece[] {
+  if (!wornChaos) {
+    const index = ctx.gearIndex;
+    if (!index) return ctx.inventory.gear.filter((g) => uids.has(g.uid));
+    return [...uids].flatMap((u) => index.byUid.get(u) ?? []).sort((a, b) => index.pos.get(a.uid)! - index.pos.get(b.uid)!);
+  }
   return ctx.gearIndex ? indexedPieces(heroUid, uids, ctx.gearIndex) : scannedPieces(heroUid, uids, ctx.inventory.gear);
 }
 
@@ -280,21 +281,29 @@ function outfitUids(heroUid: string, pieceUids: readonly string[], ctx: PresetEv
   return uids;
 }
 
-/** The hero wearing the outfit `pieceUids` (a solve's build: its EE when it
- *  carries one, else the hero's own) with the gems `gems` allocated, in real
- *  rolls — the « after » side of « Re-optimize presets » (`reoptimize.ts`),
- *  weighed against `evaluatePresetFor`'s « before ». */
-export function evaluateOutfitFor(
-  heroUid: string,
-  pieceUids: readonly string[],
-  ctx: PresetEvalContext,
-  gems?: GemAllocationPick,
-): PresetEval | null {
+/** A solve's build, its Chaos reactor and module included: it chose them, so a
+ *  Chaos slot it leaves empty stays empty. One without `chaosUids` (saved
+ *  before them) takes the ones the hero wears. */
+type BuildOutfit = { pieceUids: readonly string[]; chaosUids?: readonly string[]; gemAllocation?: GemAllocationPick };
+
+/** Every piece of `build`, its Chaos ones last. */
+export const buildUids = (build: BuildOutfit): string[] => [...build.pieceUids, ...(build.chaosUids ?? [])].filter((u) => u);
+
+/** The hero wearing `build` (its EE when it carries one, else the hero's own)
+ *  with the gems it allocated, in real rolls — the « after » side of
+ *  « Re-optimize presets » (`reoptimize.ts`), weighed against
+ *  `evaluatePresetFor`'s « before ». */
+export function evaluateBuildFor(heroUid: string, build: BuildOutfit, ctx: PresetEvalContext): PresetEval | null {
   const hero = ctx.heroes.get(heroUid);
   if (!hero) return null;
-  const uids = outfitUids(heroUid, pieceUids, ctx);
+  const gems = build.gemAllocation;
   const allocated = [...(gems?.talisman ?? []), ...(gems?.ee ?? [])].some((id) => id);
-  return rate(hero, composeFor(hero, uids, ctx, allocated ? gems : undefined));
+  return rate(hero, composeFor(hero, outfitUids(heroUid, buildUids(build), ctx), ctx, allocated ? gems : undefined, !build.chaosUids));
+}
+
+/** The pieces `evaluateBuildFor` composes. */
+export function buildPiecesFor(heroUid: string, build: BuildOutfit, ctx: PresetEvalContext): GearPiece[] {
+  return piecesOf(heroUid, outfitUids(heroUid, buildUids(build), ctx), ctx, !build.chaosUids);
 }
 
 /** The hero's best known outfit, in real rolls like the preset it is weighed

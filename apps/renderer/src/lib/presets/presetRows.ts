@@ -95,6 +95,12 @@ export interface PresetRow {
   localId?: string;
 }
 
+/** The preset's pieces present in the inventory, its Chaos reactor and module
+ *  included: what « Re-optimize presets » weighs and keeps. */
+export function presetOutfit(row: Pick<PresetRow, "presentPieces" | "chaosPieces">): GearPiece[] {
+  return [...row.presentPieces, ...row.chaosPieces.flatMap((p) => (p.piece ? [p.piece] : []))];
+}
+
 /** One row per in-game preset, in the order of the in-game preset editor
  *  (`comparePresets`: favorites, then the player's order, then `num`). */
 export function presetRows(inventory: Inventory): PresetRow[] {

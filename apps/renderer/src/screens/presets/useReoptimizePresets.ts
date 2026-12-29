@@ -16,7 +16,7 @@ import { filterDefaults, type SolverFilters } from "../../lib/solver/builderFilt
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
-import { presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
+import { presetOutfit, presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
 import { lowerMins } from "../../lib/presets/reoptimizeMins.js";
 import {
   chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
@@ -165,7 +165,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             }
             remember(o);
           }),
-          presetPieces: new Map(rows.map((r) => [presetId(r.preset), r.presentPieces])),
+          presetPieces: new Map(rows.map((r) => [presetId(r.preset), presetOutfit(r)])),
           filtersOf: async (t, edited) => {
             const hero = inventory.characters.find((c) => c.uid === t.heroUid);
             if (!hero) return { reason: "No longer in the roster" };
@@ -178,7 +178,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
               patch: async () => {
                 const r = await fetchReco(hero.charId);
                 return presetOptimizePatch({
-                  pieces: row?.presentPieces ?? [],
+                  pieces: row ? presetOutfit(row) : [],
                   reco: r.status === "ok" ? r.reco : null,
                   game,
                   talismanFamily,
@@ -187,7 +187,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             });
             // Today's stats (sevih 16/12): real rolls, picked as the window reads them.
             const asked = realRollsFilters(base);
-            const today = evaluatePresetFor(t.heroUid, row?.presentPieces ?? [], scoredContext(evalCtx, t.heroUid, asked.priority, asked.target, asked.buffs));
+            const today = evaluatePresetFor(t.heroUid, row ? presetOutfit(row) : [], scoredContext(evalCtx, t.heroUid, asked.priority, asked.target, asked.buffs));
             // An outfit with a piece gone says nothing of what the preset had:
             // its minimums stay.
             const { filters, lowered } = lowerMins(asked, row && row.missingCount === 0 ? today : null);
@@ -196,8 +196,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             return { filters, lowered, asked: base, ...(floored ? { floored } : {}) };
           },
           pick: (t, priority, target, buffs) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx, target, buffs),
-          gear: inventory.gear,
-          judge: (t, build, filters) => judgeOutfit(t, rowOf.get(t.presetNum)?.presentPieces ?? [], build, filters, evalCtx),
+          judge: (t, build, filters) => { const r = rowOf.get(t.presetNum); return judgeOutfit(t, r ? presetOutfit(r) : [], build, filters, evalCtx); },
           solve: solver.solve,
           shouldStop: () => stopRef.current,
           onStart: (_t, index) => setPass((p) => (p ? { ...p, index, phase: "solving", current: null } : p)),

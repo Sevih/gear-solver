@@ -17,6 +17,7 @@ import { setTiersOf } from "../solver/setPlans.js";
 import type { SetPlan } from "../solver/types.js";
 import { STAT_TO_PRIORITY } from "../statRegistry.js";
 import { translateRecoBuild, type RecoFilterPatch, type ResolveEffectKeys, type StructuredCharacterReco } from "../reco/translateReco.js";
+import { isEmptyChaosPrefs } from "../chaos/chaosPrefs.js";
 import type { RuleNote } from "../optimizerHeadline.js";
 
 /** What "Optimize preset →" hands the Builder with the reference hero. */
@@ -35,7 +36,7 @@ export interface BuilderPatch {
 export const OPTIMIZE_MAX_PRIORITY = 5;
 
 export interface PresetOptimizeInput {
-  /** The outfit pieces present in the inventory (`PresetRow.presentPieces`). */
+  /** The outfit pieces present in the inventory (`presetOutfit`). */
   pieces: readonly GearPiece[];
   /** The reference hero's reco; null when there is none (404, error, offline). */
   reco: StructuredCharacterReco | null;
@@ -204,6 +205,11 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
     if (m) mainPicks[slot] = m;
   }
 
+  // Chaos: the reco's lines and effects, then the effect of the outfit's module.
+  const recoChaos = fromReco?.patch.chaos;
+  const effect = pieces.find((p) => p.slot === "chaosModule")?.chaosEffect?.effect;
+  const chaos = { reactor: recoChaos?.reactor ?? [], module: [...new Set([...(recoChaos?.module ?? []), ...(effect ? [effect] : [])])] };
+
   const setChoices = setChoicesOf(outfitSetPlan(pieces, game.sets), fromReco?.patch.setPlans ?? []);
   return {
     patch: {
@@ -213,6 +219,7 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
       talismanEffectPicks: picks.ooparts,
       setPlans: setChoices.filter((c) => c.checked).map((c) => c.plan),
       priority,
+      ...(isEmptyChaosPrefs(chaos) ? {} : { chaos }),
     },
     setChoices,
     build,

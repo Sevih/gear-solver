@@ -531,7 +531,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   doesn't reach today** is lowered to what it has (the window says which); the others stay. When nothing
   better comes out within the minimums, the window shows the best outfit without them and what it gives
   up (*+67% EHP, but SPD 183 (minimum 260)*): you can apply it, Skip stays the recommended button.
-  Only the Chaos reactor and module the hero wears count. Presets go by hero rank,
+  The **Chaos reactor and module** are picked too, as in the Optimizer and under the same rules as the other
+  pieces; *Before* counts the ones the preset holds, or the ones the hero wears when it holds none. Presets go by hero rank,
   then preset rank (**Re-optimize order**; a hero's rank is their best preset's place, so each hero's
   presets come together). Each preset gets the best result on its rule: **Pick** on
   the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or Score; by default the
@@ -543,8 +544,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   pieces that change highlighted (amber leaving, cyan coming); the stats below, each with its icon,
   before → after: the rule's value first, then the CP, then every stat, PEN and CDMG RED included. **Apply** queues the new outfit in the Worklist at once and
   keeps its pieces for the presets after it; **Skip** leaves the preset as it is and keeps its pieces.
-  **Change what it requires…** opens the Optimizer's Unique gear and Sets panels on the preset at hand: pick another
-  weapon, accessory, Talisman or set, then **Solve again** — the pass stays where it is, and the outfit found shows even
+  **Change what it requires…** opens the Optimizer's Unique gear, Sets and Chaos panels on the preset at hand: pick another
+  weapon, accessory, Talisman, set or Chaos effect, then **Solve again** — the pass stays where it is, and the outfit found shows even
   when it does worse than today's. **Back to its own filters** undoes it. The filters kept for the preset change only if
   you tick **On Apply, keep these filters for this preset's next solves**.
   Then the next preset is solved. The recommended button is highlighted: Apply when the new outfit

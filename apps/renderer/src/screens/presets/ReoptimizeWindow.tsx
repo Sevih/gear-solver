@@ -5,7 +5,7 @@
  * the pieces that change highlighted as in Compare), the stats below
  * (before → after, the rule's value first) — then Apply (its outfit goes to
  * the Worklist at once) or Skip (it stays as it is). « Change what it
- * requires » opens the weapon, accessory and set filters to solve it again
+ * requires » opens the weapon, accessory, set and Chaos filters to solve it again
  * (`ReoptimizeEdit`, sevih 29/12). Stop ends the pass; the
  * summary lists every preset. Nothing is written to the game.
  */
@@ -21,9 +21,9 @@ import { cx } from "../../design/cx.js";
 import { RuleHelp } from "../../design/RuleHelp.js";
 import { PRESET_KEPT_NOTE } from "../../lib/presets/optimize.js";
 import {
-  evaluateOutfitFor, evaluatePresetFor, outfitPiecesFor, presetPiecesFor, type PresetEval, type PresetEvalContext,
+  buildPiecesFor, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, type PresetEval, type PresetEvalContext,
 } from "../../lib/presets/evaluate.js";
-import type { PresetRow } from "../../lib/presets/presetRows.js";
+import { presetOutfit, type PresetRow } from "../../lib/presets/presetRows.js";
 import {
   CHC_FLOOR, canApply, changesSomething, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
   type ReoptimizeLine, type ReoptimizeOutcome, type ReoptimizeRecord,
@@ -146,11 +146,11 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
   const view = useMemo(() => {
     const line = reoptimizeLine(o, row, ctx);
     const scored = scoredContext(ctx, o.heroUid, o.priority, o.target, o.buffs);
-    const presentPieces = row?.presentPieces ?? [];
-    const beforeEval = evaluatePresetFor(o.heroUid, presentPieces, scored);
-    const afterEval = o.build ? evaluateOutfitFor(o.heroUid, o.build.pieceUids, scored, o.build.gemAllocation) : null;
-    const before = presetPiecesFor(o.heroUid, presentPieces, ctx);
-    const after = o.build ? outfitPiecesFor(o.heroUid, o.build.pieceUids, ctx) : null;
+    const presetPieces = row ? presetOutfit(row) : [];
+    const beforeEval = evaluatePresetFor(o.heroUid, presetPieces, scored);
+    const afterEval = o.build ? evaluateBuildFor(o.heroUid, o.build, scored) : null;
+    const before = presetPiecesFor(o.heroUid, presetPieces, ctx);
+    const after = o.build ? buildPiecesFor(o.heroUid, o.build, ctx) : null;
     return { line, beforeEval, afterEval, before, after };
   }, [o, row, ctx]);
   const { line } = view;
@@ -215,7 +215,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
       <StatTable rule={o.rule} before={view.beforeEval} after={view.afterEval} />
       {notes.length > 0 && <p className="text-[12px] leading-relaxed text-zinc-400">{notes.join(" · ")}</p>}
       {editing && o.asked && hook.onRetry && (
-        <ReoptimizeEdit base={o.asked} heroUid={o.heroUid} inventory={ctx.inventory} game={game} onSolve={hook.onRetry} onCancel={() => setEditing(false)} />
+        <ReoptimizeEdit base={o.asked} heroUid={o.heroUid} leftOut={o.leftOut} inventory={ctx.inventory} game={game} onSolve={hook.onRetry} onCancel={() => setEditing(false)} />
       )}
       {o.edited && hook.onKeepFilters && (
         <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-200" title="Off: these filters count for this pass only, and the preset keeps the ones it had">
@@ -226,7 +226,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/7 pt-3">
         {o.asked && hook.onRetry && !editing && (
           <span className="mr-auto flex items-center gap-3">
-            <button type="button" onClick={() => setEditing(true)} title="Another weapon, accessory, Talisman or set for this preset, then solve it again" className="inline-flex h-10 items-center rounded-lg border border-white/14 bg-white/4 px-4 text-[12.5px] font-medium text-zinc-200 hover:text-white">Change what it requires…</button>
+            <button type="button" onClick={() => setEditing(true)} title="Another weapon, accessory, Talisman, set or Chaos effect for this preset, then solve it again" className="inline-flex h-10 items-center rounded-lg border border-white/14 bg-white/4 px-4 text-[12.5px] font-medium text-zinc-200 hover:text-white">Change what it requires…</button>
             {o.edited && <button type="button" onClick={() => hook.onRetry?.(null)} className="text-[12px] text-cyan-300 hover:text-cyan-200">Back to its own filters</button>}
           </span>
         )}
@@ -249,7 +249,7 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
     details: [
       ...(kept ? PRESET_KEPT_NOTE.details : ["Same weapon / accessory / talisman effects required; substats and sets from the preset and outerpedia's reco, as Optimize preset →."]),
       "A minimum this preset doesn't reach today is lowered to what it has. With nothing better within the minimums, the best outfit without them is shown, with what it gives up.",
-      "Only the Chaos reactor and module the hero wears count.",
+      "The Chaos reactor and module are picked too, as in the Optimizer. Before counts the preset's own, or the ones the hero wears when it holds none.",
       "Pieces of the presets applied before it in this pass are left out, and those the Worklist reserves for other heroes.",
       "Presets come in the Re-optimize order (Presets tab).",
     ],

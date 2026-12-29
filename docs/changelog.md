@@ -14,6 +14,7 @@
 ### 🔁 Re-optimize presets : quatre demandes de sevih (2026-12-29)
 
 - ✅ **Changer ce que le preset demande, sans quitter la passe** : « Change what it requires… » ouvre les panneaux Unique gear et Sets de l'Optimizer (`ReoptimizeEdit`) sur les filtres du calcul, puis résout le même preset (`{ retry }` dans `ReoptimizeDecision`). La tenue trouvée s'affiche même si elle fait moins bien qu'aujourd'hui ; sans tenue à 100 % de CHC, résolu sans ce plancher, dit dans la fenêtre. « Back to its own filters » revient en arrière. Les filtres gardés du preset ne bougent que si la case « On Apply, keep these filters… » est cochée (décochée par défaut).
+- ✅ **Réacteur et module choisis par la passe**, comme dans l'Optimizer (`chaosPick.ts`), avec les règles des autres pièces : jamais une « Never use », une pièce prise par un preset d'avant, ou réservée par la Worklist à un autre héros. Remplace la règle du 20/12 (Chaos porté seul). « Before » compte les pièces Chaos du preset, sinon celles que le héros porte (`presetOutfit`, `evaluateBuildFor`). Apply les met dans la Worklist (celle d'un preset seulement) ; onglet Chaos dans « Change what it requires… ». Un preset jamais réglé demande la partie Chaos de la reco, puis l'effet de son module, « Optimize preset → » compris.
 
 ### 🖱️ Petits points d'interface (sevih, 2026-12-28)
 

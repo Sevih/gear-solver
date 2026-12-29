@@ -62,7 +62,7 @@ import { toUiPiece } from "../../design/adapter.js";
 import { toDesignSlot, toEngineSlot } from "../../design/tokens.js";
 import { GearGrid } from "../../design/GearGrid.js";
 import {
-  filterPresets, localPresetRows, presetClasses, presetGearClass, presetRows, unwearablePieces, type PresetPiece, type PresetRow,
+  presetOutfit, filterPresets, localPresetRows, presetClasses, presetGearClass, presetRows, unwearablePieces, type PresetPiece, type PresetRow,
 } from "../../lib/presets/presetRows.js";
 import { CLASSES } from "../../lib/gear/overviewStats.js";
 import {
@@ -927,7 +927,7 @@ function HeroLine({
     setOptimizing(false);
     if (r === null) return;
     const result = presetOptimizePatch({
-      pieces: row.presentPieces,
+      pieces: presetOutfit(row),
       reco: r.status === "ok" ? r.reco : null,
       game,
       talismanFamily: talismanFamilyKeys(game.equipment),

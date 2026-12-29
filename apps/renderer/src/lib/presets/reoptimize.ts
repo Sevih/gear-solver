@@ -17,8 +17,10 @@
  * - Minimums (sevih, 20/12; `reoptimizeMins.ts`): one the current outfit
  *   doesn't reach goes down to what it has; with nothing better within them,
  *   the best outfit without them is shown with what it gives up (`missed`).
- * - Chaos: only the reactor and module the hero wears count, as the window
- *   reads both sides (sevih, 20/12).
+ * - Chaos (sevih, 29/12): the solve picks the reactor and the module as the
+ *   Optimizer does (`chaosPick.ts`), under the same rules as the other pieces;
+ *   an outfit applied or kept holds its own. The preset's side counts those it
+ *   holds, else the ones the hero wears.
  *
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
  * - Pieces: never the never-use pieces, those an
@@ -50,7 +52,7 @@ import { launchOf } from "../launchBonus.js";
 import type { DeclaredBuffs } from "../solver/givenBuffs.js";
 import { resolveTarget, type TargetChoice } from "../solver/target.js";
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
-import { effectiveCharacter, isChaosSlot } from "@gear-solver/core";
+import { effectiveCharacter } from "@gear-solver/core";
 import { diffBuildVsLoadout, takeOffsOf } from "../buildDiff.js";
 import { displayNameOf } from "../heroes/heroName.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
@@ -67,9 +69,9 @@ import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
 import { alignToSockets } from "./eeGems.js";
-import { evaluateOutfitFor, evaluatePresetFor, withGearIndex, type PresetEval, type PresetEvalContext } from "./evaluate.js";
+import { buildUids, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, withGearIndex, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
-import { unwearablePieces, type PresetRow } from "./presetRows.js";
+import { presetOutfit, unwearablePieces, type PresetRow } from "./presetRows.js";
 import { presetId } from "./presetId.js";
 import { CLASSES } from "../gear/overviewStats.js";
 
@@ -216,7 +218,7 @@ export function realRollsFilters(filters: SolverFilters): SolverFilters {
 }
 
 /** The build the preset's rule picks among `builds`, each read in real rolls
- *  as the window reads it (`evaluateOutfitFor`, Score with `priority`); the
+ *  as the window reads it (`evaluateBuildFor`, Score with `priority`); the
  *  first on a tie or when none can be read. */
 export function pickInRealRolls(
   builds: readonly SolveBuild[], heroUid: string, rule: PickRule, priority: Priority, ctx: PresetEvalContext, target?: TargetChoice | null, buffs?: DeclaredBuffs,
@@ -227,7 +229,7 @@ export function pickInRealRolls(
   let best = builds[0]!;
   let bestValue = Number.NEGATIVE_INFINITY;
   for (const b of builds) {
-    const v = ruleValue(evaluateOutfitFor(heroUid, b.pieceUids, scored, b.gemAllocation), rule);
+    const v = ruleValue(evaluateBuildFor(heroUid, b, scored), rule);
     if (v != null && v > bestValue) { best = b; bestValue = v; }
   }
   return best;
@@ -257,6 +259,8 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
    *  minimums and the CHC floor: what the window's editor opens on. Absent when
    *  it wasn't solved. */
   asked?: SolverFilters;
+  /** The pieces its solve left out: the Chaos list of the window's editor. */
+  leftOut?: ReadonlySet<string>;
   /** Solved again with filters the player changed in the window. */
   edited?: true;
   build: SolveBuild | null;
@@ -315,7 +319,7 @@ export function judgeOutfit(
 ): OutfitVerdict {
   const scored = scoredContext(ctx, t.heroUid, filters.priority, filters.target, filters.buffs);
   const now = ruleValue(evaluatePresetFor(t.heroUid, pieces, scored), t.rule);
-  const e = evaluateOutfitFor(t.heroUid, build.pieceUids, scored, build.gemAllocation);
+  const e = evaluateBuildFor(t.heroUid, build, scored);
   const next = ruleValue(e, t.rule);
   return { better: now == null || next == null || next > now * (1 + 1e-6), missed: missedMins(filters, e) };
 }
@@ -333,7 +337,7 @@ export interface ReoptimizePass {
   /** The player's answer on each solved preset (the window's Apply / Skip /
    *  Stop); « apply » on one that can't be applied counts as « skip ». */
   decide: (o: ReoptimizeOutcome, index: number) => ReoptimizeDecision | Promise<ReoptimizeDecision>;
-  /** The current pieces of each preset (`presentPieces`), by num: what an
+  /** The current pieces of each preset (`presetOutfit`), by num: what an
    *  earlier preset keeps when it gets no new outfit. */
   presetPieces: ReadonlyMap<number, readonly GearPiece[]>;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
@@ -341,9 +345,6 @@ export interface ReoptimizePass {
    *  when they can't be made (with the reason). `asked`: the same as the window
    *  edits them. */
   filtersOf: (t: ReoptimizeTarget, edited?: SolverFilters) => Promise<{ filters: SolverFilters; floored?: SolverFilters; lowered?: LoweredMin[]; asked?: SolverFilters } | { reason: string }>;
-  /** The inventory's pieces: of the Chaos ones, a solve takes those its hero
-   *  wears and no other. Absent: the solver picks them. */
-  gear?: readonly GearPiece[];
   /** How `build` compares with preset `t` today (`judgeOutfit`). Absent: no
    *  solve without the minimums. */
   judge?: (t: ReoptimizeTarget, build: SolveBuild, filters: SolverFilters) => OutfitVerdict;
@@ -386,12 +387,6 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
       } else {
         const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
-        for (const g of pass.gear ?? []) {
-          if (!isChaosSlot(g.slot)) continue;
-          // Worn but reserved for another hero: out, like a gear piece (R-235).
-          if (g.equippedBy === t.heroUid && (pass.claims?.[g.uid] ?? t.heroUid) === t.heroUid) exclusion.delete(g.uid);
-          else exclusion.add(g.uid);
-        }
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
           exclusion, gemReserved: new Set(pass.excluded), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
@@ -427,7 +422,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
           ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
           ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
           ...(made.lowered?.length ? { lowered: made.lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
-          ...(made.asked ? { asked: made.asked } : {}), ...(edited ? { edited: true as const } : {}),
+          leftOut: exclusion, ...(made.asked ? { asked: made.asked } : {}), ...(edited ? { edited: true as const } : {}),
           lost, sameHero: false,
         };
       }
@@ -444,7 +439,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     // what is left of its current one.
     if (decision === "apply" && outcome.build) {
       appliedHeroes.set(t.heroUid, t.presetName || "Unnamed preset");
-      for (const u of outcome.build.pieceUids.filter((x) => x)) {
+      for (const u of buildUids(outcome.build)) {
         kept.add(u);
         takenBy.set(u, { by: t.presetName || "Unnamed preset", hero: t.heroUid });
       }
@@ -468,7 +463,8 @@ export interface ReoptimizeLine {
    *  the priority the preset was solved with). Null = unknown. */
   before: number | null;
   after: number | null;
-  /** Pieces of the new outfit the preset doesn't hold today (EE aside). */
+  /** Pieces of the new outfit the preset doesn't hold today (EE aside; a
+   *  Chaos piece it takes from its hero counts as held). */
   changed: number;
   /** With no piece changing: the gems the new outfit swaps on the Talisman and
    *  the EE, when they do better on the rule. 0 otherwise. */
@@ -493,6 +489,7 @@ export interface ReoptimizeLine {
 
 const SLOT_LABEL: Record<string, string> = {
   weapon: "Weapon", accessory: "Accessory", helmet: "Helmet", armor: "Armor", gloves: "Gloves", boots: "Boots", ooparts: "Talisman",
+  chaosReactor: "Reactor", chaosModule: "Module",
 };
 
 /** `ctx` with `heroUid` scored on `priority` (when it has one), their damage
@@ -531,23 +528,24 @@ function gemSwaps(build: SolveBuild, pieceOf: (uid: string) => GearPiece | undef
  *  in real rolls, the hero's own EE when the outfit has none. */
 export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, row: PresetRow | undefined, ctx: PresetEvalContext): ReoptimizeLine {
   const scored = scoredContext(ctx, o.heroUid, o.priority, o.target, o.buffs);
-  const pieces = row?.presentPieces ?? [];
+  const pieces = row ? presetOutfit(row) : [];
   const current = pieces.filter((g) => g.slot !== "exclusive");
   const before = ruleValue(evaluatePresetFor(o.heroUid, pieces, scored), o.rule);
-  const afterEval = o.build ? evaluateOutfitFor(o.heroUid, o.build.pieceUids, scored, o.build.gemAllocation) : null;
+  const afterEval = o.build ? evaluateBuildFor(o.heroUid, o.build, scored) : null;
   const after = ruleValue(afterEval, o.rule);
   const chcKept = o.chcKept ?? false;
-  const held = new Set(pieces.map((g) => g.uid));
+  const held = new Set([...pieces, ...presetPiecesFor(o.heroUid, pieces, ctx)].map((g) => g.uid));
   const pieceOf = new Map(ctx.inventory.gear.map((g) => [g.uid, g] as const));
   const slotOf = (u: string) => pieceOf.get(u)?.slot;
-  const changed = o.build ? o.build.pieceUids.filter((u) => u && slotOf(u) !== "exclusive" && !held.has(u)).length : 0;
+  const newUids = o.build ? buildUids(o.build).filter((u) => slotOf(u) !== "exclusive") : [];
+  const changed = newUids.filter((u) => !held.has(u)).length;
   const gemsOnly = o.build && changed === 0 && before != null && after != null && after > before * (1 + 1e-6);
   return {
     presetNum: o.presetNum, presetName: o.presetName, heroUid: o.heroUid, rule: o.rule,
     before, after, changed, gems: o.build && gemsOnly ? gemSwaps(o.build, (u) => pieceOf.get(u)).swaps : 0, build: o.build, reason: o.reason,
     currentUids: current.map((g) => g.uid),
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
-    newUids: o.build ? o.build.pieceUids.filter((u) => u && slotOf(u) !== "exclusive") : [],
+    newUids,
     chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null, chcDropped: o.chcDropped ?? false,
     underMins: (o.missed?.length ?? 0) > 0,
   };
@@ -582,7 +580,8 @@ export function lostNote(lost: ReoptimizeOutcome["lost"], labels: Readonly<Recor
  *  « + Worklist » makes one (`teamWorklistFor`); null when the hero already
  *  wears the outfit (or left the roster). `gemsOnly`: the preset keeps its
  *  pieces (`ReoptimizeLine.gems`), so its gems alone are queued (sevih, 20/12),
- *  whatever the hero wears. */
+ *  whatever the hero wears. The Chaos pieces are queued too, unlike a team's or
+ *  the Optimizer's: they are part of the preset. */
 export function reoptimizeEntry(
   o: Pick<ReoptimizeOutcome, "heroUid" | "build">,
   inventory: Inventory,
@@ -595,7 +594,7 @@ export function reoptimizeEntry(
   const hero = inventory.characters.find((c) => c.uid === o.heroUid);
   if (!build || !hero) return null;
   const pieceByUid = new Map<string, GearPiece>(inventory.gear.map((g) => [g.uid, g]));
-  const diff = diffBuildVsLoadout(build.pieceUids, o.heroUid, pieceByUid);
+  const diff = diffBuildVsLoadout(buildUids(build), o.heroUid, pieceByUid);
   const takeOffs = gemsOnly ? [] : takeOffsOf(build.emptySlots, o.heroUid, pieceByUid);
   const queued = worklistChangesFor(diff, gemSwaps(build, (u) => pieceByUid.get(u)).alloc, game, takeOffs);
   const changes = gemsOnly ? queued.filter((c) => c.kind === "gem") : queued;

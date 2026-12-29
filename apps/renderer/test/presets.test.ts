@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Character, GameData, GearPiece, Inventory, Preset, RolledStat, StatScaling } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
 import { filterPresets, presetClasses, presetGearClass, unwearablePieces, presetRows, presetsByOutfit, presetSignature, type PresetRow } from "../src/lib/presets/presetRows.js";
-import { bestKnownFor, evaluateOutfitFor, evaluatePresetFor, presetLoss, withGearIndex, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
+import { bestKnownFor, evaluateBuildFor, evaluatePresetFor, presetLoss, withGearIndex, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { pickInRealRolls } from "../src/lib/presets/reoptimize.js";
 import type { SolveBuild } from "../src/lib/solver/types.js";
 import { effectivePriority } from "../src/lib/heroPriority/weights.js";
@@ -277,7 +277,7 @@ describe("evaluatePresetFor", () => {
     for (const heroUid of ["A", "B"]) {
       expect(evaluatePresetFor(heroUid, preset1(), indexed)).toEqual(evaluatePresetFor(heroUid, preset1(), ctx));
       for (const uids of [["w2", "ac1", "h1"], ["w1", "eeX", "t2"], ["w2", "", "999"]]) {
-        expect(evaluateOutfitFor(heroUid, uids, indexed)).toEqual(evaluateOutfitFor(heroUid, uids, ctx));
+        expect(evaluateBuildFor(heroUid, { pieceUids: uids }, indexed)).toEqual(evaluateBuildFor(heroUid, { pieceUids: uids }, ctx));
       }
     }
   });
@@ -293,7 +293,7 @@ describe("pickInRealRolls (Skadi, 16/12)", () => {
     // The solver ranks w1 (+300 ATK) first on its own ratings; in real rolls w2 (+500) deals more.
     const projectedBest = solved(["w1", "ac1", "h1", "a1", "g1", "b1", "t1"], 999_999);
     const realBest = solved(["w2", "ac1", "h1", "a1", "g1", "b1", "t1"], 1);
-    const real = (b: SolveBuild) => evaluateOutfitFor("A", b.pieceUids, ctx)!.ratings.dmg;
+    const real = (b: SolveBuild) => evaluateBuildFor("A", b, ctx)!.ratings.dmg;
     expect(real(realBest)).toBeGreaterThan(real(projectedBest));
     expect(pickInRealRolls([projectedBest, realBest], "A", "dmg", {}, ctx)).toBe(realBest);
     expect(pickInRealRolls([realBest, projectedBest], "A", "dmg", {}, ctx)).toBe(realBest);

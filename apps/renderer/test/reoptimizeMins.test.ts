@@ -1,7 +1,6 @@
 // The minimums of « Re-optimize presets » (sevih, 20/12): one the preset
 // doesn't reach goes down to what it has; with nothing better within them, the
-// best outfit without them is shown with what it gives up, never recommended;
-// only the Chaos pieces the hero wears count.
+// best outfit without them is shown with what it gives up, never recommended.
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -103,16 +102,9 @@ describe("the pass", () => {
     expect(calls.map((c) => c.filters.statFilters.critRate?.min)).toEqual([100, 100]);
   });
 
-  it("only the Chaos pieces the hero wears are open, even one set as never-use", async () => {
-    const gear = [piece("mine", "chaosReactor", "h"), piece("free", "chaosModule"), piece("other", "chaosReactor", "x"), piece("w2", "weapon", "x")];
-    const { calls } = await run(() => build("good"), { good: { better: true, missed: [] } }, { gear, excluded: new Set(["mine"]) });
-    expect([...calls[0]!.exclusion].sort()).toEqual(["free", "other"]);
-  });
-
-  it("R-235: a piece the hero wears but the Worklist reserves for another is left out, Chaos or not; their own reservation isn't", async () => {
-    const gear = [piece("mine", "chaosReactor", "h"), piece("module", "chaosModule", "h"), piece("w1", "weapon", "h")];
-    const { calls } = await run(() => build("good"), { good: { better: true, missed: [] } }, { gear, claims: { mine: "x", w1: "x", module: "h" } });
-    expect([...calls[0]!.exclusion].sort()).toEqual(["mine", "w1"]);
+  it("sevih 29/12: a Chaos piece follows the rules of the others — out when never-use or reserved for another hero, worn or not", async () => {
+    const { calls } = await run(() => build("good"), { good: { better: true, missed: [] } }, { excluded: new Set(["mine"]), claims: { module: "x", w1: "x", other: "h" } });
+    expect([...calls[0]!.exclusion].sort()).toEqual(["mine", "module", "w1"]);
   });
 });
 

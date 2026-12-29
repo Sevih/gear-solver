@@ -21,7 +21,7 @@ const GEM_ALLOCATION_KEY = { ooparts: "talisman", exclusive: "ee" } as const;
 
 /** Display name of a piece — the game's item name, as the cards show it. */
 export function pieceName(p: GearPiece, game: GameData | null): string {
-  return game?.equipment[String(p.itemId)]?.name ?? p.name ?? `Item ${p.itemId}`;
+  return game?.equipment[String(p.itemId)]?.name ?? game?.items?.[String(p.itemId)]?.name ?? p.name ?? `Item ${p.itemId}`;
 }
 
 /** A piece's main stat as a worklist line stores it — the first non-combat

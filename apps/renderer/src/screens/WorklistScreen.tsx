@@ -26,6 +26,7 @@ import type { Character, GameData, GearPiece, Inventory } from "@gear-solver/cor
 import { CharacterPortrait, EquipmentIcon, SlotIcon, StatIcon } from "../design/EquipmentIcon.js";
 import { toUiPiece } from "../design/adapter.js";
 import { cx } from "../design/cx.js";
+import { GameText } from "../design/GameText.js";
 import { useConfirmClick, useMountedRef } from "../design/settings/useConfirmClick.js";
 import { SLOT_BY, toDesignSlot } from "../design/tokens.js";
 import { EQUIP_FAILURE, equipAssignments, equipPieces } from "../equip.js";
@@ -429,6 +430,11 @@ function WorklistCard({
                       <StatIcon stat={s.stat} size={11} className="shrink-0" />{s.value}
                     </span>
                   ))}
+                </div>
+              )}
+              {ui?.chaosLines && (
+                <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] text-white/70">
+                  {ui.chaosLines.map((l, i) => <span key={i}><GameText text={l.text} /></span>)}
                 </div>
               )}
               {/* No live piece to draw (gone, or no game data): its main alone. */}
