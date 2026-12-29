@@ -759,7 +759,7 @@ The capture state and its button are in the header, **Sync game data** and the a
 A dense, searchable grid of every gear piece you own.
 
 - **Sub-tabs**: **All**, **Gear** (the six rolled-substat slots), **Special Gear** (Talisman, EE,
-  Chaos Reactor and Module).
+  Chaos Reactor and Module) and **Sort out** (below).
 - **Filters** (the Filter button, top-right): slot, rarity, star, **quality**, main stat, sub
   stats (AND/OR), armor set, class-restricted, **Hide equipped**, and three boxes next to
   it: **+0 only**, **T0 only** (no breakthrough) and **Not reforged**. Chips that can't
@@ -868,6 +868,23 @@ A dense, searchable grid of every gear piece you own.
 
 > Sorts and filters reset to their defaults each time you relaunch the app — so you always
 > start from a clean view. Filter sets are kept.
+
+#### Sort out
+
+The last sub-tab of Pieces: your Chaos **Reactors** or **Modules**, each in one group, with the reason and the pieces that
+outclass it next to it. The number on the tab counts the pieces offered to dissolve, the first three groups:
+
+- **Outclassed** — an Epic Reactor when another free one has the same lines at the same rank or better. Of two the same, one stays.
+- **Weak** — an Epic Reactor with every line at rank D or E.
+- **Extra** — a Module when two others of the same class and effect are as good or better, those in use included.
+- **To reroll** — a Legendary Reactor with every line at C or lower; and Legendary Modules that would be extra, the worst first, as many
+  as their class is short of (two of each of its effects at C or better).
+- **Keep** — the rest, and any piece whose lines or effect aren't known yet.
+- **Protected** — worn, locked, in a preset, a team, a lineup, a saved build or the Worklist, or holding an Astral Prism: never offered.
+
+Nothing is ticked for you: tick pieces one by one, a whole group (**Select these …**) or **Select all offered**, and the Scrap value card
+says what they return. The app dissolves nothing, you do it in the game. While your presets, teams or lineups can't all be read, nothing
+is sorted and the tab says why. The rules of Gear › Scrap are separate.
 
 ### Scrap
 

@@ -20,6 +20,12 @@
 - ✅ **Rogue's Charm : 100 % de CHC visés**, même si la tenue d'aujourd'hui ne les a pas (`asksForRogueCharm` : le talisman exigé par les filtres, sinon celui du preset ; ses Chain Points viennent des coups critiques). Reconnu par l'effet « Chain Point Generation: Critical Hit », donc aussi Sharp Adventurer's Talisman, Talisman of Hubris et Progenitor's Charm. Une tenue qui y arrive est recommandée même avec moins de dégâts. Aucune à 100 % : la meilleure sans le plancher, dit dans la fenêtre. Pas pour un héros qui ne peut pas crit.
 - ✅ **Gemmes gardées par preset** (`gs.presets.gems`, sauvegardé ; `lib/storage/presetGems.ts`) : Apply retient celles de la tenue, par preset et héros de référence, chacune avec sa pièce (un autre talisman ou une autre EE les ignore). La carte les montre, les compte et les met dans « + Worklist » ; Forget les oublie. La passe suivante les compte dans « Before » (`savedGems`). Point d'appel : `presetGemsOf` puis `withPresetGems` (`remember` dans `useReoptimizePresets`).
 
+### 🧹 Gear › Pieces › Sort out : trier réacteurs et modules (sevih, 2026-12-29)
+
+- ✅ Un onglet à côté de Special Gear (`SortOutView`, règles pures dans `lib/inventory/sortOut.ts`) : *Outclassed*, *Weak* et *Extra* proposés, puis *To reroll*, *Keep*, *Protected*, chaque pièce avec sa raison et celles qui la dépassent (`betterReactorsOf`). Rien de présélectionné ; la carte Scrap value chiffre la sélection, sinon ce que la liste proposée rapporterait.
+- ✅ Usages pas tous lus : rien n'est trié, l'onglet dit pourquoi. Ligne, rang ou effet inconnu : *Keep*.
+- ✅ Les règles de Gear › Scrap ne changent pas : l'Astral Prism protège une pièce dans `sortOut.ts` seulement, pas dans `inUse`, que ces règles lisent.
+
 ### 🖱️ Petits points d'interface (sevih, 2026-12-28)
 
 **Optimizer**

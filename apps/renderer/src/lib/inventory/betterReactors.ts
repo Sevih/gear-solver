@@ -46,24 +46,24 @@ function standsFirst(a: UiPiece, b: UiPiece): boolean {
   return (Number(inUse(b)) - Number(inUse(a)) || Number(b.rarity === "legendary") - Number(a.rarity === "legendary") || byUid(a, b)) < 0;
 }
 
-/** `pieces` with `better` on each Reactor whose lines are all known: how many
- *  of those `counted` accepts outclass it. */
-export function withBetterReactors(pieces: UiPiece[], counted: (p: UiPiece) => boolean = () => true): UiPiece[] {
+/** Each Reactor whose lines are all known → those of `counted` that outclass it,
+ *  in the order of `pieces`. */
+export function betterReactorsOf(pieces: readonly UiPiece[], counted: (p: UiPiece) => boolean = () => true): Map<UiPiece, UiPiece[]> {
   const reactors = pieces.flatMap((p) => {
     const lines = linesOf(p);
     return lines ? [{ p, lines, counts: counted(p) }] : [];
   });
-  const betterOf = new Map<UiPiece, number>();
-  for (const x of reactors) {
-    let n = 0;
-    for (const y of reactors) {
-      if (y === x || !y.counts || !covers(y.lines, x.lines)) continue;
-      if (!covers(x.lines, y.lines) || standsFirst(y.p, x.p)) n++;
-    }
-    betterOf.set(x.p, n);
-  }
+  return new Map(reactors.map((x) => [x.p, reactors
+    .filter((y) => y !== x && y.counts && covers(y.lines, x.lines) && (!covers(x.lines, y.lines) || standsFirst(y.p, x.p)))
+    .map((y) => y.p)]));
+}
+
+/** `pieces` with `better` on each Reactor whose lines are all known: how many
+ *  of those `counted` accepts outclass it. */
+export function withBetterReactors(pieces: UiPiece[], counted: (p: UiPiece) => boolean = () => true): UiPiece[] {
+  const betterOf = betterReactorsOf(pieces, counted);
   return pieces.map((p) => {
-    const better = betterOf.get(p);
+    const better = betterOf.get(p)?.length;
     return better === undefined || better === p.better ? p : { ...p, better };
   });
 }

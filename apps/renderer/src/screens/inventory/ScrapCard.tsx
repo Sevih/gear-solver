@@ -13,6 +13,11 @@ const MATERIALS_SHOWN = 6;
 
 const GOLD_ICON = "/img/items/CM_Goods_Gold.webp";
 
+const SELECT_SHOWN = {
+  label: "Select all shown",
+  title: "Add the pieces shown to the selection, not those the slot buttons hide, except those carrying an Astral Prism",
+};
+
 export interface ScrapCardProps {
   scrap: ScrapValue;
   /** "2 selected" or "37 shown". */
@@ -28,17 +33,20 @@ export interface ScrapCardProps {
   prismSelected?: number;
   /** Those the last "Select …" button left out, to tick one by one. */
   prismLeft?: number;
-  onToggleMode: () => void;
+  /** Absent where each piece has its own box (Sort out). */
+  onToggleMode?: () => void;
   onSelectShown: () => void;
   /** Absent when the screen has no solver exclusions to offer. */
   onSelectExcluded?: () => void;
   /** Scrap: "Select never used" only takes the pieces the rules offer. */
   offeredOnly?: boolean;
+  /** « Select all shown », where the pieces priced aren't all those on screen (Sort out). */
+  selectShown?: { label: string; title: string };
   onClear: () => void;
 }
 
 export function ScrapCard({
-  scrap, label, materials, selectMode, selectedCount, hiddenCount = 0, notOfferedCount = 0, prismSelected = 0, prismLeft = 0, onToggleMode, onSelectShown, onSelectExcluded, offeredOnly = false, onClear,
+  scrap, label, materials, selectMode, selectedCount, hiddenCount = 0, notOfferedCount = 0, prismSelected = 0, prismLeft = 0, onToggleMode, onSelectShown, onSelectExcluded, offeredOnly = false, selectShown = SELECT_SHOWN, onClear,
 }: ScrapCardProps) {
   const { sell, dissolve, unknown } = scrap;
   const shown = materials.slice(0, MATERIALS_SHOWN);
@@ -110,7 +118,7 @@ export function ScrapCard({
       )}
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/6 pt-2.5">
-        <CardButton
+        {onToggleMode && <CardButton
           onClick={onToggleMode}
           active={selectMode}
           title={selectMode
@@ -118,8 +126,8 @@ export function ScrapCard({
             : "Turn on selection mode: a click on a tile then selects or unselects it. Ctrl+click always does."}
         >
           {selectMode ? "Selecting…" : "Select pieces"}
-        </CardButton>
-        <CardButton onClick={onSelectShown} title="Add the pieces shown to the selection, not those the slot buttons hide, except those carrying an Astral Prism">Select all shown</CardButton>
+        </CardButton>}
+        <CardButton onClick={onSelectShown} title={selectShown.title}>{selectShown.label}</CardButton>
         {onSelectExcluded && (
           <CardButton onClick={onSelectExcluded} title={`Add every never-used piece ${offeredOnly ? "listed here " : ""}to the selection, except those carrying an Astral Prism`}>Select never used</CardButton>
         )}

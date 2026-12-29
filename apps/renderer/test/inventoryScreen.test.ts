@@ -94,6 +94,7 @@ const { SearchField } = await import("../src/screens/inventory/SearchField.js");
 const { Modal } = await import("../src/design/Modal.js");
 const { SortHeader } = await import("../src/screens/inventory/SortHeader.js");
 const { ScrapCard } = await import("../src/screens/inventory/ScrapCard.js");
+const { SortOutView } = await import("../src/screens/inventory/SortOutView.js");
 const { VirtualGearGrid } = await import("../src/screens/inventory/VirtualGearGrid.js");
 const { ItemDetail } = await import("../src/screens/inventory/ItemDetail.js");
 
@@ -166,6 +167,41 @@ describe("InventoryScreen — Scrap and the lineups saved in the game", () => {
     expect(of([])).toEqual({ ids: ["5", "6"], alert: "" });
     expect(of([lineup])).toEqual({ ids: ["6"], alert: "" });
     expect(of(null)).toEqual({ ids: [], alert: expect.stringContaining("or restart the app") as string });
+  });
+});
+
+describe("InventoryScreen — Sort out", () => {
+  const chaos = (uid: string, grade: number, over: object = {}) => ({
+    ...piece(uid, "chaosReactor", []), rarity: "rare", enhanceLevel: 0, main: [{ stat: "atkPct", value: 1, percent: true, chaosGrade: grade }], ...over,
+  }) as unknown as GearPiece;
+  const inv = { gear: [helmet, chaos("7", 10), chaos("8", 3), chaos("9", 10, { locked: true })], characters: [], presets: [] } as unknown as Inventory;
+  const game = { equipment: { 1: { canSell: true, canDissolve: true } }, items: {} } as unknown as GameData;
+  const draw = (lineups: Lineup[] | null = NO_LINEUPS, mode: "pieces" | "scrap" = "pieces") => runtime.render(() => InventoryScreen({ inventory: inv, game, lineups, mode }));
+  type Tabs = { sortOut?: { active: boolean; count: number | null; onOpen: () => void }; setTab: (t: string) => void };
+  const has = (tree: unknown, type: unknown) => [...walk(tree)].some((el) => el.type === type);
+
+  it("a tab of Pieces only, counting what it offers; another tab leaves it", () => {
+    expect(find<Tabs>(draw(), SubTabBar).props.sortOut).toMatchObject({ active: false, count: 1 });
+    find<Tabs>(draw(), SubTabBar).props.sortOut!.onOpen();
+    expect([has(draw(), SortOutView), has(draw(), VirtualGearGrid)]).toEqual([true, false]);
+    expect(find<Tabs>(draw(NO_LINEUPS, "scrap"), SubTabBar).props.sortOut).toBeUndefined();
+    expect(has(draw(NO_LINEUPS, "scrap"), VirtualGearGrid)).toBe(true);
+    find<Tabs>(draw(), SubTabBar).props.setTab("special");
+    expect(has(draw(), SortOutView)).toBe(false);
+  });
+
+  it("nothing selected at first; Select all offered takes the offered pieces only", () => {
+    find<Tabs>(draw(), SubTabBar).props.sortOut!.onOpen();
+    const card = () => find<{ selectedCount: number; onSelectShown: () => void }>(draw(), ScrapCard).props;
+    expect(card().selectedCount).toBe(0);
+    card().onSelectShown();
+    expect([...find<{ selection: Set<string> }>(draw(), SortOutView).props.selection]).toEqual(["7"]);
+  });
+
+  it("lineups not all read: nothing sorted, no count", () => {
+    find<Tabs>(draw(null), SubTabBar).props.sortOut!.onOpen();
+    expect(find<{ sorted: unknown }>(draw(null), SortOutView).props.sorted).toBeNull();
+    expect(find<Tabs>(draw(null), SubTabBar).props.sortOut!.count).toBeNull();
   });
 });
 

@@ -26,6 +26,11 @@
   kept here: the preset's card shows them, counts them, and **+ Worklist** queues them. **Forget** goes back to what is socketed.
 - **Optimize preset →** starts from the reco's Chaos reactor and module.
 
+### Gear
+- **New tab, Sort out** (Gear › Pieces, next to Special Gear): your Chaos reactors and modules sorted into what can be dissolved
+  (**Outclassed**, **Weak**, **Extra**), what to **reroll**, and what to **keep**. Each piece says why, with the better ones next to it.
+  A piece you wear, locked, use anywhere or put an Astral Prism in is never offered, and nothing is ticked for you.
+
 ## [2.12.0] — 2026-12-28
 
 ### Optimizer

@@ -38,7 +38,8 @@ by hand (manual import).
   imports), **Gear** (`screens/gear/GearScreen.tsx`, three views: **Overview** — the account
   dashboard + gear-quality distribution, `screens/gear/OverviewView.tsx` and
   `screens/gear/overview/`, its numbers computed by the pure `lib/gear/overviewStats.ts` —,
-  **Pieces** — table + per-piece detail, `screens/inventory/` — and **Scrap** — the same
+  **Pieces** — table + per-piece detail, `screens/inventory/`, with the Sort out tab for Chaos pieces
+  (`lib/inventory/sortOut.ts`) — and **Scrap** — the same
   screen on two lists of filter rules, Gear's and Special Gear's, the grid showing the union
   (`lib/inventory/scrapRules.ts`), each opened on one rule per Scrap default filter set of its
   category — the built-ins (`BUILTINS_OF`) unless the user picks others with Use for Scrap — with the Scrap value card),

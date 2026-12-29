@@ -6,6 +6,10 @@ import { toUiPiece, type UiPiece } from "../../design/adapter.js";
 import type { QualityTier } from "../../lib/quality.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, SCRAP_CATEGORIES, scopeSlots, strayCriteria, tabSlots, talismanEffectOf, type FilterState, type InvTab, type ScrapCategory } from "./filters.js";
 import { withBetterReactors } from "../../lib/inventory/betterReactors.js";
+import { isOffered, sortOut } from "../../lib/inventory/sortOut.js";
+import { chaosEffectPillText } from "../../lib/chaos/chaosFilter.js";
+import { moduleEffectsOfClass } from "../../lib/chaos/chaosPrefs.js";
+import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
 import { withCopies } from "../../lib/inventory/copies.js";
 import { pieceUses, storedUses, withNeverUsed, withUses } from "../../lib/inventory/pieceUses.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
@@ -14,6 +18,7 @@ import { SearchField } from "./SearchField.js";
 import { SubTabBar, SlotBar } from "./InventoryTabs.js";
 import { FilterButton, FilterModal } from "./FilterModal.js";
 import { VirtualGearGrid } from "./VirtualGearGrid.js";
+import { SortOutView, type SortKind } from "./SortOutView.js";
 import { ScrapCard } from "./ScrapCard.js";
 import { hasScrapFields, scrapValue } from "../../lib/inventory/scrapValue.js";
 import { addAll, materialRows, pruneSelection, pruneShown, scrapScope, toggleSelection } from "../../lib/inventory/scrapCard.js";
@@ -31,6 +36,7 @@ const SELECTION_CODEC = jsonStringSet();
 const GEAR_RULES = { codec: rulesCodec("gear"), initial: () => defaultRules("gear") };
 const SPECIAL_RULES = { codec: rulesCodec("special"), initial: () => defaultRules("special") };
 const CATEGORY_LABEL: Record<ScrapCategory, string> = { gear: "Gear", special: "Special" };
+const SELECT_OFFERED = { label: "Select all offered", title: "Add every piece offered in this list (Outclassed, Weak, Extra) to the selection" };
 const NO_FILTERS = emptyFilters();
 const NO_SLOTS: ReadonlySet<SlotId> = new Set();
 /** `set` with `s` in or out, the other way round. */
@@ -156,6 +162,10 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // set in its Filter window). They go with the view, like the highlight.
   const [scrapSlots, setScrapSlots] = useState<ReadonlySet<SlotId>>(NO_SLOTS);
   if (!scrapMode && scrapSlots.size > 0) setScrapSlots(NO_SLOTS);
+  // Sort out (Pieces only) takes the place of the filters and the grid.
+  const [sortOutOpen, setSortOutOpen] = useSessionState("gs.inv.sortOut", false);
+  const [sortKind, setSortKind] = useSessionState<SortKind>("gs.inv.sortOutKind", "reactors");
+  const sorting = !scrapMode && sortOutOpen;
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
   const [dir, setDir] = useSessionState<"asc" | "desc">("gs.inv.dir", "desc");
   const [selectedId, setSelectedId] = useSessionState<string | null>("gs.inv.selected", null);
@@ -209,6 +219,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   const setTab = useCallback((next: InvTab) => {
     appliedRef.current = null;
     setTabState(next);
+    if (!scrapMode) setSortOutOpen(false);
     setRuleLit(false);
     setScrapSlots(NO_SLOTS);
     if (scrapMode) return;
@@ -218,7 +229,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
       const next1 = pruned.size === prev.slots.size ? prev : { ...prev, slots: pruned };
       return clearCriteria(next1, strayCriteria(next1, scopeSlots(next, pruned)));
     });
-  }, [scrapMode, setTabState, setF]);
+  }, [scrapMode, setTabState, setSortOutOpen, setF]);
 
   // Consume an Overview drill-down: replace the filters with the single requested
   // facet (so the grid shows exactly the subset the clicked number counted),
@@ -230,6 +241,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   useEffect(() => {
     if (!drill) return;
     appliedRef.current = null;
+    setSortOutOpen(false);
     const replaceView = (next: FilterState) => {
       const now = FILTER_CODEC.serialize!(f);
       const drilled = FILTER_CODEC.serialize!(next);
@@ -255,7 +267,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     replaceView(next);
     setSelectedId(null);
     onDrillConsumed?.();
-  }, [drill, ui, tab, f, before, setBefore, setF, setTabState, setSelectedId, onDrillConsumed]);
+  }, [drill, ui, tab, f, before, setBefore, setF, setTabState, setSortOutOpen, setSelectedId, onDrillConsumed]);
   const backToBefore = () => {
     if (!before) return;
     const prev = FILTER_CODEC.deserialize!(before.filters);
@@ -305,11 +317,22 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     return m;
   }, [inventory]);
 
+  // Sort out: computed on Pieces whatever its tab, for the count on its name.
+  const sortedOut = useMemo(() => {
+    if (scrapMode) return null;
+    const cct = new Map(Object.entries(CHAOS_CLASS_LABEL).map(([id, name]) => [name, id]));
+    return sortOut(owned, {
+      effectsOf: (name) => (cct.has(name) ? moduleEffectsOfClass(game, cct.get(name)!) : []).map((e) => ({ effect: e.effect, text: chaosEffectPillText(e.desc, e.effect) })),
+      heroName: (uid) => charsByUid.get(uid)?.name ?? null,
+    });
+  }, [scrapMode, owned, game, charsByUid]);
+
   // Scrap offers the union of its rules, each on its own category, and shows
   // those of the slots picked.
   const offered = useMemo(
-    () => (scrapMode ? offeredOn(ui, tab, allRules) : ui.filter((p) => matchesTab(p, tab) && matchesFilters(p, f))),
-    [ui, tab, f, scrapMode, allRules],
+    () => (sorting ? (sortedOut?.[sortKind] ?? []).filter((s) => isOffered(s.group)).map((s) => s.piece)
+      : scrapMode ? offeredOn(ui, tab, allRules) : ui.filter((p) => matchesTab(p, tab) && matchesFilters(p, f))),
+    [ui, tab, f, scrapMode, allRules, sorting, sortedOut, sortKind],
   );
   const filtered = useMemo(
     () => (scrapMode && scrapSlots.size > 0 ? offered.filter((p) => p.slot && scrapSlots.has(p.slot)) : offered),
@@ -523,7 +546,11 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // One selection for both views. On Scrap, only what the rules offer on the open
   // tab can be priced (`scrapScope`): the rest stays selected, and the card says
   // how many it leaves out.
-  const selectable = useMemo(() => (scrapMode ? new Map(offered.map((p) => [p.id, p] as const)) : uiById), [scrapMode, offered, uiById]);
+  // On Sort out, the free Chaos pieces, whatever their group.
+  const selectable = useMemo(() => {
+    const pieces = sorting ? (sortedOut ? [...sortedOut.reactors, ...sortedOut.modules] : []).filter((s) => s.group !== "protected").map((s) => s.piece) : scrapMode ? offered : null;
+    return pieces ? new Map(pieces.map((p) => [p.id, p] as const)) : uiById;
+  }, [sorting, sortedOut, scrapMode, offered, uiById]);
   const scope = useMemo(() => scrapScope(selection, filtered, selectable), [selection, filtered, selectable]);
   const selected = selectedId ? uiById.get(selectedId) ?? null : null;
 
@@ -545,7 +572,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // into a Scrap rule): they show nothing.
   const offTab = f.slots.size > 0 && ![...f.slots].some((s) => viewSlots.includes(s));
   const scrapReady = !!game && hasScrapFields(game.equipment);
-  const showScrap = scrapReady && (scrapMode || filterCount > 0 || selection.size > 0 || selectMode);
+  const showScrap = scrapReady && (scrapMode || sorting || filterCount > 0 || selection.size > 0 || selectMode);
 
   // Scrap value card — the pieces of `scope`. Always shown on Scrap,
   // on Pieces once a filter or a selection exists. Older tables without the
@@ -672,9 +699,10 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
             notOfferedCount={scope.notOffered}
             prismSelected={scope.selected > 0 ? scope.pieces.filter((p) => p.prisms).length : 0}
             prismLeft={prismLeft.filter((id) => selectable.has(id) && !selection.has(id)).length}
-            onToggleMode={() => setSelectMode((m) => !m)}
+            onToggleMode={sorting ? undefined : () => setSelectMode((m) => !m)}
+            selectShown={sorting ? SELECT_OFFERED : undefined}
             onSelectShown={onSelectShown}
-            onSelectExcluded={excludedPieces ? onSelectExcluded : undefined}
+            onSelectExcluded={excludedPieces && !sorting ? onSelectExcluded : undefined}
             offeredOnly={scrapMode}
             onClear={() => { setSelection(new Set()); setPrismLeft([]); }}
           />
@@ -682,11 +710,26 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
       </div>
       <div className="min-w-0 flex-1 flex flex-col min-h-0">
         <div className="flex items-center justify-between">
-          <SubTabBar tab={tab} setTab={setTab} counts={tabCounts} />
-          {!scrapMode && <SearchField value={f.query} onChange={search} className="ml-auto mr-2 w-64" />}
+          <SubTabBar
+            tab={tab} setTab={setTab} counts={tabCounts}
+            sortOut={scrapMode ? undefined : { active: sorting, count: sortedOut && [...sortedOut.reactors, ...sortedOut.modules].filter((s) => isOffered(s.group)).length, onOpen: () => setSortOutOpen(true) }}
+          />
+          {!scrapMode && !sorting && <SearchField value={f.query} onChange={search} className="ml-auto mr-2 w-64" />}
           {/* The search shows in its own field: not counted on the button. */}
-          <FilterButton onClick={() => (noRule ? addScrapRule(category) : setFilterModalOpen(true))} count={filterCount - (!scrapMode && f.query.trim() ? 1 : 0)} />
+          {!sorting && <FilterButton onClick={() => (noRule ? addScrapRule(category) : setFilterModalOpen(true))} count={filterCount - (!scrapMode && f.query.trim() ? 1 : 0)} />}
         </div>
+        {sorting ? (
+          <SortOutView
+            sorted={sortedOut}
+            unread={lineups
+              ? "Your presets, teams or Worklist couldn't be read: nothing is sorted, a piece you use could be offered."
+              : "The lineups saved in the game couldn't be read: nothing is sorted, a piece you use could be offered. Open the team screens of their modes in the game again, or restart the app."}
+            kind={sortKind} onKind={setSortKind}
+            selection={selection} onToggleSelect={onToggleSelect} onSelectMany={selectMany}
+            selectedId={selectedId} onShow={setSelectedId}
+            lineupsNeverRead={lineupsNeverRead}
+          />
+        ) : (<>
         <div className="flex items-center justify-between gap-3">
           {scrapMode && shownRuleCount === 0 ? <span /> : <SlotBar tab={tab} scrap={scrapMode} selected={scrapMode ? scrapSlots : f.slots} onToggle={toggleSlot} />}
           {shownDefaults.length > 0 && (
@@ -824,6 +867,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
           scrollTo={scrollTo}
           onScrolled={onScrolled}
         />
+        </>)}
       </div>
       <FilterModal
         open={filterModalOpen}
