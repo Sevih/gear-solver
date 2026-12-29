@@ -215,7 +215,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
       )}
       <div className="flex flex-wrap justify-center gap-4">
         <Outfit title="Before · today" tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
-        {view.after && <Outfit title="After · new outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set()} game={game} />}
+        {view.after && <Outfit title="After · new outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />}
       </div>
       {gems.length > 0 && (
         <p className="text-[12px] leading-relaxed text-zinc-300" data-reoptimize-gems="" title="The game keeps no gems in a preset: on Apply the app remembers these for this one, shows them on its card and counts them">
@@ -335,7 +335,7 @@ const CHAOS_ROWS = [["chaosReactor", "Reactor"], ["chaosModule", "Module"]] as c
 /** One side's ten slots, the game's 5 × 2 grid: the slots whose piece
  *  differs from the other side highlighted (amber leaving, cyan coming, rose
  *  taken by an earlier preset), the others dimmed; then what its reactor and
- *  its module do, each with its rank. */
+ *  its module do, each with its rank, and the Astral Prisms to move from today's. */
 function Outfit({ title, tone, pieces, other, lostUids, game }: {
   title: string;
   tone: "before" | "after";
@@ -371,11 +371,17 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
       <dl className="min-w-52 flex-1 space-y-2">
         {CHAOS_ROWS.map(([slot, label]) => {
           const piece = bySlot.get(slot);
-          const differs = piece?.uid !== otherBySlot.get(slot)?.uid;
+          const current = otherBySlot.get(slot);
+          const differs = piece?.uid !== current?.uid;
+          // Prisms can be moved in the game: a reminder, the pick stays (sevih, 29/12).
+          // Not when an earlier preset took the piece, its prisms with it.
+          const held = current && !lostUids.has(current.uid) ? current.prisms?.length ?? 0 : 0;
+          const toMove = tone === "after" && differs && piece != null && held > (piece.prisms?.length ?? 0);
           return (
             <div key={slot} data-chaos={slot} data-differs={differs ? "true" : undefined}>
               <dt className={cx("text-[11px] font-semibold", !differs ? "text-zinc-400" : tone === "after" ? "text-cyan-300" : "text-amber-300")}>{label}</dt>
               <dd>{piece ? <ChaosLines lines={toUiPiece(piece, game).chaosLines ?? []} compact /> : <span className="text-[11px] text-zinc-400">None</span>}</dd>
+              {toMove && <dd data-prisms-to-move="" className="mt-0.5 text-[11px] text-zinc-400">Today&apos;s {label} holds {held} Astral Prism{held === 1 ? "" : "s"}: move {held === 1 ? "it" : "them"} to this one in the game.</dd>}
             </div>
           );
         })}

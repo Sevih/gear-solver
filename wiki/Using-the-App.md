@@ -534,6 +534,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   better comes out within the minimums, the window shows the best outfit without them and what it gives
   up (*+67% EHP, but SPD 183 (minimum 260)*): you can apply it, Skip stays the recommended button.
   The reactor's lines and the module's effect are written out on both sides, each with its rank: most module effects move no stat.
+  When today's Reactor or Module holds more Astral Prisms than the new one, a line reminds you to move them in the game; the pick stays the same.
   The **Chaos reactor and module** are picked too, as in the Optimizer and under the same rules as the other
   pieces; *Before* counts the ones the preset holds, or the ones the hero wears when it holds none. Presets go by hero rank,
   then preset rank (**Re-optimize order**; a hero's rank is their best preset's place, so each hero's

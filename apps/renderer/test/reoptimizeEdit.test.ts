@@ -117,22 +117,43 @@ describe("the window", () => {
 });
 
 describe("the reactor and the module, before and after", () => {
-  it("each with its rank and what it does, « None » on an empty slot", () => {
-    const chaos = (uid: string, slot: string, over: object) => ({ ...piece(uid, slot), rarity: "unique", star: 6, ...over }) as unknown as GearPiece;
-    const module = (uid: string, desc: string, grade: number) => chaos(uid, "chaosModule", { chaosEffect: { effect: "UO", desc, combatOnly: true, grade } });
-    const gear = [piece("w1", "weapon"), chaos("r1", "chaosReactor", { main: [{ stat: "atkPct", value: 14, percent: true, source: "option", chaosGrade: 4 }] }), module("m1", "Old effect", 8), module("m2", "New effect", 1)];
+  const chaos = (uid: string, slot: string, over: object) => ({ ...piece(uid, slot), rarity: "unique", star: 6, ...over }) as unknown as GearPiece;
+  const module = (uid: string, desc: string, grade: number, prisms = 0) => chaos(uid, "chaosModule", {
+    chaosEffect: { effect: "UO", desc, combatOnly: true, grade },
+    ...(prisms ? { prisms: Array.from({ length: prisms }, () => ({ itemId: 1, stat: "atkPct", value: 5, percent: true, level: 1, content: "BT_STAT_SINGULARITY" })) } : {}),
+  });
+  /** The window on a preset with `today`, `next` proposed instead. */
+  const draw = (today: GearPiece[], next: GearPiece, over: Partial<ReoptimizeOutcome> = {}) => {
+    const gear = [piece("w1", "weapon"), ...today, next];
     const inventory = { gear, characters: [], presets: [] } as unknown as Inventory;
-    const row = { preset: { num: 1, name: "Dianne" }, presentPieces: [gear[0]], pieces: [], chaosPieces: [gear[1], gear[2]].map((g) => ({ piece: g })), wearerUids: [], missingCount: 0, sharedCount: 0, empty: false } as unknown as PresetRow;
-    const html = renderToStaticMarkup(createElement(ReoptimizeWindow, {
+    const row = { preset: { num: 1, name: "Dianne" }, presentPieces: [gear[0]], pieces: [], chaosPieces: today.map((g) => ({ piece: g })), wearerUids: [], missingCount: 0, sharedCount: 0, empty: false } as unknown as PresetRow;
+    return renderToStaticMarkup(createElement(ReoptimizeWindow, {
       game: null, hero: () => null,
       hook: {
         runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {},
-        pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: { ...build("w1"), chaosUids: ["m2"] }, reason: null, lost: [], sameHero: false }, records: [], queued: [], stopping: false, rows: [row], ctx: { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext },
+        pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: { ...build("w1"), chaosUids: [next.uid] }, reason: null, lost: [], sameHero: false, ...over }, records: [], queued: [], stopping: false, rows: [row], ctx: { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext },
       } satisfies ReoptimizeHook,
-    }));
-    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replaceAll("&#x27;", "'");
+  };
+  const MOVE = /Today's Module holds [^.]*\./;
+
+  it("each with its rank and what it does, « None » on an empty slot", () => {
+    const reactor = chaos("r1", "chaosReactor", { main: [{ stat: "atkPct", value: 14, percent: true, source: "option", chaosGrade: 4 }] });
+    const text = draw([reactor, module("m1", "Old effect", 8)], module("m2", "New effect", 1));
     expect(text).toContain("Reactor AAA Attack +14% Module C Old effect");
     expect(text).toContain("Reactor None Module SSS New effect");
+    expect(text).not.toMatch(MOVE);
+  });
+
+  it("the Astral Prisms of today's module are said, once, to move onto the new one", () => {
+    const next = module("m2", "New effect", 1);
+    expect(draw([module("m1", "Old effect", 5, 3)], next).match(new RegExp(MOVE, "g"))).toEqual(["Today's Module holds 3 Astral Prisms: move them to this one in the game."]);
+    expect(draw([module("m1", "Old effect", 5, 1)], next)).toContain("holds 1 Astral Prism: move it to this one");
+    // The new one has as many; the same module stays; an earlier preset took it.
+    expect(draw([module("m1", "Old effect", 5, 3)], module("m2", "New effect", 1, 3))).not.toMatch(MOVE);
+    const kept = module("m1", "Old effect", 5, 3);
+    expect(draw([kept], kept)).not.toMatch(MOVE);
+    expect(draw([module("m1", "Old effect", 5, 3)], next, { lost: [{ uid: "m1", by: "Boss" }] })).not.toMatch(MOVE);
   });
 });
 

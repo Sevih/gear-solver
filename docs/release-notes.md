@@ -18,7 +18,7 @@
   unless you tick the box to keep the new ones.
 - **Re-optimize presets picks the Chaos reactor and module too**, like the Optimizer. One already taken by an earlier preset, or
   marked "Never use", is left out. Apply adds them to the Worklist with the rest. The window, now wider, shows the reactor's lines
-  and the module's effect before and after, each with its rank.
+  and the module's effect before and after, each with its rank, and reminds you to move the Astral Prisms of a replaced one.
 - **A preset's card counts the Chaos pieces the preset holds**, and its **+ Worklist** queues them.
 - **A preset with a Rogue's Charm (or a Sharp Adventurer's Talisman, same effect) now goes for 100% CHC** in Re-optimize presets, even when it is under it today: its Chain Points
   come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
