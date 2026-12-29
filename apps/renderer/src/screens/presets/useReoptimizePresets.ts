@@ -17,6 +17,7 @@ import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
 import { presetOutfit, presetRows, type PresetRow } from "../../lib/presets/presetRows.js";
+import { asksForRogueCharm } from "../../lib/presets/rogueCharm.js";
 import { lowerMins } from "../../lib/presets/reoptimizeMins.js";
 import {
   chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
@@ -192,8 +193,11 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             // its minimums stay.
             const { filters, lowered } = lowerMins(asked, row && row.missingCount === 0 ? today : null);
             // CHC at 100 % in real rolls today: kept (sevih, 16/12 15:44).
-            const floored = chcFloorFilters(filters, today?.finalStats.critRate ?? null, noCrit);
-            return { filters, lowered, asked: base, ...(floored ? { floored } : {}) };
+            // Rogue's Charm: 100 % whatever it has today (sevih, 29/12).
+            const chcToday = today?.finalStats.critRate ?? null;
+            const charm = asksForRogueCharm(filters, row?.presentPieces ?? [], talismanFamily);
+            const floored = chcFloorFilters(filters, chcToday, noCrit, charm);
+            return { filters, lowered, asked: base, ...(floored ? { floored, ...(charm ? { rogueCharm: { chcToday } } : {}) } : {}) };
           },
           pick: (t, priority, target, buffs) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx, target, buffs),
           judge: (t, build, filters) => { const r = rowOf.get(t.presetNum); return judgeOutfit(t, r ? presetOutfit(r) : [], build, filters, evalCtx); },

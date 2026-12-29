@@ -13,6 +13,9 @@
  *   outfit is kept only if it still has 100 % in real rolls. A preset that
  *   lost a piece can't stay as it is: with no outfit at 100 %, it is solved
  *   again without the floor (`chcDropped`, R-157).
+ * - Rogue's Charm (sevih, 29/12; `rogueCharm.ts`): a preset that carries one is
+ *   solved with that floor even when its outfit is under it today; with no
+ *   outfit at 100 %, the best one without the floor, and the window says so.
  *
  * - Minimums (sevih, 20/12; `reoptimizeMins.ts`): one the current outfit
  *   doesn't reach goes down to what it has; with nothing better within them,
@@ -240,9 +243,10 @@ export const CHC_FLOOR = 100;
 
 /** The filters with CHC ≥ 100 % added when the current outfit has it (real
  *  rolls) and the hero can crit — the hero's own bounds left as they are, a
- *  lower CHC minimum raised. Null when no floor applies. */
-export function chcFloorFilters(filters: SolverFilters, currentChc: number | null, cannotCrit: boolean): SolverFilters | null {
-  if (cannotCrit || currentChc == null || currentChc < CHC_FLOOR) return null;
+ *  lower CHC minimum raised. `always`: whatever the current outfit has
+ *  (`asksForRogueCharm`). Null when no floor applies. */
+export function chcFloorFilters(filters: SolverFilters, currentChc: number | null, cannotCrit: boolean, always = false): SolverFilters | null {
+  if (cannotCrit || (!always && (currentChc == null || currentChc < CHC_FLOOR))) return null;
   const prev = filters.statFilters.critRate ?? {};
   return { ...filters, statFilters: { ...filters.statFilters, critRate: { ...prev, min: Math.max(prev.min ?? 0, CHC_FLOOR) } } };
 }
@@ -276,6 +280,9 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
    *  changed its filters, and no outfit kept 100 %: solved again without the
    *  floor (R-157). */
   chcDropped?: boolean;
+  /** Solved with CHC ≥ 100 % for its Rogue's Charm: an outfit has it, or none
+   *  does and this one was found without the floor. */
+  rogueCharm?: "reached" | "missed";
   /** The minimums brought down to what its current outfit has. */
   lowered?: LoweredMin[];
   /** Nothing better within the minimums: this outfit was found without them,
@@ -343,8 +350,8 @@ export interface ReoptimizePass {
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged; `edited`: those the player set in the window instead), null
    *  when they can't be made (with the reason). `asked`: the same as the window
-   *  edits them. */
-  filtersOf: (t: ReoptimizeTarget, edited?: SolverFilters) => Promise<{ filters: SolverFilters; floored?: SolverFilters; lowered?: LoweredMin[]; asked?: SolverFilters } | { reason: string }>;
+   *  edits them. `rogueCharm`: `floored` holds for its Rogue's Charm. */
+  filtersOf: (t: ReoptimizeTarget, edited?: SolverFilters) => Promise<{ filters: SolverFilters; floored?: SolverFilters; rogueCharm?: { chcToday: number | null }; lowered?: LoweredMin[]; asked?: SolverFilters } | { reason: string }>;
   /** How `build` compares with preset `t` today (`judgeOutfit`). Absent: no
    *  solve without the minimums. */
   judge?: (t: ReoptimizeTarget, build: SolveBuild, filters: SolverFilters) => OutfitVerdict;
@@ -397,18 +404,22 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         let chcDropped = false;
         // Lost a piece and nothing keeps 100 %: it can't stay as it is either,
         // so the best outfit left, without the floor (R-157, as R-144). With the
-        // player's own filters: what they asked for, all the same.
-        if (!build && chcKept && (lost.length > 0 || edited) && !pass.shouldStop()) {
+        // player's own filters: what they asked for, all the same; for a Rogue's
+        // Charm, the best there is.
+        const charm = made.floored ? made.rogueCharm : undefined;
+        const had100 = !charm || (charm.chcToday ?? 0) >= CHC_FLOOR;
+        if (!build && chcKept && (lost.length > 0 || edited || charm) && !pass.shouldStop()) {
           ({ build, reason } = await solveWith(made.filters));
           chcKept = false;
-          chcDropped = true;
+          chcDropped = had100;
         }
         // Nothing better within the minimums: the best outfit without them,
         // when it beats today's, or when today's can't stay (a lost piece). With
         // the player's own filters, only when nothing comes out: another weapon
-        // may do worse than today's, and it is the one asked for.
+        // may do worse than today's, and it is the one asked for. The same for a
+        // Rogue's Charm that gets its 100 %.
         let missed: MissedMin[] = [];
-        const open = pass.judge && !(build && (edited || pass.judge(t, build, made.filters).better)) ? withoutMins(made.filters) : null;
+        const open = pass.judge && !(build && (edited || (chcKept && !had100) || pass.judge(t, build, made.filters).better)) ? withoutMins(made.filters) : null;
         if (pass.judge && open && !pass.shouldStop()) {
           const free = (await solveWith((chcKept ? chcFloorFilters(open, CHC_FLOOR, false) : null) ?? open)).build;
           const verdict = free && pass.judge(t, free, made.filters);
@@ -418,10 +429,13 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
             missed = verdict.missed;
           }
         }
+        // Under the floor, a CHC minimum brought down isn't what counted.
+        const lowered = (made.lowered ?? []).filter((m) => !(chcKept && m.kind === "stat" && m.key === "critRate"));
         outcome = {
           ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
           ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
-          ...(made.lowered?.length ? { lowered: made.lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
+          ...(charm ? { rogueCharm: chcKept ? "reached" as const : "missed" as const } : {}),
+          ...(lowered.length > 0 ? { lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
           leftOut: exclusion, ...(made.asked ? { asked: made.asked } : {}), ...(edited ? { edited: true as const } : {}),
           lost, sameHero: false,
         };
@@ -483,6 +497,9 @@ export interface ReoptimizeLine {
   chcAfter: number | null;
   /** Its 100 % CHC dropped: it lost a piece and no outfit kept it (R-157). */
   chcDropped: boolean;
+  /** Its Rogue's Charm gets the 100 % CHC today's outfit doesn't have: worth
+   *  it whatever the rule says. */
+  chcGained: boolean;
   /** The new outfit is under some minimums (`ReoptimizeOutcome.missed`). */
   underMins: boolean;
 }
@@ -530,23 +547,25 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, 
   const scored = scoredContext(ctx, o.heroUid, o.priority, o.target, o.buffs);
   const pieces = row ? presetOutfit(row) : [];
   const current = pieces.filter((g) => g.slot !== "exclusive");
-  const before = ruleValue(evaluatePresetFor(o.heroUid, pieces, scored), o.rule);
+  const beforeEval = evaluatePresetFor(o.heroUid, pieces, scored);
+  const before = ruleValue(beforeEval, o.rule);
   const afterEval = o.build ? evaluateBuildFor(o.heroUid, o.build, scored) : null;
   const after = ruleValue(afterEval, o.rule);
   const chcKept = o.chcKept ?? false;
+  const chcGained = o.rogueCharm === "reached" && beforeEval != null && afterEval != null && beforeEval.finalStats.critRate < CHC_FLOOR && afterEval.finalStats.critRate >= CHC_FLOOR;
   const held = new Set([...pieces, ...presetPiecesFor(o.heroUid, pieces, ctx)].map((g) => g.uid));
   const pieceOf = new Map(ctx.inventory.gear.map((g) => [g.uid, g] as const));
   const slotOf = (u: string) => pieceOf.get(u)?.slot;
   const newUids = o.build ? buildUids(o.build).filter((u) => slotOf(u) !== "exclusive") : [];
   const changed = newUids.filter((u) => !held.has(u)).length;
-  const gemsOnly = o.build && changed === 0 && before != null && after != null && after > before * (1 + 1e-6);
+  const gemsOnly = o.build && changed === 0 && (chcGained || (before != null && after != null && after > before * (1 + 1e-6)));
   return {
     presetNum: o.presetNum, presetName: o.presetName, heroUid: o.heroUid, rule: o.rule,
     before, after, changed, gems: o.build && gemsOnly ? gemSwaps(o.build, (u) => pieceOf.get(u)).swaps : 0, build: o.build, reason: o.reason,
     currentUids: current.map((g) => g.uid),
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
     newUids,
-    chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null, chcDropped: o.chcDropped ?? false,
+    chcKept, chcAfter: chcKept && afterEval ? afterEval.finalStats.critRate : null, chcDropped: o.chcDropped ?? false, chcGained,
     underMins: (o.missed?.length ?? 0) > 0,
   };
 }
@@ -560,7 +579,7 @@ export function checkedByDefault(line: ReoptimizeLine): boolean {
   if (!line.build || !changesSomething(line) || line.underMins) return false;
   // Below 100 % CHC: never by default — a lost piece alone adopts it (R-159).
   if (chcFallsShort(line) || line.chcDropped) return false;
-  return line.before == null || line.after == null || line.after >= line.before;
+  return line.chcGained || line.before == null || line.after == null || line.after >= line.before;
 }
 
 /** A preset kept at 100 % CHC whose new outfit falls below it in real rolls

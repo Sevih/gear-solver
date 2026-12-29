@@ -18,6 +18,8 @@
   unless you tick the box to keep the new ones.
 - **Re-optimize presets picks the Chaos reactor and module too**, like the Optimizer. One already taken by an earlier preset, or
   marked "Never use", is left out. Apply adds them to the Worklist with the rest.
+- **A preset with a Rogue's Charm now goes for 100% CHC** in Re-optimize presets, even when it is under it today: its Chain Points
+  come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
 - **Optimize preset →** starts from the reco's Chaos reactor and module.
 
 ## [2.12.0] — 2026-12-28
