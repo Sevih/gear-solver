@@ -209,16 +209,22 @@ export function claimedByOthers(claims: Readonly<Record<string, string>> | undef
 /** The filters a preset is solved with, before the real rolls: those the user
  *  set on it, as they are (sevih, 17/12), else what « Optimize preset → »
  *  opens on (`patch` over the hero's own). Kept without a priority, they take
- *  the patch's. `patch` asks for the reco: called only when needed. */
-export async function presetBaseFilters({ kept, noCrit, own, patch }: {
+ *  the patch's; without a module effect, they ask for the one the outfit has
+ *  (`pieces`), or the solve would take the best rank whatever it does.
+ *  `patch` asks for the reco: called only when needed. */
+export async function presetBaseFilters({ kept, noCrit, pieces = [], own, patch }: {
   kept: SolverFilters | undefined;
   noCrit: boolean;
+  pieces?: readonly GearPiece[];
   own: () => SolverFilters;
   patch: () => Promise<RecoFilterPatch>;
 }): Promise<SolverFilters> {
-  if (kept && hasScorePriority(kept.priority, noCrit)) return cloneFilters(kept);
+  const effect = pieces.find((g) => g.slot === "chaosModule")?.chaosEffect?.effect;
+  const base = kept && cloneFilters(kept);
+  if (base && effect && !base.chaos?.module.length) base.chaos = { reactor: base.chaos?.reactor ?? [], module: [effect] };
+  if (base && hasScorePriority(base.priority, noCrit)) return base;
   const p = await patch();
-  return kept ? { ...cloneFilters(kept), priority: { ...p.priority } } : solverFiltersReducer({ ...own(), target: undefined }, { type: "mergePreset", patch: p });
+  return base ? { ...base, priority: { ...p.priority } } : solverFiltersReducer({ ...own(), target: undefined }, { type: "mergePreset", patch: p });
 }
 
 /** The filters in real rolls (sevih 16/12: « on compte les stats

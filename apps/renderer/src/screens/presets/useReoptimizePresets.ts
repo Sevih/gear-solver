@@ -188,14 +188,17 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             if (!hero) return { reason: "No longer in the roster" };
             const noCrit = heroCannotCrit(game, inventory.characters, t.heroUid);
             const row = rowOf.get(t.presetNum);
+            // With the Chaos pieces it is read with, its hero's included.
+            const outfit = row ? [...presetOutfit(row), ...borrowedChaos(t.heroUid, presetOutfit(row), evalCtx)] : [];
             const base = edited ? cloneFilters(edited) : await presetBaseFilters({
               kept: keptOf(t),
               noCrit,
+              pieces: outfit,
               own: () => filtersForHero(heroFilters, t.heroUid, defaults, priorityOf(t.heroUid, { heroFilters, savedBuilds })?.priority),
               patch: async () => {
                 const r = await fetchReco(hero.charId);
                 return presetOptimizePatch({
-                  pieces: row ? presetOutfit(row) : [],
+                  pieces: outfit,
                   reco: r.status === "ok" ? r.reco : null,
                   game,
                   talismanFamily,

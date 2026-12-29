@@ -585,6 +585,17 @@ describe("the filters a preset is solved with (sevih, 17/12)", () => {
     expect(await run({ ...base, topPct: 11, priority: { atk: 2 } })).toEqual({ asked: 0, topPct: 11, spd: undefined, atk: 2, weapon: {} });
   });
 
+  it("without a module effect, the outfit's own is asked for; one the player picked stays alone, their filters untouched", async () => {
+    const pieces = [{ uid: "m", slot: "chaosModule", chaosEffect: { effect: "UO_MODULE_OWN" } } as unknown as GearPiece];
+    const chaos = async (kept: SolverFilters) => (await presetBaseFilters({ kept, noCrit: false, pieces, own, patch: async () => recoPatch })).chaos;
+    const kept: SolverFilters = { ...base, priority: { atk: 2 } };
+    expect(await chaos(kept)).toEqual({ reactor: [], module: ["UO_MODULE_OWN"] });
+    expect(await chaos({ ...kept, priority: {} })).toEqual({ reactor: [], module: ["UO_MODULE_OWN"] });
+    expect(await chaos({ ...kept, chaos: { reactor: [["critDmg"]], module: [] } })).toEqual({ reactor: [["critDmg"]], module: ["UO_MODULE_OWN"] });
+    expect(await chaos({ ...kept, chaos: { reactor: [], module: ["UO_OTHER"] } })).toEqual({ reactor: [], module: ["UO_OTHER"] });
+    expect(kept.chaos).toBeUndefined();
+  });
+
   it("the hero's own with the outfit and the reco on a preset never tuned", async () => {
     expect(await run(undefined)).toMatchObject({ asked: 1, topPct: 40, spd: 3, weapon: { W: "required" } });
   });
