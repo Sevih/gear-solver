@@ -254,6 +254,13 @@ export function presetPiecesFor(heroUid: string, presetPieces: readonly GearPiec
   return piecesOf(heroUid, presetUids(heroUid, presetPieces, ctx), ctx);
 }
 
+/** The Chaos pieces a preset without its own is read with: those its hero
+ *  wears, in the Chaos slots `presetPieces` leaves empty. */
+export function borrowedChaos(heroUid: string, presetPieces: readonly GearPiece[], ctx: PresetEvalContext): GearPiece[] {
+  const own = new Set(presetPieces.map((p) => p.uid));
+  return presetPiecesFor(heroUid, presetPieces, ctx).filter((g) => isChaosSlot(g.slot) && !own.has(g.uid));
+}
+
 function piecesOf(heroUid: string, uids: ReadonlySet<string>, ctx: PresetEvalContext, wornChaos = true): GearPiece[] {
   if (!wornChaos) {
     const index = ctx.gearIndex;

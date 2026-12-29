@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
 import type { SolveBuild } from "../src/lib/solver/types.js";
-import { buildPiecesFor, evaluateBuildFor, heroBases, withGearIndex, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
+import { borrowedChaos, buildPiecesFor, evaluateBuildFor, heroBases, withGearIndex, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { presetOutfit, type PresetRow } from "../src/lib/presets/presetRows.js";
 import { presetOptimizePatch } from "../src/lib/presets/optimize.js";
 import { lostNote, reoptimizeEntry, reoptimizeLine, runPresetsReoptimize, type ReoptimizeOutcome } from "../src/lib/presets/reoptimize.js";
@@ -90,6 +90,40 @@ describe("the pass", () => {
   it("skipped, its own reactor is held", async () => {
     const { calls } = await run("skip");
     expect([calls[1]!.exclusion.has("rWorn"), calls[1]!.exclusion.has("rNew")]).toEqual([true, false]);
+  });
+});
+
+describe("a preset without Chaos pieces, read with those its hero wears", () => {
+  const run = async (heroes: [string, string], builds: string[][], first: "apply" | "skip") => {
+    const calls: MemberSolveRequest[] = [];
+    const seen: ReoptimizeOutcome[] = [];
+    const rows = [row([]), row([])];
+    await runPresetsReoptimize({
+      targets: heroes.map((heroUid, i) => ({ presetNum: i + 1, presetName: `P${i + 1}`, heroUid, rule: "dmg" as const })),
+      excluded: new Set(), presetPieces: new Map(rows.map((r, i) => [i + 1, i === 0 ? presetOutfit(r) : []])),
+      borrowed: (t) => borrowedChaos(t.heroUid, presetOutfit(rows[t.presetNum - 1]!), ctx),
+      filtersOf: async () => ({ filters: filterDefaults("disable", false) }),
+      solve: async (req) => { const b = build(builds[calls.length]); calls.push(req); return { build: b, reason: null }; },
+      decide: (o) => { seen.push(o); return seen.length === 1 ? first : "skip"; }, shouldStop: () => false,
+    });
+    return { calls, seen };
+  };
+
+  it("borrowed: its hero's, in the slots it leaves empty", () => {
+    const of = (chaosUids: string[]) => borrowedChaos("H", presetOutfit(row(chaosUids)), ctx).map((g) => g.uid);
+    expect([of([]), of(["rNew"]), of(["rNew", "mNew"])]).toEqual([["rWorn", "mWorn"], ["mWorn"], []]);
+  });
+
+  it("left as it is, they are kept from another hero, not from the same hero's next preset", async () => {
+    const held = async (next: string) => { const x = (await run(["H", next], [["rNew"], ["rNew"]], "skip")).calls[1]!.exclusion; return [x.has("rWorn"), x.has("mWorn")]; };
+    expect(await held("other")).toEqual([true, true]);
+    expect(await held("H")).toEqual([false, false]);
+  });
+
+  it("taken by another hero's preset, they are lost, and said", async () => {
+    const { seen } = await run(["other", "H"], [["rWorn", "mNew"], ["rNew", "mWorn"]], "apply");
+    expect(seen[1]!.lost).toEqual([{ uid: "rWorn", by: "P1" }]);
+    expect(lostNote(seen[1]!.lost, reoptimizeLine(seen[1]!, row([]), ctx).currentLabels)).toBe("Lost its Reactor to P1");
   });
 });
 

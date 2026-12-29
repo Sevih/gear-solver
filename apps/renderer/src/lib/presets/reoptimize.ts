@@ -77,7 +77,7 @@ import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
 import { alignToSockets } from "./eeGems.js";
-import { buildUids, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, withGearIndex, type GemAllocationPick, type PresetEval, type PresetEvalContext } from "./evaluate.js";
+import { borrowedChaos, buildUids, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, withGearIndex, type GemAllocationPick, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
 import { presetOutfit, unwearablePieces, type PresetRow } from "./presetRows.js";
 import { presetId } from "./presetId.js";
@@ -355,6 +355,11 @@ export interface ReoptimizePass {
   /** The current pieces of each preset (`presetOutfit`), by num: what an
    *  earlier preset keeps when it gets no new outfit. */
   presetPieces: ReadonlyMap<number, readonly GearPiece[]>;
+  /** The Chaos pieces preset `t` counts though it holds none: its hero's
+   *  (`borrowedChaos`). Lost like its own when a preset of another hero takes
+   *  them; kept from the other heroes only, since the hero's other presets are
+   *  read with them too. */
+  borrowed?: (t: ReoptimizeTarget) => readonly GearPiece[];
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged; `edited`: those the player set in the window instead), null
    *  when they can't be made (with the reason). `asked`: the same as the window
@@ -376,6 +381,8 @@ export interface ReoptimizePass {
  *  Stop (or `shouldStop` during a solve) ends it before the next decision. */
 export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<ReoptimizeRecord[]> {
   const kept = new Set<string>();
+  /** Borrowed Chaos pieces of the presets left as they are → their hero. */
+  const keptOnHero = new Map<string, string>();
   /** Pieces of the outfits applied so far → the preset's name and hero. */
   const takenBy = new Map<string, { by: string; hero: string }>();
   /** Heroes applied so far → the preset applied for them (queued in the
@@ -387,8 +394,9 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     const t = pass.targets[i]!;
     pass.onStart?.(t, i);
     const current = (pass.presetPieces.get(t.presetNum) ?? []).filter((g) => g.slot !== "exclusive").map((g) => g.uid);
+    const borrowed = (pass.borrowed?.(t) ?? []).map((g) => g.uid);
     // A piece another preset of the same hero took stays on that hero: not lost (R-146).
-    const lost = current.filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== t.heroUid).map((uid) => ({ uid, by: takenBy.get(uid)!.by }));
+    const lost = [...current, ...borrowed].filter((u) => takenBy.has(u) && takenBy.get(u)!.hero !== t.heroUid).map((uid) => ({ uid, by: takenBy.get(uid)!.by }));
     const queuedFor = appliedHeroes.get(t.heroUid);
     let outcome: ReoptimizeOutcome;
     let answer: ReoptimizeDecision = "stop";
@@ -401,7 +409,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       if ("reason" in made) {
         outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
       } else {
-        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept]);
+        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept, ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid)]);
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
           exclusion, gemReserved: new Set(pass.excluded), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
@@ -467,6 +475,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       }
     } else {
       for (const u of current) kept.add(u);
+      for (const u of borrowed) keptOnHero.set(u, t.heroUid);
     }
     const record: ReoptimizeRecord = { ...outcome, decision };
     out.push(record);
@@ -571,7 +580,8 @@ export function presetGemsOf(build: SolveBuild, inventory: Pick<Inventory, "gear
 export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, row: PresetRow | undefined, ctx: PresetEvalContext): ReoptimizeLine {
   const scored = scoredContext(ctx, o.heroUid, o.priority, o.target, o.buffs);
   const pieces = row ? presetOutfit(row) : [];
-  const current = pieces.filter((g) => g.slot !== "exclusive");
+  // The Chaos pieces it takes from its hero included: it can lose them too.
+  const current = [...pieces, ...borrowedChaos(o.heroUid, pieces, ctx)].filter((g) => g.slot !== "exclusive");
   const beforeEval = evaluatePresetFor(o.heroUid, pieces, scored, o.savedGems);
   const before = ruleValue(beforeEval, o.rule);
   const afterEval = o.build ? evaluateBuildFor(o.heroUid, o.build, scored) : null;

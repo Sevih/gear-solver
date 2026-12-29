@@ -25,7 +25,7 @@ import {
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { createDecisionGate } from "../../lib/presets/reoptimizeGate.js";
-import { evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
+import { borrowedChaos, evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { cloneFilters, filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
 import { presetGemsFor, type PresetGems, type PresetGemsMap } from "../../lib/storage/presetGems.js";
@@ -182,6 +182,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             remember(o);
           }),
           presetPieces: new Map(rows.map((r) => [presetId(r.preset), presetOutfit(r)])),
+          borrowed: (t) => { const r = rowOf.get(t.presetNum); return r ? borrowedChaos(t.heroUid, presetOutfit(r), evalCtx) : []; },
           filtersOf: async (t, edited) => {
             const hero = inventory.characters.find((c) => c.uid === t.heroUid);
             if (!hero) return { reason: "No longer in the roster" };
