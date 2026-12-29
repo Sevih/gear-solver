@@ -7,6 +7,7 @@ import type { SolveBuild } from "../src/lib/solver/types.js";
 import { borrowedChaos, buildPiecesFor, evaluateBuildFor, heroBases, withGearIndex, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { presetOutfit, type PresetRow } from "../src/lib/presets/presetRows.js";
 import { presetOptimizePatch } from "../src/lib/presets/optimize.js";
+import { presetWorklistFor } from "../src/lib/presets/presetWorklist.js";
 import { lostNote, reoptimizeEntry, reoptimizeLine, runPresetsReoptimize, type ReoptimizeOutcome } from "../src/lib/presets/reoptimize.js";
 import type { MemberSolveRequest } from "../src/lib/teams/buildTeam.js";
 import type { StructuredCharacterReco } from "../src/lib/reco/translateReco.js";
@@ -60,6 +61,21 @@ describe("the line and its Worklist entry", () => {
     const entry = reoptimizeEntry(outcome(["rNew", "mWorn"]), inventory, game, () => "e", 0)!;
     expect(entry.upg).toBe(1);
     expect(entry.changes.map((c) => [c.slot, c.toUid, c.toName])).toEqual([["chaosReactor", "rNew", "Chaos Reactor"]]);
+  });
+});
+
+describe("the preset's card", () => {
+  it("reads the Chaos pieces the preset holds, as the window does (R-592)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../src/screens/presets/PresetsScreen.tsx", import.meta.url), "utf8");
+    expect(src.match(/evaluatePresetFor\(uid, outfit, ctx/g)).toHaveLength(2);
+    expect(src).not.toContain("evaluatePresetFor(uid, row.presentPieces");
+  });
+
+  it("+ Worklist queues them too: what the score counts", () => {
+    const slots = (chaosUids: string[]) => presetWorklistFor("H", row(chaosUids), null, inventory, game).changes.map((c) => ("toUid" in c ? c.toUid : null));
+    expect(slots(["rNew", "mWorn"])).toEqual(["rNew"]);
+    expect(slots([])).toEqual([]);
   });
 });
 

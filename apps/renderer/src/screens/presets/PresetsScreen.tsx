@@ -910,12 +910,14 @@ function HeroLine({
   // Tuned on this preset: scored with that priority, not the hero's own.
   const keptPriority = effectivePriority(kept?.priority);
   const ctx = useMemo(() => (keptPriority ? scoredContext(heroCtx, uid, keptPriority) : heroCtx), [heroCtx, uid, keptPriority]);
-  const eeGems = useMemo(() => bestEeGemsFor(uid, row.presentPieces, ctx), [uid, row, ctx]);
+  // Its Chaos pieces included, as Re-optimize presets reads it (R-592).
+  const outfit = useMemo(() => presetOutfit(row), [row]);
+  const eeGems = useMemo(() => bestEeGemsFor(uid, outfit, ctx), [uid, outfit, ctx]);
   const keptGems = useMemo(() => presetGemsFor(presetGems, row.preset, uid, [...row.presentPieces, eeOf(uid, ctx)]), [presetGems, row, uid, ctx]);
   // The gems kept for the preset, else the EE's proposed ones.
   const gems = useMemo(() => (keptGems ? { ...keptGems, ...(!keptGems.ee && eeGems ? { ee: eeGems.ee } : {}) } : eeGems), [keptGems, eeGems]);
-  const evalPreset = useMemo(() => evaluatePresetFor(uid, row.presentPieces, ctx, gems), [uid, row, ctx, gems]);
-  const asSocketed = useMemo(() => (gems ? evaluatePresetFor(uid, row.presentPieces, ctx) : null), [uid, row, ctx, gems]);
+  const evalPreset = useMemo(() => evaluatePresetFor(uid, outfit, ctx, gems), [uid, outfit, ctx, gems]);
+  const asSocketed = useMemo(() => (gems ? evaluatePresetFor(uid, outfit, ctx) : null), [uid, outfit, ctx, gems]);
   const best = useMemo(() => (reference ? null : bestKnownFor(uid, ctx)), [uid, ctx, reference]);
   const overcap = useMemo(() => presetOvercap(evalPreset, asSocketed), [evalPreset, asSocketed]);
   const queued = useMemo(() => presetWorklistFor(uid, row, gems, ctx.inventory, ctx.game), [uid, row, gems, ctx]);
@@ -942,7 +944,7 @@ function HeroLine({
     setOptimizing(false);
     if (r === null) return;
     const result = presetOptimizePatch({
-      pieces: presetOutfit(row),
+      pieces: outfit,
       reco: r.status === "ok" ? r.reco : null,
       game,
       talismanFamily: talismanFamilyKeys(game.equipment),
