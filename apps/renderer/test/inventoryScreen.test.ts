@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameData, GearPiece, GearSlot, Inventory, Lineup } from "@gear-solver/core";
-import { toUiPiece } from "../src/design/adapter.js";
+import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, type FilterState } from "../src/screens/inventory/filters.js";
 import { SCRAP_5, SCRAP_6, SCRAP_NON_LEGENDARY, SCRAP_TALISMAN_5, saveInventoryFilterPreset } from "../src/lib/storage/inventoryFilterPresets.js";
 
@@ -95,6 +95,7 @@ const { Modal } = await import("../src/design/Modal.js");
 const { SortHeader } = await import("../src/screens/inventory/SortHeader.js");
 const { ScrapCard } = await import("../src/screens/inventory/ScrapCard.js");
 const { SortOutView } = await import("../src/screens/inventory/SortOutView.js");
+const { SortOutPanel } = await import("../src/screens/inventory/SortOutPanel.js");
 const { VirtualGearGrid } = await import("../src/screens/inventory/VirtualGearGrid.js");
 const { ItemDetail } = await import("../src/screens/inventory/ItemDetail.js");
 
@@ -196,6 +197,21 @@ describe("InventoryScreen — Sort out", () => {
     expect(card().selectedCount).toBe(0);
     card().onSelectShown();
     expect([...find<{ selection: Set<string> }>(draw(), SortOutView).props.selection]).toEqual(["7"]);
+  });
+
+  it("ticks and unticks several at once; another group empties the panel", () => {
+    find<Tabs>(draw(), SubTabBar).props.sortOut!.onOpen();
+    type View = { sorted: { reactors: { piece: UiPiece }[] }; selection: Set<string>; selectedId: string | null; onTickMany: (p: UiPiece[], on: boolean) => void; onShow: (id: string) => void; onGroup: (g: string) => void };
+    const view = () => find<View>(draw(), SortOutView).props;
+    const seven = view().sorted.reactors.map((r) => r.piece).filter((p) => p.id === "7");
+    view().onTickMany(seven, true);
+    expect([...view().selection]).toEqual(["7"]);
+    view().onTickMany(seven, false);
+    expect(view().selection.size).toBe(0);
+    view().onShow("7");
+    expect(find<{ row: { piece: UiPiece } | null }>(draw(), SortOutPanel).props.row?.piece.id).toBe("7");
+    view().onGroup("keep");
+    expect(find<{ row: unknown }>(draw(), SortOutPanel).props.row).toBeNull();
   });
 
   it("lineups not all read: nothing sorted, no count", () => {

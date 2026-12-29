@@ -872,8 +872,9 @@ A dense, searchable grid of every gear piece you own.
 
 #### Sort out
 
-The last sub-tab of Pieces: your Chaos **Reactors** or **Modules**, each in one group, with the reason and the pieces that
-outclass it next to it. The number on the tab counts the pieces offered to dissolve, the first three groups:
+The last sub-tab of Pieces: your Chaos **Reactors** or **Modules**, each in one group. The buttons at the top pick the
+group shown, with its number of pieces; the reason is written above them. The numbers on the tab, on **Reactors** and on **Modules**
+count the pieces offered to dissolve, the first three groups:
 
 - **Outclassed** — an Epic Reactor when another free one has the same lines at the same rank or better. Of two the same, one stays.
 - **Weak** — an Epic Reactor with every line at rank D or E.
@@ -883,10 +884,14 @@ outclass it next to it. The number on the tab counts the pieces offered to disso
 - **Keep** — the rest, and any piece whose lines or effect aren't known yet.
 - **Protected** — worn, locked, in a preset, a team, a lineup, a saved build or the Worklist, or holding an Astral Prism: never offered.
 
-Nothing is ticked for you: tick pieces one by one, a whole group (**Select these …**) or **Select all offered**, and the Scrap value card
+Click a piece to see it on the left, with the better ones under it, line facing line. Modules are in rows by class and effect: the copies
+you keep on the left, the extra ones on the right.
+
+Nothing is ticked for you: tick pieces one by one (the box on the tile, or the button on the left), a row (**Tick these …**), a whole
+group (**Tick all …**) or **Select all offered**, and the Scrap value card
 says what they return. The app dissolves nothing, you do it in the game. While your presets, teams or lineups can't all be read, nothing
-is sorted and the tab says why. A mode whose lineups were never read doesn't stop the sort: an amber alert at the top names it, says its
-pieces can be offered, and which screen to open in the game. The rules of Gear › Scrap are separate.
+is sorted and the tab says why. A mode whose lineups were never read doesn't stop the sort: an amber alert at the top names it and says its
+pieces can be offered; open the alert for the screen to visit in the game. The rules of Gear › Scrap are separate.
 
 ### Scrap
 

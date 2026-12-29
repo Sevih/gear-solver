@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { GearPiece } from "@gear-solver/core";
 import { toUiPiece, type UiPiece } from "../src/design/adapter.js";
 import { isOffered, sortOut, type SortedPiece } from "../src/lib/inventory/sortOut.js";
+import { compareLines, moduleClasses, shortLines } from "../src/lib/inventory/sortOutRows.js";
+import { SortOutPanel } from "../src/screens/inventory/SortOutPanel.js";
 import { SortOutView, type SortOutViewProps } from "../src/screens/inventory/SortOutView.js";
 
 const base = { itemId: 1, setId: null, armorSetId: null, star: 6, breakthrough: 0, reforgeCount: 0, enhanceLevel: 0, singularityLevel: 0, ascended: false, locked: false, equippedBy: null, subs: [] };
@@ -127,16 +129,44 @@ describe("Modules", () => {
 
 describe("the tab", () => {
   const draw = (over: Partial<SortOutViewProps> = {}) => renderToStaticMarkup(createElement(SortOutView, {
-    sorted: sortOut([reactor("1", { atkPct: E }), reactor("2", { atkPct: A }, { locked: true })], names), unread: "not read", kind: "reactors", onKind: () => {},
-    selection: new Set<string>(), onToggleSelect: () => {}, onSelectMany: () => {}, selectedId: null, onShow: () => {}, ...over,
+    sorted: sortOut([reactor("1", { atkPct: E }), reactor("2", { atkPct: A }, { locked: true })], names), unread: "not read", kind: "reactors", onKind: () => {}, group: "outclassed", onGroup: () => {},
+    selection: new Set<string>(), onToggleSelect: () => {}, onTickMany: () => {}, selectedId: null, onShow: () => {}, ...over,
   }));
 
-  it("a box on a free piece only, none ticked; the groups in order", () => {
+  it("one group at a time, the first with pieces when the one asked has none; the offered ones first", () => {
     const html = draw();
-    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
-    expect(html).not.toContain("checked");
-    expect(html.indexOf('data-sort-group="weak"')).toBeLessThan(html.indexOf('data-sort-group="protected"'));
-    expect(draw({ selection: new Set(["1"]) })).toContain("checked");
+    expect(html.match(/data-sort-group="[a-z]+"/g)).toEqual(['data-sort-group="weak"']);
+    expect(html.indexOf(">Weak ")).toBeLessThan(html.indexOf(">Protected "));
+    expect(draw({ group: "protected" })).toContain('data-sort-group="protected"');
+  });
+
+  it("a box on a free piece only, none ticked", () => {
+    expect(draw().match(/type="checkbox"/g)).toHaveLength(1);
+    expect(draw()).not.toContain("checked");
+    expect(draw({ group: "protected" })).not.toContain('type="checkbox"');
+    const ticked = draw({ selection: new Set(["1"]) });
+    expect(ticked).toContain("checked");
+    expect(ticked).toContain("1 ticked");
+    expect(ticked).toContain("Untick all 1");
+  });
+
+  it("Reactors and Modules count what is offered, not all of them", () => {
+    const text = draw().replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Reactors 1 Modules 0");
+  });
+
+  it("a class's effect once, the copies that stay without a box beside the extra ones", () => {
+    const modules = [module("1", "M1", A), module("2", "M1", B, { locked: true }), module("3", "M1", D), module("4", "M1", E), module("5", "M2", E)];
+    const { modules: all } = sortOut(modules, names)!;
+    const [cls, ...others] = moduleClasses(all, "extra");
+    expect(others).toEqual([]);
+    expect(cls).toMatchObject({ className: "Mage", count: 2 });
+    expect(cls!.rows.map((r) => [r.effect, r.staying.map((s) => s.piece.id), r.rows.map((s) => s.piece.id)])).toEqual([["Effect M1", ["1", "2"], ["3", "4"]]]);
+    const html = draw({ sorted: { reactors: [], modules: all }, kind: "modules", group: "extra" });
+    expect(html.match(/>Effect M1</g)).toHaveLength(1);
+    expect(html.match(/type="checkbox"/g)).toHaveLength(2);
+    // Nothing is set against the pieces kept.
+    expect(moduleClasses(all, "keep").flatMap((c) => c.rows.flatMap((r) => r.staying))).toEqual([]);
   });
 
   it("says why when nothing can be sorted", () => {
@@ -155,5 +185,29 @@ describe("the tab", () => {
 
   it("Outclassed, Weak and Extra only are offered", () => {
     expect((["outclassed", "weak", "extra", "reroll", "keep", "protected"] as const).filter(isOffered)).toEqual(["outclassed", "weak", "extra"]);
+  });
+});
+
+describe("the panel", () => {
+  it("each line faces the same one of the better piece, two of a stat best against best, then its own", () => {
+    const pairs = compareLines(reactor("1", { atkPct: D, defPct: C }), reactor("2", { hpPct: E, defPct: A, atkPct: B }));
+    expect(pairs.map(({ own, other }) => [own?.token, own?.grade, other?.token, other?.grade])).toEqual([["atkPct", D, "atkPct", B], ["defPct", C, "defPct", A], [undefined, undefined, "hpPct", E]]);
+    const twice = (uid: string, a: number, b: number) => ui({ uid, slot: "chaosReactor", name: "R", classLimit: null, main: [a, b].map((chaosGrade) => ({ stat: "atkPct", value: 1, percent: true, source: "option", chaosGrade })) }, {});
+    expect(compareLines(twice("1", E, C), twice("2", A, D)).map(({ own, other }) => [own?.grade, other?.grade])).toEqual([[E, D], [C, A]]);
+  });
+
+  it("a Module's value is what the game colors", () => {
+    const m = ui({ uid: "1", slot: "chaosModule", name: "M", classLimit: null, main: [], chaosEffect: { effect: "M1", desc: "Heals <color=#0D99DA>12%</color> for 2 turns.", combatOnly: true, grade: A } }, { classLimit: "Mage" });
+    expect(shortLines(m)[0]).toMatchObject({ value: "12%", title: "Heals 12% for 2 turns.", rank: { letter: "A" } });
+  });
+
+  it("says why, names the better ones, and has no button on a protected piece", () => {
+    const all = sorted([reactor("1", { atkPct: D }), reactor("2", { atkPct: A }), reactor("3", { atkPct: S }, { locked: true })]);
+    const panel = (id: string, selected = false) => renderToStaticMarkup(createElement(SortOutPanel, { row: all.get(id)!, selected, onToggleSelect: () => {} }));
+    expect(panel("1")).toContain('data-better="2"');
+    expect(panel("1")).toContain("Tick this piece");
+    expect(panel("1", true)).toContain("click to untick");
+    expect(panel("3")).toContain("Protected: locked.");
+    expect(panel("3")).not.toContain("<button");
   });
 });

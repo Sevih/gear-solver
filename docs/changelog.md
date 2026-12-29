@@ -22,9 +22,10 @@
 
 ### 🧹 Gear › Pieces › Sort out : trier réacteurs et modules (sevih, 2026-12-29)
 
-- ✅ Un onglet à côté de Special Gear (`SortOutView`, règles pures dans `lib/inventory/sortOut.ts`) : *Outclassed*, *Weak* et *Extra* proposés, puis *To reroll*, *Keep*, *Protected*, chaque pièce avec sa raison et celles qui la dépassent (`betterReactorsOf`). Rien de présélectionné ; la carte Scrap value chiffre la sélection, sinon ce que la liste proposée rapporterait.
+- ✅ Un onglet à côté de Special Gear (`SortOutView`, règles pures dans `lib/inventory/sortOut.ts`) : *Outclassed*, *Weak* et *Extra* proposés, puis *To reroll*, *Keep*, *Protected*, un groupe affiché à la fois, sa raison dite une fois en tête (`betterReactorsOf`). Rien de présélectionné ; la carte Scrap value chiffre la sélection, sinon ce que la liste proposée rapporterait.
+- ✅ Présentation refaite (sevih, 19:28) : tuiles compactes pour les réacteurs ; modules rangés par classe et effet, les copies gardées à côté de celles en trop, à cocher par rangée. Au clic, le panneau de gauche (`SortOutPanel`) compare la pièce aux meilleures, ligne à ligne (`lib/inventory/sortOutRows.ts`). Reactors et Modules comptent les pièces proposées. Règles inchangées.
 - ✅ Usages pas tous lus : rien n'est trié, l'onglet dit pourquoi. Ligne, rang ou effet inconnu : *Keep*.
-- ✅ Lineups d'un mode jamais lus : le tri continue, une alerte ambre en tête nomme le mode, le risque et l'écran à ouvrir en jeu (R-595).
+- ✅ Lineups d'un mode jamais lus : le tri continue, une alerte ambre d'une ligne en tête nomme le mode et le risque ; dépliée, l'écran à ouvrir en jeu (R-595).
 - ✅ Les équipes pas encore enregistrées (`gs.teams.drafts`) protègent leurs pièces, ici et dans Gear › Scrap (`pieceUses.ts`, « Unsaved team »).
 - ✅ Les règles de Gear › Scrap ne changent pas : l'Astral Prism protège une pièce dans `sortOut.ts` seulement, pas dans `inUse`, que ces règles lisent.
 

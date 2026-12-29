@@ -6,7 +6,7 @@ import { toUiPiece, type UiPiece } from "../../design/adapter.js";
 import type { QualityTier } from "../../lib/quality.js";
 import { emptyFilters, FILTER_CODEC, FILTERS_STORAGE_KEY, TAB_SLOTS, matchesTab, matchesFilters, activeFilterCount, clearCriteria, CRITERIA, mainTokenOf, reachableTier, SCRAP_CATEGORIES, scopeSlots, strayCriteria, tabSlots, talismanEffectOf, type FilterState, type InvTab, type ScrapCategory } from "./filters.js";
 import { withBetterReactors } from "../../lib/inventory/betterReactors.js";
-import { isOffered, sortOut } from "../../lib/inventory/sortOut.js";
+import { isOffered, sortOut, type SortGroup } from "../../lib/inventory/sortOut.js";
 import { chaosEffectPillText } from "../../lib/chaos/chaosFilter.js";
 import { moduleEffectsOfClass } from "../../lib/chaos/chaosPrefs.js";
 import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
@@ -18,6 +18,7 @@ import { SearchField } from "./SearchField.js";
 import { SubTabBar, SlotBar } from "./InventoryTabs.js";
 import { FilterButton, FilterModal } from "./FilterModal.js";
 import { VirtualGearGrid } from "./VirtualGearGrid.js";
+import { SortOutPanel } from "./SortOutPanel.js";
 import { SortOutView, type SortKind } from "./SortOutView.js";
 import { ScrapCard } from "./ScrapCard.js";
 import { hasScrapFields, scrapValue } from "../../lib/inventory/scrapValue.js";
@@ -165,6 +166,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // Sort out (Pieces only) takes the place of the filters and the grid.
   const [sortOutOpen, setSortOutOpen] = useSessionState("gs.inv.sortOut", false);
   const [sortKind, setSortKind] = useSessionState<SortKind>("gs.inv.sortOutKind", "reactors");
+  const [sortGroup, setSortGroup] = useSessionState<SortGroup>("gs.inv.sortOutGroup", "outclassed");
   const sorting = !scrapMode && sortOutOpen;
   const [sort, setSort] = useSessionState<SortKey>("gs.inv.sort", "enhance");
   const [dir, setDir] = useSessionState<"asc" | "desc">("gs.inv.dir", "desc");
@@ -580,8 +582,10 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   const scrapCard = useMemo(() => {
     if (!showScrap || !game) return null;
     const scrap = scrapValue(scope.pieces, game.equipment, game.items, game.chaosEquipment);
-    return { scrap, label: scope.label, materials: materialRows(scrap, game.items) };
-  }, [showScrap, game, scope]);
+    return { scrap,
+      // Sort out shows one group, the card prices all those offered.
+      label: sorting && scope.selected === 0 ? `${scope.pieces.length} offered` : scope.label, materials: materialRows(scrap, game.items) };
+  }, [showScrap, game, scope, sorting]);
 
   // Stable handlers — referentially stable across selection changes (the
   // click handler changes with the mode only) so memoized `GearTile`s skip
@@ -606,6 +610,11 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     setSelection((prev) => addAll(prev, pieces.filter((p) => !p.prisms).map((p) => p.id)));
     setPrismLeft(pieces.filter((p) => p.prisms).map((p) => p.id));
   }, [setSelection]);
+  const onTickMany = useCallback((pieces: UiPiece[], on: boolean) => {
+    if (on) return selectMany(pieces);
+    const ids = new Set(pieces.map((p) => p.id));
+    setSelection((prev) => new Set([...prev].filter((id) => !ids.has(id))));
+  }, [selectMany, setSelection]);
   const onSelectShown = useCallback(() => selectMany(filtered), [filtered, selectMany]);
   const onSelectExcluded = useCallback(() => {
     if (!excludedPieces) return;
@@ -679,14 +688,22 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     <div className="flex h-full min-h-0 flex-1 gap-3 px-4 py-3">
       <div className="flex w-80 shrink-0 flex-col gap-3 min-h-0">
         <div className="flex min-h-0 flex-1">
-          <ItemDetail
-            piece={selected}
-            equippedChar={selected?.equippedBy ? charsByUid.get(selected.equippedBy) ?? null : null}
-            game={game}
-            excluded={selected ? (excludedPieces?.has(selected.id) ?? false) : false}
-            onToggleExclude={onToggleExclude}
-            onOptimizeWearer={onOptimizeWearer}
-          />
+          {sorting ? (
+            <SortOutPanel
+              row={sortedOut && selectedId ? [...sortedOut.reactors, ...sortedOut.modules].find((r) => r.piece.id === selectedId) ?? null : null}
+              selected={!!selectedId && selection.has(selectedId)}
+              onToggleSelect={onToggleSelect}
+            />
+          ) : (
+            <ItemDetail
+              piece={selected}
+              equippedChar={selected?.equippedBy ? charsByUid.get(selected.equippedBy) ?? null : null}
+              game={game}
+              excluded={selected ? (excludedPieces?.has(selected.id) ?? false) : false}
+              onToggleExclude={onToggleExclude}
+              onOptimizeWearer={onOptimizeWearer}
+            />
+          )}
         </div>
         {scrapCard && (
           <ScrapCard
@@ -724,8 +741,9 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
             unread={lineups
               ? "Your presets, teams or Worklist couldn't be read: nothing is sorted, a piece you use could be offered."
               : "The lineups saved in the game couldn't be read: nothing is sorted, a piece you use could be offered. Open the team screens of their modes in the game again, or restart the app."}
-            kind={sortKind} onKind={setSortKind}
-            selection={selection} onToggleSelect={onToggleSelect} onSelectMany={selectMany}
+            kind={sortKind} onKind={(k) => { setSortKind(k); setSelectedId(null); }}
+            group={sortGroup} onGroup={(g) => { setSortGroup(g); setSelectedId(null); }}
+            selection={selection} onToggleSelect={onToggleSelect} onTickMany={onTickMany}
             selectedId={selectedId} onShow={setSelectedId}
             lineupsNeverRead={lineupsNeverRead}
           />
