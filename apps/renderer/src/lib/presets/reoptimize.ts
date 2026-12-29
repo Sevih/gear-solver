@@ -13,7 +13,7 @@
  *   outfit is kept only if it still has 100 % in real rolls. A preset that
  *   lost a piece can't stay as it is: with no outfit at 100 %, it is solved
  *   again without the floor (`chcDropped`, R-157).
- * - Rogue's Charm (sevih, 29/12; `rogueCharm.ts`): a preset that carries one is
+ * - Rogue's Charm, or a talisman with its effect (sevih, 29/12; `rogueCharm.ts`): a preset that carries one is
  *   solved with that floor even when its outfit is under it today; with no
  *   outfit at 100 %, the best one without the floor, and the window says so.
  *

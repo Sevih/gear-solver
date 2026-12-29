@@ -257,7 +257,7 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
     details: [
       ...(kept ? PRESET_KEPT_NOTE.details : ["Same weapon / accessory / talisman effects required; substats and sets from the preset and outerpedia's reco, as Optimize preset →."]),
       "A minimum this preset doesn't reach today is lowered to what it has. With nothing better within the minimums, the best outfit without them is shown, with what it gives up.",
-      "A preset with a Rogue's Charm goes for 100% CHC, which its Chain Points come from.",
+      "A preset with a Rogue's Charm, or another talisman that gives Chain Points on critical hits, goes for 100% CHC.",
       "The Chaos reactor and module are picked too, as in the Optimizer. Before counts the preset's own, or the ones the hero wears when it holds none.",
       "The gems of an outfit you apply are kept in the app for its preset, and counted on its Before side from then on.",
       "Pieces of the presets applied before it in this pass are left out, and those the Worklist reserves for other heroes.",
@@ -308,10 +308,10 @@ function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
 function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
   const out: string[] = [];
   if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
-  if (o.rogueCharm === "missed") out.push(`No outfit reaches ${CHC_FLOOR}% CHC for its Rogue's Charm: ${o.build ? "the best one without it is shown" : "and none comes out without it either"}`);
+  if (o.rogueCharm === "missed") out.push(`No outfit reaches ${CHC_FLOOR}% CHC for its talisman's Chain Points: ${o.build ? "the best one without it is shown" : "and none comes out without it either"}`);
   else if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% ${o.edited ? "with these filters" : "without its lost piece"}: solved without the floor`);
   else if (chcFallsShort(line)) out.push(`Falls to ${fmt(line.chcAfter, "%")} CHC in real rolls: below ${CHC_FLOOR}%`);
-  else if (line.chcGained) out.push(`Brought to ${CHC_FLOOR}% CHC for its Rogue's Charm`);
+  else if (line.chcGained) out.push(`Brought to ${CHC_FLOOR}% CHC for its talisman's Chain Points`);
   else if (line.chcKept && o.build) out.push(`CHC kept at ${CHC_FLOOR}%`);
   for (const m of o.lowered ?? []) out.push(`${minText(m, m.to).label} minimum lowered from ${minText(m, m.from).value} to ${minText(m, m.to).value}: what this preset has today`);
   if (canApply(o) && line.gems > 0) out.push("Apply queues these gems in the Worklist; the preset's pieces are held for the presets after it");

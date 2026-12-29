@@ -528,7 +528,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   solved with CHC ≥ 100 % on top of those filters (not for a hero who can't crit), and with no outfit at
   100 % it has no new outfit, with the reason — unless a preset applied before it took one of its pieces:
   then it gets the best outfit left, and the window says the CHC was dropped. A preset with a **Rogue's
-  Charm** goes for 100 % CHC even when it is under it today (its Chain Points come from critical hits): an outfit that
+  Charm** or another talisman with the same effect (Sharp Adventurer's Talisman…) goes for 100 % CHC even when it is under it today (its Chain Points come from critical hits): an outfit that
   gets there is recommended even with less damage; with none, the window shows the best one without it and says so. A **minimum the preset
   doesn't reach today** is lowered to what it has (the window says which); the others stay. When nothing
   better comes out within the minimums, the window shows the best outfit without them and what it gives
