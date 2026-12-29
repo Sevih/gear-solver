@@ -1,9 +1,9 @@
 // What the player keeps a piece for (lib/inventory/pieceUses.ts), read for
 // Scrap's "Not in a preset": every source, and what can't be read.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Inventory, Lineup } from "@gear-solver/core";
 import type { UiPiece } from "../src/design/adapter.js";
-import { pieceUses, withUses } from "../src/lib/inventory/pieceUses.js";
+import { pieceUses, storedUses, withUses } from "../src/lib/inventory/pieceUses.js";
 import { withCopies } from "../src/lib/inventory/copies.js";
 import { emptyFilters, matchesFilters } from "../src/screens/inventory/filters.js";
 
@@ -31,6 +31,17 @@ describe("pieceUses", () => {
       103: ["Local preset Loc"], 104: ["Saved build B1"], 105: ["Saved build B1"], 106: ["Team T"], 107: ["Team T"],
       108: ["Worklist Ame"], 110: ["Worklist Ame"],
     });
+  });
+
+  it("a team not saved yet, kept in the session", () => {
+    const drafts = [{ name: "Rift", members: [{ build: { pieceUids: ["106"], chaosUids: ["107"] } }] }];
+    vi.stubGlobal("localStorage", { getItem: () => null });
+    vi.stubGlobal("sessionStorage", { getItem: (k: string) => (k === "gs.teams.drafts" ? JSON.stringify(drafts) : null) });
+    try {
+      expect(read(storedUses(), { presets: [] })).toEqual({ 106: ["Unsaved team Rift"], 107: ["Unsaved team Rift"] });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("the lineups saved in the game, once per content", () => {

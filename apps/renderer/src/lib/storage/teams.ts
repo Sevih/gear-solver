@@ -16,6 +16,8 @@ import { CHC_BUFF, withBuffsRead } from "../solver/givenBuffs.js";
 import { isPickRule } from "../solver/pickRule.js";
 
 export const TEAMS_KEY = "gs.teams";
+/** The teams not saved yet, in the session (`useTeamDrafts`). */
+export const TEAM_DRAFTS_KEY = "gs.teams.drafts";
 const KEY = TEAMS_KEY;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

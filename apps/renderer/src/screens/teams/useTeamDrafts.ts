@@ -5,14 +5,14 @@
  */
 import { useLayoutEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { useSessionState } from "../../hooks/usePersistedState.js";
-import { parseTeams, serializeTeams } from "../../lib/storage/teams.js";
+import { parseTeams, serializeTeams, TEAM_DRAFTS_KEY } from "../../lib/storage/teams.js";
 import { removeTeam, type Team } from "../../lib/teams/teams.js";
 import { createIn, draftOver, editIn, saveDraft, storeWriter, type NeedsCheck } from "../../lib/teams/riftDraft.js";
 
 const CODEC = { serialize: serializeTeams, deserialize: parseTeams };
 
 export function useTeamDrafts(teams: Team[], onTeamsChange: Dispatch<SetStateAction<Team[]>>, missing: NeedsCheck) {
-  const [drafts, setDrafts] = useSessionState<Team[]>("gs.teams.drafts", [], CODEC);
+  const [drafts, setDrafts] = useSessionState<Team[]>(TEAM_DRAFTS_KEY, [], CODEC);
   const [{ sync, apply }] = useState(() => storeWriter(onTeamsChange, setDrafts));
   useLayoutEffect(() => sync({ teams, drafts }), [sync, teams, drafts]);
   const draftOf = (id: string) => drafts.find((d) => d.id === id);

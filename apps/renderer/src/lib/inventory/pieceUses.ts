@@ -1,6 +1,6 @@
 /**
  * What the player keeps a piece for: the presets and the lineups saved in the
- * game, the local presets, the saved builds, the teams, the Worklist. Gear › Scrap's built-in
+ * game, the local presets, the saved builds, the teams (those not saved yet included), the Worklist. Gear › Scrap's built-in
  * rules never offer such a piece ("Not in a preset").
  *
  * Read to err on the side of keeping: a stored entry is searched whole for the
@@ -11,7 +11,7 @@ import type { Inventory, Lineup } from "@gear-solver/core";
 import type { UiPiece } from "../../design/adapter.js";
 import { LOCAL_PRESETS_KEY } from "../storage/localPresets.js";
 import { SAVED_BUILDS_KEY } from "../storage/savedBuilds.js";
-import { TEAMS_KEY } from "../storage/teams.js";
+import { TEAM_DRAFTS_KEY, TEAMS_KEY } from "../storage/teams.js";
 import { WORKLIST_KEY } from "../storage/worklist.js";
 import { LINEUP_CONTENTS } from "../teams/gameTeams.js";
 
@@ -43,7 +43,8 @@ const SEP = "\u0000";
  *  storage refuses. */
 export function storedUses(): string | null {
   try {
-    return KEYS.map((k) => localStorage.getItem(k) ?? "").join(SEP);
+    const drafts = typeof sessionStorage === "undefined" ? "" : sessionStorage.getItem(TEAM_DRAFTS_KEY) ?? "";
+    return [...KEYS.map((k) => localStorage.getItem(k) ?? ""), drafts].join(SEP);
   } catch {
     return null;
   }
@@ -74,13 +75,14 @@ export function pieceUses(inventory: Inventory, stored: string | null, lineups: 
     add(l.teams.flatMap((t) => t.heroes.flatMap((h) => h?.gear.map((g) => g.uid) ?? [])), content ? `${content} lineup` : "Lineup");
   }
   try {
-    const [locals, builds, teams, worklist] = stored.split(SEP).map((raw): unknown[] => {
+    const [locals, builds, teams, worklist, drafts = []] = stored.split(SEP).map((raw): unknown[] => {
       const v: unknown = raw ? JSON.parse(raw) : [];
       return Array.isArray(v) ? v : isRecord(v) ? Object.values(v).flat() : [v];
     });
     for (const e of locals!) add(textsOf(e), named("Local preset", e));
     for (const e of builds!) add(textsOf(e), named("Saved build", e));
     for (const e of teams!) add(textsOf(e), named("Team", e));
+    for (const e of drafts) add(textsOf(e), named("Unsaved team", e));
     for (const e of worklist!) add(worklistTexts(e), named("Worklist", e, "heroName"));
   } catch {
     return null;
