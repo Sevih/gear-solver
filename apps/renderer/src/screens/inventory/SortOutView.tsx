@@ -87,6 +87,7 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
             return (
               <Choice key={k} on={k === kind} onClick={() => onKind(k)} title={`${n} of your ${sorted[k].length} ${label} can be dissolved`}>
                 {label} <Count n={n} />
+                <Ticked rows={sorted[k]} selection={selection} />
               </Choice>
             );
           })}
@@ -94,11 +95,10 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
         <span aria-hidden className="h-5 w-px bg-white/15" />
         <div role="group" aria-label="Group shown" className="flex flex-wrap gap-1">
           {groups.map((g) => {
-            const ticked = g.rows.filter((r) => selection.has(r.piece.id)).length;
             return (
               <Choice key={g.id} on={g === shown} offered={g.offered} onClick={() => onGroup(g.id)} title={g.offered ? "Can be dissolved" : undefined}>
                 {g.label} <Count n={g.rows.length} />
-                {ticked > 0 && <span className="ml-1.5 text-[10px] text-amber-200">{ticked} ticked</span>}
+                <Ticked rows={g.rows} selection={selection} />
               </Choice>
             );
           })}
@@ -131,6 +131,12 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
 }
 
 const Count = ({ n }: { n: number }) => <span className="ml-1 font-mono text-[10px] opacity-70">{n}</span>;
+
+/** The pieces ticked behind a button: the selection holds across lists and groups, only one is on screen. */
+function Ticked({ rows, selection }: { rows: readonly SortedPiece[]; selection: ReadonlySet<string> }) {
+  const n = rows.filter((r) => selection.has(r.piece.id)).length;
+  return n > 0 ? <span className="ml-1.5 text-[10px] text-amber-200">{n} ticked</span> : null;
+}
 
 function Choice({ on, offered = false, onClick, title, children }: { on: boolean; offered?: boolean; onClick: () => void; title?: string; children: React.ReactNode }) {
   return (

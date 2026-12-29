@@ -583,7 +583,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     if (!showScrap || !game) return null;
     const scrap = scrapValue(scope.pieces, game.equipment, game.items, game.chaosEquipment);
     return { scrap,
-      // Sort out shows one group, the card prices all those offered.
+      // Sort out shows one group, the card prices every offered one of the list open (Reactors or Modules).
       label: sorting && scope.selected === 0 ? `${scope.pieces.length} offered` : scope.label, materials: materialRows(scrap, game.items) };
   }, [showScrap, game, scope, sorting]);
 

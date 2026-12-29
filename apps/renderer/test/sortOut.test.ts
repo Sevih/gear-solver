@@ -155,6 +155,13 @@ describe("the tab", () => {
     expect(text).toContain("Reactors 1 Modules 0");
   });
 
+  it("the pieces ticked in the other list are counted on its button", () => {
+    const sorted = sortOut([reactor("1", { atkPct: E }), reactor("2", { defPct: E }), reactor("3", { atkPct: A }, { locked: true }), module("4", "M1", E)], names);
+    const text = draw({ sorted, kind: "modules", group: "keep", selection: new Set(["1", "2"]) }).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Reactors 2 2 ticked Modules 0 Keep 1 ");
+    expect(text.match(/ticked/g)).toHaveLength(1);
+  });
+
   it("a class's effect once, the copies that stay without a box beside the extra ones", () => {
     const modules = [module("1", "M1", A), module("2", "M1", B, { locked: true }), module("3", "M1", D), module("4", "M1", E), module("5", "M2", E)];
     const { modules: all } = sortOut(modules, names)!;
