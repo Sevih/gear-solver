@@ -550,6 +550,10 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   weapon, accessory, Talisman, set or Chaos effect, then **Solve again** — the pass stays where it is, and the outfit found shows even
   when it does worse than today's. **Back to its own filters** undoes it. The filters kept for the preset change only if
   you tick **On Apply, keep these filters for this preset's next solves**.
+  **Gems**: the window lists those of the new outfit. The game keeps none in a preset, so **Apply** makes the app
+  remember them for that preset and its reference hero: its card shows them (*Preset gems*), scores the preset with them
+  and **+ Worklist** queues them, and the next pass counts them in *Before*. They hold as long as the preset has the
+  same Talisman and the hero the same EE; **Forget** on the card goes back to the gems as socketed.
   Then the next preset is solved. The recommended button is highlighted: Apply when the new outfit
   changes something and does no worse on the rule (and keeps 100 % CHC when the preset had it), Skip
   otherwise. A preset whose piece was taken by a preset you applied before it says so (*Lost its

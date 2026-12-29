@@ -25,6 +25,10 @@
  *   an outfit applied or kept holds its own. The preset's side counts those it
  *   holds, else the ones the hero wears.
  *
+ * - Gems (sevih, 29/12; `lib/storage/presetGems.ts`): the app keeps those of an
+ *   applied outfit for its preset (`presetGemsOf`) and counts them on the
+ *   preset's side from then on (`savedGems`).
+ *
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
  * - Pieces: never the never-use pieces, those an
  *   unapplied Worklist entry claims for another hero, nor those an earlier
@@ -60,6 +64,7 @@ import { diffBuildVsLoadout, takeOffsOf } from "../buildDiff.js";
 import { displayNameOf } from "../heroes/heroName.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
 import type { WorklistEntry } from "../storage/worklist.js";
+import type { PresetGems } from "../storage/presetGems.js";
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { worklistChangesFor } from "../worklist/changes.js";
 import type { Priority } from "../heroPriority/weights.js";
@@ -72,7 +77,7 @@ import { hasScorePriority } from "../solver/noCrit.js";
 import type { SolveBuild } from "../solver/types.js";
 import type { MemberSolver } from "../teams/buildTeam.js";
 import { alignToSockets } from "./eeGems.js";
-import { buildUids, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, withGearIndex, type PresetEval, type PresetEvalContext } from "./evaluate.js";
+import { buildUids, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, withGearIndex, type GemAllocationPick, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
 import { presetOutfit, unwearablePieces, type PresetRow } from "./presetRows.js";
 import { presetId } from "./presetId.js";
@@ -105,6 +110,9 @@ export interface ReoptimizeTarget {
   /** Solved with the filters kept on this preset (`presetFilters.ts`), its
    *  effects and sets as they were when last used: said on its line (R-200). */
   kept?: true;
+  /** The gems the app keeps for this preset (`presetGemsFor`), counted on its
+   *  side in place of the socketed ones. */
+  savedGems?: GemAllocationPick;
 }
 
 /** The hero the pass solves preset `row` for — the one its card shows as the
@@ -322,10 +330,10 @@ export interface OutfitVerdict {
 /** `build` against preset `t`'s outfit today (`pieces`), both in real rolls,
  *  as the window reads them. Unknown values count as better. */
 export function judgeOutfit(
-  t: Pick<ReoptimizeTarget, "heroUid" | "rule">, pieces: readonly GearPiece[], build: SolveBuild, filters: SolverFilters, ctx: PresetEvalContext,
+  t: Pick<ReoptimizeTarget, "heroUid" | "rule" | "savedGems">, pieces: readonly GearPiece[], build: SolveBuild, filters: SolverFilters, ctx: PresetEvalContext,
 ): OutfitVerdict {
   const scored = scoredContext(ctx, t.heroUid, filters.priority, filters.target, filters.buffs);
-  const now = ruleValue(evaluatePresetFor(t.heroUid, pieces, scored), t.rule);
+  const now = ruleValue(evaluatePresetFor(t.heroUid, pieces, scored, t.savedGems), t.rule);
   const e = evaluateBuildFor(t.heroUid, build, scored);
   const next = ruleValue(e, t.rule);
   return { better: now == null || next == null || next > now * (1 + 1e-6), missed: missedMins(filters, e) };
@@ -527,18 +535,35 @@ export function ruleValue(e: PresetEval | null, rule: PickRule): number | null {
 }
 
 /** `build`'s gems set on its pieces with the fewest swaps (`alignToSockets`),
- *  and how many sockets change. */
-function gemSwaps(build: SolveBuild, pieceOf: (uid: string) => GearPiece | undefined): { alloc: SolveBuild["gemAllocation"]; swaps: number } {
+ *  and how many sockets change — against `saved`, the gems kept for the preset,
+ *  where it has some. */
+function gemSwaps(build: SolveBuild, pieceOf: (uid: string) => GearPiece | undefined, saved?: GemAllocationPick): { alloc: SolveBuild["gemAllocation"]; swaps: number } {
   let swaps = 0;
-  const on = (slot: string, wanted: number[]): number[] => {
+  const on = (slot: string, wanted: number[], held?: readonly number[]): number[] => {
     const piece = build.pieceUids.map(pieceOf).find((g) => g?.slot === slot);
     if (!piece) return wanted;
-    const socketed = piece.gemSlots ?? [];
+    const socketed = held ?? piece.gemSlots ?? [];
     const aligned = alignToSockets(wanted, socketed);
     swaps += aligned.filter((id, i) => id !== 0 && id !== (socketed[i] ?? 0)).length;
     return aligned;
   };
-  return { alloc: { talisman: on("ooparts", build.gemAllocation.talisman), ee: on("exclusive", build.gemAllocation.ee) }, swaps };
+  return { alloc: { talisman: on("ooparts", build.gemAllocation.talisman, saved?.talisman), ee: on("exclusive", build.gemAllocation.ee, saved?.ee) }, swaps };
+}
+
+/** The gems the app keeps for a preset whose `build` is applied, each slot with
+ *  its piece; null when the build sets none (gems not counted). Whoever applies
+ *  one hands it to `withPresetGems`, gems alone included. */
+export function presetGemsOf(build: SolveBuild, inventory: Pick<Inventory, "gear">): PresetGems | null {
+  const uids = new Set(build.pieceUids.filter((u) => u));
+  const pieces = new Map(inventory.gear.filter((g) => uids.has(g.uid)).map((g) => [g.uid, g] as const));
+  const { alloc } = gemSwaps(build, (u) => pieces.get(u));
+  const on = (slot: string, wanted: readonly number[], gems: number[]) => {
+    const piece = [...pieces.values()].find((g) => g.slot === slot);
+    return piece && wanted.some((id) => id) ? { uid: piece.uid, gems } : null;
+  };
+  const talisman = on("ooparts", build.gemAllocation.talisman, alloc.talisman);
+  const ee = on("exclusive", build.gemAllocation.ee, alloc.ee);
+  return talisman || ee ? { ...(talisman ? { talisman } : {}), ...(ee ? { ee } : {}) } : null;
 }
 
 /** The line of outcome `o` (`row`: its preset as captured). Both sides
@@ -547,7 +572,7 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, 
   const scored = scoredContext(ctx, o.heroUid, o.priority, o.target, o.buffs);
   const pieces = row ? presetOutfit(row) : [];
   const current = pieces.filter((g) => g.slot !== "exclusive");
-  const beforeEval = evaluatePresetFor(o.heroUid, pieces, scored);
+  const beforeEval = evaluatePresetFor(o.heroUid, pieces, scored, o.savedGems);
   const before = ruleValue(beforeEval, o.rule);
   const afterEval = o.build ? evaluateBuildFor(o.heroUid, o.build, scored) : null;
   const after = ruleValue(afterEval, o.rule);
@@ -561,7 +586,7 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, 
   const gemsOnly = o.build && changed === 0 && (chcGained || (before != null && after != null && after > before * (1 + 1e-6)));
   return {
     presetNum: o.presetNum, presetName: o.presetName, heroUid: o.heroUid, rule: o.rule,
-    before, after, changed, gems: o.build && gemsOnly ? gemSwaps(o.build, (u) => pieceOf.get(u)).swaps : 0, build: o.build, reason: o.reason,
+    before, after, changed, gems: o.build && gemsOnly ? gemSwaps(o.build, (u) => pieceOf.get(u), o.savedGems).swaps : 0, build: o.build, reason: o.reason,
     currentUids: current.map((g) => g.uid),
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
     newUids,

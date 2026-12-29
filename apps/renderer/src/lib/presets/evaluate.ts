@@ -231,20 +231,21 @@ export function eeGemOverride(pieces: readonly GearPiece[], eeGems: readonly num
   return gemAllocationOverride(pieces, { ee: eeGems }, game);
 }
 
-/** The hero wearing the preset's pieces + their own current EE — with its gems
- *  as socketed, or `eeGems` in their place. Null when the hero isn't
+/** The hero wearing the preset's pieces + their own current EE — with the gems
+ *  as socketed, or `gems` in their place (an array: the EE's). Null when the hero isn't
  *  composable (missing game data). */
 export function evaluatePresetFor(
   heroUid: string,
   presetPieces: readonly GearPiece[],
   ctx: PresetEvalContext,
-  eeGems?: readonly number[] | null,
+  gems?: readonly number[] | GemAllocationPick | null,
 ): PresetEval | null {
   const hero = ctx.heroes.get(heroUid);
   if (!hero) return null;
   const uids = presetUids(heroUid, presetPieces, ctx);
-  const ee = eeOf(heroUid, ctx);
-  return rate(hero, composeFor(hero, uids, ctx, ee && eeGems ? { ee: eeGems } : undefined));
+  const pick: GemAllocationPick = !gems ? {} : "length" in gems ? { ee: gems } : gems;
+  const ee = eeOf(heroUid, ctx) ? pick.ee : undefined;
+  return rate(hero, composeFor(hero, uids, ctx, ee || pick.talisman ? { ...(pick.talisman ? { talisman: pick.talisman } : {}), ...(ee ? { ee } : {}) } : undefined));
 }
 
 /** The pieces `evaluatePresetFor` composes: the preset's (its EE aside), the

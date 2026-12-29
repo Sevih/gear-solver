@@ -52,6 +52,13 @@ export function worklistGem(id: number, game: GameData | null): WorklistGem {
   return { id, name: def ? `Lv ${def.level} ${label}` : label, stat };
 }
 
+/** « Lv 3 Attack% ×3, Lv 3 Speed » — the gems of `ids` (0 = empty), each once. */
+export function gemsText(ids: readonly number[], game: GameData | null): string {
+  const counts = new Map<number, number>();
+  for (const id of ids) if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return [...counts].map(([id, n]) => `${worklistGem(id, game).name}${n > 1 ? ` ×${n}` : ""}`).join(", ");
+}
+
 /** Lines to queue for a build (pieces first, in slot order, then the pieces
  *  to take off for the slots it leaves empty — `takeOffsOf` —, then gems). */
 export function worklistChangesFor(

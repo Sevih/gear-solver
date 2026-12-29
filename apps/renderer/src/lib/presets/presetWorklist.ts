@@ -1,9 +1,9 @@
 /**
  * Worklist lines of a preset for one of its heroes — what the Presets tab's
  * "+ Worklist" queues: the preset's pieces the hero doesn't wear yet
- * (`diffBuildVsLoadout`, the Builder's rule), then the EE gems `bestEeGemsFor`
- * proposes (`worklistChangesFor`, Talisman untouched — its gems belong to the
- * preset). A piece the inventory no longer holds can't be queued: it is left
+ * (`diffBuildVsLoadout`, the Builder's rule), then the gems (`worklistChangesFor`):
+ * those kept for the preset (`presetGems.ts`), else the EE's `bestEeGemsFor`
+ * proposes, the Talisman untouched. A piece the inventory no longer holds can't be queued: it is left
  * out and counted.
  *
  * Pure: the screen wraps the lines into a `WorklistEntry`.
@@ -13,7 +13,7 @@ import { diffBuildVsLoadout } from "../buildDiff.js";
 import { worklistChangesFor } from "../worklist/changes.js";
 import type { WorklistChange } from "../storage/worklist.js";
 import type { PresetRow } from "./presetRows.js";
-import type { EeGems } from "./eeGems.js";
+import type { GemAllocationPick } from "./evaluate.js";
 
 export interface PresetWorklist {
   changes: WorklistChange[];
@@ -26,7 +26,7 @@ export interface PresetWorklist {
 export function presetWorklistFor(
   heroUid: string,
   row: PresetRow,
-  eeGems: EeGems | null,
+  gems: GemAllocationPick | null,
   inventory: Inventory,
   game: GameData | null,
 ): PresetWorklist {
@@ -35,10 +35,10 @@ export function presetWorklistFor(
   // The hero's EE joins the diff for its gem lines only — it is worn, so it
   // never makes a piece line.
   const ee = inventory.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid);
-  if (ee && eeGems) uids.push(ee.uid);
+  if (ee && gems?.ee) uids.push(ee.uid);
   const changes = worklistChangesFor(
     diffBuildVsLoadout(uids, heroUid, pieceByUid),
-    { talisman: [], ee: eeGems?.ee ?? [] },
+    { talisman: [...(gems?.talisman ?? [])], ee: [...(gems?.ee ?? [])] },
     game,
   );
   return { changes, upg: changes.filter((c) => c.kind !== "gem").length, missing: row.missingCount };

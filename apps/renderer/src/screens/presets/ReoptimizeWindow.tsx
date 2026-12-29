@@ -38,6 +38,7 @@ import { presetId, presetIdNum } from "../../lib/presets/presetId.js";
 import { numberedPresets } from "../../lib/presets/presetNumber.js";
 import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
 import { Modal } from "../../design/Modal.js";
+import { gemsText } from "../../lib/worklist/changes.js";
 import { num } from "../../lib/format.js";
 
 /** What App hands the Presets tab for the pass (`useReoptimizePresets`). */
@@ -147,7 +148,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
     const line = reoptimizeLine(o, row, ctx);
     const scored = scoredContext(ctx, o.heroUid, o.priority, o.target, o.buffs);
     const presetPieces = row ? presetOutfit(row) : [];
-    const beforeEval = evaluatePresetFor(o.heroUid, presetPieces, scored);
+    const beforeEval = evaluatePresetFor(o.heroUid, presetPieces, scored, o.savedGems);
     const afterEval = o.build ? evaluateBuildFor(o.heroUid, o.build, scored) : null;
     const before = presetPiecesFor(o.heroUid, presetPieces, ctx);
     const after = o.build ? buildPiecesFor(o.heroUid, o.build, ctx) : null;
@@ -163,6 +164,8 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
   const inWorklist = appliedFor == null || queued.includes(appliedFor.presetNum);
   const appliedName = appliedFor?.presetName || "an earlier preset";
   const notes = stepNotes(o, line);
+  const { talisman = [], ee = [] } = o.build?.gemAllocation ?? {};
+  const gems = ([["Talisman", talisman], ["EE", ee]] as const).flatMap(([slot, ids]) => (ids.some((id) => id) ? [`${slot}: ${gemsText(ids, game)}`] : []));
 
   const skipLabel = !o.build || o.sameHero ? "Skip" : o.lost.length > 0 ? `Skip — keep it without its ${lostSlots}` : "Skip — keep it as it is";
   const skip = (
@@ -212,6 +215,11 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
         <Outfit title="Before · today" tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
         {view.after && <Outfit title="After · new outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set()} game={game} />}
       </div>
+      {gems.length > 0 && (
+        <p className="text-[12px] leading-relaxed text-zinc-300" data-reoptimize-gems="" title="The game keeps no gems in a preset: on Apply the app remembers these for this one, shows them on its card and counts them">
+          <span className="font-mono text-[10.5px] uppercase tracking-widest text-cyan-300">Gems</span> {gems.join(" · ")}
+        </p>
+      )}
       <StatTable rule={o.rule} before={view.beforeEval} after={view.afterEval} />
       {notes.length > 0 && <p className="text-[12px] leading-relaxed text-zinc-400">{notes.join(" · ")}</p>}
       {editing && o.asked && hook.onRetry && (
@@ -251,6 +259,7 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
       "A minimum this preset doesn't reach today is lowered to what it has. With nothing better within the minimums, the best outfit without them is shown, with what it gives up.",
       "A preset with a Rogue's Charm goes for 100% CHC, which its Chain Points come from.",
       "The Chaos reactor and module are picked too, as in the Optimizer. Before counts the preset's own, or the ones the hero wears when it holds none.",
+      "The gems of an outfit you apply are kept in the app for its preset, and counted on its Before side from then on.",
       "Pieces of the presets applied before it in this pass are left out, and those the Worklist reserves for other heroes.",
       "Presets come in the Re-optimize order (Presets tab).",
     ],

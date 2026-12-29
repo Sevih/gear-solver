@@ -20,7 +20,7 @@ import { presetOutfit, presetRows, type PresetRow } from "../../lib/presets/pres
 import { asksForRogueCharm } from "../../lib/presets/rogueCharm.js";
 import { lowerMins } from "../../lib/presets/reoptimizeMins.js";
 import {
-  chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
+  chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, presetGemsOf, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
   type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -28,6 +28,7 @@ import { createDecisionGate } from "../../lib/presets/reoptimizeGate.js";
 import { evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { cloneFilters, filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
+import { presetGemsFor, type PresetGems, type PresetGemsMap } from "../../lib/storage/presetGems.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
 import type { PriorityRank } from "../../lib/storage/rankPriority.js";
@@ -67,6 +68,8 @@ interface ReoptimizeInput {
   worklistClaims: Readonly<Record<string, string>> | undefined;
   heroFilters: HeroFiltersMap;
   presetFilters: PresetFiltersMap;
+  /** The gems kept for each preset (`presetGems.ts`). */
+  presetGems: PresetGemsMap;
   heroPriority: PriorityRank;
   presetRank: PriorityRank;
   presetRules: PresetRules;
@@ -79,6 +82,8 @@ interface ReoptimizeInput {
   queue: (name: string, entries: WorklistEntry[]) => void;
   /** Keep `filters` for a preset (`presetFiltersKey`), as the Optimizer does. */
   onKeepFilters?: (key: string, filters: SolverFilters) => void;
+  /** Keep the gems of an applied outfit for its preset, under the same key. */
+  onKeepGems?: (key: string, gems: PresetGems) => void;
 }
 
 export function useReoptimizePresets(input: ReoptimizeInput) {
@@ -102,7 +107,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
 
   const start = useCallback(() => {
     const {
-      inventory, game, userGeasLevels, userCodexLevel, excludedPieces, worklistClaims, heroFilters, presetFilters, heroPriority,
+      inventory, game, userGeasLevels, userCodexLevel, excludedPieces, worklistClaims, heroFilters, presetFilters, presetGems, heroPriority,
       presetRank, presetRules, defaultReforgeMode, defaultRerollPotential, topN, topK, notify,
     } = inputs.current;
     if (runningRef.current || !inventory || !game) return;
@@ -117,7 +122,12 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       roster: new Set(inventory.characters.map((c) => c.uid)), rules: presetRules,
       defaultRule: (uid) => defaultRuleOfHero(game, inventory.characters, uid),
       ...heroLookups(inventory, game),
-    }).map((t) => (keptOf(t) ? { ...t, kept: true as const } : t));
+    }).map((t) => {
+      const row = rows.find((r) => presetId(r.preset) === t.presetNum);
+      const ee = inventory.gear.find((g) => g.slot === "exclusive" && g.equippedBy === t.heroUid) ?? null;
+      const savedGems = row && presetGemsFor(presetGems, row.preset, t.heroUid, [...row.presentPieces, ee]);
+      return { ...t, ...(keptOf(t) ? { kept: true as const } : {}), ...(savedGems ? { savedGems } : {}) };
+    });
     if (targets.length === 0) {
       notify("No preset to re-optimize — give a preset a reference hero");
       return;
@@ -139,10 +149,15 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     setPass({ targets, index: 0, phase: "solving", current: null, records: [], queued: [], stopping: false, rows, ctx: evalCtx });
     const defaults = filterDefaults(defaultReforgeMode, defaultRerollPotential);
     const talismanFamily = talismanFamilyKeys(game.equipment);
-    /** What an applied preset keeps in the app, once its outfit is on its way. */
+    /** What an applied preset keeps in the app, once its outfit is on its way:
+     *  its gems, and the filters changed in the window when asked to. */
     const remember = (o: ReoptimizeOutcome) => {
       const preset = presetOf.get(o.presetNum);
-      if (preset && o.edited && o.asked && keepFiltersRef.current) inputs.current.onKeepFilters?.(presetFiltersKey(preset, o.heroUid), o.asked);
+      if (!preset) return;
+      const key = presetFiltersKey(preset, o.heroUid);
+      const gems = o.build && presetGemsOf(o.build, inventory);
+      if (gems) inputs.current.onKeepGems?.(key, gems);
+      if (o.edited && o.asked && keepFiltersRef.current) inputs.current.onKeepFilters?.(key, o.asked);
     };
     const run = async () => {
       const { createTeamSolver } = await import("../../lib/teams/teamSolver.js");
@@ -188,7 +203,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             });
             // Today's stats (sevih 16/12): real rolls, picked as the window reads them.
             const asked = realRollsFilters(base);
-            const today = evaluatePresetFor(t.heroUid, row ? presetOutfit(row) : [], scoredContext(evalCtx, t.heroUid, asked.priority, asked.target, asked.buffs));
+            const today = evaluatePresetFor(t.heroUid, row ? presetOutfit(row) : [], scoredContext(evalCtx, t.heroUid, asked.priority, asked.target, asked.buffs), t.savedGems);
             // An outfit with a piece gone says nothing of what the preset had:
             // its minimums stay.
             const { filters, lowered } = lowerMins(asked, row && row.missingCount === 0 ? today : null);

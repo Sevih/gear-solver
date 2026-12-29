@@ -23,6 +23,7 @@ import { SAVED_BUILDS_KEY } from "./savedBuilds.js";
 import { FILTER_PRESETS_KEY, isReadableFilterPreset } from "./filterPresets.js";
 import { HERO_FILTERS_KEY } from "./heroFilters.js";
 import { PRESET_FILTERS_KEY } from "./presetFilters.js";
+import { isReadablePresetGems, PRESET_GEMS_KEY } from "./presetGems.js";
 import { PRESET_HEROES_KEY } from "./presetHeroes.js";
 import { INVENTORY_FILTER_PRESETS_KEY, SCRAP_DEFAULT_KEY, SCRAP_SPECIAL_DEFAULT_KEY, builtinScrapSet, isReadableInventoryPreset, readScrapIds, storedScrapIds } from "./inventoryFilterPresets.js";
 import { LOCAL_PRESETS_KEY, isReadableLocalPreset } from "./localPresets.js";
@@ -179,6 +180,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   { key: PRESET_HEROES_KEY, store: "local", backup: true, prune: false, label: "Preset heroes", owner: "lib/storage/presetHeroes.ts", merge: { shape: "map", accept: holdsHeroes, keepStored: holdsHeroes }, summary: "paren" },
   { key: HERO_FILTERS_KEY, store: "local", backup: true, prune: true, label: "Hero filters", owner: "lib/storage/heroFilters.ts", merge: { shape: "map", accept: isRecord }, summary: "label" },
   { key: PRESET_FILTERS_KEY, store: "local", backup: true, prune: true, label: "Preset filters", owner: "lib/storage/presetFilters.ts", merge: { shape: "map", accept: isRecord }, summary: "label" },
+  { key: PRESET_GEMS_KEY, store: "local", backup: true, prune: false, label: "Preset gems", owner: "lib/storage/presetGems.ts", merge: { shape: "map", accept: isReadablePresetGems }, summary: "label" },
   { key: HERO_PRIORITY_KEY, store: "local", backup: true, prune: false, label: "Hero ranks", owner: "lib/storage/heroPriority.ts", merge: { shape: "map", accept: isRank, ranks: true }, summary: "label" },
   { key: PRESET_RANK_KEY, store: "local", backup: true, prune: false, label: "Preset ranks", owner: "lib/storage/presetPriority.ts", merge: { shape: "map", accept: isRank, ranks: true }, summary: "label" },
   { key: PRESET_RANK_FOLLOWS_KEY, store: "local", backup: true, prune: false, label: "Re-optimize order mode", owner: "lib/storage/presetPriority.ts", merge: { shape: "value", normalize: (v) => (typeof v === "boolean" ? v : undefined) }, summary: "label" },

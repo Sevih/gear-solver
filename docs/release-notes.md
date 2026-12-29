@@ -20,6 +20,8 @@
   marked "Never use", is left out. Apply adds them to the Worklist with the rest.
 - **A preset with a Rogue's Charm now goes for 100% CHC** in Re-optimize presets, even when it is under it today: its Chain Points
   come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
+- **The app remembers the gems of your presets.** The game doesn't, so when you apply an outfit in Re-optimize presets, its gems are
+  kept here: the preset's card shows them, counts them, and **+ Worklist** queues them. **Forget** goes back to what is socketed.
 - **Optimize preset →** starts from the reco's Chaos reactor and module.
 
 ## [2.12.0] — 2026-12-28

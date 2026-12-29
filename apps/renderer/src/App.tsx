@@ -39,6 +39,7 @@ import type { InventoryDrill } from "./screens/inventory/InventoryScreen.js";
 import { loadExcludedPieces, persistExcludedPieces, toggleExcludedPiece } from "./lib/storage/excludedPieces.js";
 import { onSaveFailed, SAVE_FAILED } from "./lib/storage/saveLocal.js";
 import { onDataPruned, reconcileDataHash } from "./lib/storage/dataHash.js";
+import { loadPresetGems, persistPresetGems, withPresetGems, type PresetGemsMap } from "./lib/storage/presetGems.js";
 import { cloneFilters, loadHeroFilters, persistHeroFilters, withHeroFilters, type HeroFiltersMap } from "./lib/storage/heroFilters.js";
 import { loadTeams, persistTeams } from "./lib/storage/teams.js";
 import { looseGemsIn, retainBuild, setMemberFilters, updateTeam, type LooseGems, type Team, type TeamBuild } from "./lib/teams/teams.js";
@@ -155,6 +156,7 @@ export function App() {
   const [heroFilters, setHeroFilters] = useStored<HeroFiltersMap>(loadHeroFilters, persistHeroFilters, onDataPruned);
   // The same for each preset optimized (`gs.solver.presetFilters`): apart from
   // the hero's own, read by the Presets tab and the Re-optimize pass.
+  const [presetGems, setPresetGems] = useStored<PresetGemsMap>(loadPresetGems, persistPresetGems);
   const [presetFilters, setPresetFilters] = useStored<PresetFiltersMap>(loadPresetFilters, persistPresetFilters, onDataPruned);
   const [status, setStatus] = useState("");
   // Floating notices for what changes out of sight (see design/Toast.tsx).
@@ -353,8 +355,9 @@ export function App() {
   const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, loose: looseGems, topN: solverTopN, topK: solverTopK, notify });
   const reoptimize = useReoptimizePresets({
     inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
-    heroFilters, presetFilters, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
+    heroFilters, presetFilters, presetGems, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
     topN: solverTopN, topK: solverTopK, notify, queue: addTeamToWorklist,
+    onKeepGems: (key, gems) => setPresetGems((m) => withPresetGems(m, key, gems)),
     onKeepFilters: (key, filters) => setPresetFilters((m) => withHeroFilters(m, key, filters)),
   });
   // One pass at a time (Build team, Re-optimize presets), none while the
@@ -745,7 +748,7 @@ export function App() {
               </ScreenErrorBoundary>
             </div>
           )}
-          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen focusPreset={presetFocus} onFocusConsumed={() => setPresetFocus(null)} inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} excludedPieces={excludedPieces} heroFilters={heroFilters} presetFilters={presetFilters} heroPriority={heroPriority} rankFollowsOrder={rankFollowsOrder} onRankFollowsOrderChange={setRankFollowsOrder} presetRank={presetRank} onPresetRankChange={setOwnPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close, onRetry: reoptimize.retry, onKeepFilters: reoptimize.setKeepFilters }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, preset) => { setBuilderHero(uid); setBuilderPatch({ patch, note, preset }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
+          {tab === "Presets" && <ScreenErrorBoundary><PresetsScreen focusPreset={presetFocus} onFocusConsumed={() => setPresetFocus(null)} inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} lossWarnPct={presetLossWarn} onLossWarnChange={setPresetLossWarn} worklistHeroUids={worklistHeroUids} worklistClaims={solverWorklistClaims} excludedPieces={excludedPieces} heroFilters={heroFilters} presetFilters={presetFilters} presetGems={presetGems} onForgetGems={(key) => setPresetGems((m) => withPresetGems(m, key, null))} heroPriority={heroPriority} rankFollowsOrder={rankFollowsOrder} onRankFollowsOrderChange={setRankFollowsOrder} presetRank={presetRank} onPresetRankChange={setOwnPresetRank} presetHeroes={presetHeroes} onPresetHeroesChange={setPresetHeroes} presetRules={presetRules} onPresetRulesChange={setPresetRules} reoptimize={{ pass: reoptimize.pass, runId: reoptimize.runId, blocked: reoptimizeBlocked, onStart: reoptimize.start, onApply: reoptimize.apply, onSkip: reoptimize.skip, onStop: reoptimize.stop, onClose: reoptimize.close, onRetry: reoptimize.retry, onKeepFilters: reoptimize.setKeepFilters }} onAddToWorklist={addToWorklist} onOptimize={optimizeHero} onOptimizePreset={(uid, patch, note, preset) => { setBuilderHero(uid); setBuilderPatch({ patch, note, preset }); setBuilderTeam(null); setTab("Optimizer"); }} /></ScreenErrorBoundary>}
           {tab === "Heroes" && <ScreenErrorBoundary><HeroesScreen inventory={inv} game={game} userGeasLevels={userGeas} userCodexLevel={userCodex} heroPriority={heroPriority} debug={debugStatLocks} onOptimize={(uid) => { setBuilderHero(uid); setBuilderTeam(null); setTab("Optimizer"); }} onOpenPreset={openPreset} worklistClaims={solverWorklistClaims} onAfterEquip={() => void refreshInventory("Applied to snapshot")} applyBlockedReason={applyBlockedReason(steam)} steam={steam} onOpenSetup={() => openSettings("setup")} presetRank={presetRank} presetHeroes={presetHeroes} stock={stock} tracked={trackedHeroes} goals={heroGoals} onGoalsChange={setHeroGoals} onOpenHeroSettings={() => openSettings("heroes")} /></ScreenErrorBoundary>}
           {/* Builder stays MOUNTED once first opened (hidden via display:none
               when inactive), so its solver results survive tab switches and a

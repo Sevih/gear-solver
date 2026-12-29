@@ -80,7 +80,7 @@ import { orderDiffers, reoptimizeOrderRows } from "../../lib/presets/reoptimizeO
 import { ReoptimizeOrderPanel } from "./ReoptimizeOrderPanel.js";
 import { fetchRecoForHero } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
-import { worklistGem } from "../../lib/worklist/changes.js";
+import { gemsText, worklistGem } from "../../lib/worklist/changes.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { onBackupImported } from "../../lib/storage/transfer.js";
 import {
@@ -96,6 +96,7 @@ import type { HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import { scoredContext } from "../../lib/presets/reoptimize.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
+import { presetGemsFor, type PresetGemsMap } from "../../lib/storage/presetGems.js";
 import { effectivePriority, priorityOf } from "../../lib/heroPriority/weights.js";
 import { HeroPicker } from "../../design/HeroPicker.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
@@ -142,6 +143,9 @@ interface PresetsScreenProps {
   /** Filters kept per preset: its reference hero is scored with their priority,
    *  and "Optimize preset →" reopens on them. */
   presetFilters?: PresetFiltersMap;
+  /** The gems kept per preset (`presetGems.ts`), and how to forget a preset's. */
+  presetGems?: PresetGemsMap;
+  onForgetGems?: (key: string) => void;
   /** App's hero ranks — order of the Reference / Associated pickers
    *  (`heroListOrder`: rank, then capture). */
   heroPriority: HeroPriority;
@@ -192,7 +196,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, presetGems, onForgetGems, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -429,6 +433,8 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
             onOptimize={onOptimize}
             onOptimizePreset={onOptimizePreset}
             presetFilters={presetFilters}
+            presetGems={presetGems}
+            onForgetGems={onForgetGems}
             rule={storedPresetRule(presetRules, presetId(row.preset))}
             onSetRule={onPresetRulesChange ? (rule) => onPresetRulesChange((r) => withPresetRule(r, presetId(row.preset), rule)) : undefined}
             onSetReference={(uid) => setPresetHeroes((m) => setPresetReference(m, presetId(row.preset), uid))}
@@ -509,7 +515,7 @@ interface LocalActions {
 const NO_NUMBER: ReadonlySet<number> = new Set();
 
 function PresetCard({
-  row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset, presetFilters,
+  row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset, presetFilters, presetGems, onForgetGems,
   onSetReference, onAddAssociated, onRemoveAssociated,
   onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER,
 }: {
@@ -535,6 +541,8 @@ function PresetCard({
   onOptimize?: (heroUid: string) => void;
   onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: BuilderPatch["note"], preset: BuilderPatch["preset"]) => void;
   presetFilters?: PresetFiltersMap;
+  presetGems?: PresetGemsMap;
+  onForgetGems?: (key: string) => void;
   /** This preset's own rule for « Re-optimize presets » (null = the class
    *  default of its reference hero) and its setter; absent on a local card. */
   rule?: PickRule | null;
@@ -675,7 +683,7 @@ function PresetCard({
                 {referenceMismatch && (
                   <span className="text-[11px] text-amber-200" data-reference-mismatch="">{referenceMismatch} — pick a hero of its class.</span>
                 )}
-                {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} kept={presetFilters?.[presetFiltersKey(row.preset, referenceUid)]} reference nameAbove />}
+                {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} kept={presetFilters?.[presetFiltersKey(row.preset, referenceUid)]} presetGems={presetGems} onForgetGems={onForgetGems} reference nameAbove />}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -876,7 +884,7 @@ const DMGS_TITLE = "Dmg × SPD at the rotation's average factor per turn.";
  *  outfit overshoots (orange line from `OVERCAP_WARN_PTS` of waste); "+ Worklist" for both, then
  *  "Optimize preset →" for the reference hero, "Optimize →" for the others. */
 function HeroLine({
-  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, reference = false, nameAbove = false, onRemove,
+  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, presetGems, onForgetGems, reference = false, nameAbove = false, onRemove,
 }: {
   uid: string;
   row: PresetRow;
@@ -888,6 +896,10 @@ function HeroLine({
   onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: BuilderPatch["note"], preset: BuilderPatch["preset"]) => void;
   /** The Optimizer filters kept for this hero on this preset. */
   kept?: SolverFilters;
+  /** The gems kept per preset (`presetGems.ts`): this hero's, on this one, count
+   *  in place of the socketed ones. */
+  presetGems?: PresetGemsMap;
+  onForgetGems?: (key: string) => void;
   reference?: boolean;
   /** The hero's name is already shown right above (the in-game card's
    *  Reference HeroPicker): portrait only. */
@@ -899,11 +911,14 @@ function HeroLine({
   const keptPriority = effectivePriority(kept?.priority);
   const ctx = useMemo(() => (keptPriority ? scoredContext(heroCtx, uid, keptPriority) : heroCtx), [heroCtx, uid, keptPriority]);
   const eeGems = useMemo(() => bestEeGemsFor(uid, row.presentPieces, ctx), [uid, row, ctx]);
-  const evalPreset = useMemo(() => evaluatePresetFor(uid, row.presentPieces, ctx, eeGems?.ee), [uid, row, ctx, eeGems]);
-  const asSocketed = useMemo(() => (eeGems ? evaluatePresetFor(uid, row.presentPieces, ctx) : null), [uid, row, ctx, eeGems]);
+  const keptGems = useMemo(() => presetGemsFor(presetGems, row.preset, uid, [...row.presentPieces, eeOf(uid, ctx)]), [presetGems, row, uid, ctx]);
+  // The gems kept for the preset, else the EE's proposed ones.
+  const gems = useMemo(() => (keptGems ? { ...keptGems, ...(!keptGems.ee && eeGems ? { ee: eeGems.ee } : {}) } : eeGems), [keptGems, eeGems]);
+  const evalPreset = useMemo(() => evaluatePresetFor(uid, row.presentPieces, ctx, gems), [uid, row, ctx, gems]);
+  const asSocketed = useMemo(() => (gems ? evaluatePresetFor(uid, row.presentPieces, ctx) : null), [uid, row, ctx, gems]);
   const best = useMemo(() => (reference ? null : bestKnownFor(uid, ctx)), [uid, ctx, reference]);
   const overcap = useMemo(() => presetOvercap(evalPreset, asSocketed), [evalPreset, asSocketed]);
-  const queued = useMemo(() => presetWorklistFor(uid, row, eeGems, ctx.inventory, ctx.game), [uid, row, eeGems, ctx]);
+  const queued = useMemo(() => presetWorklistFor(uid, row, gems, ctx.inventory, ctx.game), [uid, row, gems, ctx]);
   // The line's hero while it is mounted — a reco answering after the
   // reference changed or the card went away is dropped.
   const liveUid = useRef<string | null>(uid);
@@ -944,7 +959,7 @@ function HeroLine({
     onOptimizePreset?.(uid, null, PRESET_KEPT_NOTE, row.preset);
   };
   const fromSaved = !keptPriority && ctx.heroes.get(uid)?.prioritySource === "saved";
-  const gemNames = eeGems?.ee.filter((id) => id).map((id) => worklistGem(id, ctx.game).name) ?? [];
+  const gemNames = (keptGems?.ee ? null : eeGems)?.ee.filter((id) => id).map((id) => worklistGem(id, ctx.game).name) ?? [];
   const socketedScore = asSocketed?.score != null && fmtNum(asSocketed.score) !== fmtNum(evalPreset?.score) ? fmtNum(asSocketed.score) : null;
   const replaces = worklist.heroUids?.has(uid) ?? false;
   const addToWorklist = () => {
@@ -984,7 +999,7 @@ function HeroLine({
       ) : (
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1">
           <Metric label="Score" value={evalPreset.score == null ? "—" : fmtNum(evalPreset.score)} title={SCORE_TITLE} />
-          {socketedScore && <span className="font-mono text-[11.5px] tabular-nums text-zinc-400" title="Score with the EE gems as socketed today">({socketedScore} as socketed)</span>}
+          {socketedScore && <span className="font-mono text-[11.5px] tabular-nums text-zinc-400" title="Score with the gems as socketed today">({socketedScore} as socketed)</span>}
           <Metric label="Dmg" value={fmtNum(evalPreset.ratings.dmg)} title={DMG_TITLE} />
           <Metric label="DmgS" value={fmtNum(evalPreset.ratings.dmgs)} title={DMGS_TITLE} />
           {evalPreset.score == null ? (
@@ -1063,6 +1078,13 @@ function HeroLine({
           onGo={() => sendOptimize(setChoice)}
           onCancel={() => setPending(null)}
         />
+      )}
+      {evalPreset && keptGems && (
+        <span className="flex basis-full flex-wrap items-baseline gap-x-2 pl-10 text-[11px] text-zinc-300" data-preset-gems="" title="Kept in the app when you applied its new outfit in Re-optimize presets: the game keeps no gems in a preset. They count here, and + Worklist queues them">
+          <span className="text-[9px] uppercase tracking-wider text-cyan-300">Preset gems:</span>
+          <span>{([["Talisman", keptGems.talisman], ["EE", keptGems.ee]] as const).flatMap(([slot, ids]) => (ids ? [`${slot}: ${gemsText(ids, ctx.game)}`] : [])).join(" · ")}</span>
+          {onForgetGems && <button type="button" onClick={() => onForgetGems(presetFiltersKey(row.preset, uid))} title="Go back to the gems as socketed" className="text-cyan-300 hover:text-cyan-200">Forget</button>}
+        </span>
       )}
       {evalPreset && gemNames.length > 0 && (
         <span className="basis-full pl-10 text-[11px] text-zinc-300" title="The gems of their own EE that score best with this preset — the Talisman's stay as they are (part of the preset). Picked among the gems already in that EE and the free ones: the Optimizer may take more, from the heroes its filters let it take from">
