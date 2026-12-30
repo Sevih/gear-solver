@@ -55,11 +55,11 @@ describe("the gems of the column", () => {
     expect(top(await solve({ column: undefined }, { statFilters: { hp: { min: plain.finalStats.hp + 1 } } })).ratings.ehp).toBeGreaterThan(plain.ratings.ehp);
   });
 
-  it("the outfit that is best with the column's gems is found behind fifty better ones with the priority's (sevih, 30/12)", async () => {
+  it("the outfit that is best with the column's gems is found behind hundreds of better ones with the priority's, by one chunk alone too (sevih, 30/12; R-611)", async () => {
     // Two Talismans: one has a fifth socket, the other a bit of HP%, ahead until HP gems go in.
     const roll = { stat: "hpPct", value: 2, percent: true, source: "option" } as GearPiece["main"][number];
     const helmet = INV.gear.find((g) => g.slot === "helmet")!;
-    const helmets = Array.from({ length: 50 }, (_, n) => ({ ...helmet, uid: `helmet-${n}`, subs: [{ stat: "atk", value: 10 + n, percent: false }] }) as GearPiece);
+    const helmets = Array.from({ length: 450 }, (_, n) => ({ ...helmet, uid: `helmet-${n}`, subs: [{ stat: "atk", value: 10 + n, percent: false }] }) as GearPiece);
     const worn = (g: GearPiece) => ({ ...g, equippedBy: "other" }) as GearPiece;
     const inventory = { ...POOL, gear: [
       ...POOL.gear.filter((g) => g.uid.endsWith("-A") && g.slot !== "helmet"), ...helmets, ...[ATK, HP].map((id) => worn(spare(id))),
@@ -67,7 +67,7 @@ describe("the gems of the column", () => {
     ] } as Inventory;
     const talismanOf = (b: SolveBuild) => b.pieceUids.at(-1);
     const plain = (await solve({ inventory, column: undefined }, {})).sort((a, b) => b.ratings.ehp - a.ratings.ehp);
-    expect(plain.findIndex((b) => talismanOf(b) !== "main")).toBeGreaterThanOrEqual(50);
+    expect(plain.findIndex((b) => talismanOf(b) !== "main")).toBeGreaterThanOrEqual(450);
     expect(talismanOf(top(await solve({ inventory }, {})))).not.toBe("main");
   });
 

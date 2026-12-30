@@ -909,7 +909,7 @@ export async function solveChunk(
   const eeSlots = ctx.heldEeGems ? 0 : gemSlotsOf(ee, rules);
   const heap = new TopKHeap(topK, mode, TALISMAN_VARIANTS_KEPT);
   // SOLVE CP has no rating in the loop (`deferRatings`): CP alone ranks it.
-  const columns = mode === "cp" ? null : columnHeaps(Math.min(topK, COLUMN_KEPT), ctx.req.column ? { [ctx.req.column]: Math.min(topK, COLUMN_GEMS_KEPT) } : {});
+  const columns = mode === "cp" ? null : columnHeaps(Math.min(topK, COLUMN_KEPT), ctx.req.column ? { [ctx.req.column]: Math.min(topK, columnGemsKept(chunkCount)) } : {});
   const tickEvery = options.tickEvery ?? 4096;
 
   // Crit-cap gem strategy: when the user prioritized critRate AND the pool holds
@@ -1187,7 +1187,7 @@ export async function solveChunk(
   };
   const ratingFilterSpecs = compileFilterSpecs(filters.ratingFilters);
   const nearColumn = columns && ctx.req.column && filters.ratingFilters[ctx.req.column]?.min != null ? ctx.req.column : null;
-  const near = nearColumn && new TopKHeap(COLUMN_GEMS_KEPT, nearColumn, TALISMAN_VARIANTS_KEPT);
+  const near = nearColumn && new TopKHeap(columnGemsKept(chunkCount), nearColumn, TALISMAN_VARIANTS_KEPT);
   // CP filter is separate so we can skip it cheaply in SOLVE mode when no CP
   // filter is set (CP is null there until finalize). When a CP filter IS set
   // we apply it in the loop even in score mode (see the hot-loop note): a
@@ -1566,8 +1566,10 @@ export async function solveChunk(
 /** Builds of each chunk whose gems are picked again for `SolveRequest.column`.
  *  They rank here with the priority's gems, far from their order with the
  *  column's: at 20, the best outfit of a real account was missed, or not, with
- *  the number of workers (30/12: 551 334 EHP at 8, 634 388 at 16). */
-export const COLUMN_GEMS_KEPT = 400;
+ *  the number of workers (30/12: 551 334 EHP at 8, 634 388 at 16). As many in
+ *  all with few chunks as with many (R-611): the number of workers counts much
+ *  less, not nothing — `topK` bounds them, and one chunk may hold them all. */
+export const columnGemsKept = (chunks: number): number => Math.max(400, Math.ceil(8000 / Math.max(1, chunks)));
 
 /** A chunk's `columnBuilds`, its best builds of the column the hero is judged
  *  on with the gems that raise it (`withColumnGems`), within the solve's
@@ -1578,7 +1580,7 @@ export const COLUMN_GEMS_KEPT = 400;
 export function withGemsForColumn(ctx: SolveContext, { builds, columnBuilds, nearBuilds }: Pick<SolveChunkResult, "builds" | "columnBuilds" | "nearBuilds">): SolveBuild[] {
   const column = ctx.req.column;
   if (!column) return columnBuilds;
-  const best = new TopKHeap(COLUMN_GEMS_KEPT, column, TALISMAN_VARIANTS_KEPT);
+  const best = new TopKHeap(columnGemsKept(ctx.req.chunkCount), column, TALISMAN_VARIANTS_KEPT);
   for (const list of [builds, columnBuilds]) for (const b of list) best.push(b);
   const accepts = filterCheck(ctx);
   const out = new Set(columnBuilds);
