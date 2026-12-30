@@ -32,6 +32,8 @@ export interface SolverSettings {
   setReforgeMode: Setter<"reforgeMode">;
   rerollPotential: boolean;
   setRerollPotential: Setter<"rerollPotential">;
+  level6Gems: boolean;
+  setLevel6Gems: Setter<"level6Gems">;
   /** « Processor cores », kept by the desktop app; shown where it exists. */
   cpuCores?: CpuCoresSetting;
 }
@@ -44,6 +46,7 @@ function settersOf(solver: SolverSettings): { [N in SolverPaneSetting]: Setter<N
     topK: solver.setTopK,
     reforgeMode: solver.setReforgeMode,
     rerollPotential: solver.setRerollPotential,
+    level6Gems: solver.setLevel6Gems,
   };
 }
 
@@ -259,6 +262,18 @@ export function SolverPane({
           </span>
         </div>
         <Switch checked={solver.rerollPotential} onToggle={() => solver.setRerollPotential((v) => !v)} />
+      </div>
+
+      <Divider />
+
+      <div className="flex items-start justify-between gap-4.5">
+        <div className="flex max-w-82.5 flex-col gap-0.5">
+          <span className="text-[13px] font-medium text-white">{SETTINGS.level6Gems.label}</span>
+          <span className="text-[11.5px] leading-snug text-zinc-400">
+            <HelpText name="level6Gems" />
+          </span>
+        </div>
+        <Switch checked={solver.level6Gems} onToggle={() => solver.setLevel6Gems((v) => !v)} />
       </div>
 
       <div className="flex justify-end">

@@ -210,7 +210,7 @@ describe("gem pool ignores the presets", () => {
       uid: "H", charId: 2000001, name: "H", stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
       skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
     };
-    const inventory = { characters: [hero], gear, presets } as unknown as Inventory;
+    const inventory = { characters: [hero], gear, presets, gemsAnyLevel: true } as unknown as Inventory;
     const ctx = precomputeContext({
       type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME, inventory,
       userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: hero.skills,

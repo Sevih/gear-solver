@@ -281,6 +281,9 @@ export interface Inventory {
   /** The gems free in the bag: OptionID → copies. Absent: not read, only the
    *  socketed ones count. */
   looseGems?: Readonly<Record<string, number>>;
+  /** Gems of every level are proposed (« Level 6 gems only » off): the setting
+   *  travels with the inventory, so that every gem pool follows it. */
+  gemsAnyLevel?: true;
   /** Items left out because the game data doesn't know them at all, though they
    *  carry stats: gear newer than the data. */
   unknownGear?: number;

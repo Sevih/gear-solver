@@ -1036,6 +1036,8 @@ Optimizer's belongs to its screen).
 
 ## 5. Gems — greedy sub-solver
 
+**Level 6 only** (Settings › Solver, "Level 6 gems only", on by default): a lower gem is never proposed; those already on the build's Talisman or the hero's EE may stay there, on that piece, when no better level 6 gem is left (`lowGemsOn`, `ctx.keptGems`).
+
 **Pool**: the gems free in the bag (`Inventory.looseGems`), plus the multiset of the non-null `gemSlots[]` of the **eligible** Talismans + EE in the inventory (gems are swappable in-game). Eligibility (`buildGemPool`) mirrors the piece-pool rule: the current hero's gear is always in; gear equipped on another hero is gated by `equippedScope` (`none`/`lower`/`all`); gear on an excluded hero is never counted. The in-game presets play no part: the gems of a better-ranked preset's Talisman stay in the pool (a preset holds pieces, not gems). Without this gate, the solver would propose gems that require unequipping the Talisman/EE of an out-of-scope hero.
 
 **Scoring**: for each gem, `score = priority × (value / ROLL_NORMS)`. Normalized to allow cross-stat comparison. Sorted desc. **In SOLVE CP without a user priority**, the "priority" passed is not empty but the **CP weights** (`cpStatWeights`: ΔCP of a ROLL_NORM-sized bump of each stat, evaluated at the current build). Otherwise (raw `value/norm` ranking), the allocator preferred dmg-reduce/flat gems (big magnitude, ~0 CP) over atk/crit/pen gems → a CP solve could return **less** CP than the equipped build. A stat already at its CP cap (e.g. CRC ~100%) gets a ~0 weight. These weights are linear (one bump per stat, ATK% weighed on a flat ATK bump): they order the pool, but the SOLVE CP allocation itself goes by marginal CP (below).

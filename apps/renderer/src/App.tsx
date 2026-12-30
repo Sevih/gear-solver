@@ -124,7 +124,10 @@ export function App() {
   const [builderMounted, setBuilderMounted] = useState(false);
   if (tab === "Optimizer" && !builderMounted) setBuilderMounted(true);
   const [game, setGame] = useState<GameData | null>(null);
-  const [inv, setInv] = useState<Inventory | null>(null);
+  const [captured, setInv] = useState<Inventory | null>(null);
+  // Level 6 gems alone, or every level: the inventory carries it to every gem pool.
+  const [level6Gems, setLevel6Gems] = useSetting("level6Gems");
+  const inv = useMemo(() => (captured && !level6Gems ? { ...captured, gemsAnyLevel: true as const } : captured), [captured, level6Gems]);
   const [userGeas, setUserGeas] = useState<UserGeasLevels | null>(null);
   const [userCodex, setUserCodex] = useState<number | null>(null);
   const [stock, setStock] = useState<AccountStock | null>(null);
@@ -638,6 +641,7 @@ export function App() {
           topK: solverTopK, setTopK: setSolverTopK,
           reforgeMode: defaultReforgeMode, setReforgeMode: setDefaultReforgeMode,
           rerollPotential: defaultRerollPotential, setRerollPotential: setDefaultRerollPotential,
+          level6Gems, setLevel6Gems,
         }}
         display={{
           heatmap, setHeatmap,

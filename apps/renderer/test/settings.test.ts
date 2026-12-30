@@ -67,7 +67,7 @@ describe("registry", () => {
 
   it("flags only the solver settings as applying on the next solve", () => {
     const next = NAMES.filter((n) => SETTINGS[n].appliesNextSolve);
-    expect(next).toEqual(["workerCount", "topN", "topK"]);
+    expect(next).toEqual(["workerCount", "topN", "topK", "level6Gems"]);
     for (const n of ["heatmap", "compactCards", "resultRows", "presetLossWarn"] as const) expect(SETTINGS[n].appliesNextSolve).toBe(false);
   });
 });
@@ -175,7 +175,7 @@ function recordingSolver(): { solver: SolverSettings; calls: Record<string, unkn
     topN: 200, setTopN: rec("topN"),
     topK: 300, setTopK: rec("topK"),
     reforgeMode: "ascended", setReforgeMode: rec("reforgeMode"),
-    rerollPotential: true, setRerollPotential: rec("rerollPotential"),
+    rerollPotential: true, setRerollPotential: rec("rerollPotential"), level6Gems: false, setLevel6Gems: rec("level6Gems"),
   } as SolverSettings;
   return { solver, calls };
 }
@@ -197,13 +197,13 @@ describe("Reset solver settings to defaults", () => {
   it("resetSettings puts every listed setting back to its default", () => {
     const calls: Record<string, unknown> = {};
     resetSettings(SOLVER_PANE_SETTINGS, (name, value) => { calls[name] = value; });
-    expect(calls).toEqual({ workerCount: null, topN: 1000, topK: 1000, reforgeMode: "classic", rerollPotential: false });
+    expect(calls).toEqual({ workerCount: null, topN: 1000, topK: 1000, reforgeMode: "classic", rerollPotential: false, level6Gems: true });
   });
 
   it("the pane's reset (resetSolverSettings) calls every setter of the pane", () => {
     const { solver, calls } = recordingSolver();
     resetSolverSettings(solver);
-    expect(calls).toEqual({ workerCount: null, topN: 1000, topK: 1000, reforgeMode: "classic", rerollPotential: false });
+    expect(calls).toEqual({ workerCount: null, topN: 1000, topK: 1000, reforgeMode: "classic", rerollPotential: false, level6Gems: true });
   });
 });
 

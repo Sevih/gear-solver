@@ -57,7 +57,7 @@ function precompute(gear: GearPiece[], filters: Partial<SolveFilters>, mode: "sc
   };
   const req: SolveRequest = {
     type: "solve", solveId: 1, mode, heroUid: "H", game: GAME,
-    inventory: { characters: [hero], gear, presets: [] } as unknown as Inventory,
+    inventory: { characters: [hero], gear, presets: [], gemsAnyLevel: true } as unknown as Inventory,
     userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: hero.skills,
     topK: 10, chunkIndex: 0, chunkCount: 1,
     filters: { ...base, ...filters },
@@ -143,6 +143,11 @@ describe("the engine collapses equivalent pieces before the search", () => {
     talisman("r3", "atkPct", { equippedBy: "H" }),
     talisman("hp", "hpPct"),
   ];
+
+  it("level 6 gems only, and too few to fill a build: the gems that stay tell them apart", () => {
+    const key = (staying?: (g: GearPiece) => readonly number[]) => collapseEquivalents(rogue.filter((g) => g.slot === "ooparts" && g.uid !== "hp"), { heroUid: "H", ownerOf: (g) => g.equippedBy ?? null, isLower: () => false, ...(staying ? { staying } : {}) }).pool.length;
+    expect([key(), key((g) => (g.uid === "r2" ? [15037] : []))]).toEqual([1, 2]);
+  });
 
   it("one Rogue ATK talisman in the pool — the worn one — the others as its alternatives", () => {
     const ctx = precompute(rogue, {});

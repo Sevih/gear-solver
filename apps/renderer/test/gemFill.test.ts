@@ -8,9 +8,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
+import { resolveStat } from "@gear-solver/core";
 import { computeFinalStats } from "../src/lib/composeBuild.js";
 import { makeCpEvaluator } from "../src/lib/solver/cp.js";
-import { prepareContext } from "../src/lib/solver/engine.js";
+import { finalizeBuilds, prepareContext, solveChunk } from "../src/lib/solver/engine.js";
 import {
   allocateGems, allocateGemsCapped, allocateGemsReachingCap, scoreGemPool, type ScoredGem,
 } from "../src/lib/solver/gems.js";
@@ -101,7 +102,10 @@ describe("gem filling — the free slots take the hero's useful stat", () => {
     // Tamamo-no-Mae (2000086): noCrit AND damage on ATK (no dmgStat / dmgSec;
     // Rhona scales on HP since 1.11.601). CHD gains 0 dmg, so the lv5 ATK% go
     // first though a lv6 CHD is bigger by raw magnitude.
-    const alloc = allocOf(request(2000086, [DMGUP6, ...ids(3, ATK5), ...ids(6, CHD6)], { priority: { dmgUp: 3 } }));
+    const req = request(2000086, [DMGUP6, ...ids(3, ATK5), ...ids(6, CHD6)], { priority: { dmgUp: 3 } });
+    // Every level counted; else the three stay on their Talisman, for the same pick.
+    const alloc = allocOf({ ...req, inventory: { ...req.inventory, gemsAnyLevel: true } });
+    expect(prepareContext(req).keptGems!.get("t")!.alloc).toEqual(alloc);
     expect(alloc.talisman).toEqual([DMGUP6, ATK5, ATK5, ATK5, CHD6]);
     expect(alloc.ee).toEqual(ids(5, CHD6));
   });
@@ -133,6 +137,51 @@ describe("gem filling — the free slots take the hero's useful stat", () => {
     // Every gem is socketed: CP weights or filler, no slot left empty.
     const alloc = allocOf(request(2000001, [...ids(5, ATK6), ...ids(2, CHD6)], {}, "cp"));
     expect([...alloc.talisman, ...alloc.ee].filter((id) => id !== 0)).toHaveLength(7);
+  });
+});
+
+describe("level 6 gems only (sevih, 30/12)", () => {
+  const bare = (uid: string, slot: string): GearPiece => ({ ...gemPiece(uid, "ooparts", []), slot, gemSlots: undefined, main: [{ stat: "atk", value: 100, percent: false }] }) as unknown as GearPiece;
+  const six = ["weapon", "helmet", "armor", "gloves", "boots", "accessory"].map((s) => bare(s, s));
+  const solve = async (o: { talismans: number[][]; ee: number[]; bag?: Record<number, number>; any?: true; filters?: Partial<SolveFilters>; mode?: SolveMode }) => {
+    const base = request(2000001, [], o.filters ?? { priority: { atk: 3 } }, o.mode);
+    const gear = [...six, gemPiece("ee", "exclusive", o.ee), ...o.talismans.map((g, i) => ({ ...gemPiece(`t${i}`, "ooparts", g), equippedBy: i ? null : "H", breakthrough: o.any ? 4 - i : 4 }) as GearPiece)];
+    const req: SolveRequest = { ...base, inventory: { ...base.inventory, gear, looseGems: o.bag ?? {}, ...(o.any ? { gemsAnyLevel: o.any } : {}) } };
+    const ctx = prepareContext(req);
+    const { builds } = await solveChunk(ctx, 0, 1, 100);
+    const out = finalizeBuilds(ctx, builds, req.mode);
+    // Whatever the gems, the sheet counts those the result shows.
+    for (const b of out) {
+      const delta = { flat: {} as Record<string, number>, pct: {} as Record<string, number> };
+      for (const id of [...b.gemAllocation.talisman, ...b.gemAllocation.ee]) { const r = id ? resolveStat(id, 1, GAME.options) : null; if (r) { const k = r.percent ? delta.pct : delta.flat; k[r.stat] = (k[r.stat] ?? 0) + r.value; } }
+      expect(b.finalStats.atk).toBe(computeFinalStats(ctx.baseline, ctx.scaling, b.pieceUids.map((u) => gear.find((g) => g.uid === u)!), GAME, delta).atk);
+    }
+    return new Map(out.map((b) => [b.pieceUids.at(-1)!, b.gemAllocation]));
+  };
+
+  it("a lower gem is never proposed on another piece; with none of level 6 left, the socket keeps its own", async () => {
+    const got = await solve({ talismans: [ids(5, ATK5), [0, 0, 0, 0, 0]], ee: [ATK5, 0, 0, 0, 0], bag: { [ATK6]: 2, 15028: 9 } });
+    const on0 = got.get("t0")!;
+    expect([...on0.talisman, ...on0.ee].filter((id) => id === ATK6)).toHaveLength(2);
+    expect(on0.talisman.filter((id) => id === ATK5).length + on0.talisman.filter((id) => id === ATK6).length).toBe(5);
+    expect(on0.ee.filter((id) => id === ATK5)).toEqual([ATK5]);
+    // The other Talisman gets the two gems of level 6, never t0's.
+    const on1 = got.get("t1")!;
+    expect(on1.talisman).not.toContain(ATK5);
+    expect([...on1.talisman, ...on1.ee].filter((id) => id).sort()).toEqual([ATK5, ATK6, ATK6].sort());
+  });
+
+  it("the setting off: every level is on offer, wherever it sits", async () => {
+    const got = await solve({ talismans: [ids(5, ATK5), [0, 0, 0, 0, 0]], ee: [0, 0, 0, 0, 0], any: true });
+    expect(got.get("t1")!.talisman).toEqual(ids(5, ATK5));
+  });
+
+  it("the same with a minimum to serve, and by CP", async () => {
+    for (const o of [{ filters: { priority: { critDmg: 3 }, statFilters: { atk: { min: 1 } } } }, { mode: "cp" as const, filters: {} }]) {
+      const got = await solve({ talismans: [ids(5, ATK5), [0, 0, 0, 0, 0]], ee: [0, 0, 0, 0, 0], bag: { [CHD6]: 1 }, ...o });
+      expect(got.get("t0")!.talisman.filter((id) => id === ATK5).length).toBeGreaterThanOrEqual(4);
+      expect(got.get("t1")!.talisman).not.toContain(ATK5);
+    }
   });
 });
 

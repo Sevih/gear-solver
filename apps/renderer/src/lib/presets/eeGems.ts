@@ -19,7 +19,7 @@ import type { GearPiece } from "@gear-solver/core";
 import { gameRulesOf } from "@gear-solver/core";
 import { computeFinalStats } from "../composeBuild.js";
 import { gemDmgGains } from "../solver/engine.js";
-import { allocateGemsCapped, buildGemPool, gemSlotsOf, scoreGemPool } from "../solver/gems.js";
+import { allocateGemsCapped, buildGemPool, gemSlotsOf, lowGemsOn, scoreGemPool, withGems } from "../solver/gems.js";
 import { eeGemOverride, eeOf, evaluatePresetFor, type PresetEvalContext } from "./evaluate.js";
 
 export interface EeGems {
@@ -43,10 +43,11 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   // and the hero's own Talisman comes off when the preset goes on. A free
   // piece reserved for another hero by the worklist counts as theirs.
   const presetUids = new Set(presetPieces.map((p) => p.uid));
-  const pool = buildGemPool(
+  // Its own gems under level 6 may stay.
+  const pool = withGems(buildGemPool(
     { ...ctx.inventory, gear: ctx.inventory.gear.filter((g) => g.uid === ee.uid || (!g.equippedBy && !presetUids.has(g.uid))) },
-    { heroUid, equippedScope: "none", heroPriority: {}, excludedHeroes: new Set(), worklistClaims: ctx.worklistClaims, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) },
-  );
+    { heroUid, equippedScope: "none", heroPriority: {}, excludedHeroes: new Set(), worklistClaims: ctx.worklistClaims, gems: game.gems, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) },
+  ), lowGemsOn(ee, ctx.inventory, game.gems));
   if (pool.size === 0) return null;
 
   // The outfit the gems are weighed on — preset pieces + the hero's EE, in
@@ -66,8 +67,8 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   const proposal = alignToSockets(alloc.ee, socketed);
   if (proposal.every((id, i) => id === (socketed[i] ?? 0))) return null;
   const asSocketed = evaluatePresetFor(heroUid, presetPieces, ctx)?.score;
-  const withGems = evaluatePresetFor(heroUid, presetPieces, ctx, proposal)?.score;
-  if (asSocketed == null || withGems == null || !(withGems > asSocketed + 1e-9)) return null;
+  const proposed = evaluatePresetFor(heroUid, presetPieces, ctx, proposal)?.score;
+  if (asSocketed == null || proposed == null || !(proposed > asSocketed + 1e-9)) return null;
   return { ee: proposal };
 }
 

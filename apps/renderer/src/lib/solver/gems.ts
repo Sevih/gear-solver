@@ -24,6 +24,26 @@ import { ROLL_NORMS, STAT_TO_PRIORITY } from "./ratings.js";
 import { isLowerPriority, type HeroPriority } from "../storage/heroPriority.js";
 import type { EquippedScope } from "./types.js";
 
+/** The only level proposed, unless the player counts them all (« Level 6 gems
+ *  only »; sevih, 30/12). */
+export const GEM_LEVEL = 6;
+
+/** Whether gem `id` is under `GEM_LEVEL` (an unknown one isn't). */
+export const isLowGem = (id: number, gems: GameData["gems"] | undefined): boolean => (gems?.[String(id)]?.level ?? GEM_LEVEL) < GEM_LEVEL;
+
+/** The gems on `piece` too low to be proposed: each may stay in its socket when
+ *  nothing better is left for it, and goes nowhere else. */
+export function lowGemsOn(piece: Pick<GearPiece, "gemSlots"> | null | undefined, inv: Pick<Inventory, "gemsAnyLevel">, gems: GameData["gems"] | undefined): number[] {
+  return inv.gemsAnyLevel ? [] : (piece?.gemSlots ?? []).filter((id) => id !== 0 && isLowGem(id, gems));
+}
+
+/** `pool` with `ids` added, one copy each. */
+export function withGems(pool: ReadonlyMap<number, number>, ids: readonly number[]): Map<number, number> {
+  const out = new Map(pool);
+  for (const id of ids) out.set(id, (out.get(id) ?? 0) + 1);
+  return out;
+}
+
 /** Eligibility filter for the gem pool. Mirrors the piece-pool rule used by
  *  the engine's `allow()`: gear of the current hero is always in; gear equipped
  *  on other heroes is gated by `equippedScope` ("none" excludes all, "lower"
@@ -34,6 +54,9 @@ export interface GemPoolOptions {
   equippedScope: EquippedScope;
   heroPriority: HeroPriority;
   excludedHeroes: Set<string>;
+  /** The gems' levels: only the level 6 ones enter, unless the inventory counts
+   *  them all (`gemsAnyLevel`). Absent: every one enters. */
+  gems?: GameData["gems"];
   /** pieceUid → claiming heroUid (worklist reservations). A claimed Talisman/EE
    *  counts as equipped on the claiming hero — same owner override as the piece
    *  pool, so gems sitting on a reserved piece aren't proposed to another hero. */
@@ -60,7 +83,8 @@ export interface GemPoolOptions {
  *  unticked "Include gear equipped on other heroes". */
 export function buildGemPool(inv: Inventory, opts: GemPoolOptions): Map<number, number> {
   const pool = new Map<number, number>();
-  for (const [id, n] of Object.entries(inv.looseGems ?? {})) if (n > 0) pool.set(Number(id), n);
+  const low = (id: number) => !inv.gemsAnyLevel && isLowGem(id, opts.gems);
+  for (const [id, n] of Object.entries(inv.looseGems ?? {})) if (n > 0 && !low(Number(id))) pool.set(Number(id), n);
   for (const g of inv.gear) {
     if (g.slot !== "ooparts" && g.slot !== "exclusive") continue;
     if (opts.reservedPieceUids?.has(g.uid) && !(g.slot === "exclusive" && g.equippedBy === opts.heroUid)) continue;
@@ -74,7 +98,7 @@ export function buildGemPool(inv: Inventory, opts: GemPoolOptions): Map<number, 
       if (opts.excludedHeroes.has(owner)) continue;
     }
     for (const id of g.gemSlots ?? []) {
-      if (!id) continue;
+      if (!id || low(id)) continue;
       pool.set(id, (pool.get(id) ?? 0) + 1);
     }
   }
@@ -561,19 +585,21 @@ function inSockets(ids: readonly number[], sockets: readonly number[], length: n
  * Within that, the split that costs the least gold (`splitCost`, R-207): every
  * one is tried, copies of a gem counted once — ten gems at most. Equal ones:
  * the first gems picked on the Talisman. The gems that stay keep their socket.
+ * One that `stays` (`lowGemsOn`) keeps its piece, before all of that.
  */
 export function placeGems(
   alloc: GemAllocation["alloc"],
   socketed: { talisman?: readonly number[]; ee?: readonly number[] },
   isCrit: (id: number) => boolean,
   removeCost: (id: number) => number = () => 1,
+  stays: (id: number) => boolean = () => false,
 ): GemAllocation["alloc"] {
   const wanted = [...alloc.talisman, ...alloc.ee].filter((id) => id !== 0);
   const onPiece = (length: number, sockets: readonly number[] | undefined) => Array.from({ length }, (_, i) => sockets?.[i] ?? 0);
   const onTalisman = onPiece(alloc.talisman.length, socketed.talisman);
   const onEe = onPiece(alloc.ee.length, socketed.ee);
   const crits = wanted.filter(isCrit).length;
-  const critOnTalisman = Math.min(crits, onTalisman.length);
+  let critOnTalisman = Math.min(crits, onTalisman.length);
   const kinds = [...new Set(wanted)].map((id) => ({ id, n: wanted.filter((x) => x === id).length, crit: isCrit(id) }));
 
   let best: { talisman: number[]; ee: number[]; room: number; moved: number } | null = null;
@@ -587,9 +613,12 @@ export function placeGems(
       return;
     }
     const copies = (n: number) => Array.from({ length: n }, () => kind.id);
-    for (let n = kind.n; n >= 0; n--) tryFrom(k + 1, [...talisman, ...copies(n)], [...ee, ...copies(kind.n - n)], critsHere + (kind.crit ? n : 0));
+    const pinned = stays(kind.id);
+    const held = (sockets: readonly number[]) => (pinned ? sockets.filter((id) => id === kind.id).length : Infinity);
+    for (let n = kind.n; n >= 0; n--) if (n <= held(onTalisman) && kind.n - n <= held(onEe)) tryFrom(k + 1, [...talisman, ...copies(n)], [...ee, ...copies(kind.n - n)], critsHere + (kind.crit ? n : 0));
   };
   tryFrom(0, [], [], 0);
+  while (!best && critOnTalisman > 0) { critOnTalisman--; tryFrom(0, [], [], 0); }
   const split = best as { talisman: number[]; ee: number[] } | null;
   if (!split) return alloc; // more gems than sockets: not from the solver
   const critsFirst = (ids: readonly number[]) => [...ids.filter(isCrit), ...ids.filter((id) => !isCrit(id))];

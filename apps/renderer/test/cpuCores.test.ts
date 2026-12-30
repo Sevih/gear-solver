@@ -53,7 +53,7 @@ describe("Settings › Solver › Processor cores", () => {
   const noop = () => {};
   const solver = (s: CpuCoresStatus | null, choose = vi.fn()) => ({
     workerCount: null, setWorkerCount: noop, topN: 1000, setTopN: noop, topK: 1000, setTopK: noop,
-    reforgeMode: "classic", setReforgeMode: noop, rerollPotential: false, setRerollPotential: noop,
+    reforgeMode: "classic", setReforgeMode: noop, rerollPotential: false, setRerollPotential: noop, level6Gems: true, setLevel6Gems: noop,
     cpuCores: { status: s, choose },
   }) as unknown as SolverSettings;
   const pane = (s: CpuCoresStatus | null) => renderToStaticMarkup(createElement(SolverPane, { solver: solver(s), showAdvanced: false, onToggleAdvanced: noop }));

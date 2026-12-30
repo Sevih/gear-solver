@@ -39,7 +39,7 @@ function solverSettings(rec: (name: string) => (v: unknown) => void): SolverSett
     topN: 200, setTopN: rec("topN"),
     topK: 300, setTopK: rec("topK"),
     reforgeMode: "ascended", setReforgeMode: rec("reforgeMode"),
-    rerollPotential: true, setRerollPotential: rec("rerollPotential"),
+    rerollPotential: true, setRerollPotential: rec("rerollPotential"), level6Gems: false, setLevel6Gems: rec("level6Gems"),
   } as SolverSettings;
 }
 
@@ -132,7 +132,7 @@ describe("pane resets", () => {
   it("resetSolverSettings puts back the five solver settings only", () => {
     const { calls, rec } = recorder();
     resetSolverSettings(solverSettings(rec));
-    expect(calls).toEqual({ workerCount: null, topN: 1000, topK: 1000, reforgeMode: "classic", rerollPotential: false });
+    expect(calls).toEqual({ workerCount: null, topN: 1000, topK: 1000, reforgeMode: "classic", rerollPotential: false, level6Gems: true });
   });
 
   it("resetDisplaySettings puts back the three display settings only", () => {

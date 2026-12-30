@@ -706,7 +706,7 @@ car ils dépendent du loadout équipé / d'un calcul coûteux non disponible à 
   Le scope s'applique au **propriétaire effectif** = claim worklist ?? `equippedBy` : une pièce
   réservée par le build en attente d'un autre héros compte comme équipée sur lui (une entrée
   appliquée/retirée libère ses claims — dérivés live par `worklistClaims`). Le **gem pool**
-  (`buildGemPool`) compte les gemmes libres du sac (`Inventory.looseGems`) et suit la même règle pour les autres, et les gemmes d'une pièce « Never use » n'y entrent pas, sauf celles de l'EE
+  (`buildGemPool`) ne propose que des gemmes de niveau 6, sauf réglage `gs.solver.level6Gems` décoché (une gemme plus basse peut rester sur sa pièce, `ctx.keptGems`), compte les gemmes libres du sac (`Inventory.looseGems`) et suit la même règle pour les autres, et les gemmes d'une pièce « Never use » n'y entrent pas, sauf celles de l'EE
   du héros : tous ses builds la gardent. En contexte de team (« Optimize → » d'un membre, onglet Teams), le scope
   est figé sur `All` et grisé avec sa raison, et les gemmes des pièces retenues par les autres membres sortent
   du gem pool (cf. « Onglet Teams »).

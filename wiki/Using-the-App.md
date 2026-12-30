@@ -959,8 +959,10 @@ passed).
   per-worker depth. Then the *Hero defaults* (*for a hero's first solve*): **Default reforge
   mode** (Off / +10R6 / +10R9 / +15R9, +10R6 out of the box) and **Transistone potential by
   default** (off out of the box) — what a hero with no filters of their own opens on in the
-  Optimizer; a hero who already has filters, and the hero open, keep theirs. **Reset solver
-  settings to defaults** puts these five back (+10R6, Transistone off).
+  Optimizer; a hero who already has filters, and the hero open, keep theirs. **Level 6 gems only** (on out of the box): no build, and no gem
+  proposed on a preset card, uses a gem under level 6; a socket with no useful level 6 gem left for it
+  keeps the gem it has. Turned off, gems of every level count. **Reset solver settings to defaults**
+  puts these six back (+10R6, Transistone off, level 6 gems only).
 - **Display** — applied at once: results heatmap on/off, compact result cards (shorter piece cards
   under the Optimizer's results; Gear and tooltips unchanged) and **Result rows**, the height of the
   Optimizer's results table (5 to 15 rows, 5 by default — the **height** slider above the table sets

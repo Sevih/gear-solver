@@ -11,7 +11,8 @@
  * Singularity state, the same main stats and +15 passive at the same values
  * and, except on a Talisman, the same substats with the same ticks. A
  * Talisman's `subs` are its gems: they don't count — the solver re-allocates
- * every gem from the shared pool (`gems.ts`).
+ * every gem from the shared pool (`gems.ts`), unless it is short of gems and
+ * some stay where they are (`staying`).
  * Read on the real pieces, before the reforge / Transistone projection: two
  * pieces that would project alike but are reforged apart today stay apart,
  * and equal pieces project alike.
@@ -61,6 +62,8 @@ export interface RepresentativeRules {
   heroUid: string;
   /** Uids that must stay in the pool as they are (pins). */
   pinned?: ReadonlySet<string>;
+  /** The gems that may stay on a Talisman, when they tell two of them apart. */
+  staying?: (p: GearPiece) => readonly number[];
   /** Who holds a piece: its worklist claim, else its wearer; null = free. */
   ownerOf: (p: GearPiece) => string | null;
   /** True when hero `a` ranks strictly below hero `b`. */
@@ -91,8 +94,12 @@ export function collapseEquivalents(pool: readonly GearPiece[], rules: Represent
   alternatives: Record<string, string[]>;
 } {
   const classes = new Map<string, GearPiece[]>();
+  const keyOf = (p: GearPiece) => {
+    const staying = p.slot === "ooparts" ? rules.staying?.(p) : undefined;
+    return staying?.length ? `${equivalenceKey(p)}|${[...staying].sort((a, b) => a - b).join()}` : equivalenceKey(p);
+  };
   for (const p of pool) {
-    const k = equivalenceKey(p);
+    const k = keyOf(p);
     const c = classes.get(k);
     if (c) c.push(p); else classes.set(k, [p]);
   }
@@ -100,7 +107,7 @@ export function collapseEquivalents(pool: readonly GearPiece[], rules: Represent
   const alternatives: Record<string, string[]> = {};
   const done = new Set<string>();
   for (const p of pool) {
-    const k = equivalenceKey(p);
+    const k = keyOf(p);
     if (done.has(k)) continue;
     done.add(k);
     const members = [...classes.get(k)!].sort((a, b) => compareRepresentatives(a, b, rules));

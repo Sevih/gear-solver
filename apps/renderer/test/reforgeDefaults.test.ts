@@ -29,11 +29,11 @@ describe("registry", () => {
     expect(parseSetting("rerollPotential", "true")).toBe(true);
   });
 
-  it("the Solver pane's Reset puts back five settings, the hero defaults included", () => {
+  it("the Solver pane's Reset puts back six settings, the hero defaults included", () => {
     const calls: Record<string, unknown> = {};
     resetSettings(SOLVER_PANE_SETTINGS, (name, value) => { calls[name] = value; });
-    expect(Object.keys(calls)).toHaveLength(5);
-    expect(calls).toMatchObject({ reforgeMode: "classic", rerollPotential: false });
+    expect(Object.keys(calls)).toHaveLength(6);
+    expect(calls).toMatchObject({ reforgeMode: "classic", rerollPotential: false, level6Gems: true });
   });
 });
 
@@ -85,7 +85,7 @@ describe("SolverPane — Hero defaults", () => {
     topN: 1000, setTopN: () => {},
     topK: 1000, setTopK: () => {},
     reforgeMode: "classic", setReforgeMode: () => {},
-    rerollPotential: false, setRerollPotential: () => {},
+    rerollPotential: false, setRerollPotential: () => {}, level6Gems: true, setLevel6Gems: () => {},
   } as SolverSettings;
   const h = renderToStaticMarkup(createElement(SolverPane, { solver, showAdvanced: false, onToggleAdvanced: () => {} }));
 

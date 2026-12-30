@@ -51,6 +51,8 @@ export interface SettingValues {
   reforgeMode: ReforgeMode;
   /** Transistone potential a hero opens on in the Optimizer, likewise. */
   rerollPotential: boolean;
+  /** Level 6 gems alone are proposed (`Inventory.gemsAnyLevel` when off). */
+  level6Gems: boolean;
   /** Results-table column heatmap on/off. */
   heatmap: boolean;
   /** Builder: compact gear cards under the results. */
@@ -147,6 +149,14 @@ export const SETTINGS: { readonly [N in SettingName]: SettingSpec<SettingValues[
     help: "Whether a hero opens in the Optimizer with Transistone potential on, until you change it on its toolbar. The choice made for a hero stays with its filters: changing this default leaves heroes that already have filters, and the hero open, as they are.",
     appliesNextSolve: false,
   },
+  level6Gems: {
+    key: "gs.solver.level6Gems",
+    default: true,
+    kind: "bool",
+    label: "Level 6 gems only",
+    help: "Every build, and the gems proposed on preset cards, use level 6 gems only. A socket with none left for it keeps the gem it has. Turn it off to count gems of every level.",
+    appliesNextSolve: true,
+  },
   heatmap: {
     key: "gs.builder.heatmap",
     default: true,
@@ -223,7 +233,7 @@ export const SETTINGS: { readonly [N in SettingName]: SettingSpec<SettingValues[
 
 /** The settings Settings › Solver shows — and resets with « Reset solver
  *  settings to defaults »: the solver tuning, then the hero defaults (reforge mode, Transistone potential). */
-export const SOLVER_PANE_SETTINGS = ["workerCount", "topN", "topK", "reforgeMode", "rerollPotential"] as const;
+export const SOLVER_PANE_SETTINGS = ["workerCount", "topN", "topK", "reforgeMode", "rerollPotential", "level6Gems"] as const;
 export type SolverPaneSetting = (typeof SOLVER_PANE_SETTINGS)[number];
 
 /** The settings Settings › Display shows — and resets with « Reset display

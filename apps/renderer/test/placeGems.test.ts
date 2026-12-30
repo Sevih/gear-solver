@@ -22,6 +22,13 @@ describe("placeGems", () => {
     expect(place([11, 12, 1, 2], [3, 4, 5, 6], [1, 9, 2, 3], [4, 11, 5, 6])).toEqual({ talisman: [1, 11, 2, 12], ee: [4, 3, 5, 6] });
   });
 
+  it("a gem that stays keeps its piece, before the crit gems gather", () => {
+    const stays = (id: number) => id === 2 || id === 12;
+    const at = (t: number[], e: number[], ot: number[], oe: number[]) => placeGems({ talisman: t, ee: e }, { talisman: ot, ee: oe }, crit, () => 1, stays);
+    expect(at([12, 11, 13], [1, 0, 0], [0, 0, 0], [12, 0, 0])).toEqual({ talisman: [11, 13, 1], ee: [12, 0, 0] });
+    expect(at([11, 13, 14], [2, 0, 0], [2, 0, 0], [0, 0, 0])).toEqual({ talisman: [2, 11, 13], ee: [14, 0, 0] });
+  });
+
   it("more crit gems than the Talisman holds: the ones already on the EE stay there", () => {
     expect(place([11, 12, 13], [14, 15, 1], [0, 13, 1], [14, 2, 15])).toEqual({ talisman: [11, 13, 12], ee: [14, 1, 15] });
   });

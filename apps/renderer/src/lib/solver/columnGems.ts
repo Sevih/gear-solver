@@ -45,8 +45,9 @@ export function withColumnGems(
   const ids = [...build.gemAllocation.talisman, ...build.gemAllocation.ee];
   // No allocation: the build keeps the gems socketed on its pieces.
   if (!ids.some((id) => id)) return null;
-  const gems = pickOrder(ctx.scoredGems).filter((g) => g.stat !== "dmgReduce" || g.score > 0);
-  const gemOf = new Map<number, ScoredGem>(ctx.scoredGems.map((g) => [g.id, g]));
+  const scored = ctx.keptGems?.get(build.pieceUids[build.pieceUids.length - 1] ?? "")?.scored ?? ctx.scoredGems;
+  const gems = pickOrder(scored).filter((g) => g.stat !== "dmgReduce" || g.score > 0);
+  const gemOf = new Map<number, ScoredGem>(scored.map((g) => [g.id, g]));
   const left = new Map<number, number>();
   for (const g of gems) left.set(g.id, (left.get(g.id) ?? 0) + 1);
   for (const id of ids) if (id) left.set(id, (left.get(id) ?? 0) - 1);
