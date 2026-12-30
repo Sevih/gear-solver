@@ -41,7 +41,7 @@ import {
 } from "../composeBuild.js";
 import { sheetBuffsOf } from "./givenBuffs.js";
 import { SINGULARITY_MODE, ratedDef, heroFightOf, inFight, resolveTarget, withTargetCounted, type DamageTarget } from "./target.js";
-import { availableChaos, pickChaos, reactorForMins } from "../chaos/chaosPick.js";
+import { availableChaos, moduleEffectMissed, pickChaos, reactorForMins } from "../chaos/chaosPick.js";
 import { alternativesOfBuild, collapseEquivalents } from "./equivalents.js";
 import { calcBattlePower, makeCpEvaluator } from "./cp.js";
 import { debug, debugEnabled } from "../log.js";
@@ -1595,6 +1595,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   const chaosUids = ctx.chaos.map((p) => p.uid);
   const forced = req.minReactor && ctx.chaos.find((p) => p.slot === "chaosReactor");
   const minReactor = forced ? { uid: forced.uid } : null;
+  const moduleMissed = moduleEffectMissed(req.filters.chaos, ctx.chaos.find((p) => p.slot === "chaosModule"));
   const isCrit = (id: number) => isCritGem(id, req.game);
   const removeCost = (id: number) => gemRemoveCost(id, req.game.gems);
   const out: SolveBuild[] = [];
@@ -1629,7 +1630,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
     const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, removeCost);
-    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(minReactor ? { minReactor } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
+    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(minReactor ? { minReactor } : {}), ...(moduleMissed ? { moduleMissed: true as const } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
   }
   return out;
 }

@@ -100,6 +100,12 @@ describe("the window", () => {
     } satisfies ReoptimizeHook,
   }));
 
+  it("a module without the effect asked for is said (R-600)", () => {
+    const note = "No free module has the effect asked for: another one was taken";
+    expect(render({ build: { ...build("w2"), moduleMissed: true } })).toContain(note);
+    expect(render({})).not.toContain(note);
+  });
+
   it("the button on a solved preset, with or without an outfit; not on one that wasn't solved", () => {
     expect(render({ asked: wanting("own") })).toContain("Change what it requires…");
     expect(render({ asked: wanting("own"), build: null, reason: "No result" })).toContain("Change what it requires…");

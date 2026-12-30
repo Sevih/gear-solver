@@ -30,6 +30,7 @@ import {
   CHC_FLOOR, canApply, changesSomething, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
   type ReoptimizeLine, type ReoptimizeOutcome, type ReoptimizeRecord,
 } from "../../lib/presets/reoptimize.js";
+import { MODULE_MISSED_NOTE } from "../../lib/chaos/chaosPick.js";
 import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
 import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
 import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
@@ -315,6 +316,7 @@ function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
   else if (chcFallsShort(line)) out.push(`Falls to ${fmt(line.chcAfter, "%")} CHC in real rolls: below ${CHC_FLOOR}%`);
   else if (line.chcGained) out.push(`Brought to ${CHC_FLOOR}% CHC for its talisman's Chain Points`);
   else if (line.chcKept && o.build) out.push(`CHC kept at ${CHC_FLOOR}%`);
+  if (o.build?.moduleMissed) out.push(MODULE_MISSED_NOTE);
   for (const m of o.lowered ?? []) out.push(`${minText(m, m.to).label} minimum lowered from ${minText(m, m.from).value} to ${minText(m, m.to).value}: what this preset has today`);
   if (canApply(o) && line.gems > 0) out.push("Apply queues these gems in the Worklist; the preset's pieces are held for the presets after it");
   else if (canApply(o) && line.changed > 0) out.push("Apply queues this outfit in the Worklist; its pieces are held for the presets after it");

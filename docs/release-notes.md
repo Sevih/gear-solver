@@ -24,7 +24,7 @@
   come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
 - **The app remembers the gems of your presets.** The game doesn't, so when you apply an outfit in Re-optimize presets, its gems are
   kept here: the preset's card shows them, counts them, and **+ Worklist** queues them. **Forget** goes back to what is socketed.
-- **Optimize preset →** starts from the reco's Chaos reactor and module, and no longer takes the ones a preset ranked above holds.
+- **Optimize preset →** starts from the reco's Chaos reactor and module, and no longer takes the ones a preset ranked above holds. When no free module has the effect asked for, the results say so.
 - **Re-optimize presets leaves alone the pieces of every preset ranked above**, the ones without a reference hero and the ones it solves later included.
 
 ### Gear

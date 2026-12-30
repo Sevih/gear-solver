@@ -6,9 +6,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ChaosEffect, GameData, GearPiece, Inventory, RolledStat } from "@gear-solver/core";
-import { pickChaos, reactorTierScores } from "../src/lib/chaos/chaosPick.js";
-import { precomputeContext } from "../src/lib/solver/engine.js";
-import type { SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
+import { moduleEffectMissed, pickChaos, reactorTierScores } from "../src/lib/chaos/chaosPick.js";
+import { finalizeBuilds, precomputeContext } from "../src/lib/solver/engine.js";
+import type { SolveBuild, SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
 
 const line = (stat: string, value: number, elem = false): RolledStat =>
   (elem
@@ -53,6 +53,14 @@ describe("pickChaos — a module's damage against a target", () => {
   it("without any, the rank goes first as before", () => {
     const pool = [module("a", "X", 1, "CCT_RANGER", null, 1), module("b", "Y", 1, "CCT_RANGER", null, 5)];
     expect(pick(pool, { a: 10, b: 20 })).toEqual(["a"]);
+  });
+});
+
+describe("moduleEffectMissed (R-600)", () => {
+  const prefs = { reactor: [], module: ["A", "B"] };
+  it("a module with none of the effects asked for, never without one asked or without a module", () => {
+    expect([module("m", "C", 1), module("m", "B", 1), undefined].map((m) => moduleEffectMissed(prefs, m))).toEqual([true, false, false]);
+    expect([undefined, { reactor: [["atkPct"]], module: [] }].map((p) => moduleEffectMissed(p, module("m", "C", 1)))).toEqual([false, false]);
   });
 });
 
@@ -147,7 +155,7 @@ const GAME = {
 const GAME_TARGET = { mode: "dimensional-singularity", boss: "b" } as NonNullable<SolveFilters["target"]>;
 
 /** Hero "H" = charId 2000001, a Defender; "O" another hero. */
-function precompute(gear: GearPiece[], filters: Partial<SolveFilters> = {}, priority: Record<string, number> = { atk: 3 }, column?: SolveRequest["column"]) {
+function requestOf(gear: GearPiece[], filters: Partial<SolveFilters> = {}, priority: Record<string, number> = { atk: 3 }, column?: SolveRequest["column"]): SolveRequest {
   const hero = (uid: string) => ({
     uid, charId: 2000001, name: uid, stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
     skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
@@ -158,15 +166,28 @@ function precompute(gear: GearPiece[], filters: Partial<SolveFilters> = {}, prio
     setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
   };
   const h = hero("H");
-  const req: SolveRequest = {
+  return {
     type: "solve", solveId: 1, mode: "score", heroUid: "H", game: GAME, ...(column ? { column } : {}),
     inventory: { characters: [h, hero("O")], gear, presets: [] } as unknown as Inventory,
     userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: h.skills,
     topK: 10, chunkIndex: 0, chunkCount: 1,
     filters: { ...base, ...filters, options: { ...base.options, ...filters.options } },
   };
-  return precomputeContext(req);
 }
+const precompute = (...args: Parameters<typeof requestOf>) => precomputeContext(requestOf(...args));
+
+describe("a result whose module lacks the effect asked for (R-600)", () => {
+  const of = (effect: string) => {
+    const req = requestOf([module("def", "UO_MODULE_DEFFENDER_01", 4)], { chaos: { reactor: [], module: [effect] } });
+    const ctx = { ...precomputeContext(req), req };
+    const build = { pieceUids: [], gemAllocation: { talisman: [], ee: [] }, finalStats: ctx.baseline, ratings: {}, score: 1, cp: 1, upg: 0 } as unknown as SolveBuild;
+    return finalizeBuilds(ctx, [build], "score")[0]!;
+  };
+  it("carries it, with the module taken instead", () => {
+    expect(of("UO_MODULE_DEFFENDER_02")).toMatchObject({ chaosUids: ["def"], moduleMissed: true });
+    expect(of("UO_MODULE_DEFFENDER_01").moduleMissed).toBeUndefined();
+  });
+});
 
 describe("precomputeContext — the solve's Chaos pieces", () => {
   const worn = reactor("worn", [line("defPct", 10)], "H");

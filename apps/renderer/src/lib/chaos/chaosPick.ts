@@ -168,6 +168,14 @@ export interface ChaosPickInput {
   moduleObjective?: (module: GearPiece, reactor: GearPiece | undefined) => number;
 }
 
+/** Whether `module` has none of the effects asked for: every module with one
+ *  is held by a preset above, kept out or not owned (R-600). */
+export const moduleEffectMissed = (prefs: ChaosPrefs | undefined, module: Pick<GearPiece, "chaosEffect"> | undefined): boolean =>
+  !!module && !!prefs?.module.length && !prefs.module.includes(module.chaosEffect?.effect ?? "");
+
+/** What the results and the « Re-optimize presets » window say of it. */
+export const MODULE_MISSED_NOTE = "No free module has the effect asked for: another one was taken";
+
 /** The reactor and the module to wear (each absent when none is available),
  *  reactor first. */
 export function pickChaos({ candidates, heroUid, prefs, reactorObjective, instead, moduleObjective }: ChaosPickInput): GearPiece[] {

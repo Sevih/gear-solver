@@ -374,6 +374,8 @@ export interface SolveBuild {
   cpRef?: CpRef;
   /** The reactor a search tried for the Mins (`SolveRequest.minReactor`). */
   minReactor?: { uid: string };
+  /** Its module has none of the effects asked for (`moduleEffectMissed`). */
+  moduleMissed?: true;
   /** Piece uid → the uids of the pieces equivalent to it (same stats for the
    *  build, `equivalents.ts`) that the solve left out in its favor, only for
    *  the pieces that have some. Filled in by `finalizeBuilds`. */
