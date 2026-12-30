@@ -62,7 +62,7 @@ import { toUiPiece } from "../../design/adapter.js";
 import { toDesignSlot, toEngineSlot } from "../../design/tokens.js";
 import { GearGrid } from "../../design/GearGrid.js";
 import {
-  presetOutfit, filterPresets, localPresetRows, presetClasses, presetGearClass, presetRows, unwearablePieces, type PresetPiece, type PresetRow,
+  presetOutfit, filterPresets, localPresetRows, presetClasses, presetGearClass, presetRows, unwearablePieces, type PresetPiece, type PresetRef, type PresetRow,
 } from "../../lib/presets/presetRows.js";
 import { CLASSES } from "../../lib/gear/overviewStats.js";
 import {
@@ -104,7 +104,7 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { SETTINGS, settingRange } from "../../lib/settings.js";
-import { classMismatchReason, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
+import { classMismatchReason, heroesOnSeveral, presetReferences, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
@@ -253,6 +253,10 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
     const stored = presetHeroesFor(presetHeroes, presetId(row.preset), roster);
     return { row, stored, classes: presetClasses(row, stored, (uid) => heroes.get(uid)?.cls ?? null) };
   }), [rows, presetHeroes, roster, heroes]);
+  const several = useMemo(
+    () => (inventory ? heroesOnSeveral(rows, presetHeroes, presetReferences(rows, presetHeroes, inventory, game)) : undefined),
+    [rows, presetHeroes, inventory, game],
+  );
   const shown = useMemo(() => filterPresets(cards, classFilter), [cards, classFilter]);
   // The preset asked for: its card opens, whatever the class filter hides, and
   // the list scrolls to it once it is rendered.
@@ -437,6 +441,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
             onOptimizePreset={onOptimizePreset}
             presetFilters={presetFilters}
             presetGems={presetGems}
+            several={several?.get(presetId(row.preset))}
             onForgetGems={onForgetGems}
             rule={storedPresetRule(presetRules, presetId(row.preset))}
             onSetRule={onPresetRulesChange ? (rule) => onPresetRulesChange((r) => withPresetRule(r, presetId(row.preset), rule)) : undefined}
@@ -520,8 +525,10 @@ const NO_NUMBER: ReadonlySet<number> = new Set();
 function PresetCard({
   row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset, presetFilters, presetGems, onForgetGems,
   onSetReference, onAddAssociated, onRemoveAssociated,
-  onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER,
+  onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER, several = [],
 }: {
+  /** Its heroes who are on other presets too, and which (`heroesOnSeveral`). */
+  several?: ReadonlyArray<{ uid: string; others: PresetRef[] }>;
   /** The presets whose number shows (`numberedPresets`). */
   numbered?: ReadonlySet<number>;
   /** Just opened from Heroes: its border says which card it is. */
@@ -644,7 +651,7 @@ function PresetCard({
 
       {open && (
         <>
-          {(row.missingCount > 0 || sharedWith.length > 0) && (
+          {(row.missingCount > 0 || sharedWith.length > 0 || several.length > 0) && (
             <div className="flex flex-col gap-1 rounded-md border border-amber-400/30 bg-amber-500/8 px-2 py-1 text-[11px] text-amber-100">
               {row.missingCount > 0 && (
                 <span>{row.missingCount} piece{row.missingCount === 1 ? " is" : "s are"} no longer in your inventory — scores use the remaining pieces.</span>
@@ -654,6 +661,11 @@ function PresetCard({
                   {row.sharedCount} piece{row.sharedCount === 1 ? "" : "s"} shared with {sharedWith.map((r) => presetRefLabel(r, numbered)).join(", ")} — two presets can't be worn at once.
                 </span>
               )}
+              {several.map(({ uid, others }) => (
+                <span key={uid} data-hero-several="" title="Their EE and its gems follow the best-ranked of these presets">
+                  {heroes.get(uid)?.name ?? "A hero"} is also on {others.map((r) => presetRefLabel(r, numbered)).join(", ")} — keep each hero on one preset.
+                </span>
+              ))}
             </div>
           )}
 

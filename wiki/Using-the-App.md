@@ -508,7 +508,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   under its card's **Never use**.
 - **Warnings** — a piece no longer in your inventory (**missing**), or a piece that sits in
   **two** presets (**shared** — two presets can't be worn in the same fight), is marked on the
-  piece and in the card's banner. Empty presets are listed collapsed.
+  piece and in the card's banner. A hero on several presets (reference or associated) is said there too, with the other presets. Empty presets are listed collapsed.
 - **Local presets** — presets kept in GS only, to prepare a preset without touching the game:
   a name (12 characters, the in-game limit) and the 7 pieces, no EE. Make one from an Optimizer
   result (**Save as local preset…**, the Optimizer's hero as its reference) or with **Copy as

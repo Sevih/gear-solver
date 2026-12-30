@@ -80,7 +80,7 @@ import type { MemberSolver } from "../teams/buildTeam.js";
 import { alignToSockets } from "./eeGems.js";
 import { borrowedChaos, buildUids, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, withGearIndex, type GemAllocationPick, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
-import { presetOutfit, unwearablePieces, type PresetRow } from "./presetRows.js";
+import { presetOutfit, unwearablePieces, type PresetRef, type PresetRow } from "./presetRows.js";
 import { withSocketed, type HeldGems } from "./presetGemHolds.js";
 import { presetId } from "./presetId.js";
 import { CLASSES } from "../gear/overviewStats.js";
@@ -138,6 +138,23 @@ export function presetReferences(rows: readonly PresetRow[], presetHeroes: Prese
   const roster = new Set(inventory.characters.map((c) => c.uid));
   const { classOf } = heroLookups(inventory, game);
   return new Map(rows.flatMap((r) => { const uid = reoptimizeHeroOf(r, presetHeroes, roster, classOf); return uid ? [[presetId(r.preset), uid] as const] : []; }));
+}
+
+/** The heroes on more than one in-game preset, reference or associated, by
+ *  preset id, with their other presets (sevih, 30/12: a hero belongs on one).
+ *  Heroes are told apart by uid: two versions of a character are two heroes. */
+export function heroesOnSeveral(rows: readonly PresetRow[], presetHeroes: PresetHeroesMap, references: ReadonlyMap<number, string>): Map<number, Array<{ uid: string; others: PresetRef[] }>> {
+  const on = new Map<string, PresetRef[]>();
+  const heroesOf = (r: PresetRow) => {
+    const id = presetId(r.preset);
+    return new Set([references.get(id), ...(presetHeroes[String(id)]?.associatedUids ?? [])].filter((u) => u != null));
+  };
+  for (const r of rows) for (const uid of heroesOf(r)) on.set(uid, [...(on.get(uid) ?? []), { id: presetId(r.preset), num: r.preset.num, name: r.preset.name }]);
+  return new Map(rows.flatMap((r) => {
+    const id = presetId(r.preset);
+    const several = [...heroesOf(r)].flatMap((uid) => { const others = on.get(uid)!.filter((p) => p.id !== id); return others.length > 0 ? [{ uid, others }] : []; });
+    return several.length > 0 ? [[id, several] as const] : [];
+  }));
 }
 
 /** A roster's class (`CCT_*`, through its fusion) and display name lookups. */
