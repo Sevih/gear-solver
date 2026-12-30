@@ -28,7 +28,7 @@
 - **"Don't take from…" covers gems everywhere**: a preset is no longer offered gems from the Talisman or EE of a hero its filters leave out.
 - **Stop** in Re-optimize presets now cuts the search in progress. What you applied stays.
 - **A hero whose EE is in your bag** is no longer solved without it: it is counted, with its gems, and the app tells you to equip it in the game.
-- **Re-optimize presets is faster when your presets have minimums**, for the same outfits: about three times on the account we measured.
+- **Re-optimize presets is faster when your presets have minimums**, for the same outfits.
 - **A preset can always find its own outfit again**: with no filters of its own, a preset now accepts the main stats its pieces have, not only the
   reco's. When a slot is empty, the message says if it is the main stat.
 - **Re-optimize order** is now in Settings › Presets. Your order is unchanged. The preset count left the Presets header.
