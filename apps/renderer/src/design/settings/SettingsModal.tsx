@@ -115,7 +115,7 @@ interface Props {
 /** Per-tab footer note (left side of the contextual footer). */
 const FOOTER_NOTE: Record<SettingsTab, string> = {
   setup: "Setup checks re-run on each open.",
-  data: "App updates come from GitHub releases; game tables from outerpedia.",
+  data: "App updates come from GitHub releases; game data from outerpedia.",
   solver: "Tuning applies on the next solve; the hero defaults only to heroes without filters of their own.",
   display: "Applied at once.",
   presets: "Applied at once.",

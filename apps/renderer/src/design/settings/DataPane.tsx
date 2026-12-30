@@ -42,7 +42,7 @@ export function DataPane({
       </div>
       <DataAction
         label="Sync game data"
-        description="Fetch the latest game tables published by outerpedia (run after a game patch; a local outerpedia checkout is used when there is one). Auto-runs at launch when they are newer."
+        description="Fetch the latest game data published by outerpedia (run after a game patch; a local outerpedia checkout is used when there is one). Auto-runs at launch when it is newer."
         actionLabel={syncing ? "Syncing…" : "Sync"}
         disabled={syncing}
         onClick={onSync}

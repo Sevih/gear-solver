@@ -14,7 +14,7 @@ Stay focused: every feature should serve that sentence. Defer anything that does
 - **M0 — Capture.** A first one-button pipeline decrypted the game server and wrote account
   JSON (no pinning; XOR key recovered). Since 2026-10-16 the only source is the Steam plugin
   (`tools/capture-steam`), plus the manual file import.
-- **M1 — Data foundation.** Game tables copied to `data/game`, distilled to `data/derived`
+- **M1 — Data foundation.** Game data copied to `data/game`, distilled to `data/derived`
   (`data/build.mjs`, since replaced by outerpedia's `datagen/generators/solver.ts`
   + `data/sync.mjs`). Mappings ItemID→equipment, OptionID→stat (validated vs in-game),
   CharID→character. Engine parses a real inventory with resolved stats.

@@ -847,7 +847,7 @@ incremented wrongly, premature flush.
 
 ### 3.1 In-game tables referenced
 
-The raw source tables live in outerpedia's datamine; the app only ever sees
+The raw source tables live in outerpedia; the app only ever sees
 the 22 derived artifacts, one of them optional (`items.json`, see below). Refreshed **at launch** by `data-sync.ts`
 (`apps/desktop/src`) in two modes:
 - **checkout** (dev / maintainer machine) — copy from a local outerpedia
