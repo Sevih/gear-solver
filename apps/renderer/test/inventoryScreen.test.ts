@@ -167,7 +167,7 @@ describe("InventoryScreen — Scrap and the lineups saved in the game", () => {
     };
     expect(of([])).toEqual({ ids: ["5", "6"], alert: "" });
     expect(of([lineup])).toEqual({ ids: ["6"], alert: "" });
-    expect(of(null)).toEqual({ ids: [], alert: expect.stringContaining("or restart the app") as string });
+    expect(of(null)).toEqual({ ids: [], alert: expect.stringContaining("Restart the app") as string });
   });
 });
 

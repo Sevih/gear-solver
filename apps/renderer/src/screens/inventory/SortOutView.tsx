@@ -76,8 +76,9 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
           </summary>
           To have them read, open in the game:
           <ul className="list-disc pl-5">
-            {neverRead.map((c) => <li key={c.id}><strong className="text-amber-50">{c.name}</strong>: {c.open}</li>)}
+            {neverRead.map((c) => <li key={c.id}><strong className="text-amber-50">{c.name}</strong>: {c.open}{c.during && <>, which only exists during {c.during}</>}</li>)}
           </ul>
+          {neverRead.some((c) => c.during) && <p>If you can&apos;t open it now, check the pieces you use there yourself, and lock them in the game: a locked piece is never offered here.</p>}
         </details>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">

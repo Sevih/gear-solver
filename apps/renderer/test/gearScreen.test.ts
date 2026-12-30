@@ -96,6 +96,8 @@ describe("Scrap: the lineups never read (R-512)", () => {
 
   it("names their modes on Scrap, with the plugin only", () => {
     expect(html("scrap", true)).toContain(line);
+    expect(html("scrap", true)).toContain("only have one while they are running");
+    expect(html("scrap", true, { ...files, lineups_pursuit: null, lineups_world_boss: 1, lineups_guild_raid: 1 } as never)).not.toContain("while they are running");
     expect(html("scrap", false)).not.toContain("Lineups not read yet");
     expect(html("pieces", true)).not.toContain("Lineups not read yet");
     expect(html("scrap", true, { ...files, lineups_world_boss: 1, lineups_guild_raid: 1 } as never)).not.toContain("Lineups not read yet");

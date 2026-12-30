@@ -12,6 +12,7 @@ import { moduleEffectsOfClass } from "../../lib/chaos/chaosPrefs.js";
 import { CHAOS_CLASS_LABEL } from "../../lib/chaos/chaosView.js";
 import { withCopies } from "../../lib/inventory/copies.js";
 import { pieceUses, storedUses, withNeverUsed, withUses } from "../../lib/inventory/pieceUses.js";
+import { LINEUP_CONTENTS } from "../../lib/teams/gameTeams.js";
 import { SortHeader, type FixedSortKey, type SortKey } from "./SortHeader.js";
 import { ItemDetail } from "./ItemDetail.js";
 import { SearchField } from "./SearchField.js";
@@ -740,7 +741,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
             sorted={sortedOut}
             unread={lineups
               ? "Your presets, teams or Worklist couldn't be read: nothing is sorted, a piece you use could be offered."
-              : "The lineups saved in the game couldn't be read: nothing is sorted, a piece you use could be offered. Open the team screens of their modes in the game again, or restart the app."}
+              : "The lineups saved in the game couldn't be read: nothing is sorted, a piece you use could be offered. Restart the app, or open the team screens of their modes in the game again (World Boss and Guild Raid only have one while they are running)."}
             kind={sortKind} onKind={(k) => { setSortKind(k); setSelectedId(null); }}
             group={sortGroup} onGroup={(g) => { setSortGroup(g); setSelectedId(null); }}
             selection={selection} onToggleSelect={onToggleSelect} onTickMany={onTickMany}
@@ -817,12 +818,13 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
           <p role="alert" className="pb-2 text-[11.5px] text-amber-200">
             {lineups
               ? <>Your presets, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.</>
-              : <>The lineups saved in the game couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing. Open the team screens of their modes in the game again, or restart the app.</>}
+              : <>The lineups saved in the game couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing. Restart the app, or open the team screens of their modes in the game again (World Boss and Guild Raid only have one while they are running).</>}
           </p>
         )}
         {scrapMode && uses && lineupsNeverRead.length > 0 && [...gearRules, ...specialRules].some((r) => r.notInPreset) && (
           <p className="pb-2 text-[11px] text-zinc-400">
             Lineups not read yet: {lineupsNeverRead.join(", ")}. Their pieces can be offered here until you open the mode&apos;s team screen in the game.
+            {LINEUP_CONTENTS.some((c) => c.during && lineupsNeverRead.includes(c.name)) && " World Boss and Guild Raid only have one while they are running: until then, check the pieces you use there yourself."}
           </p>
         )}
         {scrapMode && !scrapReady && (

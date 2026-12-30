@@ -70,6 +70,7 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
             key={c.id}
             name={c.name}
             open={c.open}
+            during={c.during}
             icon={game?.teamBosses?.modes.find((m) => m.id === c.mode)?.icon ?? null}
             lineups={lineups.filter((l) => l.content === c.id)}
             {...{ game, heroes, pieceByUid, inRoster, onImportLineup }}
@@ -82,9 +83,10 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
 
 /** One content's lineups, folded under its name; how to get them when there
  *  are none. */
-function ContentLineups({ name, open, icon, lineups, inRoster, ...rest }: {
+function ContentLineups({ name, open, during, icon, lineups, inRoster, ...rest }: {
   name: string;
   open: string;
+  during: string | null;
   icon: string | null;
   lineups: readonly Lineup[];
   inRoster: (uids: ReadonlyArray<string | null | undefined>) => boolean;
@@ -104,7 +106,7 @@ function ContentLineups({ name, open, icon, lineups, inRoster, ...rest }: {
       </summary>
       <div className="flex flex-col gap-2 border-t border-white/7 px-3 py-2.5">
         {rows.length === 0 ? (
-          <p className="text-[11.5px] text-zinc-400">{`Open ${open} in the game, with the capture plugin up to date (Settings › Setup): the lineups you saved there show here.`}</p>
+          <p className="text-[11.5px] text-zinc-400">{`Open ${open} in the game${during ? ` (it only exists during ${during})` : ""}, with the capture plugin up to date (Settings › Setup): the lineups you saved there show here.`}</p>
         ) : rows.map(({ lineup, boss }) => (
           <LineupRow key={lineup.id} lineup={lineup} boss={boss} canImport={inRoster(lineup.teams.flatMap((t) => t.heroes.map((h) => h?.uid)))} {...rest} />
         ))}

@@ -32,6 +32,7 @@
   shows at a time; click a piece to compare it line by line with the better ones. Modules are lined up by class and effect, those you keep next to the extra ones.
   A piece you wear, locked, use anywhere or put an Astral Prism in is never offered, and nothing is ticked for you.
   When the app hasn't read a mode's lineups yet, an alert at the top names the mode; open it for the screen to visit in the game.
+  World Boss and Guild Raid only have that screen while they are running: until then, check the pieces you use there yourself.
 - **Teams you haven't saved yet keep their pieces**: Sort out and Scrap's "Not in a preset" no longer offer them.
 
 ## [2.12.0] — 2026-12-28

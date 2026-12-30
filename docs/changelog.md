@@ -26,6 +26,7 @@
 - ✅ Présentation refaite (sevih, 19:28) : tuiles compactes pour les réacteurs ; modules rangés par classe et effet, les copies gardées à côté de celles en trop, à cocher par rangée. Au clic, le panneau de gauche (`SortOutPanel`) compare la pièce aux meilleures, ligne à ligne (`lib/inventory/sortOutRows.ts`). Reactors et Modules comptent les pièces proposées. Règles inchangées.
 - ✅ Usages pas tous lus : rien n'est trié, l'onglet dit pourquoi. Ligne, rang ou effet inconnu : *Keep*.
 - ✅ Lineups d'un mode jamais lus : le tri continue, une alerte ambre d'une ligne en tête nomme le mode et le risque ; dépliée, l'écran à ouvrir en jeu (R-595).
+  Elle dit aussi que l'écran du World Boss et du Guild Raid n'existe que pendant une saison, et quoi faire en attendant (Scrap et Teams de même).
 - ✅ Les équipes pas encore enregistrées (`gs.teams.drafts`) protègent leurs pièces, ici et dans Gear › Scrap (`pieceUses.ts`, « Unsaved team »).
 - ✅ Les règles de Gear › Scrap ne changent pas : l'Astral Prism protège une pièce dans `sortOut.ts` seulement, pas dans `inUse`, que ces règles lisent.
 
