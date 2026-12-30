@@ -40,7 +40,7 @@ import type { InventoryDrill } from "./screens/inventory/InventoryScreen.js";
 import { loadExcludedPieces, persistExcludedPieces, toggleExcludedPiece } from "./lib/storage/excludedPieces.js";
 import { onSaveFailed, SAVE_FAILED } from "./lib/storage/saveLocal.js";
 import { onDataPruned, reconcileDataHash } from "./lib/storage/dataHash.js";
-import { loadPresetGems, persistPresetGems, withAppliedGems, withPresetGems, type PresetGemsMap } from "./lib/storage/presetGems.js";
+import { loadPresetGems, persistPresetGems, withAppliedGems, withAssociatedGems, withPresetGems, type PresetGemsMap } from "./lib/storage/presetGems.js";
 import { cloneFilters, loadHeroFilters, persistHeroFilters, withHeroFilters, type HeroFiltersMap } from "./lib/storage/heroFilters.js";
 import { loadTeams, persistTeams } from "./lib/storage/teams.js";
 import { looseGemsIn, retainBuild, setMemberFilters, updateTeam, withLooseGems, type Team, type TeamBuild } from "./lib/teams/teams.js";
@@ -369,6 +369,7 @@ export function App() {
     // That preset's entry alone: the others are settled when read (`presetGems`),
     // never written back against a capture that may be another account's (R-609).
     onKeepGems: (preset, heroUid, gems) => setPresetGems((m) => withAppliedGems(m, preset, heroUid, gems)),
+    onKeepAssociatedGems: (preset, heroUid, gems) => setPresetGems((m) => withAssociatedGems(m, preset, heroUid, gems)),
     onKeepFilters: (key, filters) => setPresetFilters((m) => withHeroFilters(m, key, filters)),
   });
   // One pass at a time (Build team, Re-optimize presets), none while the

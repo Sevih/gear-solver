@@ -30,7 +30,7 @@ import { presetBlockedUids, presetHoldersOf, presetHolds, withoutPresets } from 
 import { borrowedChaos, evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { cloneFilters, filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
-import type { PresetGems, PresetGemsMap } from "../../lib/storage/presetGems.js";
+import type { PieceGems, PresetGems, PresetGemsMap } from "../../lib/storage/presetGems.js";
 import { gemsLeftTo, heldGemIds, heldGemsAgainst, onExcludedHero, presetGemHolds, type HeldGems } from "../../lib/presets/presetGemHolds.js";
 import { associatedEeGems } from "../../lib/presets/associatedGems.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
@@ -90,6 +90,9 @@ interface ReoptimizeInput {
   /** Keep the gems of an applied outfit for its preset, in place of its former
    *  ones; null: it sets none. */
   onKeepGems?: (preset: Preset, heroUid: string, gems: PresetGems | null) => void;
+  /** Keep those of its associated heroes alone: its outfit doesn't change, and
+   *  what is stored for its reference stays (`presetGems` here is settled). */
+  onKeepAssociatedGems?: (preset: Preset, heroUid: string, associated: Record<string, PieceGems>) => void;
 }
 
 export function useReoptimizePresets(input: ReoptimizeInput) {
@@ -184,12 +187,12 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       const line = reoptimizeLine(o, rowOf.get(o.presetNum), evalCtx);
       const associated = o.associated ?? [];
       if (o.build) appliedHolds.set(o.presetNum, [...referenceHolds(o, line), ...associated.map((a) => ({ preset: o.presetNum, uid: a.uid, gems: a.gems, associated: true as const }))]);
-      // Only its associated heroes change: the reference's gems stay as kept.
-      const { associated: _former, ...kept } = presetGems[key] ?? {};
-      const gems = changesReference(line) ? o.build && presetGemsOf(o.build, inventory) : kept;
-      const all = { ...gems, ...(associated.length > 0 ? { associated: Object.fromEntries(associated.map((a) => [a.heroUid, { uid: a.uid, gems: a.gems }])) } : {}) };
-      const some = Object.keys(all).length > 0;
-      if (some || line.changed > 0) inputs.current.onKeepGems?.(preset, o.heroUid, some ? all : null);
+      const theirs = Object.fromEntries(associated.map((a) => [a.heroUid, { uid: a.uid, gems: a.gems }]));
+      const gems = o.build && presetGemsOf(o.build, inventory);
+      if (changesReference(line)) {
+        const all = { ...gems, ...(associated.length > 0 ? { associated: theirs } : {}) };
+        inputs.current.onKeepGems?.(preset, o.heroUid, Object.keys(all).length > 0 ? all : null);
+      } else if (associated.length > 0) inputs.current.onKeepAssociatedGems?.(preset, o.heroUid, theirs);
       if (o.edited && o.asked && keepFiltersRef.current) inputs.current.onKeepFilters?.(key, o.asked);
     };
     const recoOf = passRecos(() => inputs.current.notify("outerpedia's reco couldn't be loaded: the presets it was needed for are solved from their current pieces alone, each says so"));

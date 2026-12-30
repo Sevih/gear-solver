@@ -10,7 +10,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import { presetWorklistFor } from "../src/lib/presets/presetWorklist.js";
 import { judgeOutfit, presetGemsOf, reoptimizeEntry, reoptimizeLine, type ReoptimizeOutcome } from "../src/lib/presets/reoptimize.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
-import { associatedGemsFor, withAppliedGems, isReadablePresetGems, loadPresetGems, persistPresetGems, PRESET_GEMS_KEY, presetGemsFor, withPresetGems } from "../src/lib/storage/presetGems.js";
+import { associatedGemsFor, withAppliedGems, withAssociatedGems, isReadablePresetGems, loadPresetGems, persistPresetGems, PRESET_GEMS_KEY, presetGemsFor, withPresetGems } from "../src/lib/storage/presetGems.js";
 import { gemsText } from "../src/lib/worklist/changes.js";
 import { GAME, INV, SLOTS } from "./abfInventory.js";
 
@@ -120,6 +120,13 @@ describe("the associated heroes' EE gems", () => {
     store.set(PRESET_GEMS_KEY, JSON.stringify({ "4:H": { associated: { Z, Y: { uid: 3 } } }, "5:H": { associated: { Y: 1 } } }));
     expect(loadPresetGems()).toEqual({ "4:H": { associated: { Z } } });
     expect(isReadablePresetGems({ associated: { Z } })).toBe(true);
+  });
+  it("applied alone: what is stored for the reference stays, not what is left of it today", () => {
+    const g = { talisman: { uid: "t", gems: [HIGH, HIGH] }, associated: { Y: Z } };
+    expect(withAssociatedGems({ "4:H": g, "5:H": g }, preset, "H", { Z })).toEqual({ "4:H": { talisman: g.talisman, associated: { Z } }, "5:H": g });
+    expect(withAssociatedGems({}, preset, "H", { Z })).toEqual({ "4:H": { associated: { Z } } });
+    // App's stored map, not the settled one the pass reads.
+    expect(readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8")).toContain("onKeepAssociatedGems: (preset, heroUid, gems) => setPresetGems((m) => withAssociatedGems(m, preset, heroUid, gems)),");
   });
   it("under the reference's entry, for the EE they were chosen for", () => {
     const map = { "4:H": { associated: { Z } } };

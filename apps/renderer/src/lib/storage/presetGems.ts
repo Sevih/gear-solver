@@ -79,6 +79,13 @@ export function withAppliedGems(map: PresetGemsMap, preset: Pick<Preset, "num" |
   return gems ? { ...rest, [presetFiltersKey(preset, heroUid)]: gems } : rest;
 }
 
+/** The map once only the associated heroes' gems of `preset` are applied: what
+ *  is kept on its reference hero `heroUid` stays as stored. */
+export function withAssociatedGems(map: PresetGemsMap, preset: Pick<Preset, "num" | "presetType">, heroUid: string, associated: Record<string, PieceGems>): PresetGemsMap {
+  const key = presetFiltersKey(preset, heroUid);
+  return { ...map, [key]: { ...map[key], associated } };
+}
+
 /** The gems kept for `preset` on `heroUid`, for the slots whose piece is still
  *  among `pieces` (the preset's, and the hero's EE); null when none is. */
 export function presetGemsFor(
