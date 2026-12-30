@@ -189,10 +189,11 @@ describe("PresetsScreen, Expand all", () => {
     expect(html).toContain("shared with #4 heal, #3, Tank — two");
   });
 
-  it("no sort and no rank on the cards; the order is in Settings › Presets", () => {
+  it("no sort, no rank and no preset count; the order is in Settings › Presets", () => {
     const html = render();
     expect(html).not.toContain('aria-label="Sort presets"');
     expect(html).not.toContain("Rank — 1 = highest");
     expect(html).not.toContain("Re-optimize order");
+    expect(html).not.toMatch(/\d+ total/);
   });
 });
