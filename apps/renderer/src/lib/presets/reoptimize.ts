@@ -132,6 +132,13 @@ export function reoptimizeHeroOf(
   return heroUid && roster.has(heroUid) ? heroUid : null;
 }
 
+/** Each in-game preset's reference hero (`reoptimizeHeroOf`), by preset id. */
+export function presetReferences(rows: readonly PresetRow[], presetHeroes: PresetHeroesMap, inventory: Pick<Inventory, "characters">, game: Pick<GameData, "characters"> | null): Map<number, string> {
+  const roster = new Set(inventory.characters.map((c) => c.uid));
+  const { classOf } = heroLookups(inventory, game);
+  return new Map(rows.flatMap((r) => { const uid = reoptimizeHeroOf(r, presetHeroes, roster, classOf); return uid ? [[presetId(r.preset), uid] as const] : []; }));
+}
+
 /** A roster's class (`CCT_*`, through its fusion) and display name lookups. */
 export function heroLookups(inventory: Pick<Inventory, "characters">, game: Pick<GameData, "characters"> | null): {
   classOf: (heroUid: string) => string | null; nameOf: (heroUid: string) => string;

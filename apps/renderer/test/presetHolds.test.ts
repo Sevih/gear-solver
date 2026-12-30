@@ -48,6 +48,22 @@ describe("the reactor and the module", () => {
   });
 });
 
+describe("a preset without a reactor or a module: those its hero wears (R-599)", () => {
+  const gear = [{ ...piece("r1", "chaosReactor"), equippedBy: "A" }, { ...piece("m1", "chaosModule"), equippedBy: "A" }, piece("r9", "chaosReactor")] as GearPiece[];
+  // 1 holds a reactor, no module; 2 is another preset of A; 3 is B's.
+  const h = presetHolds({ gear, presets: [preset(1, [], { chaosUids: ["r9", "0"] }), preset(2, []), preset(3, []), preset(4, [])] }, { 1: 1, 2: 2, 3: 3 }, new Map([[1, "A"], [2, "A"], [3, "B"]]));
+  it("held from the presets below of the other heroes, a hero's own next preset aside (R-589)", () => {
+    expect([1, 2, 3, 4].map((n) => blocked(h, n))).toEqual([[], ["r9"], ["m1", "r1", "r9"], ["m1", "r1", "r9"]]);
+  });
+  it("the first preset alone holds only the slot it leaves empty; decided in the pass, none", () => {
+    expect(blocked(withoutPresets(h, new Set([2])), 3)).toEqual(["m1", "r9"]);
+    expect(blocked(withoutPresets(h, new Set([1, 2])), 3)).toEqual([]);
+  });
+  it("without the reference heroes: the presets' own pieces only", () => {
+    expect(blocked({ holders: h.holders, rank: h.rank }, 3)).toEqual(["r9"]);
+  });
+});
+
 describe("presetBlockedUids", () => {
   // Ranks 1..4, preset 9 unranked; one piece each.
   const P = [preset(1, ["a"]), preset(2, ["b"]), preset(3, ["c"]), preset(4, ["d"]), preset(9, ["u"])];

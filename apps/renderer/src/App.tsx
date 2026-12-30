@@ -48,7 +48,8 @@ import { teamPassivesReader } from "./lib/teams/teamPassives.js";
 import { teamWorklistNotice, upsertWorklistEntries } from "./lib/teams/teamWorklist.js";
 import { useTeamBuild } from "./screens/teams/useTeamBuild.js";
 import { useReoptimizePresets } from "./screens/presets/useReoptimizePresets.js";
-import type { PresetRules } from "./lib/presets/reoptimize.js";
+import { presetReferences, type PresetRules } from "./lib/presets/reoptimize.js";
+import { presetRows } from "./lib/presets/presetRows.js";
 import { filterDefaults, type SolverFilters } from "./lib/solver/builderFilters.js";
 import { createOnboardingGate } from "./lib/onboarding.js";
 import type { BuilderPatch } from "./lib/presets/optimize.js";
@@ -303,7 +304,7 @@ export function App() {
   // each imported inventory — the Builder reads them without Presets opened.
   useRankDefaults({ inventory: inv, presetRank: ownPresetRank, onPresetRankChange: setOwnPresetRank, setPresetRules, setPresetHeroes });
   // The presets' pieces with their ranks, for the solver.
-  const solverPresetHolds = useMemo(() => (inv ? presetHolds(inv, presetRank) : undefined), [inv, presetRank]);
+  const solverPresetHolds = useMemo(() => (inv ? presetHolds(inv, presetRank, presetReferences(presetRows(inv), presetHeroes, inv, game)) : undefined), [inv, presetRank, presetHeroes, game]);
   // Pending (not-yet-applied) gear changes across all queued builds — the
   // Worklist tab badge.
   const worklistRemaining = useMemo(() => remainingChangeCount(worklist, inv, equipped), [worklist, inv, equipped]);

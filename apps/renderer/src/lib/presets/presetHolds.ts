@@ -12,9 +12,13 @@
  * ranks, `excludedPieceUids`, `worklistClaims`), which are unchanged. Pieces
  * only: the gem pool ignores the presets (`buildGemPool`).
  *
+ * A preset without a reactor or a module of its own is read with those its
+ * reference hero wears: it holds them too, except from that hero's other
+ * presets, read with them as well (R-589, R-599).
+ *
  * Pure: the table is plain JSON (it rides in the solve request to the workers).
  */
-import { comparePresets, type Inventory, type Preset } from "@gear-solver/core";
+import { comparePresets, isChaosSlot, type Inventory, type Preset } from "@gear-solver/core";
 import { isLowerPriority, rankOrder } from "../storage/rankPriority.js";
 import type { PresetRank } from "../storage/presetPriority.js";
 import { presetId } from "./presetId.js";
@@ -23,12 +27,18 @@ import { isEmptyUid } from "./presetRows.js";
 export interface PresetHolds {
   /** pieceUid → ids (`presetId`) of the presets holding it (EE and empty slots left out). */
   holders: Record<string, number[]>;
+  /** pieceUid → ids of the presets read with it through their hero: a Chaos
+   *  slot they leave empty. Absent = none. */
+  borrowers?: Record<string, number[]>;
+  /** Preset id (as a string) → its reference hero (`presetReferences`). */
+  heroes?: Record<string, string>;
   /** Preset ranks (`gs.presets.rank`, key = id as a string). */
   rank: PresetRank;
 }
 
-/** The holds table of an inventory's presets, with their ranks. */
-export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank: PresetRank): PresetHolds {
+/** The holds table of an inventory's presets, with their ranks; `heroOf`:
+ *  each preset's reference hero, for the Chaos pieces it counts on them. */
+export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank: PresetRank, heroOf?: ReadonlyMap<number, string>): PresetHolds {
   const slotByUid = new Map(inventory.gear.map((g) => [g.uid, g.slot] as const));
   const holders: Record<string, number[]> = {};
   for (const p of inventory.presets) {
@@ -39,13 +49,22 @@ export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank
       if (!list.includes(id)) list.push(id);
     }
   }
-  return { holders, rank };
+  if (!heroOf?.size) return { holders, rank };
+  const borrowers: Record<string, number[]> = {};
+  const wornChaos = inventory.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy);
+  for (const p of inventory.presets) {
+    const id = presetId(p);
+    const own = new Set((p.chaosUids ?? []).map((u) => slotByUid.get(u)));
+    for (const g of wornChaos) if (g.equippedBy === heroOf.get(id) && !own.has(g.slot)) (borrowers[g.uid] ??= []).push(id);
+  }
+  return { holders, borrowers, heroes: Object.fromEntries(heroOf), rank };
 }
 
 /** `holds` without the presets `ids`: « Re-optimize presets » holds the pieces
- *  of those it goes through itself. */
+ *  of those decided in the pass itself. */
 export function withoutPresets(holds: PresetHolds, ids: ReadonlySet<number>): PresetHolds {
-  return { ...holds, holders: Object.fromEntries(Object.entries(holds.holders).map(([uid, nums]) => [uid, nums.filter((n) => !ids.has(n))])) };
+  const without = (by: Record<string, number[]>) => Object.fromEntries(Object.entries(by).map(([uid, nums]) => [uid, nums.filter((n) => !ids.has(n))]));
+  return { ...holds, holders: without(holds.holders), ...(holds.borrowers ? { borrowers: without(holds.borrowers) } : {}) };
 }
 
 /** True when preset `holder` keeps its pieces away from a solve aimed at
@@ -66,6 +85,10 @@ export function presetBlockedUids(holds: PresetHolds | undefined, targetNum: num
   if (target == null) return out;
   for (const [uid, nums] of Object.entries(holds.holders)) {
     if (nums.some((n) => blocks(holds, n, target))) out.add(uid);
+  }
+  const heroOf = (n: number) => holds.heroes?.[String(n)];
+  for (const [uid, nums] of Object.entries(holds.borrowers ?? {})) {
+    if (nums.some((n) => heroOf(n) !== heroOf(target) && blocks(holds, n, target))) out.add(uid);
   }
   return out;
 }

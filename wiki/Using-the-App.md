@@ -502,7 +502,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   set another order: drag the ⠿ handle (or ↑ / ↓ on it) to reorder, ✕ to unrank. The button then
   turns amber, **≠ preset order**, while the two orders differ.
   **Optimize preset →** never takes a piece from a preset ranked above or equal to it, Chaos reactor and
-  module included (unranked counts as lowest). A rank holds pieces, not gems: the gems on a higher-ranked preset's Talisman
+  module included (unranked counts as lowest). A preset without a reactor or module of its own holds those its reference hero wears. A rank holds pieces, not gems: the gems on a higher-ranked preset's Talisman
   can still be proposed, in the Optimizer as in the EE gems
   here. In the Optimizer, a proposed piece that sits in another preset says **preset ‹name›**
   under its card's **Never use**.

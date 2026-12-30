@@ -20,7 +20,7 @@ import { presetOutfit, presetRows, type PresetRow } from "../../lib/presets/pres
 import { asksForRogueCharm, critChainTalismans } from "../../lib/presets/rogueCharm.js";
 import { lowerMins } from "../../lib/presets/reoptimizeMins.js";
 import {
-  chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, presetGemsOf, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
+  chcFloorFilters, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, presetGemsOf, presetReferences, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
   type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -138,7 +138,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     keepFiltersRef.current = true;
     setRunId((n) => n + 1);
     const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
-    const holds = presetHolds(inventory, presetRank);
+    const holds = presetHolds(inventory, presetRank, presetReferences(rows, loadPresetHeroes(), inventory, game));
     const excluded = new Set(excludedPieces);
     const savedBuilds = loadSavedBuilds();
     // The window's footing (real rolls, the hero's evaluation): the pass
