@@ -157,6 +157,13 @@ export function heroesOnSeveral(rows: readonly PresetRow[], presetHeroes: Preset
   }));
 }
 
+/** The heroes on an in-game preset other than `preset`, reference or associated:
+ *  not offered as associated on its card (sevih, 30/12). */
+export function heroesElsewhere(preset: number, rows: readonly PresetRow[], presetHeroes: PresetHeroesMap, references: ReadonlyMap<number, string>): Set<string> {
+  return new Set(rows.map((r) => presetId(r.preset)).filter((id) => id !== preset)
+    .flatMap((id) => [references.get(id), ...(presetHeroes[String(id)]?.associatedUids ?? [])]).filter((u) => u != null));
+}
+
 /** A roster's class (`CCT_*`, through its fusion) and display name lookups. */
 export function heroLookups(inventory: Pick<Inventory, "characters">, game: Pick<GameData, "characters"> | null): {
   classOf: (heroUid: string) => string | null; nameOf: (heroUid: string) => string;

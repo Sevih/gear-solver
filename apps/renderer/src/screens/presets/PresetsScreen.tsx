@@ -105,7 +105,7 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { SETTINGS, settingRange } from "../../lib/settings.js";
-import { classMismatchReason, heroesOnSeveral, presetReferences, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
+import { classMismatchReason, heroesElsewhere, heroesOnSeveral, presetReferences, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
@@ -285,10 +285,8 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
       });
     }));
   }, [ctx, inventory, game, rows, presetHeroes, presetRank, presetFilters, presetGems]);
-  const several = useMemo(
-    () => (inventory ? heroesOnSeveral(rows, presetHeroes, presetReferences(rows, presetHeroes, inventory, game)) : undefined),
-    [rows, presetHeroes, inventory, game],
-  );
+  const references = useMemo(() => (inventory ? presetReferences(rows, presetHeroes, inventory, game) : undefined), [rows, presetHeroes, inventory, game]);
+  const several = useMemo(() => (references ? heroesOnSeveral(rows, presetHeroes, references) : undefined), [rows, presetHeroes, references]);
   const shown = useMemo(() => filterPresets(cards, classFilter), [cards, classFilter]);
   // The preset asked for: its card opens, whatever the class filter hides, and
   // the list scrolls to it once it is rendered.
@@ -474,6 +472,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
             presetFilters={presetFilters}
             presetGems={presetGems}
             several={several?.get(presetId(row.preset))}
+            elsewhere={references && heroesElsewhere(presetId(row.preset), rows, presetHeroes, references)}
             eeProposals={eeProposals}
             onForgetGems={onForgetGems}
             rule={storedPresetRule(presetRules, presetId(row.preset))}
@@ -558,12 +557,14 @@ const NO_NUMBER: ReadonlySet<number> = new Set();
 function PresetCard({
   row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset, presetFilters, presetGems, onForgetGems,
   onSetReference, onAddAssociated, onRemoveAssociated,
-  onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER, several = [], eeProposals,
+  onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER, several = [], elsewhere, eeProposals,
 }: {
   /** `eeGemProposals` of the in-game cards. */
   eeProposals?: ReadonlyMap<string, EeGems | null>;
   /** Its heroes who are on other presets too, and which (`heroesOnSeveral`). */
   several?: ReadonlyArray<{ uid: string; others: PresetRef[] }>;
+  /** The heroes of the other presets (`heroesElsewhere`): not offered as associated. */
+  elsewhere?: ReadonlySet<string>;
   /** The presets whose number shows (`numberedPresets`). */
   numbered?: ReadonlySet<number>;
   /** Just opened from Heroes: its border says which card it is. */
@@ -618,8 +619,8 @@ function PresetCard({
   const mismatchOf = (uid: string) => (local ? null : classMismatchReason(row, heroes.get(uid)?.name ?? "This hero", heroes.get(uid)?.cls ?? null));
   const referenceMismatch = stored.referenceUid ? mismatchOf(stored.referenceUid) : null;
   const associatedUids = stored.associatedUids.filter((u) => u !== referenceUid);
-  // Associated heroes: the same class rule as the reference (sevih 16/12).
-  const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));
+  // Associated heroes: the same class rule as the reference (sevih 16/12), and on no other preset (30/12).
+  const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && !elsewhere?.has(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));
   const sharedWith = [...new Map(pieces.flatMap((p) => p.sharedWith).map((r) => [r.id, r])).values()];
 
   return (

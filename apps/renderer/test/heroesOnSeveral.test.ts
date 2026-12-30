@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Character, GameData, GearPiece, Inventory, Preset } from "@gear-solver/core";
-import { heroesOnSeveral, presetReferences } from "../src/lib/presets/reoptimize.js";
+import { heroesElsewhere, heroesOnSeveral, presetReferences } from "../src/lib/presets/reoptimize.js";
 import { presetRows } from "../src/lib/presets/presetRows.js";
 import type { PresetHeroesMap } from "../src/lib/storage/presetHeroes.js";
 import { PresetsScreen } from "../src/screens/presets/PresetsScreen.js";
@@ -27,6 +27,14 @@ describe("heroesOnSeveral", () => {
   it("reference or associated alike, with the other presets; a preset gone from the game counts for nothing", () => {
     expect(severalOf({ 1: on("d1"), 2: on("d2", "l", "d1"), 3: on("l", "l"), 23: on("l") })).toEqual([[1, [["d1", [2]]]], [2, [["l", [3]], ["d1", [1]]]], [3, [["l", [2]]]]]);
   });
+});
+
+it("heroesElsewhere: the references, picked or read from the wearer, and the associated of the other presets", () => {
+  const worn = { ...inventory, gear: inventory.gear.map((g) => (g.uid === "w3" ? { ...g, equippedBy: "l" } : g)) } as Inventory;
+  const its = presetRows(worn);
+  const heroes = { 1: on("d1"), 2: on("d2", "d1"), 23: on("d2") };
+  const of = (n: number) => [...heroesElsewhere(n, its, heroes, presetReferences(its, heroes, worn, null))].sort();
+  expect([of(1), of(2), of(3)]).toEqual([["d1", "d2", "l"], ["d1", "l"], ["d1", "d2"]]);
 });
 
 it("the card names the hero in full and the other presets", () => {
