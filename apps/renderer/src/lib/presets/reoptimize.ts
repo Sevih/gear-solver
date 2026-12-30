@@ -32,8 +32,8 @@
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
  * - Pieces: never the never-use pieces, those an
  *   unapplied Worklist entry claims for another hero, nor those an earlier
- *   preset of the pass keeps, nor those of a better-ranked preset the pass
- *   leaves out (no reference hero). The other pieces are open, whoever wears them
+ *   preset of the pass keeps, nor those of a better-ranked preset it leaves
+ *   out (no reference hero) or comes to later. The other pieces are open, whoever wears them
  *   today: a preset is an outfit, not a loadout (scope "all", as « Build
  *   team »).
  * - Pick: each preset's rule (`pickRule.ts`), its own or the class default of
@@ -367,9 +367,10 @@ export interface ReoptimizePass {
    *  them; kept from the other heroes only, since the hero's other presets are
    *  read with them too. */
   borrowed?: (t: ReoptimizeTarget) => readonly GearPiece[];
-  /** The pieces kept from preset `t` by the presets ranked above it that the
-   *  pass doesn't go through. */
-  heldAbove?: (t: ReoptimizeTarget) => Iterable<string>;
+  /** The pieces kept from preset `t` by the presets ranked above it, but for
+   *  those `decided` in the pass: the ones it leaves out, and the ones it comes
+   *  to later, since it goes by hero first (R-598). */
+  heldAbove?: (t: ReoptimizeTarget, decided: ReadonlySet<number>) => Iterable<string>;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged; `edited`: those the player set in the window instead), null
    *  when they can't be made (with the reason). `asked`: the same as the window
@@ -398,6 +399,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
   /** Heroes applied so far → the preset applied for them (queued in the
    *  Worklist, or already worn: either way one preset per hero, R-163). */
   const appliedHeroes = new Map<string, string>();
+  const decided = new Set<number>();
   const out: ReoptimizeRecord[] = [];
   for (let i = 0; i < pass.targets.length; i++) {
     if (pass.shouldStop()) break;
@@ -419,7 +421,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       if ("reason" in made) {
         outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
       } else {
-        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept, ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid), ...(pass.heldAbove?.(t) ?? [])]);
+        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept, ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid), ...(pass.heldAbove?.(t, decided) ?? [])]);
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
           exclusion, gemReserved: new Set(pass.excluded), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
@@ -487,6 +489,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       for (const u of current) kept.add(u);
       for (const u of borrowed) keptOnHero.set(u, t.heroUid);
     }
+    decided.add(t.presetNum);
     const record: ReoptimizeRecord = { ...outcome, decision };
     out.push(record);
     pass.onDone?.(record);

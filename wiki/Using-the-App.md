@@ -564,7 +564,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   hero). The window shows the presets as they were when the pass started; Apply's Worklist entry is made
   against what the hero wears when you click it. A preset
   never takes a piece that a preset before it keeps (the new outfit you applied, or the one you
-  skipped), that a preset ranked above without a reference hero holds, or that a Worklist entry holds for another hero. **Stop** ends the pass
+  skipped), that a preset ranked above holds (one without a reference hero, or one solved later, included), or that a Worklist entry holds for another hero. **Stop** ends the pass
   (after the preset being solved); what you applied stays in the Worklist. A summary then lists every
   preset: applied, already worn, skipped, no outfit, or not reached. Nothing is written to the game:
   once the hero wears the new outfit, save the preset again in-game, or the next pass starts from the

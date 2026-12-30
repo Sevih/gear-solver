@@ -25,7 +25,7 @@
 - **The app remembers the gems of your presets.** The game doesn't, so when you apply an outfit in Re-optimize presets, its gems are
   kept here: the preset's card shows them, counts them, and **+ Worklist** queues them. **Forget** goes back to what is socketed.
 - **Optimize preset →** starts from the reco's Chaos reactor and module, and no longer takes the ones a preset ranked above holds.
-- **Re-optimize presets leaves alone the pieces of a preset ranked above that has no reference hero.**
+- **Re-optimize presets leaves alone the pieces of every preset ranked above**, the ones without a reference hero and the ones it solves later included.
 
 ### Gear
 - **New tab, Sort out** (Gear › Pieces, next to Special Gear): your Chaos reactors and modules sorted into what can be dissolved

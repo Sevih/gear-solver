@@ -169,6 +169,30 @@ describe("a preset ranked above that the pass leaves out", () => {
   });
 });
 
+describe("a preset ranked above that the pass comes to later (R-598)", () => {
+  // P1 and P3 of one hero, P2 of another in between: gone through P1, P3, P2.
+  const outfit = OUTFIT.map(pieceOf);
+  const presets = [["rWorn"], ["rNew", "mNew"], ["mWorn"]].map((chaosUids, i) => ({ num: i + 1, name: `P${i + 1}`, itemUids: [outfit[i]!.uid], chaosUids, favorite: false, presetType: 0, sortOrder: 0 }));
+  const holds = presetHolds({ gear, presets }, { 1: 1, 2: 2, 3: 3 });
+  const run = async (answers: Array<"apply" | "skip">) => {
+    const calls: Array<string[]> = [];
+    await runPresetsReoptimize({
+      targets: [[1, "H"], [3, "H"], [2, "other"]].map(([n, heroUid]) => ({ presetNum: n as number, presetName: `P${n}`, heroUid: heroUid as string, rule: "dmg" as const })),
+      excluded: new Set(), presetPieces: new Map(presets.map((p) => [p.num, [...p.itemUids, ...p.chaosUids].map(pieceOf)])),
+      heldAbove: (t, decided) => presetBlockedUids(withoutPresets(holds, decided), t.presetNum),
+      filtersOf: async () => ({ filters: filterDefaults("disable", false) }),
+      solve: async (req) => { calls.push([...req.exclusion].sort()); return { build: null, reason: "x" }; },
+      decide: () => answers.shift() ?? "skip", shouldStop: () => false,
+    });
+    return calls;
+  };
+  it("P1 skipped, P3 can't take the pieces of P2, solved after it", async () => {
+    const [first, third] = await run(["skip"]);
+    expect(first).toEqual([]);
+    expect(third).toEqual([outfit[0]!.uid, outfit[1]!.uid, "mNew", "rNew", "rWorn"].sort());
+  });
+});
+
 describe("a preset without Chaos pieces, read with those its hero wears", () => {
   const run = async (heroes: [string, string], builds: string[][], first: "apply" | "skip") => {
     const calls: MemberSolveRequest[] = [];

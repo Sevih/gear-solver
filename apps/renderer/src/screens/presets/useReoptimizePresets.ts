@@ -138,7 +138,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     keepFiltersRef.current = true;
     setRunId((n) => n + 1);
     const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
-    const outside = withoutPresets(presetHolds(inventory, presetRank), new Set(targets.map((t) => t.presetNum)));
+    const holds = presetHolds(inventory, presetRank);
     const excluded = new Set(excludedPieces);
     const savedBuilds = loadSavedBuilds();
     // The window's footing (real rolls, the hero's evaluation): the pass
@@ -185,7 +185,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           }),
           presetPieces: new Map(rows.map((r) => [presetId(r.preset), presetOutfit(r)])),
           borrowed: (t) => { const r = rowOf.get(t.presetNum); return r ? borrowedChaos(t.heroUid, presetOutfit(r), evalCtx) : []; },
-          heldAbove: (t) => presetBlockedUids(outside, t.presetNum),
+          heldAbove: (t, decided) => presetBlockedUids(withoutPresets(holds, decided), t.presetNum),
           filtersOf: async (t, edited) => {
             const hero = inventory.characters.find((c) => c.uid === t.heroUid);
             if (!hero) return { reason: "No longer in the roster" };
