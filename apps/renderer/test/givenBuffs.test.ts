@@ -205,6 +205,8 @@ describe("the panel", () => {
     const typed = html(null, { buffs: { "buff:chc": 41 } });
     expect(typed).toContain("+41% CHC");
     expect(typed).toContain("typed for this hero in Teams");
+    expect(typed).not.toContain("before doubling");
+    expect(html(null, { buffs: { "buff:chc": 30, "buff:enhance": 100 } })).toContain("30% is what was typed for this hero in Teams, the value before doubling");
     expect(html(null)).not.toContain("data-context-chc");
   });
   it("is held in the window: down to the footer, slid left when it would pass the edge", () => {

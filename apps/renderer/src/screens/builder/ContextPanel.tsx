@@ -274,7 +274,7 @@ function BuffsInForce({ buffs, boss, reads, set }: { buffs: DeclaredBuffs | unde
       {chc > 0 && (
         <div className="mt-1 text-[10.5px] leading-snug text-cyan-200/90" data-context-chc="">
           {`The CHC shown includes these ${chc}%: the search, your bounds and the Score aim for 100% with them, so ${chc >= 100 ? "the gear needs none" : `the gear only needs ${100 - chc}%`}. The CP doesn't count them.`}
-          {typed !== CHC_VALUE && ` ${typed}% is what was typed for this hero in Teams: untick then tick for the game's ${CHC_VALUE}%.`}
+          {typed !== CHC_VALUE && ` ${typed}% is what was typed for this hero in Teams${twice ? ", the value before doubling" : ""}: untick then tick for the game's ${CHC_VALUE}%.`}
         </div>
       )}
     </Section>
