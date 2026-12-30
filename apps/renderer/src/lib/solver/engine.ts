@@ -909,7 +909,7 @@ export async function solveChunk(
   const eeSlots = ctx.heldEeGems ? 0 : gemSlotsOf(ee, rules);
   const heap = new TopKHeap(topK, mode, TALISMAN_VARIANTS_KEPT);
   // SOLVE CP has no rating in the loop (`deferRatings`): CP alone ranks it.
-  const columns = mode === "cp" ? null : columnHeaps(Math.min(topK, COLUMN_KEPT));
+  const columns = mode === "cp" ? null : columnHeaps(Math.min(topK, COLUMN_KEPT), ctx.req.column ? { [ctx.req.column]: Math.min(topK, COLUMN_GEMS_KEPT) } : {});
   const tickEvery = options.tickEvery ?? 4096;
 
   // Crit-cap gem strategy: when the user prioritized critRate AND the pool holds
@@ -1563,8 +1563,11 @@ export async function solveChunk(
   return { builds, columnBuilds, nearBuilds: near?.toSorted() ?? [], permutations, searched, brokenSetsRejected };
 }
 
-/** Builds of each chunk whose gems are picked again for `SolveRequest.column`. */
-const COLUMN_GEMS_KEPT = 20;
+/** Builds of each chunk whose gems are picked again for `SolveRequest.column`.
+ *  They rank here with the priority's gems, far from their order with the
+ *  column's: at 20, the best outfit of a real account was missed, or not, with
+ *  the number of workers (30/12: 551 334 EHP at 8, 634 388 at 16). */
+export const COLUMN_GEMS_KEPT = 400;
 
 /** A chunk's `columnBuilds`, its best builds of the column the hero is judged
  *  on with the gems that raise it (`withColumnGems`), within the solve's

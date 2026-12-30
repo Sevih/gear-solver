@@ -467,6 +467,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
           exclusion, gemReserved: new Set(pass.excluded), ...(gemReservedIds.length > 0 ? { gemReservedIds } : {}), ...(heldEeGems ? { heldEeGems } : {}), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
+          // Its own pieces are always tried: never a worse outfit for want of them.
+          ...(current.length > 0 ? { pinned: current } : {}),
           ...(pass.pick ? { pick: pass.pick(t, filters.priority, filters.target, filters.buffs) } : {}),
         });
         let { build, reason, emptySlots } = await solveWith(made.floored ?? made.filters);

@@ -84,7 +84,7 @@ export function estimateArgsOf(i: SolveInputs): EstimateArgs {
 }
 
 /** The solve request: the estimate's plus the result-set size and per-worker
- *  heap depth (Settings › Solver) and the pieces kept through the prunes (only a result cell's "Min ≥ / Max ≤" passes them). */
+ *  heap depth (Settings › Solver) and the pieces kept through the prunes (a result cell's "Min ≥ / Max ≤", and a preset's own ones in Re-optimize presets). */
 export function solveArgsOf(i: SolveInputs, extra: { topN: number; topK: number; pinPieceUids?: readonly string[] }): SolveArgs {
   // The CHC buff declared counts as a buff of the team: in the sheet, not in the CP.
   const teamBuffs = [...(i.teamTalismanBuffs ?? []), ...sheetBuffsOf(i.filters.buffs)];

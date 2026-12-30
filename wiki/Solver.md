@@ -180,7 +180,7 @@ large stock with no required set, the pieces that make the most damage weren't t
 piece. Cost: about one more search; the P / S counters add up.
 
 **e) Gems for the column** (`SolveRequest.column`, `columnGems.ts`): the loop allocates gems by priority. Each
-worker then takes its 20 best builds of the column (`COLUMN_GEMS_KEPT`) and swaps their gems one by one, each
+worker then takes its 400 best builds of the column (`COLUMN_GEMS_KEPT`) and swaps their gems one by one, each
 time the swap that raises the column the most, while the build stays within the filters. The result carries
 `gemsFor` and is listed besides the same pieces with the priority's gems (`buildSig`). DMG RED gems are left out
 unless the priority asks for them: the EHP ratings read it on normal hits only.

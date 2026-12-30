@@ -70,7 +70,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
   });
 
   let aborted = false;
-  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, gemReservedIds, heldEeGems, talismanMains, talismanBuffs, passives, target, rule, oneSearch, pick }) => {
+  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, gemReservedIds, heldEeGems, talismanMains, talismanBuffs, passives, target, rule, oneSearch, pinned, pick }) => {
     if (aborted) return Promise.resolve({ build: null, reason: null, cancelled: true });
     const hero = ctx.inventory.characters.find((c) => c.uid === heroUid);
     if (!hero) return Promise.resolve({ build: null, reason: "No longer in the roster" });
@@ -88,7 +88,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
           reservedTalismanMains: scope.reservedTalismanMains, teamTalismanBuffs: scope.teamTalismanBuffs, teamMembers: scope.teamMembers,
           filters: buildSolveFilters(scope.filters), rule, ...(oneSearch ? { oneSearch } : {}),
         },
-        { topN: ctx.topN, topK: ctx.topK },
+        { topN: ctx.topN, topK: ctx.topK, ...(pinned ? { pinPieceUids: pinned } : {}) },
       ));
     });
   };

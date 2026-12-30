@@ -138,6 +138,16 @@ describe("runPresetsReoptimize, step by step", () => {
     expect([...calls[1]!.exclusion]).toEqual(["w1"]);
   });
 
+  it("a preset's own pieces are never cut from the candidates (sevih, 30/12)", async () => {
+    const pinned: unknown[] = [];
+    await runPresetsReoptimize({
+      targets, excluded: new Set(), presetPieces: new Map([[2, [piece("w2", "weapon"), piece("e2", "exclusive")]]]),
+      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      solve: async (req) => { pinned.push(req.pinned); return { build: null, reason: null }; }, decide: applyAll, shouldStop: () => false,
+    });
+    expect(pinned).toEqual([["w2"], undefined, undefined]);
+  });
+
   it("a taken piece is named after the preset that has it, not after one skipped since that held it too", async () => {
     let heldBy: ReadonlyMap<string, string | null> = new Map();
     await runPresetsReoptimize({

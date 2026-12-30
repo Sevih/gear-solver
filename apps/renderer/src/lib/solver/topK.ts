@@ -169,8 +169,8 @@ export class TopKHeap {
   }
 }
 
-/** One heap per rating column. */
-export const columnHeaps = (k: number): Record<(typeof RATING_COLUMNS)[number], TopKHeap> => {
-  const of = (by: RankKey) => new TopKHeap(k, by, TALISMAN_VARIANTS_KEPT);
+/** One heap per rating column, `k` builds each unless `own` gives it its size. */
+export const columnHeaps = (k: number, own: Partial<Record<(typeof RATING_COLUMNS)[number], number>> = {}): Record<(typeof RATING_COLUMNS)[number], TopKHeap> => {
+  const of = (by: (typeof RATING_COLUMNS)[number]) => new TopKHeap(own[by] ?? k, by, TALISMAN_VARIANTS_KEPT);
   return { hps: of("hps"), ehp: of("ehp"), ehps: of("ehps"), dmg: of("dmg"), dmgs: of("dmgs") };
 };

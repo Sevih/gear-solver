@@ -85,6 +85,8 @@ export interface MemberSolveRequest {
   target?: TargetChoice;
   /** How the build is picked among the results (`pickByRule`). */
   rule: PickRule;
+  /** Pieces the search never cuts from its candidates (`SolveRequest.pinPieceUids`). */
+  pinned?: readonly string[];
   /** SOLVE CP in one search (`SolveArgs.oneSearch`). */
   oneSearch?: boolean;
   /** Set: picks the build in place of `pickByRule` (Re-optimize presets: the
