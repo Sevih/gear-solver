@@ -199,6 +199,10 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             game, inventory, heroUid: t.heroUid, heroPriority: {}, excludedPieceUids: [...excluded, ...claimedByOthers(worklistClaims, t.heroUid)],
             filters: buildSolveFilters({ ...filters, options: { ...filters.options, equippedScope: "all" } }),
           }, classOf(t.heroUid), new Map([...heldBy].map(([uid, by]) => [uid, by ?? presetNameOf(presetHoldersOf(holds, uid, t.presetNum)[0])]))),
+          heldEeGems: (t, builds) => {
+            const ee = evalCtx.gearIndex?.eeOf.get(t.heroUid);
+            return ee && gemsAgainst(t, builds).find((h) => h.uid === ee.uid)?.gems;
+          },
           heldGems: (t, builds) => heldGemIds(gemsAgainst(t, builds), inventory.gear, (g) => excluded.has(g.uid)),
           asLeft: (t, builds) => {
             const savedGems = gemsLeftTo(t.presetNum, {

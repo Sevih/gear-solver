@@ -404,6 +404,8 @@ export interface ReoptimizePass {
    *  of the presets `decided` in the pass — the build applied, null for one left
    *  as it is — and of those ranked above it. */
   heldGems?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>) => readonly number[];
+  /** The gems of its hero's EE when one of those presets holds it. */
+  heldEeGems?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>) => readonly number[] | undefined;
   /** Preset `t` as the presets decided before it leave it: the gems it still has. */
   asLeft?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>) => ReoptimizeTarget;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
@@ -442,6 +444,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     if (pass.shouldStop()) break;
     const t = pass.asLeft?.(pass.targets[i]!, builds) ?? pass.targets[i]!;
     const gemReservedIds = pass.heldGems?.(t, builds) ?? [];
+    const heldEeGems = pass.heldEeGems?.(t, builds);
     pass.onStart?.(t, i);
     const current = (pass.presetPieces.get(t.presetNum) ?? []).filter((g) => g.slot !== "exclusive").map((g) => g.uid);
     const borrowed = (pass.borrowed?.(t) ?? []).map((g) => g.uid);
@@ -463,7 +466,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...heldBy.keys(), ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid)]);
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
-          exclusion, gemReserved: new Set(pass.excluded), ...(gemReservedIds.length > 0 ? { gemReservedIds } : {}), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
+          exclusion, gemReserved: new Set(pass.excluded), ...(gemReservedIds.length > 0 ? { gemReservedIds } : {}), ...(heldEeGems ? { heldEeGems } : {}), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
           ...(pass.pick ? { pick: pass.pick(t, filters.priority, filters.target, filters.buffs) } : {}),
         });
         let { build, reason } = await solveWith(made.floored ?? made.filters);

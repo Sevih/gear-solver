@@ -69,6 +69,8 @@ export interface MemberSolveRequest {
   gemReserved: ReadonlySet<string>;
   /** The gems those builds take from other pieces (`reservedGemIds`). */
   gemReservedIds?: readonly number[];
+  /** The gems the hero's EE keeps, a preset above holding it (`SolveRequest.heldEeGems`). */
+  heldEeGems?: readonly number[];
   /** The Talisman main stats this solve's Talisman pool leaves out, with the
    *  member holding each (`reservedTalismanMains` on the pass's team: the
    *  Talismans of the members before, the ones this pass just retained). */

@@ -33,6 +33,8 @@ export interface SolveInputs {
   gemReservedPieceUids?: ReadonlySet<string>;
   /** Gems out of the pool wherever they sit, one id per copy (same). */
   gemReservedIds?: readonly number[];
+  /** The gems the hero's EE keeps, a preset above holding it (`SolveRequest.heldEeGems`). */
+  heldEeGems?: readonly number[];
   /** Talisman main stats out of the Talisman pool — a team member's solve
    *  (`teamSolveScope`: the earlier members' Talisman mains). Absent = none. */
   reservedTalismanMains?: ReadonlySet<string>;
@@ -68,6 +70,7 @@ export function estimateArgsOf(i: SolveInputs): EstimateArgs {
     targetPresetNum: i.targetPresetNum,
     ...(i.gemReservedPieceUids?.size ? { gemReservedPieceUids: Array.from(i.gemReservedPieceUids) } : {}),
     ...(i.gemReservedIds?.length ? { gemReservedIds: [...i.gemReservedIds] } : {}),
+    ...(i.heldEeGems ? { heldEeGems: [...i.heldEeGems] } : {}),
     ...(i.reservedTalismanMains?.size ? { reservedTalismanMains: Array.from(i.reservedTalismanMains) } : {}),
     userSkills: {
       first: i.hero.skills.first,

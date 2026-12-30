@@ -210,6 +210,10 @@ export interface SolveRequest {
    *  team's other builds take from a piece none of them wears
    *  (`reservedGemIds`). Absent = none. */
   gemReservedIds?: number[];
+  /** The gems of the hero's EE when a preset above holds it (« Re-optimize
+   *  presets »; aimed at a preset, read off `presetHolds`): they stay on it and
+   *  count, the solve fills the Talisman only (R-607). */
+  heldEeGems?: number[];
   /** Talisman main stat keys (`mainStatKeysOf`) out of the Talisman pool — in
    *  team context, the mains of the Talismans retained by the members placed
    *  before (`reservedTalismanMains`): a Talisman's main applies to the whole
@@ -319,6 +323,7 @@ export interface EstimateRequestMsg {
   targetPresetNum?: number | null;
   gemReservedPieceUids?: string[];
   gemReservedIds?: number[];
+  heldEeGems?: number[];
   reservedTalismanMains?: string[];
   userSkills: { first: number; second: number; ultimate: number; chainPassive: number };
   filters: SolveFilters;

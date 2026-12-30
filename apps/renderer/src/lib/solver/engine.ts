@@ -14,7 +14,7 @@
  * into postMessage events.
  */
 import { launchOf, launchBuffsOf, type Launch } from "../launchBonus.js";
-import type { GameData, GearPiece } from "@gear-solver/core";
+import { resolveStat, type GameData, type GearPiece } from "@gear-solver/core";
 import { effectiveCharacter, gameRulesOf, isChaosSlot } from "@gear-solver/core";
 import { composeHero } from "../composeHero.js";
 import {
@@ -77,6 +77,13 @@ export { type ReforgeMode, maxedFloorOf, meetsMaxedFloor, pieceReforgePlan, proj
 const gemSocketsOf = (rules: ReturnType<typeof gameRulesOf>): number =>
   (["ooparts", "exclusive"] as const).reduce((n, slot) => n + rules.gemSlots[slot].base + rules.gemSlots[slot].unlocks.reduce((m, u) => m + u.slots, 0), 0);
 
+/** An EE with `gems` in it for good: among its main stats, which no gem of a
+ *  solve replaces. */
+const withGemsFixed = (ee: GearPiece, gems: readonly number[], game: GameData): GearPiece => ({
+  ...ee, subs: [], gemSlots: [],
+  main: [...ee.main, ...gems.flatMap((id) => (id ? resolveStat(id, 1, game.options) ?? [] : []))],
+});
+
 /** What a Talisman gets of the gem pool: `key` tells the pools apart (its
  *  sockets count for the shared one, from `KEPT_GEMS_KEY` up else). */
 export interface KeptGems {
@@ -100,6 +107,9 @@ export interface PrecomputedSolveContext {
   scaling: ScalingMap;
   /** Hero's own EE — solver doesn't enumerate EE pieces, just gem-fills this. */
   ee: GearPiece | null;
+  /** Its gems when a preset above holds it: they stay, counted in its main
+   *  stats, and it takes none (`withGemsFixed`). */
+  heldEeGems?: number[];
   /** The Chaos reactor / module of the solve, picked once
    *  (`lib/chaos/chaosPick.ts`) and in every build (not enumerated): their
    *  lines count on each sheet, as on the current one. Empty when none is
@@ -263,7 +273,11 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // Slots the hero leaves empty (`options.emptySlots`): no EE, no Chaos piece
   // there, and a gear slot's pool is the empty piece alone (below).
   const emptySlots = new Set(filters.options.emptySlots ?? []);
-  const ee = emptySlots.has("exclusive") ? null : inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
+  const wornEe = emptySlots.has("exclusive") ? null : inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
+  // Aimed at a preset: what the presets above it hold (sevih, 30/12).
+  const heldGems = req.targetPresetNum != null && req.presetHolds?.gems ? heldGemsAgainst(req.presetHolds.gems, req.presetHolds.rank, req.targetPresetNum) : null;
+  const heldEeGems = wornEe ? req.heldEeGems ?? heldGems?.find((h) => h.uid === wornEe.uid)?.gems : undefined;
+  const ee = wornEe && heldEeGems ? withGemsFixed(wornEe, heldEeGems, game) : wornEe;
   const wornChaos = inv.gear.filter((g) => isChaosSlot(g.slot) && g.equippedBy === heroUid);
   const heroClass = meta.cls ?? null;
   const dmgSec = dmgRatesOf(meta, hero.stars, ee);
@@ -345,15 +359,14 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // Built here: the prune's Min check bounds the gems a Min may get from it.
   // Aimed at a preset: every gem but those the presets above it hold, whatever
   // « Equipped items » says (sevih, 30/12).
-  const presetGems = req.targetPresetNum != null ? req.presetHolds?.gems : undefined;
   const gemsOut = new Set(req.gemReservedPieceUids ?? []);
-  const heldIds = presetGems ? heldGemIds(heldGemsAgainst(presetGems, req.presetHolds!.rank, req.targetPresetNum!), inv.gear, (g) => {
+  const heldIds = heldGems ? heldGemIds(heldGems, inv.gear, (g) => {
     const owner = worklistClaims[g.uid] ?? g.equippedBy;
     return owner !== heroUid ? gemsOut.has(g.uid) || (owner != null && excludedHeroes.has(owner)) : gemsOut.has(g.uid) && g.slot !== "exclusive";
   }) : [];
   const gemPool = buildGemPool(inv, {
     heroUid,
-    equippedScope: presetGems ? "all" : equippedScope,
+    equippedScope: heldGems ? "all" : equippedScope,
     heroPriority,
     excludedHeroes,
     worklistClaims,
@@ -464,7 +477,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   }
 
   // The gems under level 6 of the hero's EE may stay there.
-  const eeLow = lowGemsOn(ee, inv, game.gems);
+  const eeLow = heldEeGems ? [] : lowGemsOn(ee, inv, game.gems);
   // Chaos reactor / module (client 1.4.23): picked once per solve
   // (`lib/chaos/chaosPick.ts`: the reco's lines and effects, else the
   // objective on the equipped build and the best module level), then in every
@@ -479,10 +492,10 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const { cpRef } = req;
   const refUids = cpRef && new Set([...cpRef.pieceUids, ...cpRef.chaosUids]);
   const pooled = new Map(Object.values(pools).flatMap((pool) => pool.map((p) => [p.uid, p] as const)));
-  const refOutfit = refUids
+  const refOutfit = (refUids
     ? inv.gear.filter((g) => refUids.has(g.uid)).map((g) => pooled.get(g.uid) ?? g)
-    : inv.gear.filter((g) => g.equippedBy === heroUid);
-  const refGemIds = cpRef ? [...cpRef.gemAllocation.talisman, ...cpRef.gemAllocation.ee].filter((id) => id) : [];
+    : inv.gear.filter((g) => g.equippedBy === heroUid)).map((g) => (ee && g.uid === ee.uid ? ee : g));
+  const refGemIds = cpRef ? [...cpRef.gemAllocation.talisman, ...(heldEeGems ? [] : cpRef.gemAllocation.ee)].filter((id) => id) : [];
   const refGems = refGemIds.length > 0 ? gemDeltaOf(refGemIds, game) : undefined;
   const withoutReactor = refOutfit.filter((g) => g.slot !== "chaosReactor");
   // Against a target, for a hero built for damage: the damage of the equipped
@@ -657,7 +670,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     : priority;
   const dmgStat = meta.dmgStat ?? "atk";
   const noCrit = meta.noCrit ?? false;
-  const eeSlotCount = gemSlotsOf(ee, rules);
+  const eeSlotCount = heldEeGems ? 0 : gemSlotsOf(ee, rules);
   const scoreOptions = {
     sockets: gemSocketsOf(rules),
     fillGain: gemDmgGains(
@@ -711,6 +724,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     baseline: composed.noGearStats,
     scaling: composed.scaling,
     ee,
+    ...(ee && heldEeGems ? { heldEeGems } : {}),
     chaos,
     pools,
     poolSizes,
@@ -888,7 +902,7 @@ export async function solveChunk(
   const { mode, filters, game } = req;
   const rules = gameRulesOf(game);
   // EE gem-slot count is constant per solve (same EE piece across every combo).
-  const eeSlots = gemSlotsOf(ee, rules);
+  const eeSlots = ctx.heldEeGems ? 0 : gemSlotsOf(ee, rules);
   const heap = new TopKHeap(topK, mode, TALISMAN_VARIANTS_KEPT);
   // SOLVE CP has no rating in the loop (`deferRatings`): CP alone ranks it.
   const columns = mode === "cp" ? null : columnHeaps(Math.min(topK, COLUMN_KEPT));
@@ -1716,7 +1730,10 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     const alts = alternativesOfBuild(b.pieceUids, ctx.alternatives ?? {});
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
-    const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, removeCost, (id) => !req.inventory.gemsAnyLevel && isLowGem(id, req.game.gems));
+    const onTalisman = byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots;
+    const placed = placeGems(b.gemAllocation, { talisman: onTalisman, ee: ee?.gemSlots }, isCrit, removeCost, (id) => !req.inventory.gemsAnyLevel && isLowGem(id, req.game.gems));
+    // None proposed: the Talisman keeps its own beside an EE's that are planned.
+    const gemAllocation = ctx.heldEeGems ? { talisman: placed.talisman.length > 0 ? placed.talisman : [...(onTalisman ?? [])], ee: [...ctx.heldEeGems] } : placed;
     out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(minReactor ? { minReactor } : {}), ...(moduleMissed ? { moduleMissed } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
   }
   return out;

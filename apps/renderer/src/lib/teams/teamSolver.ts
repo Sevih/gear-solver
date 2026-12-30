@@ -70,7 +70,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
   });
 
   let aborted = false;
-  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, gemReservedIds, talismanMains, talismanBuffs, passives, target, rule, oneSearch, pick }) => {
+  const solve: MemberSolver = ({ heroUid, filters, mode, exclusion, gemReserved, gemReservedIds, heldEeGems, talismanMains, talismanBuffs, passives, target, rule, oneSearch, pick }) => {
     if (aborted) return Promise.resolve({ build: null, reason: null, cancelled: true });
     const hero = ctx.inventory.characters.find((c) => c.uid === heroUid);
     if (!hero) return Promise.resolve({ build: null, reason: "No longer in the roster" });
@@ -84,7 +84,7 @@ export function createTeamSolver(ctx: TeamSolverContext): TeamSolver {
         {
           mode, hero, inventory: ctx.inventory, game: ctx.game, userGeasLevels: ctx.userGeasLevels, userCodexLevel: ctx.userCodexLevel,
           heroPriority: scope.heroPriority, excludedPieceUids: scope.excludedPieceUids, worklistClaims: scope.worklistClaims,
-          presetHolds: scope.presetHolds, targetPresetNum: scope.targetPresetNum, gemReservedPieceUids: scope.gemReservedPieceUids, gemReservedIds: scope.gemReservedIds,
+          presetHolds: scope.presetHolds, targetPresetNum: scope.targetPresetNum, gemReservedPieceUids: scope.gemReservedPieceUids, gemReservedIds: scope.gemReservedIds, ...(heldEeGems ? { heldEeGems } : {}),
           reservedTalismanMains: scope.reservedTalismanMains, teamTalismanBuffs: scope.teamTalismanBuffs, teamMembers: scope.teamMembers,
           filters: buildSolveFilters(scope.filters), rule, ...(oneSearch ? { oneSearch } : {}),
         },
