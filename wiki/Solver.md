@@ -816,17 +816,17 @@ weapon or accessory restricted to a class, `GearPiece.classLimit`; two different
 else from the reference hero, the wearers, then the associated heroes; otherwise it is unknown. A filter
 keeps a card with one of its classes ticked and hides empty or unknown-class cards (`filterPresets`); the
 cards stay in the game's order, the only order shown (16/12: no "Class" or "Rank" sort any more). The
-class icon shows next to the name; the pill adds "· K shown" when cards are hidden. The chips, the last
+class icon shows next to the name. The chips, the last
 "Expand all / Collapse all" and each card's open state are view state: kept across a tab switch
 (sessionStorage, `gs.presets.classFilter`, `gs.presets.forced`, `gs.presets.open`), not across a relaunch.
 
 **Rank.** Each in-game preset has a **rank** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, a
 positional 1..N model like the heroes'), the order presets are processed in, not shown on the cards: it is
-edited in the **Re-optimize order** panel (`ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts`: the
+edited in **Settings › Presets** (`PresetsPane`, the **Re-optimize order** list `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts`: the
 in-game presets by rank, unranked last; ⠿ drag, ↑ / ↓ on the handle, ✕ unranks, `rankAfterDrop` /
 `rankAfterStep` over `reorderRank`). By default (`gs.presets.rankFollowsOrder`, the panel's "Same order as the
 presets" switch) the rank **is** the in-game order, read again at every import (`effectivePresetRank`); turned
-off, the stored ranks count and the button turns amber when the two orders differ (`orderDiffers`); no lock since 16/12 (`gs.presets.locked` stays stored, unread). The hero
+off, the stored ranks count, and the pane and the pass window say so when the two orders differ (`orderDiffers`); no lock since 16/12 (`gs.presets.locked` stays stored, unread). The hero
 ranks come from them (`lib/presets/heroRankFromPresets.ts`). The
 default ranks are no longer set when the screen mounts: App sets them **on every import**
 (`hooks/useRankDefaults.ts` → `rankDefaults` of `lib/storage/rankDefaults.ts`, in the game's order, below the
@@ -862,10 +862,13 @@ proposal), `scoreGemPool` with the hero's priority
 (fillers by `dmg` gain on the preset, `gemDmgGains`), `allocateGemsCapped` on the EE's slots alone
 (`gemSlotsOf`, CHC without the EE gems for the cap). A gem already socketed keeps its socket
 (`alignToSockets`, the fewest Worklist lines) and a socket the pick leaves empty keeps its gem (the game
-never removes one by itself). No proposal (null) without a priority, an EE or a gem, or when the pick scores
+never removes one by itself). No proposal (null) without an EE or a gem, without a priority (a reference), or when the pick scores
 no higher than the gems as socketed. `evaluatePresetFor(…, eeGems)` then composes the EE with those gems
 through the composer's `gemOverride` (`eeGemOverride`: it skips the subs of both gem-bearing pieces, the
-Talisman's are put back in); the line shows "EE gems: <list>", the score and the loss **with** those gems,
+Talisman's are put back in). An **associated** hero's EE first serves what the preset asks (`associatedEeGems`, `presetNeeds.ts`):
+the CHC its reference reaches (100 at most; not when either never crits), as near as it gets, then as many of the
+stat minimums of the preset's kept filters as it can reach, then the score. It gets a proposal even without a priority. Its empty sockets are
+filled before a gem in place is replaced; what stays short is said on the card. The line shows "EE gems: <list>", the score and the loss **with** those gems,
 and in brackets the score as socketed when it differs.
 
 **+ Worklist**, on the reference's line and each associated hero's: the hero's entry (`presetWorklistFor`,

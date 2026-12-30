@@ -457,11 +457,13 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   picked earlier stays, flagged (« … can't wear this preset's Striker weapon and accessory »), and
   Re-optimize presets leaves that preset as it is with the same reason. If a
   single hero wears the preset, they're proposed by default.
-- **Associated** — the heroes you plan to share the preset with (add with the picker, remove
-  with ✕). They wear it as-is and adjust through their own EE gems.
+- **Associated** — the heroes you plan to share the preset with (add with the picker, which leaves out
+  those already on another preset; remove with ✕). They wear it as-is and adjust through their own EE gems.
 - **EE gems** — the Talisman and its gems are part of the preset, but each hero keeps their own
   EE: the line lists the **EE gems** that score best for that hero with this preset (picked from
   every gem the presets ranked above don't hold, this preset's own Talisman and other heroes aside). A gem already in the right socket stays there.
+  An **associated** hero's gems go first to what the preset asks: the CHC its reference hero reaches, then the stat minimums of
+  the preset's filters that the EE can reach. **Still short** names what is missing. Re-optimize presets keeps these gems on **Apply**.
 - **Scores** — for the reference and each associated hero: the preset's **Score** (with that
   hero's priority and the EE gems proposed for them — the score with the gems as socketed today
   is shown in brackets when it differs), **Dmg** and **DmgS** — hover each for what it measures.
@@ -496,10 +498,10 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   Heroes tab.
 - **Rank** — each preset has a **rank**, the order presets are processed in (1 = most
   important; unranked = lowest). By default it is the order of the cards, the game's: favorites
-  first, then your own order. **Re-optimize order** (header) lists the in-game presets by rank,
+  first, then your own order. **Settings › Presets › Re-optimize order** lists the in-game presets by rank,
   with the hero Re-optimize would solve each for. Turn **Same order as the presets** off there to
-  set another order: drag the ⠿ handle (or ↑ / ↓ on it) to reorder, ✕ to unrank. The button then
-  turns amber, **≠ preset order**, while the two orders differ.
+  set another order: drag the ⠿ handle (or ↑ / ↓ on it) to reorder, ✕ to unrank. While the two
+  orders differ, that pane and the Re-optimize window say so.
   **Optimize preset →** never takes a piece from a preset ranked above or equal to it, Chaos reactor and
   module included (unranked counts as lowest). A preset without a reactor or module of its own holds those its reference hero wears. **Gems** follow the same ranks, one copy
   at a time: a preset can take any gem but those a better-ranked preset holds (on its Talisman and on its heroes' EE: the ones the
@@ -537,7 +539,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   When today's Reactor or Module holds more Astral Prisms than the new one, a line reminds you to move them in the game; the pick stays the same.
   The **Chaos reactor and module** are picked too, as in the Optimizer and under the same rules as the other
   pieces; *Before* counts the ones the preset holds, or the ones the hero wears when it holds none. Presets go by hero rank,
-  then preset rank (**Re-optimize order**; a hero's rank is their best preset's place, so each hero's
+  then preset rank (**Settings › Presets**; a hero's rank is their best preset's place, so each hero's
   presets come together). Each preset gets the best result on its rule: **Pick** on
   the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or Score; by default the
   reference hero's class's — Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score).
@@ -565,7 +567,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   against what the hero wears when you click it. A preset
   never takes a piece that a preset before it keeps (the new outfit you applied, or the one you
   skipped), that a preset ranked above holds (one without a reference hero, or one solved later, included), or that a Worklist entry holds for another hero. **Stop** ends the pass
-  (after the preset being solved); what you applied stays in the Worklist. A summary then lists every
+  at once, the search in progress included; what you applied stays in the Worklist. A summary then lists every
   preset: applied, already worn, skipped, no outfit, or not reached. Nothing is written to the game:
   once the hero wears the new outfit, save the preset again in-game, or the next pass starts from the
   old one. Not while a team is being built or the Optimizer solves;
@@ -937,7 +939,7 @@ An estimate only: nothing is sold or dissolved from the app — you do it in the
 
 ## Settings
 
-The **Settings** button (top-right) opens a tabbed modal with seven panes, in this order. **Esc**
+The **Settings** button (top-right) opens a tabbed modal with eight panes, in this order. **Esc**
 closes it; it reopens on the last pane you visited (on **Setup** until the first setup check has
 passed).
 
@@ -967,6 +969,8 @@ passed).
   under the Optimizer's results; Gear and tooltips unchanged) and **Result rows**, the height of the
   Optimizer's results table (5 to 15 rows, 5 by default — the **height** slider above the table sets
   the same value). **Reset display settings to defaults** puts these three back.
+- **Presets** — applied at once: **Re-optimize order**, the order Re-optimize presets works in. It follows the
+  game's; turn **Same order as the presets** off to set your own.
 - **Heroes** — the heroes followed in **Heroes › Progress**: a switch per rarity, then hero by hero.
 - **Backup** — **Export backup / Import backup**: one JSON file with everything you set up in the
   app — saved builds, filter sets (Optimizer and Gear), local presets, the heroes of your in-game
