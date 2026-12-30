@@ -54,7 +54,7 @@ import { withColumnGems } from "./columnGems.js";
 import { heldGemIds, heldGemsAgainst } from "../presets/presetGemHolds.js";
 import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
-import { steeringPriority, type PoolSizes, type SetPlan, type SolveBuild, type SolveMode, type SolveRequest } from "./types.js";
+import { steeringPriority, type ColumnRef, type PoolSizes, type SetPlan, type SolveBuild, type SolveMode, type SolveRequest } from "./types.js";
 import { allSetsComplete, armorSetWhitelist, setsFeasible } from "./setPlans.js";
 import { gemMemoLimitOf, ServedGemMemo } from "./servedGemMemo.js";
 import { hasPriority } from "../heroPriority/weights.js";
@@ -828,6 +828,9 @@ export interface SolveChunkResult {
   /** The best builds of each rating column (`RATING_COLUMNS`) that aren't in
    *  `builds`, in no order; empty in SOLVE CP. See `mergeResults`. */
   columnBuilds: SolveBuild[];
+  /** The best builds of `SolveRequest.column` under its own Min with the
+   *  priority's gems: the gems that raise it may meet it (`withGemsForColumn`). */
+  nearBuilds: SolveBuild[];
   permutations: number;
   searched: number;
   /** Complete armor loadouts that met the set plans but were rejected only by
@@ -1165,6 +1168,8 @@ export async function solveChunk(
     return { fs: socketed, alloc: { talisman: [], ee: [] }, delta: undefined };
   };
   const ratingFilterSpecs = compileFilterSpecs(filters.ratingFilters);
+  const nearColumn = columns && ctx.req.column && filters.ratingFilters[ctx.req.column]?.min != null ? ctx.req.column : null;
+  const near = nearColumn && new TopKHeap(COLUMN_GEMS_KEPT, nearColumn, TALISMAN_VARIANTS_KEPT);
   // CP filter is separate so we can skip it cheaply in SOLVE mode when no CP
   // filter is set (CP is null there until finalize). When a CP filter IS set
   // we apply it in the loop even in score mode (see the hot-loop note): a
@@ -1453,7 +1458,14 @@ export async function solveChunk(
                 const ratings = deferRatings ? PLACEHOLDER_RATINGS : computeCheapRatings(fs, dmgStat, dmgSec, noCrit, skillFactor, turnFactor, target, launch);
                 const score = computeScore(fs, filters.priority);
 
-                if (!passesRatingSpecs(ratings, score, ratingFilterSpecs)) continue;
+                if (!passesRatingSpecs(ratings, score, ratingFilterSpecs)) {
+                  if (near && ratings[nearColumn!] >= near.floor && ratings[nearColumn!] < filters.ratingFilters[nearColumn!]!.min!) {
+                    const uids = pieces.slice(0, 7).map((p) => p!.uid);
+                    if (ee) uids.splice(6, 0, ee.uid);
+                    near.push({ pieceUids: uids, gemAllocation: gemAlloc, finalStats: fs, ratings, score, cp: null, upg: 0 });
+                  }
+                  continue;
+                }
 
                 // CP: hot-path in SOLVE CP (it's the sort key). In SOLVE mode
                 // it's normally deferred to finalize (only needed for the
@@ -1530,7 +1542,7 @@ export async function solveChunk(
   const builds = heap.toSorted();
   const top = new Set(builds);
   const columnBuilds = columns ? [...new Set(RATING_COLUMNS.flatMap((by) => columns[by].toSorted()))].filter((b) => !top.has(b)) : [];
-  return { builds, columnBuilds, permutations, searched, brokenSetsRejected };
+  return { builds, columnBuilds, nearBuilds: near?.toSorted() ?? [], permutations, searched, brokenSetsRejected };
 }
 
 /** Builds of each chunk whose gems are picked again for `SolveRequest.column`. */
@@ -1540,8 +1552,9 @@ const COLUMN_GEMS_KEPT = 20;
  *  on with the gems that raise it (`withColumnGems`), within the solve's
  *  filters. One already there is replaced; one of `builds` stays as it is too,
  *  and with a CP bound every one does: the CP is only checked afterwards
- *  (`finalizeBuilds`), other gems can take the build out of it. */
-export function withGemsForColumn(ctx: SolveContext, { builds, columnBuilds }: Pick<SolveChunkResult, "builds" | "columnBuilds">): SolveBuild[] {
+ *  (`finalizeBuilds`), other gems can take the build out of it. Those under the
+ *  column's Min join them when their gems meet it (`nearBuilds`). */
+export function withGemsForColumn(ctx: SolveContext, { builds, columnBuilds, nearBuilds }: Pick<SolveChunkResult, "builds" | "columnBuilds" | "nearBuilds">): SolveBuild[] {
   const column = ctx.req.column;
   if (!column) return columnBuilds;
   const best = new TopKHeap(COLUMN_GEMS_KEPT, column, TALISMAN_VARIANTS_KEPT);
@@ -1554,7 +1567,19 @@ export function withGemsForColumn(ctx: SolveContext, { builds, columnBuilds }: P
     if (!ctx.req.filters.ratingFilters.cp) out.delete(b);
     out.add(g);
   }
+  for (const b of nearBuilds) {
+    const g = raisedToMin(ctx, b, column);
+    if (g) out.add(g);
+  }
   return [...out];
+}
+
+/** A build of `nearBuilds` with the gems that raise `column`, null when it
+ *  still isn't within the solve's bounds. */
+function raisedToMin(ctx: SolveContext, build: SolveBuild, column: ColumnRef["column"]): SolveBuild | null {
+  const stats = compileFilterSpecs(ctx.req.filters.statFilters);
+  const g = withColumnGems(ctx, build, column, (b) => passesSpecs(b.finalStats, stats));
+  return g && filterCheck(ctx)(g) ? g : null;
 }
 
 /** Whether a build is within the solve's stat and rating bounds (CP and
@@ -1740,9 +1765,11 @@ export async function reevaluateBuilds(req: SolveRequest, builds: readonly Solve
       pools[slot] = [piece];
     }
     if (!whole) continue;
-    const { builds: found } = await solveChunk({ ...ctx, pools }, 0, 1, 1, { tickEvery: Number.MAX_SAFE_INTEGER });
+    const { builds: found, nearBuilds } = await solveChunk({ ...ctx, pools }, 0, 1, 1, { tickEvery: Number.MAX_SAFE_INTEGER });
     const best = [...found].sort((x, y) => compareBuilds(x, y, req.mode))[0];
-    if (best) out.push(...finalizeBuilds(ctx, [(b.gemsFor && withColumnGems(ctx, best, b.gemsFor, filterCheck(ctx))) || best], req.mode));
+    const rated = best ? (b.gemsFor && withColumnGems(ctx, best, b.gemsFor, filterCheck(ctx))) || best
+      : b.gemsFor && nearBuilds[0] ? raisedToMin(ctx, nearBuilds[0], b.gemsFor) : null;
+    if (rated) out.push(...finalizeBuilds(ctx, [rated], req.mode));
   }
   return distinctBuilds(out, new Set()).sort((x, y) => compareBuilds(x, y, req.mode));
 }

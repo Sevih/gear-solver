@@ -65,6 +65,20 @@ describe("the gems of the column", () => {
     expect((await solve({}, { statFilters: { hp: { max: hp } } })).every((b) => b.finalStats.hp <= hp)).toBe(true);
   });
 
+  it("a Min on the column itself is met by the column's gems, rows scored again included; above their reach, nothing", async () => {
+    const reach = top(await solve()).ratings.ehp;
+    expect(top(await solve({ column: undefined })).ratings.ehp).toBeLessThan(reach);
+    const filters = { ratingFilters: { ehp: { min: reach } } };
+    expect(await solve({ column: undefined }, filters)).toEqual([]);
+    const rows = await solve({}, filters);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((b) => b.gemsFor === "ehp" && b.ratings.ehp >= reach)).toBe(true);
+    expect((await reevaluateBuilds(request({}, filters), rows)).map((b) => b.ratings.ehp)).toEqual(rows.map((b) => b.ratings.ehp));
+    expect(await solve({}, { ratingFilters: { ehp: { min: reach * 1.01 } } })).toEqual([]);
+    // Another bound still rules them out.
+    expect(await solve({}, { ...filters, statFilters: { atk: { min: top(rows).finalStats.atk + 1 } } })).toEqual([]);
+  });
+
   it("a CP bound the new gems miss leaves the build with the priority's", async () => {
     // One build kept by Score: the best EHP comes from the column's list alone.
     const rowsFor = async (cp?: { max: number }) => {

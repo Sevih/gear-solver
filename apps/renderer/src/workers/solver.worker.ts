@@ -126,7 +126,7 @@ async function runSolve(solveCtx: SolveContext, myGen: number): Promise<void> {
     let lastTick = perfNow();
     const tickIntervalMs = 100;
 
-    const { builds: rawBuilds, columnBuilds, permutations, searched, brokenSetsRejected } = await solveChunk(
+    const { builds: rawBuilds, columnBuilds, nearBuilds, permutations, searched, brokenSetsRejected } = await solveChunk(
       solveCtx,
       req.chunkIndex,
       req.chunkCount,
@@ -152,7 +152,7 @@ async function runSolve(solveCtx: SolveContext, myGen: number): Promise<void> {
     // mismatch if the cancel was a supersede, or merge it as the partial
     // top-N if it was a user cancel between solves).
     const finalBuilds = finalizeBuilds(solveCtx, rawBuilds, req.mode);
-    post({ type: "result", solveId: req.solveId, builds: finalBuilds, columnBuilds: finalizeBuilds(solveCtx, withGemsForColumn(solveCtx, { builds: rawBuilds, columnBuilds }), req.mode), permutations, searched, brokenSetsRejected });
+    post({ type: "result", solveId: req.solveId, builds: finalBuilds, columnBuilds: finalizeBuilds(solveCtx, withGemsForColumn(solveCtx, { builds: rawBuilds, columnBuilds, nearBuilds }), req.mode), permutations, searched, brokenSetsRejected });
   } catch (err) {
     if (isStale()) return;
     post({ type: "error", solveId: req.solveId, message: err instanceof Error ? err.message : String(err) });

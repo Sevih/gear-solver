@@ -22,6 +22,7 @@
 - **A preset's card counts the Chaos pieces the preset holds**, and its **+ Worklist** queues them.
 - **A preset with a Rogue's Charm (or a Sharp Adventurer's Talisman, same effect) now goes for 100% CHC** in Re-optimize presets, even when it is under it today: its Chain Points
   come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
+- **A minimum on EHP or Damage no longer hides builds** that reach it with the right gems: the gems are now chosen before the build is ruled out.
 - **A hero on several presets is flagged** on their cards, with the other presets: keep each hero on one.
 - **No outfit found?** When it is because presets ranked above hold a piece or a set this one asks for, the app now says which piece and which preset.
 - **A gem is promised once**: Re-optimize presets, **Optimize preset →** and the preset cards can use any gem you own, except those a preset

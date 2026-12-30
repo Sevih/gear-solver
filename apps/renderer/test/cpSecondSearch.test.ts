@@ -34,9 +34,9 @@ class EngineWorker {
     solves.push(msg);
     if (searches().length > hold) return;
     const ctx = { req: { ...msg, game: GAME, inventory }, ...msg.precomputed };
-    void solveChunk(ctx, msg.chunkIndex, msg.chunkCount, msg.topK).then((r) => this.onmessage?.({ data: {
+    void solveChunk(ctx, msg.chunkIndex, msg.chunkCount, msg.topK).then(({ nearBuilds, ...r }) => this.onmessage?.({ data: {
       ...r, type: "result", solveId: msg.solveId,
-      builds: finalizeBuilds(ctx, r.builds, msg.mode), columnBuilds: finalizeBuilds(ctx, withGemsForColumn(ctx, r), msg.mode),
+      builds: finalizeBuilds(ctx, r.builds, msg.mode), columnBuilds: finalizeBuilds(ctx, withGemsForColumn(ctx, { ...r, nearBuilds }), msg.mode),
     } } as MessageEvent<WorkerOutput>));
   }
   terminate(): void {}
