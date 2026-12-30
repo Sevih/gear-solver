@@ -264,7 +264,7 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
       "A preset with a Rogue's Charm, or another talisman that gives Chain Points on critical hits, goes for 100% CHC.",
       "The Chaos reactor and module are picked too, as in the Optimizer. Before counts the preset's own, or the ones the hero wears when it holds none.",
       "The gems of an outfit you apply are kept in the app for its preset, and counted on its Before side from then on.",
-      "Pieces of the presets applied before it in this pass are left out, and those the Worklist reserves for other heroes.",
+      "Left out: the pieces of the presets before it in this pass, applied or skipped, those of the presets ranked above it, and those the Worklist reserves for other heroes.",
       "Presets come in the Re-optimize order (Presets tab).",
     ],
   };
