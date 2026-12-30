@@ -16,6 +16,7 @@
  *
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
+import type { PresetHolds } from "./presetHolds.js";
 import { heroKitOf, type HeroKit } from "../heroKit.js";
 import { launchOf, type Launch, type LaunchBuffs } from "../launchBonus.js";
 import { sheetBuffsOf, type DeclaredBuffs } from "../solver/givenBuffs.js";
@@ -77,6 +78,8 @@ export interface PresetEvalContext {
    *  value): a Talisman / EE reserved by an unapplied worklist entry counts as
    *  worn by that hero in the EE gem pool (`bestEeGemsFor`). */
   worklistClaims?: Readonly<Record<string, string>>;
+  /** What the in-game presets hold, gems included, for that same pool. */
+  presetHolds?: PresetHolds;
   /** The « Never use » pieces: their gems are out of the EE gem pool. */
   excludedPieces?: ReadonlySet<string>;
   /** The inventory's gear by uid (`withGearIndex`): an outfit is then read

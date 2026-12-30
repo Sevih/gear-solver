@@ -51,6 +51,7 @@ import { allocateGems, allocateGemsByCp, allocateGemsCapped, allocateGemsReachin
 import { computeCheapRatings, computeScore, ROLL_NORMS, STAT_TO_PRIORITY, type CheapRatings } from "./ratings.js";
 import { buildSig } from "./buildSlots.js";
 import { withColumnGems } from "./columnGems.js";
+import { heldGemIds, heldGemsAgainst } from "../presets/presetGemHolds.js";
 import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
 import { steeringPriority, type PoolSizes, type SetPlan, type SolveBuild, type SolveMode, type SolveRequest } from "./types.js";
@@ -342,14 +343,22 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
 
   // Gem pool — the bag and the full inventory union (eligibility below, where it is scored).
   // Built here: the prune's Min check bounds the gems a Min may get from it.
+  // Aimed at a preset: every gem but those the presets above it hold, whatever
+  // « Equipped items » says (sevih, 30/12).
+  const presetGems = req.targetPresetNum != null ? req.presetHolds?.gems : undefined;
+  const gemsOut = new Set(req.gemReservedPieceUids ?? []);
+  const heldIds = presetGems ? heldGemIds(heldGemsAgainst(presetGems, req.presetHolds!.rank, req.targetPresetNum!), inv.gear, (g) => {
+    const owner = worklistClaims[g.uid] ?? g.equippedBy;
+    return owner !== heroUid ? gemsOut.has(g.uid) || (owner != null && excludedHeroes.has(owner)) : gemsOut.has(g.uid) && g.slot !== "exclusive";
+  }) : [];
   const gemPool = buildGemPool(inv, {
     heroUid,
-    equippedScope,
+    equippedScope: presetGems ? "all" : equippedScope,
     heroPriority,
     excludedHeroes,
     worklistClaims,
-    ...(req.gemReservedPieceUids?.length ? { reservedPieceUids: new Set(req.gemReservedPieceUids) } : {}),
-    ...(req.gemReservedIds?.length ? { reservedIds: req.gemReservedIds } : {}),
+    ...(gemsOut.size > 0 ? { reservedPieceUids: gemsOut } : {}),
+    reservedIds: [...(req.gemReservedIds ?? []), ...heldIds],
     gems: game.gems,
   });
   // Too few of them to fill a build: the low gems of a Talisman count, and tell
@@ -623,9 +632,8 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // gems off strictly-lower-priority heroes; "none" excludes all others) and
   // excluded heroes. Otherwise the solver could recommend gems that require
   // unequipping a Talisman/EE on a hero the user just opted out of / outranks.
-  // The in-game presets don't gate it: the gems of a Talisman a
-  // better-ranked preset keeps stay on offer — a preset holds pieces, not gems
-  // (`presetBlocked` gates the piece pool only, in `allow()`). In team context
+  // Aimed at a preset, the presets gate it instead of the equipped scope: the
+  // gems those above it hold are out (`presetGemHolds.ts`). In team context
   // the gems of the pieces retained by the team's other members are out,
   // whoever wears them (`gemReservedPieceUids`); so are those of the
   // « Never use » pieces, the hero's own EE apart.

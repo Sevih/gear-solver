@@ -8,7 +8,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import { presetWorklistFor } from "../src/lib/presets/presetWorklist.js";
 import { judgeOutfit, presetGemsOf, reoptimizeEntry, reoptimizeLine, type ReoptimizeOutcome } from "../src/lib/presets/reoptimize.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
-import { isReadablePresetGems, loadPresetGems, persistPresetGems, PRESET_GEMS_KEY, presetGemsFor, withPresetGems } from "../src/lib/storage/presetGems.js";
+import { withAppliedGems, isReadablePresetGems, loadPresetGems, persistPresetGems, PRESET_GEMS_KEY, presetGemsFor, withPresetGems } from "../src/lib/storage/presetGems.js";
 import { gemsText } from "../src/lib/worklist/changes.js";
 import { GAME, INV, SLOTS } from "./abfInventory.js";
 
@@ -44,6 +44,13 @@ describe("what is kept", () => {
       talisman: { uid: "ooparts-T", gems: [HIGH, LOW, HIGH, 0, 0] }, ee: { uid: "ee", gems: [HIGH, 0, 0, 0, 0] },
     });
     expect(presetGemsOf(build([], [0, 0, 0, 0, 0]), inventory)).toBeNull();
+  });
+
+  it("an outfit applied forgets the preset's former gems, whichever hero they were for; another preset's stay", () => {
+    const g = presetGemsOf(BEST, inventory)!;
+    const map = { "4:H": g, "4:other": g, "44:H": g, "1/4:H": g };
+    expect(withAppliedGems(map, preset, "H", null)).toEqual({ "44:H": g, "1/4:H": g });
+    expect(Object.keys(withAppliedGems(map, preset, "new", g)).sort()).toEqual(["1/4:H", "44:H", "4:new"]);
   });
 
   it("stored per preset and hero; read back for the same pieces only; forgotten on demand", () => {

@@ -81,6 +81,7 @@ import { alignToSockets } from "./eeGems.js";
 import { borrowedChaos, buildUids, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, withGearIndex, type GemAllocationPick, type PresetEval, type PresetEvalContext } from "./evaluate.js";
 import { missedMins, withoutMins, type LoweredMin, type MissedMin } from "./reoptimizeMins.js";
 import { presetOutfit, unwearablePieces, type PresetRow } from "./presetRows.js";
+import { withSocketed, type HeldGems } from "./presetGemHolds.js";
 import { presetId } from "./presetId.js";
 import { CLASSES } from "../gear/overviewStats.js";
 
@@ -378,6 +379,12 @@ export interface ReoptimizePass {
    *  those `decided` in the pass: the ones it leaves out, and the ones it comes
    *  to later, since it goes by hero first (R-598). */
   heldAbove?: (t: ReoptimizeTarget, decided: ReadonlySet<number>) => Iterable<string>;
+  /** The gems kept from preset `t`, one id per copy (`presetGemHolds.ts`): those
+   *  of the presets `decided` in the pass — the build applied, null for one left
+   *  as it is — and of those ranked above it. */
+  heldGems?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>) => readonly number[];
+  /** Preset `t` as the presets decided before it leave it: the gems it still has. */
+  asLeft?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>) => ReoptimizeTarget;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged; `edited`: those the player set in the window instead), null
    *  when they can't be made (with the reason). `asked`: the same as the window
@@ -407,10 +414,12 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
    *  Worklist, or already worn: either way one preset per hero, R-163). */
   const appliedHeroes = new Map<string, string>();
   const decided = new Set<number>();
+  const builds = new Map<number, SolveBuild | null>();
   const out: ReoptimizeRecord[] = [];
   for (let i = 0; i < pass.targets.length; i++) {
     if (pass.shouldStop()) break;
-    const t = pass.targets[i]!;
+    const t = pass.asLeft?.(pass.targets[i]!, builds) ?? pass.targets[i]!;
+    const gemReservedIds = pass.heldGems?.(t, builds) ?? [];
     pass.onStart?.(t, i);
     const current = (pass.presetPieces.get(t.presetNum) ?? []).filter((g) => g.slot !== "exclusive").map((g) => g.uid);
     const borrowed = (pass.borrowed?.(t) ?? []).map((g) => g.uid);
@@ -431,7 +440,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept, ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid), ...(pass.heldAbove?.(t, decided) ?? [])]);
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
-          exclusion, gemReserved: new Set(pass.excluded), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
+          exclusion, gemReserved: new Set(pass.excluded), ...(gemReservedIds.length > 0 ? { gemReservedIds } : {}), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
           ...(pass.pick ? { pick: pass.pick(t, filters.priority, filters.target, filters.buffs) } : {}),
         });
         let { build, reason } = await solveWith(made.floored ?? made.filters);
@@ -497,6 +506,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       for (const u of borrowed) keptOnHero.set(u, t.heroUid);
     }
     decided.add(t.presetNum);
+    builds.set(t.presetNum, decision === "apply" ? outcome.build : null);
     const record: ReoptimizeRecord = { ...outcome, decision };
     out.push(record);
     pass.onDone?.(record);
@@ -593,6 +603,17 @@ export function presetGemsOf(build: SolveBuild, inventory: Pick<Inventory, "gear
   const talisman = on("ooparts", build.gemAllocation.talisman, alloc.talisman);
   const ee = on("exclusive", build.gemAllocation.ee, alloc.ee);
   return talisman || ee ? { ...(talisman ? { talisman } : {}), ...(ee ? { ee } : {}) } : null;
+}
+
+/** The gems preset `num` holds once `build` is applied for it: the build's, a
+ *  socket it leaves empty keeping its own; those socketed when it sets none. */
+export function heldByBuild(num: number, build: SolveBuild, inventory: Pick<Inventory, "gear">): HeldGems[] {
+  const set = presetGemsOf(build, inventory);
+  const uids = new Set(build.pieceUids);
+  return inventory.gear.filter((g) => uids.has(g.uid) && (g.slot === "ooparts" || g.slot === "exclusive")).map((g) => {
+    const own = g.slot === "ooparts" ? set?.talisman : set?.ee;
+    return { preset: num, uid: g.uid, gems: own ? withSocketed(own.gems, g) : [...(g.gemSlots ?? [])] };
+  });
 }
 
 /** The line of outcome `o` (`row`: its preset as captured). Both sides

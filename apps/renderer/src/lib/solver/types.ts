@@ -194,8 +194,8 @@ export interface SolveRequest {
   worklistClaims?: Record<string, string>;
   /** In-game presets' pieces with their ranks (`presetHolds`). With
    *  `targetPresetNum` set, the pieces of every preset not STRICTLY lower
-   *  priority than the target are out of the piece pool, never the gem pool
-   *  (`presetBlockedUids`). Stacks
+   *  priority than the target are out of the piece pool (`presetBlockedUids`),
+   *  the gems they hold out of the gem pool (`heldGemsAgainst`). Stacks
    *  with the rules above. Absent = no preset rule. */
   presetHolds?: PresetHolds;
   /** The preset being optimized ("Optimize preset →"), null/absent for a

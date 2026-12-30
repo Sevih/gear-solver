@@ -234,8 +234,8 @@ Pipeline détaillé dans [solver.md](solver.md). Résumé :
   est visé (« Optimize preset → ») et que P n'est pas **strictement** moins prioritaire que Q
   (`isLowerPriority`, P ≠ Q), y compris pour les pièces que porte le héros lui-même. Sans preset visé
   (solve d'un héros), rien n'est retenu. Pièce tenue par plusieurs presets : le mieux classé hors Q compte.
-  Table calculée une fois par solve (`presetBlockedUids`), pour le pool de pièces seulement : le pool de
-  gemmes l'ignore (§2.7 ; un preset retient des pièces, pas des gemmes). Les presets locaux (`gs.presets.local`, gardés dans GS) n'y entrent pas : ils ne
+  Table calculée une fois par solve (`presetBlockedUids`), pour le pool de pièces ; les gemmes suivent
+  les mêmes rangs, comptées une par une (`presetGemHolds.ts`, §2.7). Les presets locaux (`gs.presets.local`, gardés dans GS) n'y entrent pas : ils ne
   retiennent aucune pièce.
 - **Teams** (`lib/teams/teamContext.ts`, `teamSolveScope`) : le solve d'un membre de team passe
   `equippedScope: "all"`, ni `presetHolds`, ni `worklistClaims`, ni rang de héros, ni preset visé, et
@@ -642,9 +642,8 @@ pièces** (`allow()` côté engine) : le gear du héros courant est toujours
 inclus ; le gear équipé sur un autre héros est gaté par `equippedScope`
 (`none` = exclu, `lower` = seulement si le porteur est strictement plus bas
 dans le ranking de priorité via `isLowerPriority`, `all` = inclus) ; le gear
-sur un héros exclu n'est jamais compté. Les presets du jeu n'y jouent pas : le Talisman qu'un preset
-mieux classé garde hors du pool de pièces (`presetBlocked`, §1.6) laisse ses gemmes dans le
-pool (un preset retient des pièces, pas des gemmes). Sans ce gating, le solver pouvait
+sur un héros exclu n'est jamais compté. Pour un preset visé, le scope est `all` et les
+gemmes que tiennent les presets mieux classés sortent, une par exemplaire (`heldGemsAgainst`). Sans ce gating, le solver pouvait
 proposer des gemmes qui exigent physiquement de désé­quiper le Talisman/EE
 d'un héros que l'utilisateur venait juste d'exclure.
 

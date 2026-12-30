@@ -96,6 +96,7 @@ import type { HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import { scoredContext } from "../../lib/presets/reoptimize.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
+import type { PresetHolds } from "../../lib/presets/presetHolds.js";
 import { presetGemsFor, type PresetGemsMap } from "../../lib/storage/presetGems.js";
 import { effectivePriority, priorityOf } from "../../lib/heroPriority/weights.js";
 import { HeroPicker } from "../../design/HeroPicker.js";
@@ -145,6 +146,8 @@ interface PresetsScreenProps {
   presetFilters?: PresetFiltersMap;
   /** The gems kept per preset (`presetGems.ts`), and how to forget a preset's. */
   presetGems?: PresetGemsMap;
+  /** What the in-game presets hold, for the EE gems proposed (App's). */
+  presetHolds?: PresetHolds;
   onForgetGems?: (key: string) => void;
   /** App's hero ranks — order of the Reference / Associated pickers
    *  (`heroListOrder`: rank, then capture). */
@@ -196,7 +199,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, presetGems, onForgetGems, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, presetGems, presetHolds, onForgetGems, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -244,8 +247,8 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
     if (!inventory) return null;
     const bases = heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds }));
     // Indexed: the cards and the Re-optimize window read many outfits (R-160).
-    return withGearIndex({ inventory, game, heroes: bases, savedBuilds, worklistClaims, excludedPieces });
-  }, [inventory, game, userGeasLevels, userCodexLevel, heroFilters, savedBuilds, worklistClaims, excludedPieces]);
+    return withGearIndex({ inventory, game, heroes: bases, savedBuilds, worklistClaims, excludedPieces, ...(presetHolds ? { presetHolds } : {}) });
+  }, [inventory, game, userGeasLevels, userCodexLevel, heroFilters, savedBuilds, worklistClaims, excludedPieces, presetHolds]);
   const cards = useMemo(() => rows.map((row) => {
     const stored = presetHeroesFor(presetHeroes, presetId(row.preset), roster);
     return { row, stored, classes: presetClasses(row, stored, (uid) => heroes.get(uid)?.cls ?? null) };
@@ -912,7 +915,7 @@ function HeroLine({
   const ctx = useMemo(() => (keptPriority ? scoredContext(heroCtx, uid, keptPriority) : heroCtx), [heroCtx, uid, keptPriority]);
   // Its Chaos pieces included, as Re-optimize presets reads it (R-592).
   const outfit = useMemo(() => presetOutfit(row), [row]);
-  const eeGems = useMemo(() => bestEeGemsFor(uid, outfit, ctx), [uid, outfit, ctx]);
+  const eeGems = useMemo(() => bestEeGemsFor(uid, outfit, ctx, row.localId ? null : presetId(row.preset)), [uid, outfit, ctx, row]);
   const keptGems = useMemo(() => presetGemsFor(presetGems, row.preset, uid, [...row.presentPieces, eeOf(uid, ctx)]), [presetGems, row, uid, ctx]);
   // The gems kept for the preset, else the EE's proposed ones.
   const gems = useMemo(() => (keptGems ? { ...keptGems, ...(!keptGems.ee && eeGems ? { ee: eeGems.ee } : {}) } : eeGems), [keptGems, eeGems]);

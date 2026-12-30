@@ -461,8 +461,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   with ✕). They wear it as-is and adjust through their own EE gems.
 - **EE gems** — the Talisman and its gems are part of the preset, but each hero keeps their own
   EE: the line lists the **EE gems** that score best for that hero with this preset (picked from
-  their EE and from Talismans / EEs nobody wears — never from the preset's pieces or another
-  hero's gear). A gem already in the right socket stays there.
+  every gem the presets ranked above don't hold, this preset's own Talisman and other heroes aside). A gem already in the right socket stays there.
 - **Scores** — for the reference and each associated hero: the preset's **Score** (with that
   hero's priority and the EE gems proposed for them — the score with the gems as socketed today
   is shown in brackets when it differs), **Dmg** and **DmgS** — hover each for what it measures.
@@ -502,9 +501,10 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   set another order: drag the ⠿ handle (or ↑ / ↓ on it) to reorder, ✕ to unrank. The button then
   turns amber, **≠ preset order**, while the two orders differ.
   **Optimize preset →** never takes a piece from a preset ranked above or equal to it, Chaos reactor and
-  module included (unranked counts as lowest). A preset without a reactor or module of its own holds those its reference hero wears. A rank holds pieces, not gems: the gems on a higher-ranked preset's Talisman
-  can still be proposed, in the Optimizer as in the EE gems
-  here. In the Optimizer, a proposed piece that sits in another preset says **preset ‹name›**
+  module included (unranked counts as lowest). A preset without a reactor or module of its own holds those its reference hero wears. **Gems** follow the same ranks, one copy
+  at a time: a preset can take any gem but those a better-ranked preset holds (on its Talisman and on its heroes' EE: the ones the
+  app keeps for it, else the socketed ones). The bag, free pieces and heroes in no preset are all on offer, whatever **Equipped
+  items** says; **Never use** pieces and excluded heroes keep theirs. An EE used by two presets follows the better-ranked one. In the Optimizer, a proposed piece that sits in another preset says **preset ‹name›**
   under its card's **Never use**.
 - **Warnings** — a piece no longer in your inventory (**missing**), or a piece that sits in
   **two** presets (**shared** — two presets can't be worn in the same fight), is marked on the

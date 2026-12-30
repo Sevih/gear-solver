@@ -9,8 +9,8 @@
  * Worklist or a hero picked by hand) nothing leaves. A piece held by several
  * presets: the best-ranked holder other than Q counts. No preset lock any
  * more (sevih, 16/12 17:23). Stacks with the other pool rules (`equippedScope`, hero
- * ranks, `excludedPieceUids`, `worklistClaims`), which are unchanged. Pieces
- * only: the gem pool ignores the presets (`buildGemPool`).
+ * ranks, `excludedPieceUids`, `worklistClaims`), which are unchanged. The gems
+ * follow the same ranks, counted one by one (`presetGemHolds.ts`).
  *
  * A preset without a reactor or a module of its own is read with those its
  * reference hero wears: it holds them too, except from that hero's other
@@ -21,6 +21,7 @@
 import { comparePresets, isChaosSlot, type Inventory, type Preset } from "@gear-solver/core";
 import { isLowerPriority, rankOrder } from "../storage/rankPriority.js";
 import type { PresetRank } from "../storage/presetPriority.js";
+import type { HeldGems } from "./presetGemHolds.js";
 import { presetId } from "./presetId.js";
 import { isEmptyUid } from "./presetRows.js";
 
@@ -32,6 +33,8 @@ export interface PresetHolds {
   borrowers?: Record<string, number[]>;
   /** Preset id (as a string) → its reference hero (`presetReferences`). */
   heroes?: Record<string, string>;
+  /** The gems each preset holds (`presetGemHolds`). Absent = no gem rule. */
+  gems?: readonly HeldGems[];
   /** Preset ranks (`gs.presets.rank`, key = id as a string). */
   rank: PresetRank;
 }
@@ -75,9 +78,8 @@ function blocks(holds: PresetHolds, holder: number, targetNum: number | null): b
 }
 
 /** Piece uids a solve aimed at `targetNum` (null = no target preset) may not
- *  take — built once per solve, checked in `allow()`. The piece pool only: the
- *  gems socketed on a held Talisman stay in the gem pool (a preset holds
- *  pieces, not gems). */
+ *  take — built once per solve, checked in `allow()`. The piece pool only: for
+ *  the gems, `heldGemsAgainst`. */
 export function presetBlockedUids(holds: PresetHolds | undefined, targetNum: number | null | undefined): Set<string> {
   const out = new Set<string>();
   if (!holds) return out;

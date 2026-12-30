@@ -526,8 +526,7 @@ expensive computation not available at compile time.
   pinned to `All` and greyed out with the reason, and the gems of the pieces retained by the other members
   leave the gem pool (cf. "Teams tab"). The **in-game presets** add to it, whatever the scope (`presetHolds`,
   cf. Engine Reference §1.6): "Optimize preset →" doesn't take the pieces of a preset of equal or better rank.
-  Pieces only: the gems of a better-ranked preset's Talisman stay in the gem pool (a preset holds pieces, not
-  gems; they change freely). The Optimizer says so in the line above the results ("Optimizing preset ‹name› (rank N) — …", its (?);
+  The gems too: aimed at a preset, the gem pool is every gem but those the presets above it hold (`heldGemsAgainst`). The Optimizer says so in the line above the results ("Optimizing preset ‹name› (rank N) — …", its (?);
   lost on a hero switch) and the gear cards name the preset a piece comes from ("preset ‹name›" under their Never use).
 - **Keep current** (`keepCurrent`, `setOption`) — locks the already-equipped slots to their current piece (gems
   are still re-allocated).
@@ -834,7 +833,7 @@ default ranks are no longer set when the screen mounts: App sets them **on every
 ranks already set; a preset whose rank was cleared stays unranked) — so the Optimizer reads
 ranked presets without the tab ever being opened. The solver reads them through `presetHolds`
 (`lib/presets/presetHolds.ts`, cf. § 4, Options popover): "Optimize preset →" takes no piece from a preset of
-equal or better rank. **A rank holds pieces, never gems**: neither the Optimizer's gem pool nor the EE gems proposed here take it into account (see below).
+equal or better rank. The gems follow the same ranks, counted copy by copy (`lib/presets/presetGemHolds.ts`), in the Optimizer, the pass and the EE gems proposed here.
 
 **Local presets.** Under the in-game presets, a "Local presets" section (`lib/storage/localPresets.ts`): a name
 (12 characters, the game's limit) + 7 pieces, no EE, made by the Optimizer's "Save as local preset…" or an in-game
@@ -857,11 +856,9 @@ picker, keeps it).
 
 **EE gems per hero.** The Talisman and its gems are part of the preset (shared, never tuned per hero); what
 each hero tunes is the gems of **their own** EE. `bestEeGemsFor` (`lib/presets/eeGems.ts`) picks them like
-the engine does, pieces fixed: `buildGemPool` restricted to the gems of the hero's EE and those of the
-Talismans / EEs nobody wears (never the preset's pieces, even free, nor a piece another hero wears, nor a
-free piece the Worklist reserves for another hero — `worklistClaims`, the same value as the Optimizer and
-Heroes —, nor the hero's own Talisman, which comes off when the preset goes on; another preset's rank
-plays no part, as in the Optimizer: the gems of a better-ranked preset's free Talisman are on offer), `scoreGemPool` with the hero's priority
+the engine does, pieces fixed: `buildGemPool` with every gem but those the presets ranked above hold, the
+preset's own Talisman's and its other heroes' EE ones (`presetGemHolds.ts`; an EE a better-ranked preset holds gets no
+proposal), `scoreGemPool` with the hero's priority
 (fillers by `dmg` gain on the preset, `gemDmgGains`), `allocateGemsCapped` on the EE's slots alone
 (`gemSlotsOf`, CHC without the EE gems for the cap). A gem already socketed keeps its socket
 (`alignToSockets`, the fewest Worklist lines) and a socket the pick leaves empty keeps its gem (the game
@@ -1038,7 +1035,7 @@ Optimizer's belongs to its screen).
 
 **Level 6 only** (Settings › Solver, "Level 6 gems only", on by default): a lower gem is never proposed; those already on the build's Talisman or the hero's EE may stay there, on that piece, when no better level 6 gem is left (`lowGemsOn`, `ctx.keptGems`).
 
-**Pool**: the gems free in the bag (`Inventory.looseGems`), plus the multiset of the non-null `gemSlots[]` of the **eligible** Talismans + EE in the inventory (gems are swappable in-game). Eligibility (`buildGemPool`) mirrors the piece-pool rule: the current hero's gear is always in; gear equipped on another hero is gated by `equippedScope` (`none`/`lower`/`all`); gear on an excluded hero is never counted. The in-game presets play no part: the gems of a better-ranked preset's Talisman stay in the pool (a preset holds pieces, not gems). Without this gate, the solver would propose gems that require unequipping the Talisman/EE of an out-of-scope hero.
+**Pool**: the gems free in the bag (`Inventory.looseGems`), plus the multiset of the non-null `gemSlots[]` of the **eligible** Talismans + EE in the inventory (gems are swappable in-game). Eligibility (`buildGemPool`) mirrors the piece-pool rule: the current hero's gear is always in; gear equipped on another hero is gated by `equippedScope` (`none`/`lower`/`all`); gear on an excluded hero is never counted. Aimed at a preset, the scope is `all` and the gems the better-ranked presets hold are taken off, one id per copy (`presetGemHolds.ts`): their Talisman's and their heroes' EE ones, as kept by the app (`gs.presets.gems`), else as socketed. Without this gate, the solver would propose gems that require unequipping the Talisman/EE of an out-of-scope hero.
 
 **Scoring**: for each gem, `score = priority × (value / ROLL_NORMS)`. Normalized to allow cross-stat comparison. Sorted desc. **In SOLVE CP without a user priority**, the "priority" passed is not empty but the **CP weights** (`cpStatWeights`: ΔCP of a ROLL_NORM-sized bump of each stat, evaluated at the current build). Otherwise (raw `value/norm` ranking), the allocator preferred dmg-reduce/flat gems (big magnitude, ~0 CP) over atk/crit/pen gems → a CP solve could return **less** CP than the equipped build. A stat already at its CP cap (e.g. CRC ~100%) gets a ~0 weight. These weights are linear (one bump per stat, ATK% weighed on a flat ATK bump): they order the pool, but the SOLVE CP allocation itself goes by marginal CP (below).
 

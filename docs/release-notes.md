@@ -22,6 +22,8 @@
 - **A preset's card counts the Chaos pieces the preset holds**, and its **+ Worklist** queues them.
 - **A preset with a Rogue's Charm (or a Sharp Adventurer's Talisman, same effect) now goes for 100% CHC** in Re-optimize presets, even when it is under it today: its Chain Points
   come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
+- **A gem is promised once**: Re-optimize presets, **Optimize preset →** and the preset cards can use any gem you own, except those a preset
+  ranked above holds on its Talisman or its heroes' EE. Heroes in none of your presets lend theirs, whatever "Equipped items" says.
 - **Level 6 gems only**: builds and the gems proposed on preset cards no longer use gems under level 6. A socket with no useful level 6 gem
   left for it keeps the gem it has. To count every level, turn off "Level 6 gems only" in Settings › Solver.
 - **The gems in your bag count**: the Optimizer, Re-optimize presets, the EE gems of the preset cards and Build team now pick from the gems

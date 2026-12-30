@@ -2,15 +2,12 @@
 // is recomposed from its pieces as captured, with the gems it allocated
 // (`gemAllocationOverride`), never read from its stored — projected —
 // `finalStats`; a saved build missing a piece falls back to the current gear.
-// And the gem pool ignores the in-game preset locks (`buildGemPool`): a lock
-// holds pieces, not gems.
 import { describe, expect, it } from "vitest";
 import type { Character, GameData, GearPiece, Inventory, RolledStat, StatScaling } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
 import {
   bestKnownFor, eeGemOverride, evaluatePresetFor, gemAllocationOverride, presetLoss, type HeroBase, type PresetEvalContext,
 } from "../src/lib/presets/evaluate.js";
-import { buildGemPool } from "../src/lib/solver/gems.js";
 import type { FinalStatsBaseline, ScalingMap } from "../src/lib/composeBuild.js";
 import type { SavedBuild } from "../src/lib/storage/savedBuilds.js";
 
@@ -130,13 +127,5 @@ describe("Presets loss in real rolls on both sides", () => {
     // A slot left out keeps its socketed gems — `eeGemOverride` is the EE-only case.
     expect(eeGemOverride(pieces, [HP_GEM], GAME)).toEqual(gemAllocationOverride(pieces, { ee: [HP_GEM] }, GAME));
     expect(gemAllocationOverride(pieces, { ee: [] }, GAME).flat).toEqual({ [gemStat(ATK_GEM).stat]: 2 * gemStat(ATK_GEM).value });
-  });
-
-  it("(e) buildGemPool ignores preset locks: a locked preset's Talisman gems are in the hero's pool", () => {
-    const inv = { gear: [piece("ooparts", "tLocked", null, [], [ATKP_GEM]), piece("ooparts", "tFree", null, [], [HP_GEM])], characters: [], presets: [] } as unknown as Inventory;
-    const opts = { heroUid: "H", equippedScope: "all" as const, heroPriority: {}, excludedHeroes: new Set<string>() };
-    // @ts-expect-error — `presetBlocked` is no gem-pool option any more (a lock holds pieces, not gems).
-    const pool = buildGemPool(inv, { ...opts, presetBlocked: new Set(["tLocked"]) });
-    expect([...pool.keys()].sort((a, b) => a - b)).toEqual([HP_GEM, ATKP_GEM]);
   });
 });

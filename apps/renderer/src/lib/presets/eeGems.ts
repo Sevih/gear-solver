@@ -5,13 +5,12 @@
  * does (`buildGemPool` → `scoreGemPool` → `allocateGemsCapped`), with the
  * pieces fixed: the hero's priority, only the EE's slots to fill.
  *
- * The gems on offer are those free in the bag, the hero's own EE ones and those sitting on a
- * Talisman / EE nobody wears — never the preset's Talisman (shared with every
- * hero of the preset), a piece another hero wears, nor a free piece the
- * worklist reserves for another hero (`ctx.worklistClaims`, like the Builder).
- * Whatever the in-game presets hold is no rule here, on purpose: a
- * better-ranked preset's Talisman gems are on offer like any free piece's — a
- * preset holds pieces, not gems.
+ * The gems on offer are the preset's, as in « Optimize preset → »: every one but
+ * those the presets above it hold (`presetGemHolds.ts`), its own Talisman's and
+ * its other heroes' EE ones. An EE a preset above holds keeps its gems. Without
+ * the presets' gems (`ctx.presetHolds`): those free in the bag, the hero's own EE
+ * ones and those sitting on a Talisman / EE nobody wears, nor the worklist
+ * reserves for another hero.
  *
  * Pure: the screen feeds it the same context as `evaluatePresetFor`.
  */
@@ -20,6 +19,7 @@ import { gameRulesOf } from "@gear-solver/core";
 import { computeFinalStats } from "../composeBuild.js";
 import { gemDmgGains } from "../solver/engine.js";
 import { allocateGemsCapped, buildGemPool, gemSlotsOf, lowGemsOn, scoreGemPool, withGems } from "../solver/gems.js";
+import { heldGemIds, heldGemsAgainst } from "./presetGemHolds.js";
 import { eeGemOverride, eeOf, evaluatePresetFor, type PresetEvalContext } from "./evaluate.js";
 
 export interface EeGems {
@@ -30,7 +30,7 @@ export interface EeGems {
 /** The EE gems that give `heroUid` their best score wearing `presetPieces`.
  *  Null when nothing beats the gems as socketed: no priority, no EE or no gem
  *  slot, no gem worth picking, or a pick that scores no higher. */
-export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[], ctx: PresetEvalContext): EeGems | null {
+export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[], ctx: PresetEvalContext, presetNum: number | null = null): EeGems | null {
   const hero = ctx.heroes.get(heroUid);
   const game = ctx.game;
   const ee = eeOf(heroUid, ctx);
@@ -43,10 +43,18 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   // and the hero's own Talisman comes off when the preset goes on. A free
   // piece reserved for another hero by the worklist counts as theirs.
   const presetUids = new Set(presetPieces.map((p) => p.uid));
+  const offLimits = new Set([...(ctx.excludedPieces ?? []), ...(presetNum == null ? presetUids : [])]);
+  const rules = { heroUid, heroPriority: {}, excludedHeroes: new Set<string>(), worklistClaims: ctx.worklistClaims, gems: game.gems, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) };
+  const holds = ctx.presetHolds?.gems;
+  const above = holds ? heldGemsAgainst(holds, ctx.presetHolds!.rank, presetNum) : [];
+  if (presetNum != null && above.some((h) => h.uid === ee.uid)) return null;
+  const held = holds ? [...above, ...holds.filter((h) => h.preset === presetNum && !above.some((a) => a.uid === h.uid))].filter((h) => h.uid !== ee.uid) : [];
   // Its own gems under level 6 may stay.
-  const pool = withGems(buildGemPool(
+  const pool = withGems(holds ? buildGemPool(ctx.inventory, {
+    ...rules, equippedScope: "all", reservedPieceUids: offLimits, reservedIds: heldGemIds(held, ctx.inventory.gear, (g) => offLimits.has(g.uid)),
+  }) : buildGemPool(
     { ...ctx.inventory, gear: ctx.inventory.gear.filter((g) => g.uid === ee.uid || (!g.equippedBy && !presetUids.has(g.uid))) },
-    { heroUid, equippedScope: "none", heroPriority: {}, excludedHeroes: new Set(), worklistClaims: ctx.worklistClaims, gems: game.gems, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) },
+    { ...rules, equippedScope: "none" },
   ), lowGemsOn(ee, ctx.inventory, game.gems));
   if (pool.size === 0) return null;
 

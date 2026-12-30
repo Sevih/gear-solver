@@ -67,12 +67,10 @@ export interface GemPoolOptions {
    *  the « Never use » pieces. The hero's own EE is exempt: it is in every
    *  build, whatever its mark. Absent = none. */
   reservedPieceUids?: ReadonlySet<string>;
-  /** Gems already promised to another build, one id per copy: out of the pool
-   *  wherever they sit (`reservedGemIds`). Absent = none. */
+  /** Gems already promised to another build (`reservedGemIds`), or held by a
+   *  better-ranked preset (`heldGemIds`), one id per copy: out of the pool
+   *  wherever they sit. Absent = none. */
   reservedIds?: readonly number[];
-  // No preset rule here: the gems of a Talisman a better-ranked
-  // in-game preset keeps stay in the pool — a preset holds pieces, not gems
-  // (`presetBlockedUids` gates the piece pool only).
 }
 
 /** Multiset of OptionIDs the player can re-socket. Pool = the gems free in the

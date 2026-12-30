@@ -15,7 +15,7 @@ import { saveLocal } from "./saveLocal.js";
 
 export const PRESET_GEMS_KEY = "gs.presets.gems";
 
-/** Gems per socket (OptionIDs, 0 = empty) of the piece `uid`. */
+/** Gems per socket (OptionIDs, 0 = the one sitting there stays) of the piece `uid`. */
 export interface PieceGems {
   uid: string;
   gems: number[];
@@ -63,13 +63,25 @@ export function withPresetGems(map: PresetGemsMap, key: string, gems: PresetGems
   return gems ? { ...rest, [key]: gems } : rest;
 }
 
+/** The map once an outfit is applied for `preset` on `heroUid`: the preset's
+ *  former gems go, whichever hero they were kept for (they were chosen for
+ *  another outfit), and `gems`, if it sets some, take their place. */
+export function withAppliedGems(map: PresetGemsMap, preset: Pick<Preset, "num" | "presetType">, heroUid: string, gems: PresetGems | null): PresetGemsMap {
+  const own = presetFiltersKey(preset, "");
+  const rest = Object.fromEntries(Object.entries(map).filter(([key]) => !key.startsWith(own)));
+  return gems ? { ...rest, [presetFiltersKey(preset, heroUid)]: gems } : rest;
+}
+
 /** The gems kept for `preset` on `heroUid`, for the slots whose piece is still
  *  among `pieces` (the preset's, and the hero's EE); null when none is. */
 export function presetGemsFor(
-  map: PresetGemsMap | undefined, preset: Pick<Preset, "num" | "presetType">, heroUid: string, pieces: ReadonlyArray<Pick<GearPiece, "uid"> | null>,
+  map: PresetGemsMap | undefined, preset: Pick<Preset, "num" | "presetType">, heroUid: string, pieces: ReadonlyArray<Pick<GearPiece, "uid" | "gemSlots"> | null>,
 ): { talisman?: number[]; ee?: number[] } | null {
   const entry = map?.[presetFiltersKey(preset, heroUid)];
-  const on = (g: PieceGems | undefined) => (g && pieces.some((p) => p?.uid === g.uid) ? g.gems : undefined);
+  const on = (g: PieceGems | undefined) => {
+    const piece = g && pieces.find((p) => p?.uid === g.uid);
+    return piece ? g.gems.map((id, i) => id || (piece.gemSlots?.[i] ?? 0)) : undefined;
+  };
   const talisman = on(entry?.talisman);
   const ee = on(entry?.ee);
   return talisman || ee ? { ...(talisman ? { talisman } : {}), ...(ee ? { ee } : {}) } : null;

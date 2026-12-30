@@ -4,12 +4,12 @@
 // not strictly lower priority; without a target preset nothing is held (no
 // preset lock since 16/12). Then the same rule through `precomputeContext`
 // (`allow()`) on the real contract, stacked with `excludedPieceUids` and
-// `worklistClaims` — and never in the gem pool: a held Talisman's gems stay on
-// offer (a preset holds pieces, not gems).
+// `worklistClaims`. Its gems: `presetGemHolds.test.ts`.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, Inventory, Preset, StatType } from "@gear-solver/core";
 import { presetBlockedUids, presetGameOrder, presetHoldersOf, presetHolds, withoutPresets, type PresetHolds } from "../src/lib/presets/presetHolds.js";
+import { presetGemHolds } from "../src/lib/presets/presetGemHolds.js";
 import { availableChaos } from "../src/lib/chaos/chaosPick.js";
 import { fillUnrankedByOrder } from "../src/lib/storage/rankPriority.js";
 import { buildGemPool } from "../src/lib/solver/gems.js";
@@ -196,14 +196,15 @@ describe("allow() with presetHolds", () => {
   });
 });
 
-describe("gem pool ignores the presets", () => {
-  it("the gems of a held Talisman are in the pool — a preset holds pieces, not gems", () => {
+describe("the gems of a held Talisman", () => {
+  it("in the pool when nothing says which gems the presets hold", () => {
     const inv = { gear: [talisman("tl", null, [15001]), talisman("tf", null, [15004])], characters: [], presets: [] } as unknown as Inventory;
     const opts = { heroUid: "H", equippedScope: "all" as const, heroPriority: {}, excludedHeroes: new Set<string>() };
     expect([...buildGemPool(inv, opts).keys()].sort()).toEqual([15001, 15004]);
   });
-  it("through the engine: a better-ranked preset's Talisman leaves the piece pool, its gems stay scored", () => {
-    const gear = [talisman("tl", null, [15001]), talisman("tf", null, [15004])];
+  it("through the engine: a better-ranked preset's Talisman leaves the piece pool, and its gems with it (sevih, 30/12)", () => {
+    // tf's wearer is in no preset: on offer though « Equipped items » is None.
+    const gear = [talisman("tl", null, [15001]), talisman("tf", "nobody's", [15004])];
     const presets = [preset(2, ["tl"]), preset(3, [])];
     expect(talismanPool(gear, presets, { rank: { 2: 1, 3: 2 }, targetPresetNum: 3 })).toEqual(["tf"]);
     const hero = {
@@ -216,13 +217,13 @@ describe("gem pool ignores the presets", () => {
       userGeasLevels: null, userCodexLevel: null, heroPriority: {}, userSkills: hero.skills,
       topK: 10, chunkIndex: 0, chunkCount: 1,
       filters: {
-        options: { onlyMaxed: false, reforgeMode: "disable", equippedScope: "all", keepCurrent: false, allowBrokenSets: true },
+        options: { onlyMaxed: false, reforgeMode: "disable", equippedScope: "none", keepCurrent: false, allowBrokenSets: true },
         excludedHeroes: [], statFilters: {}, ratingFilters: {}, priority: { atk: 1 }, topPct: 100, mainPicks: {},
         setPlans: [], excludedSets: [], weaponEffectPicks: {}, accessoryEffectPicks: {}, minQuality: null,
       },
-      presetHolds: presetHolds(inventory, { 2: 1, 3: 2 }),
+      presetHolds: { ...presetHolds(inventory, { 2: 1, 3: 2 }), gems: presetGemHolds({ inventory, rank: { 2: 1, 3: 2 }, presetHeroes: {}, references: new Map(), kept: {} }) },
       targetPresetNum: 3,
     });
-    expect(ctx.scoredGems.map((g) => g.id).sort()).toEqual([15001, 15004]);
+    expect(ctx.scoredGems.map((g) => g.id).sort()).toEqual([15004]);
   });
 });

@@ -235,8 +235,8 @@ Pipeline detailed in [Solver](Solver). Summary:
   Q is targeted ("Optimize preset →") and P isn't **strictly** lower priority than Q
   (`isLowerPriority`, P ≠ Q), the hero's own worn pieces included. Without a target preset (a hero
   solve), nothing is held. A piece held by several presets: the best-ranked holder other than Q
-  counts. The table is built once per solve (`presetBlockedUids`), for the piece pool only: the gem
-  pool ignores it (§2.7; a preset holds pieces, not gems). Local presets (`gs.presets.local`, kept in GS) never enter it: they hold no
+  counts. The table is built once per solve (`presetBlockedUids`), for the piece pool; the gems
+  follow the same ranks, counted copy by copy (`presetGemHolds.ts`, §2.7). Local presets (`gs.presets.local`, kept in GS) never enter it: they hold no
   piece.
 - **Teams** (`lib/teams/teamContext.ts`, `teamSolveScope`): a team member's solve passes
   `equippedScope: "all"`, no `presetHolds`, no `worklistClaims`, no hero rank, no target preset, and
@@ -661,9 +661,8 @@ Talisman + EE of the inventory. **Eligibility mirrors the piece selection**
 (`allow()` on the engine side): the current hero's gear is always included;
 gear equipped on another hero is gated by `equippedScope` (`none` excludes all,
 `lower` keeps only strictly-lower-priority heroes via `heroPriority`, `all`
-keeps everything); gear on an excluded hero is never counted. The in-game presets play no part: a
-Talisman a better-ranked preset keeps out of the piece pool (`presetBlocked`, §1.6) leaves
-its gems in the pool (a preset holds pieces, not gems). Without this
+keeps everything); gear on an excluded hero is never counted. Aimed at a preset, the scope is
+`all` and the gems the better-ranked presets hold leave the pool, one id per copy (`heldGemsAgainst`). Without this
 gating, the solver could propose gems that physically require unequipping the
 Talisman/EE of a hero the user just excluded or outranks.
 

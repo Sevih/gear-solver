@@ -711,9 +711,8 @@ car ils dépendent du loadout équipé / d'un calcul coûteux non disponible à 
   est figé sur `All` et grisé avec sa raison, et les gemmes des pièces retenues par les autres membres sortent
   du gem pool (cf. « Onglet Teams »).
   Les **presets du jeu** s'y ajoutent, quel que soit le scope (`presetHolds`, cf. reference.md §1.6) :
-  « Optimize preset → » ne prend pas les pièces d'un preset de rang égal ou meilleur. Les pièces
-  seulement : les gemmes du Talisman d'un preset mieux classé restent dans le gem pool (un preset retient
-  des pièces, pas des gemmes ; elles se changent librement). L'Optimizer le dit
+  « Optimize preset → » ne prend pas les pièces d'un preset de rang égal ou meilleur. Les gemmes
+  aussi : pour un preset visé, le gem pool est tout sauf les gemmes que tiennent les presets au-dessus (`heldGemsAgainst`). L'Optimizer le dit
   dans la ligne au-dessus des résultats (« Optimizing preset ‹nom› (rank N) — … », son (?) ; perdue au changement de héros) et les gear
   cards nomment le preset d'où vient une pièce (« preset ‹nom› » sous leur Never use).
 - **Keep current** (`keepCurrent`, `setOption`) — verrouille les slots déjà équipés à leur pièce actuelle (les
@@ -1063,12 +1062,9 @@ le garde).
 
 **Gemmes d'EE par héros.** Le Talisman et ses gemmes font partie du preset (partagés, jamais réglés par
 héros) ; ce que chaque héros règle, ce sont les gemmes de **son** EE. `bestEeGemsFor`
-(`lib/presets/eeGems.ts`) les choisit comme le moteur, pièces fixées : `buildGemPool` restreint aux gemmes
-de l'EE du héros et à celles des Talismans / EE que personne ne porte (jamais celles des pièces du preset,
-même libres, ni d'une pièce portée par un autre héros, ni d'une pièce libre que la Worklist réserve à un
-autre héros — `worklistClaims`, la même valeur que l'Optimizer et Heroes —, ni du Talisman du héros, qui
-part quand le preset arrive ; le rang d'un autre preset n'y joue pas, comme dans l'Optimizer :
-les gemmes du Talisman libre d'un preset mieux classé sont proposées), `scoreGemPool` avec la priorité du héros (remplissage par gain de `dmg` sur la tenue,
+(`lib/presets/eeGems.ts`) les choisit comme le moteur, pièces fixées : `buildGemPool` avec toutes les gemmes sauf
+celles que tiennent les presets au-dessus, le Talisman du preset et l'EE de ses autres héros (`presetGemHolds.ts` ; un EE
+tenu par un preset mieux classé n'a pas de proposition), `scoreGemPool` avec la priorité du héros (remplissage par gain de `dmg` sur la tenue,
 `gemDmgGains`), `allocateGemsCapped` sur les seuls emplacements de l'EE (`gemSlotsOf`, CHC sans les gemmes
 d'EE pour le plafond). Une gemme déjà sertie garde son emplacement (`alignToSockets`, le moins de lignes de
 Worklist) et un emplacement laissé vide garde sa gemme (le jeu n'en retire pas seul). Pas de proposition
@@ -1320,7 +1316,7 @@ n'apparaît ni dans les listes ni dans les comptes de l'onglet. Chaque membre po
 
 ## 5. Gems — sous-solver greedy
 
-**Pool** : multiset des `gemSlots[]` non-nuls des Talismans + EE **éligibles** de l'inventaire (les gems sont swappables in-game). L'éligibilité (`buildGemPool`) reflète la règle des pools de pièces : gear du héros courant toujours inclus ; gear équipé sur un autre héros gated par `equippedScope` (`none`/`lower`/`all`) ; héros exclus jamais comptés ; pièces « Never use » non plus, sauf l'EE du héros courant. Les presets du jeu, eux, n'y jouent pas : les gemmes du Talisman d'un preset mieux classé restent dans le pool (un preset retient des pièces, pas des gemmes). Sans ce gate, le solver proposerait des gems qui exigent de déséquiper le Talisman/EE d'un héros hors périmètre.
+**Pool** : multiset des `gemSlots[]` non-nuls des Talismans + EE **éligibles** de l'inventaire (les gems sont swappables in-game). L'éligibilité (`buildGemPool`) reflète la règle des pools de pièces : gear du héros courant toujours inclus ; gear équipé sur un autre héros gated par `equippedScope` (`none`/`lower`/`all`) ; héros exclus jamais comptés ; pièces « Never use » non plus, sauf l'EE du héros courant. Pour un preset visé, le scope est `all` et les gemmes tenues par les presets mieux classés sortent, une par exemplaire (`presetGemHolds.ts`) : celles de leur Talisman et de l'EE de leurs héros, gardées par l'app (`gs.presets.gems`) sinon posées. Sans ce gate, le solver proposerait des gems qui exigent de déséquiper le Talisman/EE d'un héros hors périmètre.
 
 **Scoring** : pour chaque gem, `score = priority × (value / ROLL_NORMS)`. Normalisé pour la comparaison cross-stat. Triés desc. **En SOLVE CP**, la « priority » passée n'est pas celle du héros mais les **poids CP** (`cpStatWeights` : ΔCP d'un bump ROLL_NORM de chaque stat, évalué au build courant). Sinon (rank par `value/norm` brut), l'allocateur préférait des gemmes dmg-reduce/flat (grosse magnitude, ~0 CP) aux gemmes atk/crit/pen → un solve CP pouvait rendre **moins** de CP que le build équipé. Une stat déjà à son cap CP (ex. CRC ~100 %) reçoit un poids ~0. Ces poids sont linéaires (un bump par stat, l'ATK % pesé sur un bump d'ATK plat) : ils ordonnent le pool, mais l'allocation SOLVE CP elle-même passe par le CP marginal (ci-dessous).
 
