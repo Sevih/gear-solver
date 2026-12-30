@@ -503,7 +503,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
             missed = verdict.missed;
           }
         }
-        const held = build ? null : pass.heldReason?.(t, made.filters, heldBy) ?? null;
+        const held = build || pass.shouldStop() ? null : pass.heldReason?.(t, made.filters, heldBy) ?? null;
         // Under the floor, a CHC minimum brought down isn't what counted.
         const lowered = (made.lowered ?? []).filter((m) => !(chcKept && m.kind === "stat" && m.key === "critRate"));
         outcome = {

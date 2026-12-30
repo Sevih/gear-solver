@@ -98,6 +98,8 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
   const stopRef = useRef(false);
   const runningRef = useRef(false);
   const disposeRef = useRef<(() => void) | null>(null);
+  /** Cuts the solve in progress (`TeamSolver.abort`). */
+  const abortRef = useRef<(() => void) | null>(null);
   /** The wait for Apply / Skip / Stop on each preset (phase « deciding »). */
   const [gate] = useState(() => createDecisionGate((o, index) => setPass((p) => (p ? { ...p, index, phase: "deciding", current: o } : p))));
   // The pass reads the inputs as they are when it starts.
@@ -176,6 +178,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       const { createTeamSolver } = await import("../../lib/teams/teamSolver.js");
       const solver = createTeamSolver({ inventory, game, userGeasLevels, userCodexLevel, topN, topK });
       disposeRef.current = solver.dispose;
+      abortRef.current = solver.abort;
       try {
         return await runPresetsReoptimize({
           targets,
@@ -263,6 +266,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       } finally {
         solver.dispose();
         disposeRef.current = null;
+        abortRef.current = null;
       }
     };
     void run().then(
@@ -288,11 +292,13 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
   /** The preset at hand again, with these filters (null: its own). */
   const retry = useCallback((filters: SolverFilters | null) => { gate.retry(filters); }, [gate]);
 
-  /** Stop: at once while a preset waits, after the solve in progress else. */
+  /** Stop: at once, the solve in progress cut short. What was decided stays. */
   const stop = useCallback(() => {
     if (!runningRef.current) return;
     stopRef.current = true;
-    if (!gate.stop()) setPass((p) => (p ? { ...p, stopping: true } : p));
+    if (gate.stop()) return;
+    setPass((p) => (p ? { ...p, stopping: true } : p));
+    abortRef.current?.();
   }, [gate]);
 
   const close = useCallback(() => { if (!runningRef.current) setPass(null); }, []);

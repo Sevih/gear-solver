@@ -25,6 +25,7 @@
 - **A minimum on EHP or Damage no longer hides builds** that reach it with the right gems: the gems are now chosen before the build is ruled out.
 - **Better outfits found**: the search could miss the best outfit for Ehp, Dmg and the like, depending on your processor. It now looks at far more
   of them with the right gems, and a preset's own pieces are always tried.
+- **Stop** in Re-optimize presets now cuts the search in progress. What you applied stays.
 - **A hero whose EE is in your bag** is no longer solved without it: it is counted, with its gems, and the app tells you to equip it in the game.
 - **Re-optimize presets is about three times faster**, for the same outfits: combinations that can't meet a minimum are ruled out early.
 - **A preset can always find its own outfit again**: with no filters of its own, a preset now accepts the main stats its pieces have, not only the

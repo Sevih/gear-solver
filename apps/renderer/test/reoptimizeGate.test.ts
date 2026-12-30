@@ -92,6 +92,7 @@ describe("the decision gate", () => {
     expect(src).toContain("decide: (o, index) => gate.ask(o, index, () => {");
     expect(src).toContain("useEffect(() => () => { stopRef.current = true; gate.stop(); disposeRef.current?.(); }, [gate]);");
     expect(src).toContain("try { gate.apply(); } catch (err) {");
-    expect(src).toContain("if (!gate.stop()) setPass((p) => (p ? { ...p, stopping: true } : p));");
+    expect(src).toMatch(/if \(gate\.stop\(\)\) return;\s+setPass\(.*stopping: true.*\s+abortRef\.current\?\.\(\);/);
+    expect(src).toContain("abortRef.current = solver.abort;");
   });
 });

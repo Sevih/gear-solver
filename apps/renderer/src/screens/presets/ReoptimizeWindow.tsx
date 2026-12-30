@@ -119,7 +119,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
         </div>
         {pass.phase === "solving" && target && (
           <p className="py-10 text-center text-[13px] text-zinc-300" aria-live="polite">
-            {pass.stopping ? "Stopping after this preset…" : <>Solving <strong className="text-white">{target.presetName || "Unnamed preset"}</strong> for {hero(target.heroUid)?.name ?? "Unknown hero"}…</>}
+            {pass.stopping ? "Stopping…" : <>Solving <strong className="text-white">{target.presetName || "Unnamed preset"}</strong> for {hero(target.heroUid)?.name ?? "Unknown hero"}…</>}
           </p>
         )}
         {pass.phase === "deciding" && pass.current && (

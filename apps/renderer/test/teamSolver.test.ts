@@ -30,6 +30,7 @@ const orch = vi.hoisted(() => {
 vi.mock("../src/lib/solver/orchestrator.js", () => ({ SolverOrchestrator: orch.FakeOrchestrator }));
 
 const { createTeamSolver } = await import("../src/lib/teams/teamSolver.js");
+const { runPresetsReoptimize } = await import("../src/lib/presets/reoptimize.js");
 const { filterDefaults } = await import("../src/lib/solver/builderFilters.js");
 
 const hero = { uid: "ak", charId: 7, skills: { first: 1, second: 2, ultimate: 3, chainPassive: 4 } } as unknown as Character;
@@ -108,4 +109,28 @@ describe("createTeamSolver", () => {
     await expect(solver.solve({ heroUid: "gone", filters, mode: "score", exclusion: new Set(), gemReserved: new Set(), talismanMains: new Map(), talismanBuffs: [], rule: "score" })).resolves.toEqual({ build: null, reason: "No longer in the roster" });
     expect(orch.state.solves.length).toBe(solves);
   });
+});
+
+// Stop in « Re-optimize presets » cuts the solve in progress (30/12: it waited for it).
+it("abort ends the pass at once: the preset applied stays, the one being solved gets no decision", async () => {
+  const solver = createTeamSolver({ inventory, game, userGeasLevels: null, userCodexLevel: null, topN: 10, topK: 10 });
+  const before = orch.state.solves.length;
+  const [asked, done, reasons] = [[] as number[], [] as number[], [] as number[]];
+  let stopped = false;
+  const target = (presetNum: number) => ({ presetNum, presetName: `P${presetNum}`, heroUid: "ak", rule: "score" as const });
+  const pass = runPresetsReoptimize({
+    targets: [target(1), { ...target(2), heroUid: "b" }, target(3)], excluded: new Set(), presetPieces: new Map(),
+    filtersOf: async () => ({ filters: filterDefaults("disable", false) }), heldReason: (t) => { reasons.push(t.presetNum); return null; },
+    solve: (r) => solver.solve({ ...r, heroUid: "ak" }), decide: (o) => { asked.push(o.presetNum); return "apply"; },
+    shouldStop: () => stopped, onDone: (r) => done.push(r.presetNum),
+  });
+  await vi.waitFor(() => expect(orch.state.solves.length).toBe(before + 1));
+  orch.state.cb!.onResult([build(5)], 1);
+  await vi.waitFor(() => expect(orch.state.solves.length).toBe(before + 2));
+  stopped = true;
+  solver.abort();
+  const records = await pass;
+  expect(records.map((r) => [r.presetNum, r.decision, r.build?.cp])).toEqual([[1, "apply", 5]]);
+  expect([asked, done, reasons]).toEqual([[1], [1], []]);
+  expect(orch.state.solves.length).toBe(before + 2);
 });
