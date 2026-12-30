@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, Inventory, StatType } from "@gear-solver/core";
 import { precomputeContext } from "../src/lib/solver/engine.js";
 import type { SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
+import { deadSlotsReason } from "../src/lib/solver/emptyReason.js";
 
 const derived = (f: string): unknown =>
   JSON.parse(readFileSync(new URL(`../../../data/derived/${f}`, import.meta.url), "utf8"));
@@ -83,6 +84,11 @@ describe("main stat exclusions — talisman", () => {
   it("a slot emptied by the exclusion reports how many pieces it dropped", () => {
     const ctx = precompute([talisman("atk", "atkPct"), talisman("atk2", "atkPct")], { mainExcludes: { talisman: { atkPct: true } } });
     expect(ctx.poolSizes.talisman).toEqual({ hit: 0, of: 2, mainExcluded: 2 });
+    // Nothing owned with the main stat picked: how many only miss that.
+    const picked = precompute([talisman("atk", "atkPct"), talisman("atk2", "atkPct")], { mainPicks: { talisman: { hpPct: true } } }).poolSizes;
+    expect(picked.talisman).toEqual({ hit: 0, of: 2, otherMain: 2 });
+    expect(deadSlotsReason({ talisman: picked.talisman! })).toBe("Talisman: 0 pieces after filters (2 fit but for the main stat picked)");
+    expect(precompute(gear, { mainPicks: { talisman: { hpPct: true } } }).poolSizes.talisman).toEqual({ hit: 1, of: 3 });
     // No exclusion → no cause reported.
     expect(precompute(gear, {}).poolSizes.talisman).toEqual({ hit: 3, of: 3 });
   });

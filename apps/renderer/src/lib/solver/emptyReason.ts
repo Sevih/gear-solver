@@ -36,7 +36,9 @@ export function deadSlotsReason(ps: PoolSizes | null | undefined): string | null
   return dead.map((s) => {
     const excluded = ps[s]?.mainExcluded ?? 0;
     const passive = ps[s]?.passiveExcluded ?? 0;
+    const otherMain = ps[s]?.otherMain ?? 0;
     const causes = [
+      ...(otherMain > 0 ? [`${otherMain} fit${otherMain === 1 ? "s" : ""} but for the main stat picked`] : []),
       ...(excluded > 0 ? [`${excluded} dropped: main stat excluded`] : []),
       ...(passive > 0 ? [`${passive} dropped: +15 passive filter`] : []),
     ];

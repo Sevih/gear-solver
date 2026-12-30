@@ -405,10 +405,11 @@ export interface SolveBuild {
 
 /** Per-slot pool stats for the footer. Sent once at the start of each solve
  *  (after pre-filter, before the cartesian loop). */
-/** Per-slot pool counts. `mainExcluded` = pieces that passed every earlier
+/** Per-slot pool counts. `otherMain` = in an emptied slot, the pieces that
+ *  only miss the main stats picked. `mainExcluded` = pieces that passed every earlier
  *  gate but carried an excluded main stat, `passiveExcluded` = pieces dropped
  *  by the +15 passive picks — name the cause when a slot comes back empty. */
-export type PoolSizes = Record<string, { hit: number; of: number; mainExcluded?: number; passiveExcluded?: number }>;
+export type PoolSizes = Record<string, { hit: number; of: number; mainExcluded?: number; passiveExcluded?: number; otherMain?: number }>;
 
 /** Streaming progress — workers send this every ~100ms. Counters are
  *  CUMULATIVE per worker (not deltas) so the orchestrator can drop stale

@@ -290,7 +290,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
 
   // Which pieces may enter a slot's pool (`poolAdmission.ts`), and what each
   // emptied slot was rejected for.
-  const { allow, ownerScope, excludedPieces, preferredTalismanEffects, mainExcludedDrops, passiveExcludedDrops } = poolAdmission(req, heroClass, rules);
+  const { allow, ownerScope, excludedPieces, preferredTalismanEffects, mainExcludedDrops, passiveExcludedDrops, otherMainDrops } = poolAdmission(req, heroClass, rules);
   const { equippedScope, heroPriority, excludedHeroes, worklistClaims } = ownerScope;
   const reforgeMode = filters.options.reforgeMode ?? "disable";
 
@@ -618,6 +618,10 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   if (mainExcludedDrops.weapon) poolSizes.weapon!.mainExcluded = mainExcludedDrops.weapon;
   if (mainExcludedDrops.accessory) poolSizes.accessory!.mainExcluded = mainExcludedDrops.accessory;
   if (mainExcludedDrops.ooparts) poolSizes.talisman!.mainExcluded = mainExcludedDrops.ooparts;
+  // An emptied slot whose pieces only miss the main stat picked.
+  for (const [slot, key] of [["weapon", "weapon"], ["accessory", "accessory"], ["ooparts", "talisman"]] as const) {
+    if (otherMainDrops[slot] && poolSizes[key]!.hit === 0) poolSizes[key]!.otherMain = otherMainDrops[slot];
+  }
   // +15 passives: weapon, accessory and the four armor slots.
   for (const slot of ["weapon", "accessory", "helmet", "armor", "gloves", "boots"] as const) {
     if (passiveExcludedDrops[slot]) poolSizes[slot]!.passiveExcluded = passiveExcludedDrops[slot];

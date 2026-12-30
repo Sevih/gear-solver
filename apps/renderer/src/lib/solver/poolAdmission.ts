@@ -47,6 +47,8 @@ export interface PoolAdmission {
   /** Pieces rejected for an excluded main / for their +15 passive, per engine slot. */
   mainExcludedDrops: Readonly<Record<string, number>>;
   passiveExcludedDrops: Readonly<Record<string, number>>;
+  /** Pieces that only miss the main stats picked. */
+  otherMainDrops: Readonly<Record<string, number>>;
 }
 
 export function poolAdmission(req: AdmissionRequest, heroClass: string | null, rules: GameRules): PoolAdmission {
@@ -129,6 +131,7 @@ export function poolAdmission(req: AdmissionRequest, heroClass: string | null, r
   const mainExcludedDrops: Record<string, number> = {};
   // Pieces `allow` rejected for their +15 passive, per engine slot — same use.
   const passiveExcludedDrops: Record<string, number> = {};
+  const otherMainDrops: Record<string, number> = {};
   // Owner gate shared by `allow` and the Chaos candidates — see below.
   const ownerScope = { heroUid, equippedScope, heroPriority, excludedHeroes: new Set(filters.excludedHeroes), worklistClaims };
   const ownerAllowed = ownerGate(ownerScope);
@@ -161,6 +164,7 @@ export function poolAdmission(req: AdmissionRequest, heroClass: string | null, r
     const dslot = engineToDesign(slot);
     const mainPicks = filters.mainPicks[dslot] ?? {};
     const mainExcludes = filters.mainExcludes?.[dslot] ?? {};
+    let otherMain = false;
     const hasPicks = Object.keys(mainPicks).length > 0;
     const hasExcludes = Object.keys(mainExcludes).length > 0;
     const hasTeamTaken = slot === "ooparts" && reservedTalismanMains.size > 0;
@@ -170,7 +174,7 @@ export function poolAdmission(req: AdmissionRequest, heroClass: string | null, r
         mainExcludedDrops[slot] = (mainExcludedDrops[slot] ?? 0) + 1;
         return false;
       }
-      if (hasPicks && !stats.some((s) => mainPicks[s])) return false;
+      otherMain = hasPicks && !stats.some((s) => mainPicks[s]);
     }
     // Effect picks — weapon / accessory / talisman. Keyed on `setId` (the unique
     // UniqueOptionID effect identity), NOT `effectIcon` — distinct effects can
@@ -194,13 +198,14 @@ export function poolAdmission(req: AdmissionRequest, heroClass: string | null, r
       const rejected = (passive != null && passiveRule.excluded.has(passive.family))
         || (passiveRule.required.size > 0 && (min == null || passive?.grade == null || !gradeAtLeast(passive.grade, min)));
       if (rejected) {
-        passiveExcludedDrops[slot] = (passiveExcludedDrops[slot] ?? 0) + 1;
+        if (!otherMain) passiveExcludedDrops[slot] = (passiveExcludedDrops[slot] ?? 0) + 1;
         return false;
       }
     }
     // Excluded sets — drop the piece outright.
     if (g.armorSetId && excludedSets.has(g.armorSetId)) return false;
-    return true;
+    if (otherMain) otherMainDrops[slot] = (otherMainDrops[slot] ?? 0) + 1;
+    return !otherMain;
   };
-  return { allow, ownerScope, excludedPieces, preferredTalismanEffects, mainExcludedDrops, passiveExcludedDrops };
+  return { allow, ownerScope, excludedPieces, preferredTalismanEffects, mainExcludedDrops, passiveExcludedDrops, otherMainDrops };
 }

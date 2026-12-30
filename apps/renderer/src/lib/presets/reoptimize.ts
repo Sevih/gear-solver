@@ -469,7 +469,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
           exclusion, gemReserved: new Set(pass.excluded), ...(gemReservedIds.length > 0 ? { gemReservedIds } : {}), ...(heldEeGems ? { heldEeGems } : {}), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
           ...(pass.pick ? { pick: pass.pick(t, filters.priority, filters.target, filters.buffs) } : {}),
         });
-        let { build, reason } = await solveWith(made.floored ?? made.filters);
+        let { build, reason, emptySlots } = await solveWith(made.floored ?? made.filters);
         let chcKept = made.floored != null;
         let chcDropped = false;
         // Lost a piece and nothing keeps 100 %: it can't stay as it is either,
@@ -479,7 +479,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         const charm = made.floored ? made.rogueCharm : undefined;
         const had100 = !charm || (charm.chcToday ?? 0) >= CHC_FLOOR;
         if (!build && chcKept && (lost.length > 0 || edited || charm) && !pass.shouldStop()) {
-          ({ build, reason } = await solveWith(made.filters));
+          ({ build, reason, emptySlots } = await solveWith(made.filters));
           chcKept = false;
           chcDropped = had100;
         }
@@ -503,7 +503,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         // Under the floor, a CHC minimum brought down isn't what counted.
         const lowered = (made.lowered ?? []).filter((m) => !(chcKept && m.kind === "stat" && m.key === "critRate"));
         outcome = {
-          ...t, build, reason: held ? `Other presets hold what it asks for — ${held}` : !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
+          ...t, build, reason: held ? `Other presets hold what it asks for — ${held}` : !build && chcKept && !emptySlots?.some((s) => s !== "exclusive") ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
           ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
           ...(charm ? { rogueCharm: chcKept ? "reached" as const : "missed" as const } : {}),
           ...(lowered.length > 0 ? { lowered } : {}), ...(missed.length > 0 ? { missed } : {}),

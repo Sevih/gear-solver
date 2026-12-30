@@ -153,6 +153,14 @@ describe("runPresetsReoptimize, step by step", () => {
     expect(out[0]!.reason).toBe("No outfit keeps CHC at 100%, as the current one does (No result)");
     expect(out[0]!.chcKept).toBe(true);
     expect(out[1]!.chcKept).toBeUndefined();
+    // An emptied slot isn't about CHC (Tank Hp, sevih 30/12); a hero without an EE isn't one.
+    const reasonWith = async (emptySlots: string[]) => (await runPresetsReoptimize({
+      targets: targets.slice(0, 1), excluded: new Set(), presetPieces: new Map(),
+      filtersOf: async () => ({ filters: filterDefaults("classic", false), floored: chcFloorFilters(filterDefaults("classic", false), 100, false)! }),
+      solve: async () => ({ build: null, reason: "Accessory: 0 pieces", emptySlots }), decide: applyAll, shouldStop: () => false,
+    }))[0]!.reason;
+    expect(await reasonWith(["accessory"])).toBe("Accessory: 0 pieces");
+    expect(await reasonWith(["exclusive"])).toContain("No outfit keeps CHC at 100%");
   });
 
   it("R-157: a 100 % CHC preset that lost a piece and finds nothing at 100 % is solved again without the floor; the player decides", async () => {
