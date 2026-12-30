@@ -42,6 +42,8 @@ export interface PresetOptimizeInput {
   pieces: readonly GearPiece[];
   /** The reference hero's reco; null when there is none (404, error, offline). */
   reco: StructuredCharacterReco | null;
+  /** It couldn't be loaded: the note says so. */
+  recoFailed?: boolean;
   game: GameData;
   /** A talisman's family keys (`talismanFamilyKeys(game.equipment)`). */
   talismanFamily: ResolveEffectKeys;
@@ -153,7 +155,7 @@ function outfitWeight(count: number): number {
   return 0;
 }
 
-export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: PresetOptimizeInput): PresetOptimize {
+export function presetOptimizePatch({ pieces, reco, recoFailed, game, talismanFamily }: PresetOptimizeInput): PresetOptimize {
   const notes: string[] = [];
 
   // Effects: the outfit's own, every one required.
@@ -177,7 +179,7 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
   const fromReco = build && reco
     ? translateRecoBuild(reco.builds[build]!, (id) => (id != null ? game.equipment[String(id)]?.setId ?? null : null), talismanFamily)
     : null;
-  if (!fromReco) notes.push("No outerpedia reco: substats from the preset only.");
+  if (!fromReco) notes.push(recoFailed ? "Outerpedia's reco couldn't be loaded: substats from the preset only." : "No outerpedia reco: substats from the preset only.");
   else if (names.length > 1) notes.push(`Reco build "${build}" (first of ${names.length} — "Load reco" picks another).`);
 
   // Outfit: how many pieces roll each priority key (talisman and EE roll none).

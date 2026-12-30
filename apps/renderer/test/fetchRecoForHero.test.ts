@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchRecoForHero, type RecoFetch } from "../src/lib/reco/fetchReco.js";
+import { fetchRecoForHero, fetchRecoTwice, type RecoFetch } from "../src/lib/reco/fetchReco.js";
 
 const OK: RecoFetch = { status: "ok", reco: { builds: { A: {} } } as never };
 
@@ -25,5 +25,19 @@ describe("Get preset — hero switch during the fetch", () => {
     current = "B"; // user picks hero B before the reco for A arrives
     release();
     expect(await p).toBeNull();
+  });
+});
+
+describe("fetchRecoTwice — a preset's reco", () => {
+  it("tries once more after a failed transport, not after an answer", async () => {
+    const DOWN: RecoFetch = { status: "error", message: "HTTP 502" };
+    const answers = (list: RecoFetch[]) => { let n = 0; return { fetcher: async () => list[n++]!, asked: () => n }; };
+    const back = answers([DOWN, OK]);
+    expect(await fetchRecoTwice(1, back.fetcher)).toBe(OK);
+    const down = answers([DOWN, DOWN, OK]);
+    expect(await fetchRecoTwice(1, down.fetcher)).toBe(DOWN);
+    const none = answers([{ status: "none" }, OK]);
+    expect((await fetchRecoTwice(1, none.fetcher)).status).toBe("none");
+    expect(none.asked()).toBe(1);
   });
 });

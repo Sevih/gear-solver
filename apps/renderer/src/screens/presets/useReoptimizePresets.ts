@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GameData, Inventory, Preset, UserGeasLevels } from "@gear-solver/core";
-import { fetchReco } from "../../lib/reco/fetchReco.js";
+import { fetchRecoTwice } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { priorityOf } from "../../lib/heroPriority/weights.js";
 import { heldReason } from "../../lib/solver/heldReason.js";
@@ -224,7 +224,9 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
               pieces: outfit,
               own: () => filtersForHero(heroFilters, t.heroUid, defaults, priorityOf(t.heroUid, { heroFilters, savedBuilds })?.priority),
               patch: async () => {
-                const r = await fetchReco(hero.charId);
+                const r = await fetchRecoTwice(hero.charId);
+                // Without it the preset asks for less: said, not silent.
+                if (r.status === "error") inputs.current.notify(`${t.presetName || "Unnamed preset"}: outerpedia's reco couldn't be loaded — solved from its current pieces alone`);
                 return presetOptimizePatch({
                   pieces: outfit,
                   reco: r.status === "ok" ? r.reco : null,

@@ -138,6 +138,19 @@ describe("runPresetsReoptimize, step by step", () => {
     expect([...calls[1]!.exclusion]).toEqual(["w1"]);
   });
 
+  it("a taken piece is named after the preset that has it, not after one skipped since that held it too", async () => {
+    let heldBy: ReadonlyMap<string, string | null> = new Map();
+    await runPresetsReoptimize({
+      targets, excluded: new Set(),
+      presetPieces: new Map([[2, [piece("w2", "weapon")]], [1, [piece("w1", "weapon")]], [3, []]]),
+      filtersOf: async () => ({ filters: filterDefaults("classic", false) }),
+      solve: async (req) => ({ build: req.heroUid === "a" ? build(["w1"]) : null, reason: null }),
+      heldReason: (_t, _f, by) => { heldBy = by; return null; },
+      decide: applyAll, shouldStop: () => false,
+    });
+    expect(heldBy.get("w1")).toBe(targets[0]!.presetName);
+  });
+
   it("CHC kept (sevih 16/12): a preset at 100 % solved with no build says why; with one, the outcome carries the floor", async () => {
     const out = await runPresetsReoptimize({
       targets: targets.slice(0, 2),

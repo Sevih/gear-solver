@@ -29,6 +29,12 @@ export async function fetchReco(charId: number): Promise<RecoFetch> {
   }
 }
 
+/** `fetchReco`, tried once more when the transport failed. */
+export async function fetchRecoTwice(charId: number, fetcher: (charId: number) => Promise<RecoFetch> = fetchReco): Promise<RecoFetch> {
+  const r = await fetcher(charId);
+  return r.status === "error" ? fetcher(charId) : r;
+}
+
 /** `fetchReco` for the hero selected when the request starts. Resolves to null
  *  when the selection moved on while the request was in flight (`currentUid()`
  *  no longer returns `uid`), so a late answer is never applied to another

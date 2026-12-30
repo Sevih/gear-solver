@@ -84,6 +84,7 @@ describe("presetOptimizePatch — priority substats", () => {
     expect(patch.priority).toEqual({ critRate: 3, atk: 2, pen: 1 });
     expect(build).toBeNull();
     expect(notes).toContain("No outerpedia reco: substats from the preset only.");
+    expect(presetOptimizePatch({ pieces, reco: null, recoFailed: true, game: GAME, talismanFamily: FAMILY }).notes).toContain("Outerpedia's reco couldn't be loaded: substats from the preset only.");
   });
 
   it("merges with the reco: max of both weights, then reco keys first, then piece count; cut at five", () => {

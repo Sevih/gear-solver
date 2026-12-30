@@ -530,7 +530,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
         takenBy.set(u, { by: name, hero: t.heroUid });
       }
     } else {
-      for (const u of current) kept.set(u, name);
+      // A piece already taken stays under the name of the preset that has it.
+      for (const u of current) if (!kept.has(u)) kept.set(u, name);
       for (const u of borrowed) keptOnHero.set(u, t.heroUid);
     }
     decided.add(t.presetNum);

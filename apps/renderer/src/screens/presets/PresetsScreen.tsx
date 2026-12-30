@@ -78,7 +78,7 @@ import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { orderDiffers, reoptimizeOrderRows } from "../../lib/presets/reoptimizeOrder.js";
 import { ReoptimizeOrderPanel } from "./ReoptimizeOrderPanel.js";
-import { fetchRecoForHero } from "../../lib/reco/fetchReco.js";
+import { fetchRecoForHero, fetchRecoTwice } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { gemsText, worklistGem } from "../../lib/worklist/changes.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
@@ -982,12 +982,13 @@ function HeroLine({
     const game = ctx.game;
     if (!onOptimizePreset || !game) return;
     setOptimizing(true);
-    const r = await fetchRecoForHero(uid, h.char.charId, () => liveUid.current);
+    const r = await fetchRecoForHero(uid, h.char.charId, () => liveUid.current, fetchRecoTwice);
     setOptimizing(false);
     if (r === null) return;
     const result = presetOptimizePatch({
       pieces: outfit,
       reco: r.status === "ok" ? r.reco : null,
+      recoFailed: r.status === "error",
       game,
       talismanFamily: talismanFamilyKeys(game.equipment),
     });
