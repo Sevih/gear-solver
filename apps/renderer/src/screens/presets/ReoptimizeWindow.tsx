@@ -311,6 +311,7 @@ function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
 function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
   const out: string[] = [];
   if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
+  if (o.recoFailed) out.push("Outerpedia's reco couldn't be loaded: solved from its current pieces alone");
   if (o.rogueCharm === "missed") out.push(`No outfit reaches ${CHC_FLOOR}% CHC for its talisman's Chain Points: ${o.build ? "the best one without it is shown" : "and none comes out without it either"}`);
   else if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% ${o.edited ? "with these filters" : "without its lost piece"}: solved without the floor`);
   else if (chcFallsShort(line)) out.push(`Falls to ${fmt(line.chcAfter, "%")} CHC in real rolls: below ${CHC_FLOOR}%`);
@@ -465,7 +466,7 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
       if (!rec.build) return { t, name, status: "No outfit", tone: "text-amber-300", detail: rec.reason ?? "" };
       const lostSlots = rec.lost.map((l) => line.currentLabels[l.uid] ?? "piece").join(" and ");
       return { t, name, status: "Skipped", tone: "text-zinc-400", detail: lostSlots ? `Kept without its ${lostSlots}` : "Kept as it is" };
-    }).map((l) => { const rec = recordOf(l.t); return { ...l, onKept: rec != null && solvedOnKept(rec) }; });
+    }).map((l) => { const rec = recordOf(l.t); return { ...l, detail: [l.detail, rec?.recoFailed ? "reco not loaded" : ""].filter(Boolean).join(" · "), onKept: rec != null && solvedOnKept(rec) }; });
   }, [pass, rows, ctx, hero]);
   const applied = lines.filter((l) => l.status === "Applied").length;
   const stopped = pass.records.length < pass.targets.length;

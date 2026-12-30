@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GameData, Inventory, Preset, UserGeasLevels } from "@gear-solver/core";
-import { fetchRecoTwice } from "../../lib/reco/fetchReco.js";
+import { passRecos } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { priorityOf } from "../../lib/heroPriority/weights.js";
 import { heldReason } from "../../lib/solver/heldReason.js";
@@ -171,6 +171,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       if (gems || reoptimizeLine(o, rowOf.get(o.presetNum), evalCtx).changed > 0) inputs.current.onKeepGems?.(preset, o.heroUid, gems);
       if (o.edited && o.asked && keepFiltersRef.current) inputs.current.onKeepFilters?.(key, o.asked);
     };
+    const recoOf = passRecos(() => inputs.current.notify("outerpedia's reco couldn't be loaded: the presets it was needed for are solved from their current pieces alone, each says so"));
     const run = async () => {
       const { createTeamSolver } = await import("../../lib/teams/teamSolver.js");
       const solver = createTeamSolver({ inventory, game, userGeasLevels, userCodexLevel, topN, topK });
@@ -218,15 +219,16 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             const row = rowOf.get(t.presetNum);
             // With the Chaos pieces it is read with, its hero's included.
             const outfit = row ? [...presetOutfit(row), ...borrowedChaos(t.heroUid, presetOutfit(row), evalCtx)] : [];
+            let recoFailed = false;
             const base = edited ? cloneFilters(edited) : await presetBaseFilters({
               kept: keptOf(t),
               noCrit,
               pieces: outfit,
               own: () => filtersForHero(heroFilters, t.heroUid, defaults, priorityOf(t.heroUid, { heroFilters, savedBuilds })?.priority),
               patch: async () => {
-                const r = await fetchRecoTwice(hero.charId);
+                const r = await recoOf(hero.charId);
                 // Without it the preset asks for less: said, not silent.
-                if (r.status === "error") inputs.current.notify(`${t.presetName || "Unnamed preset"}: outerpedia's reco couldn't be loaded — solved from its current pieces alone`);
+                recoFailed = r.status === "error";
                 return presetOptimizePatch({
                   pieces: outfit,
                   reco: r.status === "ok" ? r.reco : null,
@@ -246,7 +248,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             const chcToday = today?.finalStats.critRate ?? null;
             const charm = asksForRogueCharm(filters, row?.presentPieces ?? [], critChainTalismans(game), talismanFamily);
             const floored = chcFloorFilters(filters, chcToday, noCrit, charm);
-            return { filters, lowered, asked: base, ...(floored ? { floored, ...(charm ? { rogueCharm: { chcToday } } : {}) } : {}) };
+            return { filters, lowered, asked: base, ...(recoFailed ? { recoFailed } : {}), ...(floored ? { floored, ...(charm ? { rogueCharm: { chcToday } } : {}) } : {}) };
           },
           pick: (t, priority, target, buffs) => (builds) => pickInRealRolls(builds, t.heroUid, t.rule, priority, evalCtx, target, buffs),
           judge: (t, build, filters) => { const r = rowOf.get(t.presetNum); return judgeOutfit(t, r ? presetOutfit(r) : [], build, filters, evalCtx); },

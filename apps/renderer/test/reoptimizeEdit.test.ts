@@ -106,6 +106,12 @@ describe("the window", () => {
     expect(render({})).not.toContain(note);
   });
 
+  it("a reco that couldn't be loaded is said on the preset (R-610)", () => {
+    const note = "reco couldn&#x27;t be loaded: solved from its current pieces alone";
+    expect(render({ recoFailed: true })).toContain(note);
+    expect(render({})).not.toContain(note);
+  });
+
   it("the button on a solved preset, with or without an outfit; not on one that wasn't solved", () => {
     expect(render({ asked: wanting("own") })).toContain("Change what it requires…");
     expect(render({ asked: wanting("own"), build: null, reason: "No result" })).toContain("Change what it requires…");

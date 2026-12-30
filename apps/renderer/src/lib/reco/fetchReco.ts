@@ -35,6 +35,20 @@ export async function fetchRecoTwice(charId: number, fetcher: (charId: number) =
   return r.status === "error" ? fetcher(charId) : r;
 }
 
+/** The recos of one pass over the presets (R-610): asked twice until one can't
+ *  be loaded, once after that, and `onDown` told that first time only. */
+export function passRecos(onDown: () => void, fetcher: (charId: number) => Promise<RecoFetch> = fetchReco): (charId: number) => Promise<RecoFetch> {
+  let down = false;
+  return async (charId) => {
+    const r = await (down ? fetcher(charId) : fetchRecoTwice(charId, fetcher));
+    if (r.status === "error" && !down) {
+      down = true;
+      onDown();
+    }
+    return r;
+  };
+}
+
 /** `fetchReco` for the hero selected when the request starts. Resolves to null
  *  when the selection moved on while the request was in flight (`currentUid()`
  *  no longer returns `uid`), so a late answer is never applied to another

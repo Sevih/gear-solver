@@ -323,6 +323,8 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
   /** Solved with CHC ≥ 100 % for its Rogue's Charm: an outfit has it, or none
    *  does and this one was found without the floor. */
   rogueCharm?: "reached" | "missed";
+  /** Its reco couldn't be loaded: solved from its current pieces alone. */
+  recoFailed?: boolean;
   /** The minimums brought down to what its current outfit has. */
   lowered?: LoweredMin[];
   /** Nothing better within the minimums: this outfit was found without them,
@@ -412,7 +414,7 @@ export interface ReoptimizePass {
    *  patch merged; `edited`: those the player set in the window instead), null
    *  when they can't be made (with the reason). `asked`: the same as the window
    *  edits them. `rogueCharm`: `floored` holds for its Rogue's Charm. */
-  filtersOf: (t: ReoptimizeTarget, edited?: SolverFilters) => Promise<{ filters: SolverFilters; floored?: SolverFilters; rogueCharm?: { chcToday: number | null }; lowered?: LoweredMin[]; asked?: SolverFilters } | { reason: string }>;
+  filtersOf: (t: ReoptimizeTarget, edited?: SolverFilters) => Promise<{ filters: SolverFilters; floored?: SolverFilters; rogueCharm?: { chcToday: number | null }; lowered?: LoweredMin[]; asked?: SolverFilters; recoFailed?: boolean } | { reason: string }>;
   /** How `build` compares with preset `t` today (`judgeOutfit`). Absent: no
    *  solve without the minimums. */
   judge?: (t: ReoptimizeTarget, build: SolveBuild, filters: SolverFilters) => OutfitVerdict;
@@ -509,6 +511,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
           ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
           ...(charm ? { rogueCharm: chcKept ? "reached" as const : "missed" as const } : {}),
           ...(lowered.length > 0 ? { lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
+          ...(made.recoFailed ? { recoFailed: true } : {}),
           leftOut: exclusion, ...(made.asked ? { asked: made.asked } : {}), ...(edited ? { edited: true as const } : {}),
           lost, sameHero: false,
         };

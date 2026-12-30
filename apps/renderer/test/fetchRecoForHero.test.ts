@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchRecoForHero, fetchRecoTwice, type RecoFetch } from "../src/lib/reco/fetchReco.js";
+import { fetchRecoForHero, fetchRecoTwice, passRecos, type RecoFetch } from "../src/lib/reco/fetchReco.js";
 
 const OK: RecoFetch = { status: "ok", reco: { builds: { A: {} } } as never };
 
@@ -25,6 +25,18 @@ describe("Get preset — hero switch during the fetch", () => {
     current = "B"; // user picks hero B before the reco for A arrives
     release();
     expect(await p).toBeNull();
+  });
+});
+
+describe("passRecos — a pass over the presets (R-610)", () => {
+  it("offline: said once, and one try per preset after the first", async () => {
+    let asked = 0, told = 0, up = false;
+    const recoOf = passRecos(() => { told++; }, async () => { asked++; return up ? OK : { status: "error", message: "offline" }; });
+    for (const id of [1, 2, 3]) expect((await recoOf(id)).status).toBe("error");
+    expect([asked, told]).toEqual([4, 1]);
+    up = true;
+    expect(await recoOf(4)).toBe(OK);
+    expect(told).toBe(1);
   });
 });
 
