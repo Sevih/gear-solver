@@ -12,14 +12,19 @@
  * ones and those sitting on a Talisman / EE nobody wears, nor the worklist
  * reserves for another hero.
  *
+ * An associated hero serves the preset's needs first (`presetNeeds.ts`), even
+ * at a lower score.
+ *
  * Pure: the screen feeds it the same context as `evaluatePresetFor`.
  */
 import type { GearPiece } from "@gear-solver/core";
 import { gameRulesOf } from "@gear-solver/core";
-import { computeFinalStats } from "../composeBuild.js";
+import { computeFinalStats, rollGainOnSheet } from "../composeBuild.js";
 import { gemDmgGains } from "../solver/engine.js";
-import { allocateGemsCapped, buildGemPool, gemSlotsOf, lowGemsOn, scoreGemPool, withGems } from "../solver/gems.js";
-import { heldGemIds, heldGemsAgainst, onExcludedHero } from "./presetGemHolds.js";
+import { allocateGemsCapped, allocateGemsServingMins, buildGemPool, gemSlotsOf, lowGemsOn, scoreGemPool, withGems, type GemMinNeed } from "../solver/gems.js";
+import { STAT_TO_PRIORITY } from "../statRegistry.js";
+import { heldGemIds, heldGemsAgainst, onExcludedHero, type HeldGems } from "./presetGemHolds.js";
+import { needsOfHero, shortOf, type StatNeed } from "./presetNeeds.js";
 import { eeGemOverride, eeOf, evaluatePresetFor, type PresetEvalContext } from "./evaluate.js";
 
 export interface EeGems {
@@ -27,14 +32,31 @@ export interface EeGems {
   ee: number[];
 }
 
+export interface EeGemOptions {
+  /** An associated hero's: the preset's reference, whose « Don't take from… »
+   *  is the preset's. A « Never use » EE then keeps its gems. */
+  referenceUid?: string;
+  /** What the preset asks of an associated hero: reached first, or neared. */
+  needs?: readonly StatNeed[];
+  /** The gems kept for the preset's Talisman (absent: as socketed). */
+  talisman?: readonly number[];
+  /** In a pass: what the EE still has of its gems, and who holds the others —
+   *  the presets served before, then this one. */
+  socketed?: readonly number[];
+  held?: { above: readonly HeldGems[]; own: readonly HeldGems[] };
+}
+
 /** The EE gems that give `heroUid` their best score wearing `presetPieces`.
  *  Null when nothing beats the gems as socketed: no priority, no EE or no gem
- *  slot, no gem worth picking, or a pick that scores no higher. */
-export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[], ctx: PresetEvalContext, presetNum: number | null = null): EeGems | null {
+ *  slot, no gem worth picking, or a pick that scores no higher — with `needs`,
+ *  that brings the hero no closer to them, nor scores higher as close. */
+export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[], ctx: PresetEvalContext, presetNum: number | null = null, options: EeGemOptions = {}): EeGems | null {
   const hero = ctx.heroes.get(heroUid);
   const game = ctx.game;
   const ee = eeOf(heroUid, ctx);
-  if (!hero?.priority || !game || !ee) return null;
+  if (!hero || !game || !ee || (options.referenceUid && ctx.excludedPieces?.has(ee.uid))) return null;
+  const needs = needsOfHero(options.needs ?? [], hero);
+  if (!hero.priority && needs.length === 0) return null;
   const slots = gemSlotsOf(ee, gameRulesOf(game));
   if (slots === 0) return null;
 
@@ -44,14 +66,16 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   // piece reserved for another hero by the worklist counts as theirs.
   const presetUids = new Set(presetPieces.map((p) => p.uid));
   const offLimits = new Set([...(ctx.excludedPieces ?? []), ...(presetNum == null ? presetUids : [])]);
-  const excludedHeroes = new Set(ctx.excludedHeroesFor?.(heroUid, presetNum) ?? []);
+  const excludedHeroes = new Set(ctx.excludedHeroesFor?.(options.referenceUid ?? heroUid, presetNum) ?? []);
   const rules = { heroUid, heroPriority: {}, excludedHeroes, worklistClaims: ctx.worklistClaims, gems: game.gems, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) };
   const holds = ctx.presetHolds?.gems;
-  const above = holds ? heldGemsAgainst(holds, ctx.presetHolds!.rank, presetNum) : [];
+  const above = options.held?.above ?? (holds ? heldGemsAgainst(holds, ctx.presetHolds!.rank, presetNum) : []);
+  const own = options.held?.own ?? (holds ?? []).filter((h) => h.preset === presetNum);
+  const counted = holds != null || options.held != null;
   if (presetNum != null && above.some((h) => h.uid === ee.uid)) return null;
-  const held = holds ? [...above, ...holds.filter((h) => h.preset === presetNum && !above.some((a) => a.uid === h.uid))].filter((h) => h.uid !== ee.uid) : [];
+  const held = [...above, ...own.filter((h) => !above.some((a) => a.uid === h.uid))].filter((h) => h.uid !== ee.uid);
   // Its own gems under level 6 may stay.
-  const pool = withGems(holds ? buildGemPool(ctx.inventory, {
+  const pool = withGems(counted ? buildGemPool(ctx.inventory, {
     ...rules, equippedScope: "all", reservedPieceUids: offLimits, reservedIds: heldGemIds(held, ctx.inventory.gear, (g) => offLimits.has(g.uid) || onExcludedHero(g, heroUid, excludedHeroes, ctx.worklistClaims)),
   }) : buildGemPool(
     { ...ctx.inventory, gear: ctx.inventory.gear.filter((g) => g.uid === ee.uid || (!g.equippedBy && !presetUids.has(g.uid))) },
@@ -63,22 +87,37 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   // inventory order like `evaluatePresetFor`.
   const outfitUids = new Set([...presetUids, ee.uid]);
   const outfit = ctx.inventory.gear.filter((g) => outfitUids.has(g.uid));
-  const scored = scoreGemPool(pool, hero.priority, game, {
+  const scored = scoreGemPool(pool, hero.priority ?? {}, game, {
     sockets: slots,
     fillGain: gemDmgGains(hero.baseline, hero.scaling, outfit, game, hero.dmgStat, hero.dmgSec, hero.noCrit, null, hero.launch),
   });
   // CHC before the EE gems — a crit gem past the cap is wasted (score caps at 100).
   const bare = computeFinalStats(hero.baseline, hero.scaling, outfit, game, eeGemOverride(outfit, [], game));
   const { alloc, delta } = allocateGemsCapped(scored, 0, slots, bare.critRateUncapped ?? bare.critRate);
-  if (!delta) return null;
-
-  const socketed = ee.gemSlots ?? [];
-  const proposal = alignToSockets(alloc.ee, socketed);
-  if (proposal.every((id, i) => id === (socketed[i] ?? 0))) return null;
-  const asSocketed = evaluatePresetFor(heroUid, presetPieces, ctx)?.score;
-  const proposed = evaluatePresetFor(heroUid, presetPieces, ctx, proposal)?.score;
-  if (asSocketed == null || proposed == null || !(proposed > asSocketed + 1e-9)) return null;
-  return { ee: proposal };
+  const socketed = options.socketed ?? ee.gemSlots ?? [];
+  const talisman = options.talisman ? { talisman: options.talisman } : {};
+  const read = (gems: readonly number[]) => evaluatePresetFor(heroUid, presetPieces, ctx, { ...talisman, ee: gems });
+  const picks = delta ? [alloc.ee] : [];
+  if (needs.length > 0) {
+    // What is short without the EE's gems, the furthest in proportion first,
+    // then each first in turn: they may not all fit.
+    const sheet = read(ee.gemSlots?.map(() => 0) ?? []);
+    const stats = sheet?.finalStats as unknown as Record<string, number> | undefined;
+    const short = needs.flatMap((n): Array<GemMinNeed & { ratio: number }> => {
+      const shortfall = n.min - (stats?.[n.key] ?? n.min);
+      return shortfall > 1e-6 ? [{ stat: n.key, shortfall, ratio: shortfall / (Math.abs(n.min) || 1), gainOf: (g) => rollGainOnSheet(hero.scaling, STAT_TO_PRIORITY[g.stat] ?? g.stat, g.value, g.percent) }] : [];
+    }).sort((a, b) => b.ratio - a.ratio);
+    const chc = sheet ? sheet.finalStats.critRateUncapped ?? sheet.finalStats.critRate : 0;
+    for (const first of short) picks.push(allocateGemsServingMins(scored, 0, slots, [first, ...short.filter((m) => m !== first)], chc).alloc.ee);
+  }
+  const rated = (gems: readonly number[]) => { const e = read(gems); return { gems, short: shortOf(needs, e), score: e?.score ?? null }; };
+  const today = rated(socketed);
+  let best = today;
+  for (const pick of picks) {
+    const p = rated(alignToSockets(pick, socketed));
+    if (p.short < best.short - 1e-9 || (p.short <= best.short + 1e-9 && p.score != null && best.score != null && p.score > best.score + 1e-9)) best = p;
+  }
+  return best === today ? null : { ee: [...best.gems] };
 }
 
 /** One hero on one in-game preset, as `eeGemProposals` reads it. */
@@ -90,6 +129,11 @@ export interface EeGemLine {
   ctx: PresetEvalContext;
   /** The app keeps gems for this EE: none are proposed in their place. */
   kept: boolean;
+  /** An associated hero's: what the preset asks, once its reference (a line
+   *  before) is offered `reference`, and the Talisman's kept gems. */
+  needs?: (reference: EeGems | null) => readonly StatNeed[];
+  referenceUid?: string;
+  talisman?: readonly number[];
 }
 export const eeGemLineKey = (preset: number, heroUid: string): string => `${preset}:${heroUid}`;
 
@@ -98,15 +142,19 @@ export const eeGemLineKey = (preset: number, heroUid: string): string => `${pres
 export function eeGemProposals(lines: readonly EeGemLine[]): Map<string, EeGems | null> {
   const offered = new Map<string, number[]>();
   const key = (h: { preset: number; uid: string }) => `${h.preset}|${h.uid}`;
-  return new Map(lines.map((l) => {
+  const out = new Map<string, EeGems | null>();
+  for (const l of lines) {
     const holds = l.ctx.presetHolds;
     const ctx = holds?.gems && offered.size > 0
       ? { ...l.ctx, presetHolds: { ...holds, gems: holds.gems.map((h) => { const gems = offered.get(key(h)); return gems ? { ...h, gems } : h; }) } } : l.ctx;
-    const best = l.kept ? null : bestEeGemsFor(l.heroUid, l.outfit, ctx, l.preset);
+    const best = l.kept ? null : bestEeGemsFor(l.heroUid, l.outfit, ctx, l.preset, {
+      ...(l.referenceUid ? { referenceUid: l.referenceUid } : {}), ...(l.needs ? { needs: l.needs(l.referenceUid ? out.get(eeGemLineKey(l.preset, l.referenceUid)) ?? null : null) } : {}), ...(l.talisman ? { talisman: l.talisman } : {}),
+    });
     const ee = best && eeOf(l.heroUid, ctx);
     if (best && ee) offered.set(key({ preset: l.preset, uid: ee.uid }), best.ee);
-    return [eeGemLineKey(l.preset, l.heroUid), best];
-  }));
+    out.set(eeGemLineKey(l.preset, l.heroUid), best);
+  }
+  return out;
 }
 
 /** `wanted` reordered so a gem already in a socket stays there (the fewest

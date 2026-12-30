@@ -65,6 +65,7 @@ import { diffBuildVsLoadout, takeOffsOf } from "../buildDiff.js";
 import { displayNameOf } from "../heroes/heroName.js";
 import { rankOrder, type PriorityRank } from "../storage/rankPriority.js";
 import type { WorklistEntry } from "../storage/worklist.js";
+import type { AssociatedGems } from "./associatedGems.js";
 import type { PresetGems } from "../storage/presetGems.js";
 import type { PresetHeroesMap } from "../storage/presetHeroes.js";
 import { worklistChangesFor } from "../worklist/changes.js";
@@ -340,6 +341,8 @@ export interface ReoptimizeOutcome extends ReoptimizeTarget {
   /** Pieces of its current outfit a preset applied before it took (uid, that
    *  preset's name): it can't stay as it is (R-144). */
   lost: Array<{ uid: string; by: string }>;
+  /** The EE gems of its associated heroes, kept with it once applied. */
+  associated?: AssociatedGems[];
   /** Its hero has a preset applied before it: one Worklist entry per hero,
    *  so it can only be skipped, and isn't solved (R-145). */
   sameHero: boolean;
@@ -429,6 +432,8 @@ export interface ReoptimizePass {
   /** How preset `t`'s build is picked among the results, scored with
    *  `priority` (absent: its rule on the solver's ratings, `pickByRule`). */
   pick?: (t: ReoptimizeTarget, priority: Priority, target?: TargetChoice | null, buffs?: DeclaredBuffs) => (builds: readonly SolveBuild[]) => SolveBuild | null;
+  /** The EE gems of its associated heroes with the outfit found. */
+  associatedGems?: (o: ReoptimizeOutcome, decided: ReadonlyMap<number, SolveBuild | null>) => AssociatedGems[];
   solve: MemberSolver;
   shouldStop: () => boolean;
   onStart?: (t: ReoptimizeTarget, index: number) => void;
@@ -523,6 +528,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
           leftOut: exclusion, ...(made.asked ? { asked: made.asked } : {}), ...(edited ? { edited: true as const } : {}),
           lost, sameHero: false,
         };
+        const associated = build && !pass.shouldStop() ? pass.associatedGems?.(outcome, builds) ?? [] : [];
+        if (associated.length > 0) outcome = { ...outcome, associated };
       }
       if (pass.shouldStop()) break;
       answer = await pass.decide(outcome, i);
@@ -572,6 +579,8 @@ export interface ReoptimizeLine {
   /** With no piece changing: the gems the new outfit swaps on the Talisman and
    *  the EE, when they do better on the rule. 0 otherwise. */
   gems: number;
+  /** The sockets that change on its associated heroes' EE. */
+  associated: number;
   build: SolveBuild | null;
   reason: string | null;
   /** The preset's current pieces (EE aside): held when it stays as it is. */
@@ -679,7 +688,8 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, 
   const gemsOnly = o.build && changed === 0 && (chcGained || (before != null && after != null && after > before * (1 + 1e-6)));
   return {
     presetNum: o.presetNum, presetName: o.presetName, heroUid: o.heroUid, rule: o.rule,
-    before, after, changed, gems: o.build && gemsOnly ? gemSwaps(o.build, (u) => pieceOf.get(u), o.savedGems).swaps : 0, build: o.build, reason: o.reason,
+    before, after, changed, gems: o.build && gemsOnly ? gemSwaps(o.build, (u) => pieceOf.get(u), o.savedGems).swaps : 0,
+    associated: o.build ? (o.associated ?? []).reduce((n, a) => n + a.swaps, 0) : 0, build: o.build, reason: o.reason,
     currentUids: current.map((g) => g.uid),
     currentLabels: Object.fromEntries(current.map((g) => [g.uid, SLOT_LABEL[g.slot ?? ""] ?? "piece"])),
     newUids,
@@ -688,12 +698,17 @@ export function reoptimizeLine(o: Omit<ReoptimizeOutcome, "lost" | "sameHero">, 
   };
 }
 
-/** Whether the new outfit changes anything: a piece, or the gems alone. */
-export const changesSomething = (line: Pick<ReoptimizeLine, "changed" | "gems">): boolean => line.changed > 0 || line.gems > 0;
+/** Whether the new outfit changes anything for the preset's reference hero: a
+ *  piece, or the gems alone. */
+export const changesReference = (line: Pick<ReoptimizeLine, "changed" | "gems">): boolean => line.changed > 0 || line.gems > 0;
+/** Or for its associated heroes: their EE gems. */
+export const changesSomething = (line: Pick<ReoptimizeLine, "changed" | "gems" | "associated">): boolean => changesReference(line) || line.associated > 0;
 
 /** Worth applying: a new outfit that changes something and doesn't do worse
  *  on the rule — the window then recommends Apply (a lost piece too). */
 export function checkedByDefault(line: ReoptimizeLine): boolean {
+  // The associated heroes' gems alone: the outfit stays as it is.
+  if (line.build && !changesReference(line) && line.associated > 0) return true;
   if (!line.build || !changesSomething(line) || line.underMins) return false;
   // Below 100 % CHC: never by default — a lost piece alone adopts it (R-159).
   if (chcFallsShort(line) || line.chcDropped) return false;

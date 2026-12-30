@@ -31,6 +31,7 @@
 - **Re-optimize presets is about three times faster**, for the same outfits: combinations that can't meet a minimum are ruled out early.
 - **A preset can always find its own outfit again**: with no filters of its own, a preset now accepts the main stats its pieces have, not only the
   reco's. When a slot is empty, the message says if it is the main stat.
+- **Associated heroes' EE gems** now go first to what the preset asks: its stat minimums, and the CHC its reference hero reaches. The card says what is still short, and Re-optimize presets keeps these gems when you apply.
 - **Associated heroes**: the list no longer offers a hero already on another preset. The reference list still has everyone.
 - **A hero on several presets is flagged** on their cards, with the other presets: keep each hero on one.
 - **No outfit found?** When it is because presets ranked above hold a piece or a set this one asks for, the app now says which piece and which preset.

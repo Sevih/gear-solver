@@ -97,7 +97,10 @@ import type { SolverFilters } from "../../lib/solver/builderFilters.js";
 import { scoredContext } from "../../lib/presets/reoptimize.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
 import type { PresetHolds } from "../../lib/presets/presetHolds.js";
-import { presetGemsFor, type PresetGemsMap } from "../../lib/storage/presetGems.js";
+import { associatedNeeds, type SharedLine } from "./associatedLine.js";
+import { needsText } from "./needsText.js";
+import { missedNeeds, needsOfHero } from "../../lib/presets/presetNeeds.js";
+import { associatedGemsFor, presetGemsFor, type PresetGemsMap } from "../../lib/storage/presetGems.js";
 import { effectivePriority, priorityOf } from "../../lib/heroPriority/weights.js";
 import { rankOrder } from "../../lib/storage/rankPriority.js";
 import { HeroPicker } from "../../design/HeroPicker.js";
@@ -276,11 +279,15 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
       const id = presetId(r.preset);
       const reference = references.get(id);
       const heroUids = new Set([reference, ...(presetHeroes[String(id)]?.associatedUids ?? [])].filter((u) => u != null));
+      const outfit = presetOutfit(r);
+      const shared: SharedLine | null = reference ? { referenceUid: reference, kept: presetGemsFor(presetGems, r.preset, reference, [...r.presentPieces, eeOf(reference, ctx)]), filters: presetFilters?.[presetFiltersKey(r.preset, reference)] } : null;
       return [...heroUids].map((heroUid) => {
+        const own = heroUid === reference ? null : shared;
         const priority = heroUid === reference ? effectivePriority(presetFilters?.[presetFiltersKey(r.preset, heroUid)]?.priority) : null;
         return {
-          preset: id, heroUid, outfit: presetOutfit(r), ctx: priority ? scoredContext(ctx, heroUid, priority) : ctx,
-          kept: !!presetGemsFor(presetGems, r.preset, heroUid, [eeOf(heroUid, ctx)])?.ee,
+          preset: id, heroUid, outfit, ctx: priority ? scoredContext(ctx, heroUid, priority) : ctx,
+          kept: own ? !!associatedGemsFor(presetGems, r.preset, own.referenceUid, heroUid, eeOf(heroUid, ctx)) : !!presetGemsFor(presetGems, r.preset, heroUid, [eeOf(heroUid, ctx)])?.ee,
+          ...(own ? { referenceUid: own.referenceUid, needs: (proposed) => associatedNeeds(own, proposed, outfit, ctx), ...(own.kept?.talisman ? { talisman: own.kept.talisman } : {}) } : {}),
         };
       });
     }));
@@ -753,7 +760,7 @@ function PresetCard({
                   return (
                     <Fragment key={uid}>
                       {mismatch && <span className="text-[11px] text-amber-200" data-associated-mismatch="">{mismatch} — remove it, or pick a hero of its class.</span>}
-                      <HeroLine uid={uid} row={row} ctx={ctx} eeProposals={eeProposals} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onRemove={() => onRemoveAssociated(uid)} />
+                      <HeroLine uid={uid} row={row} ctx={ctx} eeProposals={eeProposals} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} referenceUid={referenceUid} kept={referenceUid ? presetFilters?.[presetFiltersKey(row.preset, referenceUid)] : undefined} presetGems={presetGems} onRemove={() => onRemoveAssociated(uid)} />
                     </Fragment>
                   );
                 })}
@@ -938,7 +945,7 @@ const DMGS_TITLE = "Dmg × SPD at the rotation's average factor per turn.";
  *  outfit overshoots (orange line from `OVERCAP_WARN_PTS` of waste); "+ Worklist" for both, then
  *  "Optimize preset →" for the reference hero, "Optimize →" for the others. */
 function HeroLine({
-  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, presetGems, onForgetGems, eeProposals, reference = false, nameAbove = false, onRemove,
+  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, presetGems, onForgetGems, eeProposals, reference = false, referenceUid = null, nameAbove = false, onRemove,
 }: {
   /** `eeGemProposals` of the in-game cards. */
   eeProposals?: ReadonlyMap<string, EeGems | null>;
@@ -960,24 +967,42 @@ function HeroLine({
   /** The hero's name is already shown right above (the in-game card's
    *  Reference HeroPicker): portrait only. */
   nameAbove?: boolean;
+  /** An associated hero's line: the preset's reference hero. */
+  referenceUid?: string | null;
   onRemove?: () => void;
 }) {
   const h = heroes.get(uid);
   // Tuned on this preset: scored with that priority, not the hero's own.
-  const keptPriority = effectivePriority(kept?.priority);
+  const keptPriority = reference ? effectivePriority(kept?.priority) : null;
   const ctx = useMemo(() => (keptPriority ? scoredContext(heroCtx, uid, keptPriority) : heroCtx), [heroCtx, uid, keptPriority]);
   // Its Chaos pieces included, as Re-optimize presets reads it (R-592).
   const outfit = useMemo(() => presetOutfit(row), [row]);
-  const eeGems = useMemo(() => {
-    const proposed = row.localId ? undefined : eeProposals?.get(eeGemLineKey(presetId(row.preset), uid));
-    return proposed !== undefined ? proposed : bestEeGemsFor(uid, outfit, ctx, row.localId ? null : presetId(row.preset));
-  }, [uid, outfit, ctx, row, eeProposals]);
-  const keptGems = useMemo(() => presetGemsFor(presetGems, row.preset, uid, [...row.presentPieces, eeOf(uid, ctx)]), [presetGems, row, uid, ctx]);
+  // An associated hero's line: the preset's reference, and what it asks of them.
+  const shared = useMemo((): SharedLine | null => (reference || !referenceUid ? null : {
+    referenceUid, kept: presetGemsFor(presetGems, row.preset, referenceUid, [...row.presentPieces, eeOf(referenceUid, heroCtx)]), filters: kept,
+  }), [reference, referenceUid, presetGems, row, heroCtx, kept]);
+  const { eeGems, needs } = useMemo(() => {
+    const num = row.localId ? null : presetId(row.preset);
+    const proposalFor = (heroUid: string) => (num == null ? undefined : eeProposals?.get(eeGemLineKey(num, heroUid)));
+    const asked = shared ? associatedNeeds(shared, proposalFor(shared.referenceUid) ?? null, outfit, heroCtx) : [];
+    const proposed = proposalFor(uid);
+    return {
+      needs: asked,
+      eeGems: proposed !== undefined ? proposed : bestEeGemsFor(uid, outfit, ctx, num, { needs: asked, ...(shared ? { referenceUid: shared.referenceUid } : {}), ...(shared?.kept?.talisman ? { talisman: shared.kept.talisman } : {}) }),
+    };
+  }, [uid, outfit, ctx, heroCtx, row, eeProposals, shared]);
+  const keptGems = useMemo(() => {
+    if (reference || !shared) return presetGemsFor(presetGems, row.preset, uid, [...row.presentPieces, eeOf(uid, ctx)]);
+    const ee = associatedGemsFor(presetGems, row.preset, shared.referenceUid, uid, eeOf(uid, ctx));
+    const talisman = shared.kept?.talisman;
+    return ee || talisman ? { ...(talisman ? { talisman } : {}), ...(ee ? { ee } : {}) } : null;
+  }, [presetGems, row, uid, ctx, reference, shared]);
   // The gems kept for the preset, else the EE's proposed ones.
   const gems = useMemo(() => (keptGems ? { ...keptGems, ...(!keptGems.ee && eeGems ? { ee: eeGems.ee } : {}) } : eeGems), [keptGems, eeGems]);
   const evalPreset = useMemo(() => evaluatePresetFor(uid, outfit, ctx, gems), [uid, outfit, ctx, gems]);
   const asSocketed = useMemo(() => (gems ? evaluatePresetFor(uid, outfit, ctx) : null), [uid, outfit, ctx, gems]);
   const best = useMemo(() => (reference ? null : bestKnownFor(uid, ctx)), [uid, ctx, reference]);
+  const missed = useMemo(() => { const own = ctx.heroes.get(uid); return own ? missedNeeds(needsOfHero(needs, own), evalPreset) : []; }, [needs, evalPreset, ctx, uid]);
   const overcap = useMemo(() => presetOvercap(evalPreset, asSocketed), [evalPreset, asSocketed]);
   const queued = useMemo(() => presetWorklistFor(uid, row, gems, ctx.inventory, ctx.game), [uid, row, gems, ctx]);
   // The line's hero while it is mounted — a reco answering after the
@@ -1141,15 +1166,20 @@ function HeroLine({
           onCancel={() => setPending(null)}
         />
       )}
-      {evalPreset && keptGems && (
+      {evalPreset && keptGems && (reference || keptGems.ee) && (
         <span className="flex basis-full flex-wrap items-baseline gap-x-2 pl-10 text-[11px] text-zinc-300" data-preset-gems="" title="Kept in the app when you applied its new outfit in Re-optimize presets: the game keeps no gems in a preset. They count here, and + Worklist queues them">
           <span className="text-[9px] uppercase tracking-wider text-cyan-300">Preset gems:</span>
-          <span>{([["Talisman", keptGems.talisman], ["EE", keptGems.ee]] as const).flatMap(([slot, ids]) => (ids ? [`${slot}: ${gemsText(ids, ctx.game)}`] : [])).join(" · ")}</span>
+          <span>{([["Talisman", reference ? keptGems.talisman : undefined], ["EE", keptGems.ee]] as const).flatMap(([slot, ids]) => (ids ? [`${slot}: ${gemsText(ids, ctx.game)}`] : [])).join(" · ")}</span>
           {onForgetGems && <button type="button" onClick={() => onForgetGems(presetFiltersKey(row.preset, uid))} title="Go back to the gems as socketed" className="text-cyan-300 hover:text-cyan-200">Forget</button>}
         </span>
       )}
+      {missed.length > 0 && (
+        <span className="basis-full pl-10 text-[11px] text-amber-200" data-preset-needs="" title="What the preset asks: the stat minimums of its filters, and the CHC its reference hero reaches with this outfit. The gems on offer for this hero's EE don't get there">
+          Still short: {needsText(missed)}
+        </span>
+      )}
       {evalPreset && gemNames.length > 0 && (
-        <span className="basis-full pl-10 text-[11px] text-zinc-300" title="The gems of their own EE that score best with this preset — the Talisman's stay as they are (part of the preset). Picked among all the gems you own, except those a preset ranked above holds, those on heroes in this preset's &quot;Don't take from…&quot;, and those on &quot;Never use&quot; pieces">
+        <span className="basis-full pl-10 text-[11px] text-zinc-300" title={`The gems of their own EE that ${reference ? "score best with this preset" : "reach what the preset asks — the stat minimums of its filters, its reference's CHC — then score best"} — the Talisman's stay as they are (part of the preset). Picked among all the gems you own, except those a preset ranked above holds, those on heroes in this preset's "Don't take from…", and those on "Never use" pieces`}>
           <span className="text-[9px] uppercase tracking-wider text-zinc-400">EE gems:</span> {gemNames.join(", ")}
         </span>
       )}

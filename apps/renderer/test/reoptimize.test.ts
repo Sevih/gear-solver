@@ -597,7 +597,7 @@ describe("today's stats (sevih 16/12: Skadi 701 k → 575 k)", () => {
 describe("Associated heroes of the preset's class (sevih 16/12)", () => {
   it("the Associated picker offers only the preset's class; a stored one of another class is flagged", () => {
     const src = readFileSync(new URL("../src/screens/presets/PresetsScreen.tsx", import.meta.url), "utf8");
-    expect(src).toContain("const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));");
+    expect(src).toContain("const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && !elsewhere?.has(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));");
     expect(src).toContain("data-associated-mismatch");
   });
 });

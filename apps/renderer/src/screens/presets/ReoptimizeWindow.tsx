@@ -27,11 +27,12 @@ import {
 } from "../../lib/presets/evaluate.js";
 import { presetOutfit, type PresetRow } from "../../lib/presets/presetRows.js";
 import {
-  CHC_FLOOR, canApply, changesSomething, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
+  CHC_FLOOR, canApply, changesReference, changesSomething, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
   type ReoptimizeLine, type ReoptimizeOutcome, type ReoptimizeRecord,
 } from "../../lib/presets/reoptimize.js";
 import { EE_NOT_WORN } from "../../lib/heroes/ownEe.js";
 import { MODULE_MISSED_NOTE } from "../../lib/chaos/chaosPick.js";
+import { needsText } from "./needsText.js";
 import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
 import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
 import { SOLVER_RATINGS, SOLVER_STATS } from "../builder/statColumns.js";
@@ -167,7 +168,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
   // Applied with nothing to queue: the hero already wore that outfit (R-163).
   const inWorklist = appliedFor == null || queued.includes(appliedFor.presetNum);
   const appliedName = appliedFor?.presetName || "an earlier preset";
-  const notes = stepNotes(o, line, eeOf(o.heroUid, ctx));
+  const notes = stepNotes(o, line, eeOf(o.heroUid, ctx), (uid) => hero(uid)?.name ?? "Unknown hero");
   const { talisman = [], ee = [] } = o.build?.gemAllocation ?? {};
   const gems = ([["Talisman", talisman], ["EE", ee]] as const).flatMap(([slot, ids]) => (ids.some((id) => id) ? [`${slot}: ${gemsText(ids, game)}`] : []));
 
@@ -183,7 +184,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
       "inline-flex h-10 items-center rounded-lg px-4 text-[12.5px]",
       recommendApply ? "bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300" : "border border-white/14 bg-white/4 font-medium text-zinc-200 hover:text-white",
       "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-zinc-500",
-    )}>{o.sameHero ? `Apply — ${heroName} already ${inWorklist ? "queued" : "applied"}` : "Apply — to the Worklist"}</button>
+    )}>{o.sameHero ? `Apply — ${heroName} already ${inWorklist ? "queued" : "applied"}` : line.associated > 0 && !changesReference(line) ? "Apply — keep these gems" : "Apply — to the Worklist"}</button>
   );
 
   return (
@@ -309,10 +310,10 @@ function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
 }
 
 /** The notes under the stats: what changes, the CHC kept or not. */
-function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine, ee: GearPiece | null): string[] {
+function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine, ee: GearPiece | null, nameOf: (heroUid: string) => string): string[] {
   const out: string[] = [];
   if (ee && !ee.equippedBy) out.push(EE_NOT_WORN);
-  if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
+  if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? line.associated > 0 ? "The outfit doesn't change: it is already the best for its rule" : "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
   if (o.recoFailed) out.push("Outerpedia's reco couldn't be loaded: solved from its current pieces alone");
   if (o.rogueCharm === "missed") out.push(`No outfit reaches ${CHC_FLOOR}% CHC for its talisman's Chain Points: ${o.build ? "the best one without it is shown" : "and none comes out without it either"}`);
   else if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% ${o.edited ? "with these filters" : "without its lost piece"}: solved without the floor`);
@@ -321,6 +322,9 @@ function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine, ee: GearPiece | n
   else if (line.chcKept && o.build) out.push(`CHC kept at ${CHC_FLOOR}%`);
   if (o.build?.moduleMissed) out.push(MODULE_MISSED_NOTE[o.build.moduleMissed]);
   for (const m of o.lowered ?? []) out.push(`${minText(m, m.to).label} minimum lowered from ${minText(m, m.from).value} to ${minText(m, m.to).value}: what this preset has today`);
+  if (line.associated > 0) out.push(`EE gems of the associated heroes, chosen for what the preset asks — ${o.associated!.filter((a) => a.swaps > 0).map((a) => `${nameOf(a.heroUid)}: ${a.swaps} change${a.swaps === 1 ? "s" : ""}`).join(", ")}`);
+  for (const a of o.associated ?? []) if (a.missed.length > 0) out.push(`${nameOf(a.heroUid)} still falls short: ${needsText(a.missed)}`);
+  if (canApply(o) && line.associated > 0 && !changesReference(line)) out.push("Apply keeps these gems with the preset, whose outfit stays as it is");
   if (canApply(o) && line.gems > 0) out.push("Apply queues these gems in the Worklist; the preset's pieces are held for the presets after it");
   else if (canApply(o) && line.changed > 0) out.push("Apply queues this outfit in the Worklist; its pieces are held for the presets after it");
   return out;
@@ -458,6 +462,7 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
       if (rec.decision === "apply") {
         return queued.has(t.presetNum)
           ? { t, name, status: "Applied", tone: "text-emerald-300", detail: `${pickRuleLabel(t.rule)} ${fmt(line.before)} → ${fmt(line.after)}` }
+          : !changesReference(line) && line.associated > 0 ? { t, name, status: "Gems kept", tone: "text-emerald-300", detail: `EE of its associated heroes: ${line.associated} change${line.associated === 1 ? "" : "s"}` }
           : { t, name, status: "Already worn", tone: "text-emerald-300", detail: "No change to queue" };
       }
       if (rec.sameHero) {
