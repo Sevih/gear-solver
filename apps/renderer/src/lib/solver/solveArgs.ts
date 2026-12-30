@@ -14,7 +14,7 @@ import type { SolveFilters, SolveMode } from "./types.js";
 import type { PickRule } from "./pickRule.js";
 import type { TeamBuff } from "../composeBuild.js";
 import type { HeroPriority } from "../storage/heroPriority.js";
-import type { PresetHolds } from "../presets/presetHolds.js";
+import { presetOwnUids, type PresetHolds } from "../presets/presetHolds.js";
 
 export interface SolveInputs {
   mode: SolveMode;
@@ -84,9 +84,10 @@ export function estimateArgsOf(i: SolveInputs): EstimateArgs {
 }
 
 /** The solve request: the estimate's plus the result-set size and per-worker
- *  heap depth (Settings › Solver) and the pieces kept through the prunes (a result cell's "Min ≥ / Max ≤", and a preset's own ones in Re-optimize presets). */
+ *  heap depth (Settings › Solver) and the pieces kept through the prunes (a result cell's "Min ≥ / Max ≤", and the own ones of the preset aimed at). */
 export function solveArgsOf(i: SolveInputs, extra: { topN: number; topK: number; pinPieceUids?: readonly string[] }): SolveArgs {
   // The CHC buff declared counts as a buff of the team: in the sheet, not in the CP.
+  const pins = new Set([...(extra.pinPieceUids ?? []), ...presetOwnUids(i.presetHolds, i.targetPresetNum)]);
   const teamBuffs = [...(i.teamTalismanBuffs ?? []), ...sheetBuffsOf(i.filters.buffs)];
   return {
     ...estimateArgsOf(i),
@@ -95,6 +96,6 @@ export function solveArgsOf(i: SolveInputs, extra: { topN: number; topK: number;
     ...(i.rule && i.rule !== "score" ? { column: i.rule } : {}),
     ...(i.oneSearch ? { oneSearch: true } : {}),
     ...(teamBuffs.length ? { teamTalismanBuffs: teamBuffs.map((b) => ({ ...b })) } : {}),
-    ...(extra.pinPieceUids?.length ? { pinPieceUids: [...extra.pinPieceUids] } : {}),
+    ...(pins.size ? { pinPieceUids: [...pins] } : {}),
   };
 }

@@ -109,3 +109,9 @@ export function presetHoldersOf(holds: PresetHolds | undefined, uid: string, tar
 export function presetGameOrder(presets: readonly Preset[]): string[] {
   return [...presets].sort(comparePresets).map((p) => String(presetId(p)));
 }
+
+/** The pieces preset `num` holds: a solve aimed at it never cuts them, and
+ *  keeps them rather than their twins (`SolveRequest.pinPieceUids`). */
+export function presetOwnUids(holds: PresetHolds | undefined, num: number | null | undefined): string[] {
+  return holds && num != null ? Object.keys(holds.holders).filter((uid) => holds.holders[uid]!.includes(num)) : [];
+}

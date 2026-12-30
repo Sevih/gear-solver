@@ -14,6 +14,7 @@ import { availableChaos } from "../src/lib/chaos/chaosPick.js";
 import { fillUnrankedByOrder } from "../src/lib/storage/rankPriority.js";
 import { buildGemPool } from "../src/lib/solver/gems.js";
 import { precomputeContext } from "../src/lib/solver/engine.js";
+import { solveArgsOf, type SolveInputs } from "../src/lib/solver/solveArgs.js";
 import type { SolveFilters, SolveRequest } from "../src/lib/solver/types.js";
 
 const preset = (num: number, itemUids: string[], extra: Partial<Preset> = {}): Preset => ({
@@ -144,7 +145,7 @@ function talisman(uid: string, equippedBy: string | null = null, gemSlots: numbe
   } as unknown as GearPiece;
 }
 
-function talismanPool(gear: GearPiece[], presets: Preset[], extra: Partial<SolveRequest> & { rank?: Record<string, number>; scope?: "none" | "lower" | "all" }): string[] {
+function talismanPool(gear: GearPiece[], presets: Preset[], extra: Partial<SolveRequest> & { rank?: Record<string, number>; scope?: "none" | "lower" | "all"; seen?: (kept: string[]) => void }): string[] {
   const hero = {
     uid: "H", charId: 2000001, name: "H", stars: 9, locked: false, exp: 1e12, levelMaxStep: 0, trustExp: 0,
     skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 }, fusionCharId: 0, fusionLevel: 0,
@@ -165,6 +166,7 @@ function talismanPool(gear: GearPiece[], presets: Preset[], extra: Partial<Solve
   // The talismans here are identical: the engine keeps one and lists the
   // others as its equivalents (`equivalents.ts`) — every one `allow` let in.
   const ctx = precomputeContext(req);
+  extra.seen?.(ctx.pools.ooparts.map((g) => g.uid));
   return ctx.pools.ooparts.flatMap((g) => [g.uid, ...(ctx.alternatives?.[g.uid] ?? [])]).sort();
 }
 
@@ -193,6 +195,29 @@ describe("allow() with presetHolds", () => {
   it("applies to the solving hero's own pieces too (a better-ranked preset holds them)", () => {
     const worn = [talisman("mine", "H"), talisman("other")];
     expect(talismanPool(worn, [preset(2, ["mine"]), preset(3, [])], { rank: { 2: 1, 3: 2 }, targetPresetNum: 3 })).toEqual(["other"]);
+  });
+});
+
+describe("a preset's own pieces, in a solve aimed at it", () => {
+  const gear = [talisman("t1"), talisman("t2"), talisman("t3")];
+  const presets = [preset(1, ["t2"]), preset(3, ["t1"])];
+  const pinsFor = (num: number | null, pins?: string[]) => solveArgsOf(
+    { filters: {}, hero: { uid: "H", skills: { first: 5, second: 5, ultimate: 5, chainPassive: 5 } }, presetHolds: holds(presets, { 1: 1, 3: 2 }), targetPresetNum: num } as unknown as SolveInputs, { topN: 1, topK: 1, ...(pins ? { pinPieceUids: pins } : {}) },
+  ).pinPieceUids;
+  it("are asked for, with those of a result's row; none without a preset", () => {
+    expect(pinsFor(1)).toEqual(["t2"]);
+    expect(pinsFor(3, ["x"])).toEqual(["x", "t1"]);
+    expect(pinsFor(null)).toBeUndefined();
+  });
+  it("stay rather than a twin, another preset's or a free one", () => {
+    // The first uid stands for the three when nothing is asked for.
+    const first = (pinPieceUids?: string[]) => {
+      let kept: string[] = [];
+      talismanPool(gear, presets, { ...(pinPieceUids ? { pinPieceUids } : {}), seen: (uids) => { kept = uids; } });
+      return kept;
+    };
+    expect(first()).toEqual(["t1"]);
+    expect(first(pinsFor(1))).toEqual(["t2"]);
   });
 });
 
