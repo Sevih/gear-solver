@@ -1,5 +1,7 @@
 // The gems the app keeps for each preset (sevih, 29/12): chosen by
 // « Re-optimize presets », shown, counted and queued for that preset after.
+import { readFileSync } from "node:fs";
+import { settlePresetGems } from "../src/lib/presets/presetGemHolds.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resolveStat, type GearPiece, type Inventory } from "@gear-solver/core";
 import type { SolveBuild } from "../src/lib/solver/types.js";
@@ -51,6 +53,17 @@ describe("what is kept", () => {
     const map = { "4:H": g, "4:other": g, "44:H": g, "1/4:H": g };
     expect(withAppliedGems(map, preset, "H", null)).toEqual({ "44:H": g, "1/4:H": g });
     expect(Object.keys(withAppliedGems(map, preset, "new", g)).sort()).toEqual(["1/4:H", "44:H", "4:new"]);
+  });
+
+  it("a pass applied on another account's capture leaves the other presets' gems as they were (R-609)", () => {
+    const g = presetGemsOf(BEST, inventory)!;
+    const other = { ...inventory, gear: [], characters: [], presets: [], looseGems: {} } as unknown as Inventory;
+    const kept = withAppliedGems({ "44:H": g }, preset, "new", null);
+    // Read against that capture, they count for nothing; what is stored stays.
+    expect(settlePresetGems({ inventory: other, rank: {}, presetHeroes: {}, references: new Map(), kept })["44:H"]).not.toEqual(g);
+    expect(kept["44:H"]).toBe(g);
+    // The write itself never settles.
+    expect(readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8")).toContain("onKeepGems: (preset, heroUid, gems) => setPresetGems((m) => withAppliedGems(m, preset, heroUid, gems)),");
   });
 
   it("stored per preset and hero; read back for the same pieces only; forgotten on demand", () => {

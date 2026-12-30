@@ -157,8 +157,9 @@ export function gemsLeftTo(
 }
 
 /** The kept gems with no copy promised twice: every entry in rank order, a
- *  socket whose gem is already promised going to 0 (what sits there stays). To
- *  run on each write of `gs.presets.gems`. Unchanged while the bag is unknown. */
+ *  socket whose gem is already promised going to 0 (what sits there stays). For
+ *  reading only: written back, it would drop the gems another account's capture
+ *  doesn't hold (R-609). Unchanged while the bag is unknown. */
 export function settlePresetGems(input: PresetGemInput): PresetGemsMap {
   const { inventory, kept } = input;
   if (!inventory.looseGems) return kept;

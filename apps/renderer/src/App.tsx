@@ -366,10 +366,9 @@ export function App() {
     inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
     heroFilters, presetFilters, presetGems, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
     topN: solverTopN, topK: solverTopK, notify, queue: addTeamToWorklist,
-    onKeepGems: (preset, heroUid, gems) => setPresetGems((m) => {
-      const kept = withAppliedGems(m, preset, heroUid, gems);
-      return gemHoldInput ? settlePresetGems({ ...gemHoldInput, kept }) : kept;
-    }),
+    // That preset's entry alone: the others are settled when read (`presetGems`),
+    // never written back against a capture that may be another account's (R-609).
+    onKeepGems: (preset, heroUid, gems) => setPresetGems((m) => withAppliedGems(m, preset, heroUid, gems)),
     onKeepFilters: (key, filters) => setPresetFilters((m) => withHeroFilters(m, key, filters)),
   });
   // One pass at a time (Build team, Re-optimize presets), none while the
