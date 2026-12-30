@@ -25,6 +25,7 @@
 - **A minimum on EHP or Damage no longer hides builds** that reach it with the right gems: the gems are now chosen before the build is ruled out.
 - **Better outfits found**: the search could miss the best outfit for Ehp, Dmg and the like, depending on your processor. It now looks at far more
   of them with the right gems, and a preset's own pieces are always tried.
+- **Re-optimize presets is about three times faster**, for the same outfits: combinations that can't meet a minimum are ruled out early.
 - **A preset can always find its own outfit again**: with no filters of its own, a preset now accepts the main stats its pieces have, not only the
   reco's. When a slot is empty, the message says if it is the main stat.
 - **A hero on several presets is flagged** on their cards, with the other presets: keep each hero on one.

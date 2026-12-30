@@ -25,6 +25,7 @@ import {
   computeSetBonuses,
   critRateUncappedOf,
   finalStatsFromBucketArray,
+  gemOverrideBucketAdds,
   lostHpBucketAdds,
   lostHpSetBuffs,
   SIMULATED_HP_FRACTION,
@@ -1185,6 +1186,50 @@ export async function solveChunk(
     if (byAlloc && cpOf(byAlloc.fs, byAlloc.delta, talisman) >= cpOf(socketed, undefined, talisman)) return byAlloc;
     return { fs: socketed, alloc: { talisman: [], ee: [] }, delta: undefined };
   };
+  // Minimums out of reach: at a boots node, then at an accessory, one sheet
+  // with the most each bucket can still get (accessory, Talisman, gems, team
+  // buffs). A minimum it misses is missed by every combo below, whatever their
+  // gems: they are counted, not walked. The sheet never falls when a bucket
+  // rises; `REACH_MARGIN` covers the rounding of another order of additions.
+  const minSpecs = statFilterSpecs.filter((sp) => sp.min > -Infinity);
+  const restBound = minSpecs.length > 0 ? talismanBound() : null;
+  const accessoryBound = restBound && mostOf(accessoryAdds.map((a) => [a]));
+  const boundBuckets = new Float64Array(BUCKET_ARRAY_LENGTH);
+  const outOfReach = (from: Float64Array, ...bounds: Float64Array[]): boolean => {
+    boundBuckets.set(from);
+    applyBucketAdds(boundBuckets, curSetAdds);
+    for (const b of bounds) for (let i = 0; i < b.length; i++) boundBuckets[i]! += b[i]!;
+    const most = finalStatsFromBucketArray(baseline, scaling, boundBuckets) as unknown as Record<string, number>;
+    return minSpecs.some((sp) => { const v = most[sp.key]; return typeof v === "number" && v + REACH_MARGIN < sp.min; });
+  };
+  /** The most each bucket gets from one of `options`, each a list of additions. */
+  function mostOf(options: ReadonlyArray<readonly BucketAdds[]>): Float64Array {
+    const most = new Float64Array(BUCKET_ARRAY_LENGTH).fill(options.length > 0 ? -Infinity : 0);
+    for (const adds of options) {
+      const one = new Float64Array(BUCKET_ARRAY_LENGTH);
+      for (const a of adds) applyBucketAdds(one, a);
+      for (let i = 0; i < one.length; i++) most[i] = Math.max(most[i]!, one[i]!);
+    }
+    return most;
+  }
+  /** The most a Talisman brings with the EE and the Chaos pieces: with their own
+   *  gems, or with the best ones for each stat in every slot. */
+  function talismanBound(): Float64Array {
+    return mostOf(talismans.flatMap((_, ti) => {
+      const { slots, scored, delta } = talismanGems[ti]!;
+      const always = [...chaosAdds, ...(teamTopUps ? [teamTopUps[ti]!] : [])];
+      const best: GemOverride = { flat: {}, pct: {} };
+      const byStat = new Map<string, ScoredGem[]>();
+      for (const g of scored) byStat.set(`${g.stat}|${g.percent}`, [...(byStat.get(`${g.stat}|${g.percent}`) ?? []), g]);
+      for (const list of byStat.values()) {
+        const { stat, percent } = list[0]!;
+        const n = list.map((g) => g.value).sort((a, b) => b - a).slice(0, slots + eeSlots).reduce((sum, v) => sum + Math.max(0, v), 0);
+        (percent ? best.pct : best.flat)[stat] = n;
+      }
+      const with1 = (gems: GemOverride) => [talismanAdds[ti]![1], ...(eeAdds ? [eeAdds[1]] : []), gemOverrideBucketAdds(gems), ...always];
+      return [[talismanAdds[ti]![0], ...(eeAdds ? [eeAdds[0]] : []), ...always], with1(best), ...(delta ? [with1(delta)] : [])];
+    }));
+  }
   const ratingFilterSpecs = compileFilterSpecs(filters.ratingFilters);
   const nearColumn = columns && ctx.req.column && filters.ratingFilters[ctx.req.column]?.min != null ? ctx.req.column : null;
   const near = nearColumn && new TopKHeap(columnGemsKept(chunkCount), nearColumn, TALISMAN_VARIANTS_KEPT);
@@ -1349,6 +1394,11 @@ export async function solveChunk(
             curHalfHpAdds = lostHpSetBuffs(armorQuad, game?.sets ?? null, SIMULATED_HP_FRACTION).length > 0
               ? lostHpBucketAdds(armorQuad, game?.sets ?? null, SIMULATED_HP_FRACTION)
               : null;
+            if (restBound && outOfReach(prefix[4]!, accessoryBound!, restBound)) {
+              permutations += accessories.length * talismans.length;
+              if (boots.armorSetId) decSet(setCount, boots.armorSetId);
+              continue;
+            }
             for (let ci = 0; ci < accessories.length; ci++) {
               if (aborted) break;
               pieces[5] = accessories[ci]!;
@@ -1357,6 +1407,10 @@ export async function solveChunk(
               // `fillCombo`.
               prefixAcc.set(prefix[4]!);
               applyBucketAdds(prefixAcc, accessoryAdds[ci]!);
+              if (restBound && accessories.length > 1 && outOfReach(prefixAcc, restBound)) {
+                permutations += talismans.length;
+                continue;
+              }
               for (let ti = 0; ti < talismans.length; ti++) {
                 const talisman = talismans[ti]!;
                 permutations++;
@@ -1875,6 +1929,9 @@ export function maxPartitionChunks(sizes: readonly number[]): number {
   for (let i = 0; i < 5; i++) units *= sizes[i] ?? 0;
   return units;
 }
+
+/** By how much a bound must miss a minimum to rule combos out, in the stat's unit. */
+const REACH_MARGIN = 1;
 
 /** Compiled filter spec — flat array form so the hot path iterates without
  *  `for...in` or object property lookups. Only entries with at least one
