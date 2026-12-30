@@ -82,6 +82,9 @@ export interface StructuredCharacterReco {
 export interface RecoFilterPatch {
   /** design-slot → OR-list of acceptable main stat engine keys. */
   mainPicks: Record<string, Record<string, boolean>>;
+  /** Main stats the preset's own pieces have, by slot: accepted beside the
+   *  picks of that slot, whoever set them (`presetOptimizePatch`). */
+  wornMains?: Record<string, readonly string[]>;
   weaponEffectPicks: Record<string, "required">;
   accessoryEffectPicks: Record<string, "required">;
   /** Advised talismans: narrow the pool to them only if the hero can use one

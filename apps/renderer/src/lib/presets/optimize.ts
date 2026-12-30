@@ -4,8 +4,9 @@
  * and up to five priority substats merged from what the outfit already rolls
  * and outerpedia's reco for the hero.
  *
- * Mains come from the reco only (weapon + accessory, as "Load reco" sets
- * them). Sets are the player's choice (`setChoices`): the outfit's own sets
+ * Mains come from the reco (weapon + accessory, as "Load reco" sets them),
+ * plus those the preset's own pieces have, Talisman included (sevih, 30/12: the
+ * reco's alone could rule out the piece worn and leave no outfit). Sets are the player's choice (`setChoices`): the outfit's own sets
  * (2pc / 4pc it forms) checked by default, the reco build's set plans offered
  * unchecked; the checked plans are OR-ed into `patch.setPlans`. None checked =
  * sets open (`mergePreset` turns it into one empty plan).
@@ -13,6 +14,7 @@
  * Pure: the screen fetches the reco and feeds the outfit.
  */
 import type { GameData, GearPiece, Preset } from "@gear-solver/core";
+import { mainStatKeysOf } from "../solver/builderFilters.js";
 import { setTiersOf } from "../solver/setPlans.js";
 import type { SetPlan } from "../solver/types.js";
 import { STAT_TO_PRIORITY } from "../statRegistry.js";
@@ -205,6 +207,13 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
     if (m) mainPicks[slot] = m;
   }
 
+  const wornMains: NonNullable<RecoFilterPatch["wornMains"]> = {};
+  for (const { slot } of EFFECT_SLOTS) {
+    const piece = pieces.find((p) => p.slot === slot);
+    const stats = piece ? mainStatKeysOf(piece) : [];
+    if (stats.length > 0) wornMains[slot === "ooparts" ? "talisman" : slot] = stats;
+  }
+
   // Chaos: the reco's lines and effects, then the effect of the outfit's module.
   const recoChaos = fromReco?.patch.chaos;
   const effect = pieces.find((p) => p.slot === "chaosModule")?.chaosEffect?.effect;
@@ -214,6 +223,7 @@ export function presetOptimizePatch({ pieces, reco, game, talismanFamily }: Pres
   return {
     patch: {
       mainPicks,
+      ...(Object.keys(wornMains).length > 0 ? { wornMains } : {}),
       weaponEffectPicks: picks.weapon,
       accessoryEffectPicks: picks.accessory,
       talismanEffectPicks: picks.ooparts,
@@ -243,6 +253,7 @@ export function presetOptimizeNote(r: PresetOptimize, sets?: GameData["sets"]): 
     rule: "same rules applied",
     details: [
       "Same weapon / accessory / talisman effects required.",
+      ...(Object.keys(r.patch.mainPicks).length > 0 ? ["Main stats: the reco's, or the one the preset's piece has."] : []),
       `${n} priority substat${n === 1 ? "" : "s"}, ${source}.`,
       plans.length > 0 ? `Sets: ${plans.map((p) => setPlanLabel(p, sets)).join(" or ")}.` : "Sets open.",
       ...r.notes,

@@ -23,6 +23,8 @@
 - **A preset with a Rogue's Charm (or a Sharp Adventurer's Talisman, same effect) now goes for 100% CHC** in Re-optimize presets, even when it is under it today: its Chain Points
   come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
 - **A minimum on EHP or Damage no longer hides builds** that reach it with the right gems: the gems are now chosen before the build is ruled out.
+- **A preset can always find its own outfit again**: with no filters of its own, a preset now accepts the main stats its pieces have, not only the
+  reco's. When a slot is empty, the message says if it is the main stat.
 - **A hero on several presets is flagged** on their cards, with the other presets: keep each hero on one.
 - **No outfit found?** When it is because presets ranked above hold a piece or a set this one asks for, the app now says which piece and which preset.
 - **A gem is promised once**: Re-optimize presets, **Optimize preset →** and the preset cards can use any gem you own, except those a preset

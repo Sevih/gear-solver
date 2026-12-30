@@ -8,10 +8,11 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { GameData, GearPiece, RolledStat, StatType } from "@gear-solver/core";
+import { gameRulesOf, type GameData, type GearPiece, type RolledStat, type StatType } from "@gear-solver/core";
 import { outfitSetPlan, pendingSetChoice, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices } from "../src/lib/presets/optimize.js";
 import { talismanFamilyKeys, type StructuredCharacterReco } from "../src/lib/reco/translateReco.js";
-import { INITIAL_FILTERS, solverFiltersReducer } from "../src/lib/solver/builderFilters.js";
+import { poolAdmission } from "../src/lib/solver/poolAdmission.js";
+import { buildSolveFilters, INITIAL_FILTERS, solverFiltersReducer } from "../src/lib/solver/builderFilters.js";
 
 const EQUIPMENT = {
   "1": { slot: "weapon", name: "Blade", setId: "wEff" },
@@ -124,6 +125,21 @@ describe("presetOptimizePatch — mains and sets", () => {
     expect(patch.mainPicks).toEqual({ weapon: { atkPct: true }, accessory: { pen: true, critDmg: true } });
     expect(patch.setPlans).toEqual([]);
     expect(notes).toEqual([]);
+  });
+
+  it("the main each piece worn has is accepted beside the picks, so the preset finds its own outfit (Tank Hp, sevih 30/12)", () => {
+    const r = reco({ Only: { Weapon: [{ name: "W", itemId: 1, effectIcon: null, mainStat: ["hpPct"] }], Amulet: [{ name: "A", itemId: 2, effectIcon: null, mainStat: ["hpPct"] }] } });
+    const pieces = outfit([]).map((g) => ({ ...g, main: g.slot === "weapon" ? [sub("hpPct")] : g.slot === "accessory" ? [sub("spd")] : g.slot === "ooparts" ? [sub("defPct")] : [] }) as GearPiece);
+    const { patch } = presetOptimizePatch({ pieces, reco: r, game: GAME, talismanFamily: FAMILY });
+    expect(patch.mainPicks).toEqual({ weapon: { hpPct: true }, accessory: { hpPct: true } });
+    // The hero's own Talisman pick too; a slot left open stays open.
+    const start = { ...INITIAL_FILTERS, mainPicks: { talisman: { atkPct: true } } };
+    const merged = solverFiltersReducer(start, { type: "mergePreset", patch });
+    expect(merged.mainPicks).toEqual({ weapon: { hpPct: true }, accessory: { hpPct: true, spd: true }, talisman: { atkPct: true, defPct: true } });
+    expect(solverFiltersReducer(INITIAL_FILTERS, { type: "mergePreset", patch: { ...patch, mainPicks: {} } }).mainPicks).toEqual(INITIAL_FILTERS.mainPicks);
+    const game = { ...GAME, enhance: JSON.parse(readFileSync(new URL("../../../data/derived/enhance.json", import.meta.url), "utf8")) } as GameData;
+    const { allow } = poolAdmission({ game, inventory: { gear: pieces, characters: [], presets: [] }, heroUid: "H", heroPriority: {}, filters: buildSolveFilters(merged) }, null, gameRulesOf(game));
+    expect(pieces.filter((g) => g.slot !== "exclusive" && !allow(g, g.slot!))).toEqual([]);
   });
 
   it("has no main without a reco", () => {

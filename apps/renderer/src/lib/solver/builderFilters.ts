@@ -499,11 +499,16 @@ export function solverFiltersReducer(state: SolverFilters, action: SolverAction)
       // A set both required and excluded would leave no build and no reason
       // shown — drop from the ban list every set the new plans ask for.
       const required = new Set(p.setPlans.flatMap((plan) => plan.map((c) => c.setId)));
+      // Overlay per-slot so a talisman main the user set survives (the reco
+      // only ever specifies weapon + accessory mains).
+      const mainPicks = { ...state.mainPicks, ...p.mainPicks };
+      for (const [slot, stats] of Object.entries(p.wornMains ?? {})) {
+        // A slot without a pick takes every main already.
+        if (Object.values(mainPicks[slot] ?? {}).some(Boolean)) mainPicks[slot] = { ...mainPicks[slot], ...Object.fromEntries(stats.map((s) => [s, true])) };
+      }
       return {
         ...state,
-        // Overlay per-slot so a talisman main the user set survives (the reco
-        // only ever specifies weapon + accessory mains).
-        mainPicks: { ...state.mainPicks, ...p.mainPicks },
+        mainPicks,
         // The reco fully specifies these — replace wholesale.
         weaponEffectPicks: { ...p.weaponEffectPicks },
         accessoryEffectPicks: { ...p.accessoryEffectPicks },
