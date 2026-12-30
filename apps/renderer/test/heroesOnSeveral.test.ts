@@ -41,7 +41,7 @@ it("the card names the hero in full and the other presets", () => {
   const game = { characters: { 2000074: { name: "Dianne", nickname: null }, 2000093: { name: "Dianne", nickname: "Holy Night's Blessing" }, 2000119: { name: "Luna" } }, sets: {}, equipment: {} } as unknown as GameData;
   const render = (presetHeroes: PresetHeroesMap) => renderToStaticMarkup(createElement(PresetsScreen, {
     inventory, game, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-    rankFollowsOrder: true, onRankFollowsOrderChange: () => {}, presetRank: {}, onPresetRankChange: () => {}, presetHeroes, onPresetHeroesChange: () => {},
+    rankFollowsOrder: true, presetRank: {}, presetHeroes, onPresetHeroesChange: () => {},
   }));
   expect(render({ 1: on("d2"), 2: on("l"), 3: on("d2") })).toMatch(/data-hero-several=""[^>]*>[^<]*Holy Night&#x27;s Blessing[^<]* is also on [^<]*P3[^<]* — keep each hero on one preset/);
   expect(render({ 1: on("d1"), 2: on("d2"), 3: on("l") })).not.toContain("data-hero-several");
@@ -52,7 +52,7 @@ it("the card says an EE left in the bag", () => {
   const render = (equippedBy: string | null) => renderToStaticMarkup(createElement(PresetsScreen, {
     inventory: { ...inventory, gear: [...inventory.gear, { uid: "e", slot: "exclusive", itemId: 2000119, main: [], subs: [], equippedBy } as unknown as GearPiece] },
     game, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-    rankFollowsOrder: true, onRankFollowsOrderChange: () => {}, presetRank: {}, onPresetRankChange: () => {}, presetHeroes: { 1: on("l") }, onPresetHeroesChange: () => {},
+    rankFollowsOrder: true, presetRank: {}, presetHeroes: { 1: on("l") }, onPresetHeroesChange: () => {},
   }));
   expect(render(null)).toContain("Luna&#x27;s EE isn&#x27;t worn: equip it in the game.");
   expect(render("l")).not.toContain("data-ee-not-worn");

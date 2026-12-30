@@ -86,9 +86,11 @@ function delta(before: number | null, after: number | null, unit = ""): { text: 
   return { text: `${d > 0 ? "+" : "−"}${fmt(Math.abs(d), unit)}${pct}`, tone: d > 0 ? "text-emerald-300" : "text-rose-300" };
 }
 
-export function ReoptimizeWindow({ hook, game, hero }: {
+export function ReoptimizeWindow({ hook, game, ownOrder = false, hero }: {
   hook: ReoptimizeHook;
   game: GameData | null;
+  /** The order is the player's own, not the presets'. */
+  ownOrder?: boolean;
   hero: (uid: string) => ReoptimizeHero | null;
 }) {
   const { pass } = hook;
@@ -109,6 +111,7 @@ export function ReoptimizeWindow({ hook, game, hero }: {
           <span className={cx("rounded-md border px-2 py-0.5 font-mono text-[11px]", pass.phase === "done" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")}>
             {pass.phase === "done" ? `Done · ${pass.records.length} of ${total}` : `Preset ${pass.index + 1} of ${total}`}
           </span>
+          {ownOrder && <span data-own-order="" title="The presets come in the order you set, not the one of your presets. Change it in Settings › Presets" className="rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200">Your own order, not the presets'</span>}
           <div className="h-1 flex-1 overflow-hidden rounded bg-white/7" aria-hidden="true">
             <div className="h-full bg-cyan-400" style={{ width: `${Math.round((at / Math.max(1, total)) * 100)}%` }} />
           </div>
@@ -266,7 +269,7 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
       "The Chaos reactor and module are picked too, as in the Optimizer. Before counts the preset's own, or the ones the hero wears when it holds none.",
       "The gems of an outfit you apply are kept in the app for its preset, and counted on its Before side from then on.",
       "Left out: the pieces of the presets before it in this pass, applied or skipped, those of the presets ranked above it, and those the Worklist reserves for other heroes.",
-      "Presets come in the Re-optimize order (Presets tab).",
+      "Presets come in the Re-optimize order (Settings › Presets).",
     ],
   };
 }

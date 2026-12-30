@@ -107,7 +107,7 @@ describe("PresetsScreen, Expand all", () => {
   };
   const render = () => renderToStaticMarkup(createElement(PresetsScreen, {
     inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-    rankFollowsOrder: true, onRankFollowsOrderChange: () => {}, presetRank: {}, onPresetRankChange: () => {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
+    rankFollowsOrder: true, presetRank: {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
   }));
   const expanded = (html: string) => html.split('aria-expanded="true"').length - 1;
 
@@ -165,7 +165,7 @@ describe("PresetsScreen, Expand all", () => {
     localStorage.setItem("gs.presetHeroes", JSON.stringify({ 1: { referenceUid: "A", associatedUids: [] } }));
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
       inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-      rankFollowsOrder: true, onRankFollowsOrderChange: () => {}, presetRank: {}, onPresetRankChange: () => {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
+      rankFollowsOrder: true, presetRank: {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
       presetRules: { 1: "ehps" }, onPresetRulesChange: () => {},
       reoptimize: { pass: null, runId: 0, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {} },
     }));
@@ -180,7 +180,7 @@ describe("PresetsScreen, Expand all", () => {
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
       inventory: { ...inventory, presets: names.map((name, i) => ({ ...preset(i + 1, inventory.presets![0]!.itemUids), name, sortOrder: i })) },
       game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
-      rankFollowsOrder: true, onRankFollowsOrderChange: () => {}, presetRank: {}, onPresetRankChange: () => {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
+      rankFollowsOrder: true, presetRank: {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
     }));
     const seen = (n: number) => !html.includes(`<span class="sr-only">#${n}</span>`);
     expect([1, 2, 3, 4].map(seen)).toEqual([false, true, true, true]);
@@ -189,11 +189,10 @@ describe("PresetsScreen, Expand all", () => {
     expect(html).toContain("shared with #4 heal, #3, Tank — two");
   });
 
-  it("no sort and no rank on the cards; « Re-optimize order » opens the order panel", () => {
+  it("no sort and no rank on the cards; the order is in Settings › Presets", () => {
     const html = render();
     expect(html).not.toContain('aria-label="Sort presets"');
     expect(html).not.toContain("Rank — 1 = highest");
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toMatch(/>Re-optimize order<\/button>/);
+    expect(html).not.toContain("Re-optimize order");
   });
 });

@@ -27,8 +27,7 @@
  * hand are view state: they survive a tab switch (sessionStorage,
  * `gs.presets.classFilter` / `.forced` / `.open`), not a relaunch.
  * The preset ranks — the order presets are processed in, not shown on the
- * cards — are edited in the « Re-optimize order » panel (⠿ drag, arrow
- * keys; `ReoptimizeOrderPanel`), unless they follow the order shown (default). App owns them (`gs.presets.rank`) and the
+ * cards — are edited in Settings › Presets (`PresetsPane`), unless they follow the order shown (default). App owns them (`gs.presets.rank`) and the
  * solver reads them through `presetHolds`: "Optimize preset →" never takes
  * the pieces of a better-ranked preset (no lock any more: sevih, 16/12 17:23). A
  * preset never offered a rank gets one in the in-game order, set by App on
@@ -77,7 +76,6 @@ import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialC
 import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { orderDiffers, reoptimizeOrderRows } from "../../lib/presets/reoptimizeOrder.js";
-import { ReoptimizeOrderPanel } from "./ReoptimizeOrderPanel.js";
 import { fetchRecoForHero, fetchRecoTwice } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { gemsText, worklistGem } from "../../lib/worklist/changes.js";
@@ -112,7 +110,6 @@ import { classMismatchReason, heroesElsewhere, heroesOnSeveral, presetReferences
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
-import { scrollOnDragOver } from "../../lib/ui/dragAutoScroll.js";
 import { presetId } from "../../lib/presets/presetId.js";
 import { numberedPresets, presetRefLabel } from "../../lib/presets/presetNumber.js";
 import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
@@ -158,11 +155,8 @@ interface PresetsScreenProps {
   heroPriority: HeroPriority;
   /** The Re-optimize order is the preset order (`gs.presets.rankFollowsOrder`). */
   rankFollowsOrder: boolean;
-  onRankFollowsOrderChange: (next: boolean) => void;
-  /** The preset ranks in use (preset num → unique rank, `effectivePresetRank`)
-   *  and App's setter of the player's own ones. */
+  /** The preset ranks in use (preset num → unique rank, `effectivePresetRank`). */
   presetRank: PresetRank;
-  onPresetRankChange: Dispatch<SetStateAction<PresetRank>>;
   /** Each preset's reference and associated heroes (App-owned,
    *  `gs.presetHeroes`: the hero ranks come from them) and App's setter. */
   presetHeroes: PresetHeroesMap;
@@ -203,7 +197,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, presetGems, presetHolds, onForgetGems, heroPriority, rankFollowsOrder, onRankFollowsOrderChange, presetRank, onPresetRankChange, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, presetGems, presetHolds, onForgetGems, heroPriority, rankFollowsOrder, presetRank, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -216,8 +210,6 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
   }), []);
   // View state, kept for the session (a tab switch remounts the screen).
   const [classFilter, setClassFilter] = useSessionState<Set<string>>("gs.presets.classFilter", () => new Set(), CLASS_FILTER_CODEC);
-  // « Re-optimize order » panel, open or closed.
-  const [orderOpen, setOrderOpen] = useState(false);
   // "Expand all" / "Collapse all": the last command, every card (in-game and
   // local, filtered or not) — a card opened or closed by hand since keeps it
   // (`choices`, by card key; a new command clears them).
@@ -316,7 +308,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
     () => reoptimizeOrderRows(rows, presetRank, presetHeroes, roster, classOf),
     [rows, presetRank, presetHeroes, roster, classOf],
   );
-  // Said on the button too: the two orders can drift apart with the panel closed.
+  // Said in the window of the pass: the player's own order (Settings › Presets).
   const orderOff = !rankFollowsOrder && orderDiffers(orderRows, rows);
   // Local presets: same class filter, always in their own order (newest first).
   const localCards = useMemo(() => {
@@ -400,19 +392,6 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           <button type="button" onClick={() => setClassFilter(new Set())} className="text-[11px] text-cyan-300 hover:text-cyan-200">Clear</button>
         )}
         <div className="ml-auto flex items-center gap-2">
-          {rows.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setOrderOpen((o) => !o)}
-              aria-expanded={orderOpen}
-              title={`The order presets are processed in — Re-optimize presets, and which preset Optimize preset → may take from.${orderOff ? " It is not your preset order: open to see it, or to follow the preset order." : ""}`}
-              className={cx(
-                "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
-                orderOff ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
-                  : orderOpen ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-zinc-200",
-              )}
-            >Re-optimize order{orderOff ? " ≠ preset order" : ""}</button>
-          )}
           {reoptimize && (
             <>
               {reoptimizeEmpty && reoptimize.pass == null && (
@@ -432,25 +411,13 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           </Pill>
         </div>
       </div>
-      {/* Dragging in Re-optimize order near an edge scrolls the tab. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3" onDragOver={scrollOnDragOver} data-drag-scroll="">
-        {orderOpen && rows.length > 0 && (
-          <ReoptimizeOrderPanel
-            follows={rankFollowsOrder}
-            onFollowsChange={onRankFollowsOrderChange}
-            differs={orderOff}
-            rows={orderRows}
-            numbered={numbered}
-            rank={presetRank}
-            onRankChange={(next) => onPresetRankChange(next)}
-            heroName={(uid) => heroes.get(uid)?.name ?? "Unknown hero"}
-          />
-        )}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
         {reoptimize && (
           <ReoptimizeWindow
             key={reoptimize.runId}
             hook={reoptimize}
             game={game}
+            ownOrder={orderOff}
             hero={(uid) => heroes.get(uid) ?? null}
           />
         )}
@@ -638,7 +605,7 @@ function PresetCard({
       className={cx("relative flex scroll-mt-2 flex-col gap-2.5 rounded-xl border bg-bg-elev-2 px-3 py-2.5", highlighted ? "border-cyan-400/60" : "border-white/7")}
     >
       <header className="flex flex-wrap items-center gap-2">
-        {/* No rank on the card: it lives in « Re-optimize order ». */}
+        {/* No rank on the card: it lives in Settings › Presets. */}
         {local && (
           <span className="shrink-0 rounded border border-cyan-400/40 bg-cyan-500/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200" title="Kept in GS only — not an in-game preset">Local</span>
         )}

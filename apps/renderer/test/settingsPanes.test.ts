@@ -1,5 +1,5 @@
-// The seven Settings panes (U12): Setup, Data & updates, Solver, Display,
-// Heroes, Backup, Advanced in that order. A pane stored by an older install (Debug,
+// The eight Settings panes (U12): Setup, Data & updates, Solver, Display,
+// Presets, Heroes, Backup, Advanced in that order. A pane stored by an older install (Debug,
 // Logs) reopens on Advanced; Solver holds only what applies on the next
 // solve, Display what applies at once, Advanced the developer toggles, the
 // onboarding reset and the journal, Data & updates the update center. Gear ›
@@ -11,6 +11,8 @@ import { SETTINGS, parseSetting, type SettingsPane } from "../src/lib/settings.j
 import type { UpdateStatus } from "../src/lib/update.js";
 import type { Inventory } from "@gear-solver/core";
 import { SettingsModal } from "../src/design/settings/SettingsModal.js";
+import { PresetsPane } from "../src/design/settings/PresetsPane.js";
+import { DIFFERS_TEXT } from "../src/screens/presets/ReoptimizeOrderPanel.js";
 import { resetSolverSettings, type SolverSettings } from "../src/design/settings/SolverPane.js";
 import { resetDisplaySettings, type DisplaySettings } from "../src/design/settings/DisplayPane.js";
 import { ALL_TRACKED } from "../src/lib/storage/trackedHeroes.js";
@@ -62,7 +64,7 @@ function modal(pane: SettingsPane): string {
     open: true, onClose: noop, onboardingDone: true, onResetOnboarding: noop, onImportFiles: noop,
     onSyncData: async () => ({}) as never, onStatus: noop, status: "",
     debugStatLocks: false, onToggleDebugStatLocks: noop, debugSolver: false, onToggleDebugSolver: noop,
-    solver: solverSettings(rec), display: displaySettings(rec), heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: noop },
+    solver: solverSettings(rec), display: displaySettings(rec), presets: { inventory: null, game: null, presetHeroes: {}, follows: true, setFollows: () => {}, rank: {}, setRank: () => {} }, heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: noop },
     update: UP_TO_DATE, onCheckUpdate: noop, onInstallUpdate: noop,
     steam: null, onRefreshSteam: async () => null, onSteamInstall: noop, onSteamLaunch: noop, steamBusy: false,
     log: [], onClearLog: noop,
@@ -83,12 +85,12 @@ describe("gs.settings.pane migration", () => {
   });
 });
 
-describe("SettingsModal — seven panes", () => {
-  it("lists the seven panes in the rail, in order", () => {
+describe("SettingsModal — eight panes", () => {
+  it("lists the eight panes in the rail, in order", () => {
     const h = modal("setup");
     const rail = h.slice(h.indexOf("<nav"), h.indexOf("</nav>"));
     const labels = [...rail.matchAll(/<span class="flex-1">([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(labels).toEqual(["Setup", "Data &amp; updates", "Solver", "Display", "Heroes", "Backup", "Advanced"]);
+    expect(labels).toEqual(["Setup", "Data &amp; updates", "Solver", "Display", "Presets", "Heroes", "Backup", "Advanced"]);
   });
 
   it("Solver: worker threads and result count, no display setting nor the loss threshold", () => {
@@ -104,6 +106,20 @@ describe("SettingsModal — seven panes", () => {
   it("Display: the heatmap, compact cards and result rows", () => {
     const h = content(modal("display"));
     for (const n of ["heatmap", "compactCards", "resultRows", "keepRiftTeams"] as const) expect(h).toContain(SETTINGS[n].label);
+  });
+
+  it("Presets: the Re-optimize order, that it isn't the presets' own, and what the caller adds before it", () => {
+    const preset = (num: number) => ({ num, name: `P${num}`, itemUids: ["x"], favorite: false, presetType: 0, sortOrder: 0 });
+    const pane = (follows: boolean, rank: Record<string, number>) => renderToStaticMarkup(createElement(PresetsPane, { presets: {
+      inventory: { gear: [], characters: [], presets: [preset(1), preset(2)] } as unknown as Inventory, game: null, presetHeroes: {}, follows, setFollows: noop, rank, setRank: noop, gameOrder: "GAME ORDER",
+    } }));
+    expect(content(modal("presets"))).toContain("No presets captured yet.");
+    expect(pane(true, { 1: 1, 2: 2 })).toContain('aria-checked="true" aria-label="Same order as the presets"');
+    expect(pane(true, { 1: 1, 2: 2 })).not.toContain(DIFFERS_TEXT);
+    const own = pane(false, { 2: 1, 1: 2 });
+    expect(own).toContain(DIFFERS_TEXT);
+    expect(own.indexOf('data-order-row="2"')).toBeLessThan(own.indexOf('data-order-row="1"'));
+    expect(own.indexOf("GAME ORDER")).toBeLessThan(own.indexOf(DIFFERS_TEXT));
   });
 
   it("Advanced: both debug toggles, the onboarding reset and the journal", () => {

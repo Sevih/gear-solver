@@ -1032,12 +1032,12 @@ all » et l'ouverture de chaque carte sont un état de vue : gardés au changeme
 `gs.presets.classFilter`, `gs.presets.forced`, `gs.presets.open`), pas au relancement.
 
 **Rang.** Chaque preset du jeu a un **rang** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, modèle
-positionnel 1..N comme les héros), l'ordre de traitement des presets, absent des cartes : il se règle dans le
-panneau **Re-optimize order** (`ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts` : les presets du jeu
+positionnel 1..N comme les héros), l'ordre de traitement des presets, absent des cartes : il se règle dans
+**Settings › Presets** (`PresetsPane`, liste `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts` : les presets du jeu
 par rang, sans rang à la fin ; glisser la poignée ⠿, ↑ / ↓ dessus, ✕ retire le rang, `rankAfterDrop` /
 `rankAfterStep` sur `reorderRank`). Par défaut (`gs.presets.rankFollowsOrder`, interrupteur « Same order as the
 presets » du panneau) le rang **est** l'ordre du jeu, relu à chaque import (`effectivePresetRank`) ; éteint, ce sont
-les rangs stockés, et le bouton passe en ambre quand les deux ordres diffèrent (`orderDiffers`) ; plus de verrou depuis le 16/12 (`gs.presets.locked` reste stocké, plus lu).
+les rangs stockés, et la section comme la fenêtre de la passe disent quand les deux ordres diffèrent (`orderDiffers`) ; plus de verrou depuis le 16/12 (`gs.presets.locked` reste stocké, plus lu).
 Les rangs des héros en découlent (`lib/presets/heroRankFromPresets.ts`). Les rangs par défaut ne sont
 plus posés au montage de l'écran : App les pose **à chaque import** (`hooks/useRankDefaults.ts` →
 `rankDefaults` de `lib/storage/rankDefaults.ts`, dans l'ordre du jeu, sous les rangs déjà posés ; un preset dont

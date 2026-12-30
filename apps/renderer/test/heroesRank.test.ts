@@ -17,12 +17,12 @@ describe("Heroes: rank", () => {
     expect(src).toContain('() => ({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: true })');
     for (const gone of ["RankInput", "RankDragHandle", "onSetRank", "onDropRank", "editRanks", "onHeroPriorityChange"]) expect(src).not.toContain(gone);
     expect(src).toMatch(/\{rank != null && \(\s*<div[^>]*>\s*<span[^>]*>Rank<\/span>/);
-    expect(src).toContain("Set it in Presets › Re-optimize order");
+    expect(src).toContain("Set it in Settings › Presets");
   });
 
   it("the sort bar: Rank checked, its help points to the presets, no Edit ranks", () => {
     const html = bar(base);
-    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*title="Sort by rank[^"]*Presets › Re-optimize order"/);
+    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*title="Sort by rank[^"]*Settings › Presets"/);
     expect(html).not.toContain("Edit ranks");
   });
 });

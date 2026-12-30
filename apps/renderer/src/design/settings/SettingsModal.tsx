@@ -1,6 +1,6 @@
 /**
  * Settings modal — left-rail tabbed panel (ported from the Claude Design
- * "Settings Redesign" brief). Seven sections reachable from a vertical nav:
+ * "Settings Redesign" brief). Eight sections reachable from a vertical nav:
  *
  *  - Setup          — the Steam capture plugin checklist: game found / plugin
  *                     installed / plugin live. Doubles as the first-launch
@@ -15,6 +15,7 @@
  *                     hero's first solve.
  *  - Display        — results heatmap, compact result cards, result rows:
  *                     applied at once.
+ *  - Presets        — the order Re-optimize presets goes in.
  *  - Heroes         — the heroes followed in Heroes › Progress, by rarity
  *                     then hero by hero.
  *  - Backup         — Export / Import backup (JSON).
@@ -33,6 +34,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSetting } from "../../hooks/useSetting.js";
 import type { SettingsPane } from "../../lib/settings.js";
+import { scrollOnDragOver } from "../../lib/ui/dragAutoScroll.js";
 import { cx } from "../cx.js";
 import { Spinner } from "../Shell.js";
 import type { DataSyncResult } from "../../lib/dataSync.js";
@@ -40,6 +42,7 @@ import type { UpdateStatus } from "../../lib/update.js";
 import type { SteamStatus } from "../../steam.js";
 import { SolverPane, type SolverSettings } from "./SolverPane.js";
 import { DisplayPane, type DisplaySettings } from "./DisplayPane.js";
+import { PresetsPane, type PresetsSettings } from "./PresetsPane.js";
 import { HeroesPane, type HeroesSettings } from "./HeroesPane.js";
 import { useMountedRef } from "./useConfirmClick.js";
 import { SteamSetupPane } from "./SteamSetupPane.js";
@@ -89,6 +92,8 @@ interface Props {
   solver: SolverSettings;
   /** Display settings (Display tab). */
   display: DisplaySettings;
+  /** The Re-optimize order (Presets tab). */
+  presets: PresetsSettings;
   /** The heroes followed in Heroes › Progress (Heroes tab). */
   heroes: HeroesSettings;
   /** App update status (Data & updates tab), its check and its install. */
@@ -113,6 +118,7 @@ const FOOTER_NOTE: Record<SettingsTab, string> = {
   data: "App updates come from GitHub releases; game tables from outerpedia.",
   solver: "Tuning applies on the next solve; the hero defaults only to heroes without filters of their own.",
   display: "Applied at once.",
+  presets: "Applied at once.",
   heroes: "Applied at once.",
   backup: "One JSON file holds everything you set up here — builds, filter sets, ranks, worklist, notes, settings — never the captured gear.",
   advanced: "Developer toggles and the app journal (kept for this session only).",
@@ -123,6 +129,7 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; icon: ReactNode }> =
   { id: "data",     label: "Data & updates", icon: <IconDatabase /> },
   { id: "solver",   label: "Solver",         icon: <IconSliders /> },
   { id: "display",  label: "Display",        icon: <IconMonitor /> },
+  { id: "presets",  label: "Presets",        icon: <IconList /> },
   { id: "heroes",   label: "Heroes",         icon: <IconUser /> },
   { id: "backup",   label: "Backup",         icon: <IconBackup /> },
   { id: "advanced", label: "Advanced",       icon: <IconCode /> },
@@ -131,7 +138,7 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; icon: ReactNode }> =
 export function SettingsModal({
   open, onClose, onboardingDone, openOn = null, onReady, onResetOnboarding, onImportFiles, onAfterWipe, onSyncData, onStatus, status,
   debugStatLocks, onToggleDebugStatLocks, debugSolver, onToggleDebugSolver,
-  solver, display, heroes, update, onCheckUpdate, onInstallUpdate, steam, onRefreshSteam, onSteamInstall, onSteamLaunch, steamBusy, log, onClearLog,
+  solver, display, presets, heroes, update, onCheckUpdate, onInstallUpdate, steam, onRefreshSteam, onSteamInstall, onSteamLaunch, steamBusy, log, onClearLog,
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -203,7 +210,7 @@ export function SettingsModal({
         <header className="flex shrink-0 items-center justify-between border-b border-white/8 bg-zinc-950/80 px-4.5 py-3.5">
           <div className="leading-tight">
             <div className="font-display text-[15px] font-bold tracking-[-0.01em] text-zinc-100">Settings</div>
-            <div className="text-[11px] text-zinc-400">Setup, data &amp; updates, solver, display, heroes, backup &amp; advanced</div>
+            <div className="text-[11px] text-zinc-400">Setup, data &amp; updates, solver, display, presets, heroes, backup &amp; advanced</div>
           </div>
           <button
             onClick={onClose}
@@ -244,11 +251,13 @@ export function SettingsModal({
 
           {/* CONTENT COLUMN */}
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-4.5 py-4">
+            {/* Dragging a preset near an edge scrolls the pane. */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4.5 py-4" onDragOver={scrollOnDragOver}>
               {tab === "setup"  && <SteamSetupPane steam={steam} loading={loading} busy={steamBusy} onInstall={onSteamInstall} onLaunch={onSteamLaunch} onProbe={() => void probe()} onStatus={onStatus} />}
               {tab === "data"   && <DataPane update={update} onCheckUpdate={onCheckUpdate} onInstallUpdate={onInstallUpdate} syncing={syncing} onSync={() => void runDataSync()} onImportFiles={onImportFiles} onAfterWipe={onAfterWipe} onStatus={onStatus} />}
               {tab === "solver" && <SolverPane solver={solver} showAdvanced={showAdvanced} onToggleAdvanced={() => setShowAdvanced((v) => !v)} />}
               {tab === "display" && <DisplayPane display={display} />}
+              {tab === "presets" && <PresetsPane presets={presets} />}
               {tab === "heroes" && <HeroesPane heroes={heroes} />}
               {tab === "backup" && <BackupPane importInputRef={importInputRef} onStatus={onStatus} bosses={heroes.game?.teamBosses ?? null} />}
               {tab === "advanced" && <AdvancedPane debugStatLocks={debugStatLocks} onToggleDebugStatLocks={onToggleDebugStatLocks} debugSolver={debugSolver} onToggleDebugSolver={onToggleDebugSolver} onResetOnboarding={() => { onResetOnboarding(); onClose(); }} log={log} onClearLog={onClearLog} />}
@@ -323,6 +332,13 @@ function IconCode() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 8l-4 4 4 4" /><path d="M15 8l4 4-4 4" />
+    </svg>
+  );
+}
+function IconList() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" />
     </svg>
   );
 }

@@ -33,9 +33,9 @@ describe("dragScrollDelta", () => {
     scrollOnDragOver({ currentTarget: el, clientY: 2 } as unknown as DragEvent<HTMLElement>);
     expect(el.scrollTop).toBeLessThan(mid);
   });
-  it("wired on the Presets tab, no longer on the Heroes list", () => {
+  it("wired on the Settings panes (Presets), no longer on the Heroes list", () => {
     const src = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
-    expect(src("../src/screens/presets/PresetsScreen.tsx")).toContain("overflow-y-auto px-6 pb-6 pt-3\" onDragOver={scrollOnDragOver}");
+    expect(src("../src/design/settings/SettingsModal.tsx")).toContain("overflow-y-auto px-4.5 py-4\" onDragOver={scrollOnDragOver}");
     expect(src("../src/screens/BuildsScreen.tsx")).not.toContain("scrollOnDragOver");
   });
 });

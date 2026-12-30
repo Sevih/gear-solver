@@ -92,13 +92,18 @@ describe("the window", () => {
   const inventory = { gear: [piece("w1", "weapon"), piece("w2", "weapon")], characters: [], presets: [] } as unknown as Inventory;
   const row = { preset: { num: 1, name: "Dianne" }, presentPieces: [inventory.gear[0]], pieces: [], chaosPieces: [], wearerUids: [], missingCount: 0, sharedCount: 0, empty: false } as unknown as PresetRow;
   const ctx = { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
-  const render = (over: Partial<ReoptimizeOutcome>, keepFilters = true) => renderToStaticMarkup(createElement(ReoptimizeWindow, {
-    game: null, hero: () => null,
+  const render = (over: Partial<ReoptimizeOutcome>, keepFilters = true, ownOrder = false) => renderToStaticMarkup(createElement(ReoptimizeWindow, {
+    game: null, ownOrder, hero: () => null,
     hook: {
       runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {}, onRetry: () => {}, onKeepFilters: () => {},
       pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: build("w2"), reason: null, lost: [], sameHero: false, ...over }, records: [], queued: [], stopping: false, keepFilters, rows: [row], ctx },
     } satisfies ReoptimizeHook,
   }));
+
+  it("an order that isn't the presets' own is said", () => {
+    expect(render({}, true, true)).toContain("Your own order, not the presets");
+    expect(render({})).not.toContain("data-own-order");
+  });
 
   it("a module without the effect asked for is said (R-600)", () => {
     const note = "No free module has the effect asked for: another one was taken";

@@ -952,7 +952,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           <span className="text-white/60">— {headline.rule}</span>
           <RuleHelp title={headline.rule} details={headline.details} />
           {unranked && (
-            <span className="text-amber-200/90" data-no-rank="" title="Equipped items is on ≤ Lower: only the gear of lower-ranked heroes can be taken. A hero's rank comes from the order of the presets (Presets › Re-optimize order). Give them a preset there, or choose All in Options.">
+            <span className="text-amber-200/90" data-no-rank="" title="Equipped items is on ≤ Lower: only the gear of lower-ranked heroes can be taken. A hero's rank comes from the order of the presets (Settings › Presets). Give them a preset there, or choose All in Options.">
               · {unranked}
             </span>
           )}

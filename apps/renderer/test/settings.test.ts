@@ -248,7 +248,7 @@ describe("SettingsModal — reopens on the last pane, Setup until onboarding is 
     onSyncData: async () => ({}) as never, onStatus: () => {}, status: "",
     debugStatLocks: false, onToggleDebugStatLocks: () => {}, debugSolver: false, onToggleDebugSolver: () => {},
     solver: recordingSolver().solver, display: recordingDisplay().display,
-    heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: () => {} },
+    presets: { inventory: null, game: null, presetHeroes: {}, follows: true, setFollows: () => {}, rank: {}, setRank: () => {} }, heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: () => {} },
     update: { state: "uptodate", version: null, progress: 0, error: null, appVersion: "1.28.0", dataSha: null },
     onCheckUpdate: () => {}, onInstallUpdate: () => {}, steam: null, onRefreshSteam: async () => null,
     onSteamInstall: () => {}, onSteamLaunch: () => {}, steamBusy: false, log: [], onClearLog: () => {},
