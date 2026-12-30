@@ -501,8 +501,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   with the hero Re-optimize would solve each for. Turn **Same order as the presets** off there to
   set another order: drag the ⠿ handle (or ↑ / ↓ on it) to reorder, ✕ to unrank. The button then
   turns amber, **≠ preset order**, while the two orders differ.
-  **Optimize preset →** never takes a piece from a preset ranked above or equal to it (unranked
-  counts as lowest). A rank holds pieces, not gems: the gems on a higher-ranked preset's Talisman
+  **Optimize preset →** never takes a piece from a preset ranked above or equal to it, Chaos reactor and
+  module included (unranked counts as lowest). A rank holds pieces, not gems: the gems on a higher-ranked preset's Talisman
   can still be proposed, in the Optimizer as in the EE gems
   here. In the Optimizer, a proposed piece that sits in another preset says **preset ‹name›**
   under its card's **Never use**.
@@ -564,7 +564,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   hero). The window shows the presets as they were when the pass started; Apply's Worklist entry is made
   against what the hero wears when you click it. A preset
   never takes a piece that a preset before it keeps (the new outfit you applied, or the one you
-  skipped), or a Worklist entry holds for another hero. **Stop** ends the pass
+  skipped), that a preset ranked above without a reference hero holds, or that a Worklist entry holds for another hero. **Stop** ends the pass
   (after the preset being solved); what you applied stays in the Worklist. A summary then lists every
   preset: applied, already worn, skipped, no outfit, or not reached. Nothing is written to the game:
   once the hero wears the new outfit, save the preset again in-game, or the next pass starts from the

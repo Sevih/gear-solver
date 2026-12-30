@@ -2,8 +2,8 @@
  * Which pieces the in-game presets hold, and which of them a solve may take.
  *
  * The rule (on the model of the hero ranks, `heroPriority`): a piece held by a
- * preset P (uid in `P.itemUids`, EE and empty slots left out as in
- * `presetSignature`) leaves the pool when a preset Q is being optimized and P
+ * preset P (its Chaos reactor and module included: sevih, 30/12; EE and empty
+ * slots left out) leaves the pool when a preset Q is being optimized and P
  * is not STRICTLY lower priority than Q (`isLowerPriority` on the preset
  * ranks, P ≠ Q). Without a target preset (a hero solve from Heroes, the
  * Worklist or a hero picked by hand) nothing leaves. A piece held by several
@@ -14,14 +14,14 @@
  *
  * Pure: the table is plain JSON (it rides in the solve request to the workers).
  */
-import { comparePresets, isChaosSlot, type Inventory, type Preset } from "@gear-solver/core";
+import { comparePresets, type Inventory, type Preset } from "@gear-solver/core";
 import { isLowerPriority, rankOrder } from "../storage/rankPriority.js";
 import type { PresetRank } from "../storage/presetPriority.js";
 import { presetId } from "./presetId.js";
 import { isEmptyUid } from "./presetRows.js";
 
 export interface PresetHolds {
-  /** pieceUid → ids (`presetId`) of the presets holding it (EE, Chaos and empty slots left out). */
+  /** pieceUid → ids (`presetId`) of the presets holding it (EE and empty slots left out). */
   holders: Record<string, number[]>;
   /** Preset ranks (`gs.presets.rank`, key = id as a string). */
   rank: PresetRank;
@@ -32,14 +32,20 @@ export function presetHolds(inventory: Pick<Inventory, "gear" | "presets">, rank
   const slotByUid = new Map(inventory.gear.map((g) => [g.uid, g.slot] as const));
   const holders: Record<string, number[]> = {};
   for (const p of inventory.presets) {
-    for (const uid of p.itemUids) {
-      if (isEmptyUid(uid) || slotByUid.get(uid) === "exclusive" || isChaosSlot(slotByUid.get(uid))) continue;
+    for (const uid of [...p.itemUids, ...(p.chaosUids ?? [])]) {
+      if (isEmptyUid(uid) || slotByUid.get(uid) === "exclusive") continue;
       const list = (holders[uid] ??= []);
       const id = presetId(p);
       if (!list.includes(id)) list.push(id);
     }
   }
   return { holders, rank };
+}
+
+/** `holds` without the presets `ids`: « Re-optimize presets » holds the pieces
+ *  of those it goes through itself. */
+export function withoutPresets(holds: PresetHolds, ids: ReadonlySet<number>): PresetHolds {
+  return { ...holds, holders: Object.fromEntries(Object.entries(holds.holders).map(([uid, nums]) => [uid, nums.filter((n) => !ids.has(n))])) };
 }
 
 /** True when preset `holder` keeps its pieces away from a solve aimed at

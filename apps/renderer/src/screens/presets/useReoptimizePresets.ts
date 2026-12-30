@@ -25,6 +25,7 @@ import {
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { createDecisionGate } from "../../lib/presets/reoptimizeGate.js";
+import { presetBlockedUids, presetHolds, withoutPresets } from "../../lib/presets/presetHolds.js";
 import { borrowedChaos, evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { cloneFilters, filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
@@ -137,6 +138,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     keepFiltersRef.current = true;
     setRunId((n) => n + 1);
     const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
+    const outside = withoutPresets(presetHolds(inventory, presetRank), new Set(targets.map((t) => t.presetNum)));
     const excluded = new Set(excludedPieces);
     const savedBuilds = loadSavedBuilds();
     // The window's footing (real rolls, the hero's evaluation): the pass
@@ -183,6 +185,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           }),
           presetPieces: new Map(rows.map((r) => [presetId(r.preset), presetOutfit(r)])),
           borrowed: (t) => { const r = rowOf.get(t.presetNum); return r ? borrowedChaos(t.heroUid, presetOutfit(r), evalCtx) : []; },
+          heldAbove: (t) => presetBlockedUids(outside, t.presetNum),
           filtersOf: async (t, edited) => {
             const hero = inventory.characters.find((c) => c.uid === t.heroUid);
             if (!hero) return { reason: "No longer in the roster" };

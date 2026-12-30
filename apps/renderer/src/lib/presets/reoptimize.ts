@@ -32,7 +32,8 @@
  * - Order: the hero ranks of the reference heroes, then the preset ranks.
  * - Pieces: never the never-use pieces, those an
  *   unapplied Worklist entry claims for another hero, nor those an earlier
- *   preset of the pass keeps. The other pieces are open, whoever wears them
+ *   preset of the pass keeps, nor those of a better-ranked preset the pass
+ *   leaves out (no reference hero). The other pieces are open, whoever wears them
  *   today: a preset is an outfit, not a loadout (scope "all", as « Build
  *   team »).
  * - Pick: each preset's rule (`pickRule.ts`), its own or the class default of
@@ -366,6 +367,9 @@ export interface ReoptimizePass {
    *  them; kept from the other heroes only, since the hero's other presets are
    *  read with them too. */
   borrowed?: (t: ReoptimizeTarget) => readonly GearPiece[];
+  /** The pieces kept from preset `t` by the presets ranked above it that the
+   *  pass doesn't go through. */
+  heldAbove?: (t: ReoptimizeTarget) => Iterable<string>;
   /** The filters preset `t` is solved with (the hero's, with the outfit's
    *  patch merged; `edited`: those the player set in the window instead), null
    *  when they can't be made (with the reason). `asked`: the same as the window
@@ -415,7 +419,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       if ("reason" in made) {
         outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
       } else {
-        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept, ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid)]);
+        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept, ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid), ...(pass.heldAbove?.(t) ?? [])]);
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
           exclusion, gemReserved: new Set(pass.excluded), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,

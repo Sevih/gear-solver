@@ -9,7 +9,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { GameData, GearPiece, Inventory, Preset, StatType } from "@gear-solver/core";
-import { presetBlockedUids, presetGameOrder, presetHoldersOf, presetHolds, type PresetHolds } from "../src/lib/presets/presetHolds.js";
+import { presetBlockedUids, presetGameOrder, presetHoldersOf, presetHolds, withoutPresets, type PresetHolds } from "../src/lib/presets/presetHolds.js";
+import { availableChaos } from "../src/lib/chaos/chaosPick.js";
 import { fillUnrankedByOrder } from "../src/lib/storage/rankPriority.js";
 import { buildGemPool } from "../src/lib/solver/gems.js";
 import { precomputeContext } from "../src/lib/solver/engine.js";
@@ -29,6 +30,21 @@ describe("presetHolds", () => {
     const h = presetHolds({ gear, presets: [preset(1, ["w1", "0", "ee", "t1"]), preset(2, ["t1", ""])] }, { 1: 1 });
     expect(h.holders).toEqual({ w1: [1], t1: [1, 2] });
     expect(h.rank).toEqual({ 1: 1 });
+  });
+});
+
+describe("the reactor and the module", () => {
+  const gear = [piece("r1", "chaosReactor"), piece("m1", "chaosModule"), piece("r3", "chaosReactor")];
+  const h = presetHolds({ gear, presets: [preset(1, ["0"], { chaosUids: ["r1", "m1"] }), preset(2, []), preset(3, [], { chaosUids: ["r3", "0"] })] }, { 1: 1, 2: 2, 3: 3 });
+
+  it("held like the other pieces: by the presets above, not by those below (sevih, 30/12)", () => {
+    expect([1, 2, 3].map((n) => blocked(h, n))).toEqual([[], ["m1", "r1"], ["m1", "r1"]]);
+    expect(availableChaos(gear, { heroUid: "H", heroClass: null, excludedHeroes: [], presetHolds: h, targetPresetNum: 2 }).map((g) => g.uid)).toEqual(["r3"]);
+  });
+
+  it("withoutPresets: only the others hold", () => {
+    expect(blocked(withoutPresets(h, new Set([1])), 3)).toEqual([]);
+    expect(blocked(withoutPresets(h, new Set([2, 3])), 3)).toEqual(["m1", "r1"]);
   });
 });
 

@@ -230,7 +230,7 @@ Pipeline détaillé dans [solver.md](solver.md). Résumé :
   chaque preset a un **rang unique** (`gs.presets.rank`, clé = `num`, 1 = le plus important, non classé =
   le plus bas, mêmes opérations que les héros via `lib/storage/rankPriority.ts`, rang par défaut = ordre
   en jeu `comparePresets`) ; plus de verrou depuis le 16/12 (`gs.presets.locked` reste stocké, plus lu).
-  Une pièce tenue par un preset P (`itemUids`, EE et slots vides exclus) sort du pool quand un preset Q
+  Une pièce tenue par un preset P (réacteur et module Chaos compris, EE et slots vides exclus) sort du pool quand un preset Q
   est visé (« Optimize preset → ») et que P n'est pas **strictement** moins prioritaire que Q
   (`isLowerPriority`, P ≠ Q), y compris pour les pièces que porte le héros lui-même. Sans preset visé
   (solve d'un héros), rien n'est retenu. Pièce tenue par plusieurs presets : le mieux classé hors Q compte.
