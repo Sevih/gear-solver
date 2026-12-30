@@ -203,7 +203,7 @@ export function CellMenu({
 }
 
 export function ResultsTable({
-  builds, selectedIdx, onSelect, solving, error, emptyReason, setsReason = null, solvedEmpty = false, passivesReason = null, brokenSetsEmpty, filteredOut, statFilters, rows, onRowsChange,
+  builds, selectedIdx, onSelect, solving, error, emptyReason, heldReason = null, setsReason = null, solvedEmpty = false, passivesReason = null, brokenSetsEmpty, filteredOut, statFilters, rows, onRowsChange,
   pieceByUid, heroUid, armorSets, game, heatmap, dmgSkill, reforge, onThreshold, pinned = null, onTogglePin, onUseForTeam,
 }: {
   builds: SolveBuild[];
@@ -217,6 +217,8 @@ export function ResultsTable({
   /** Why the last solve returned nothing (e.g. a slot pool collapsed to 0
    *  after filters). Null → show the generic "pick a hero" hint instead. */
   emptyReason: string | null;
+  /** The pieces asked for that a preset ranked above holds, when that is why. */
+  heldReason?: string | null;
   /** The sets required can't fit in the armor slots left empty
    *  (`emptySlotsSetsReason`). */
   setsReason?: string | null;
@@ -577,7 +579,12 @@ export function ResultsTable({
             {builds.length === 0 && !solving && !error && (
               // colSpan = 1 sets + statCols + N ratings + score + swaps + to do + actions.
               <tr><td colSpan={colSpan} className="px-3 py-12 text-center text-[11px] italic">
-                {emptyReason ? (
+                {heldReason ? (
+                  <span className="text-amber-300/80" data-held-reason="">
+                    No builds — presets ranked above hold what this one asks for.<br />
+                    <span className="not-italic text-[10.5px]">{heldReason}</span>
+                  </span>
+                ) : emptyReason ? (
                   <span className="text-amber-300/80">
                     No builds — a slot has no pieces left after filtering.<br />
                     <span className="not-italic font-mono text-[10.5px]">{emptyReason}</span>

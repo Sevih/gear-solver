@@ -24,7 +24,8 @@ import type { SolveBuild, SolveMode } from "../../lib/solver/types.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { defaultRuleOfHero, type PickRule } from "../../lib/solver/pickRule.js";
 import { storedPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
-import { presetHoldersOf, type PresetHolds } from "../../lib/presets/presetHolds.js";
+import { heldReason } from "../../lib/solver/heldReason.js";
+import { presetBlockedUids, presetHoldersOf, type PresetHolds } from "../../lib/presets/presetHolds.js";
 import {
   filterDefaults, solverFiltersReducer, type SolverFilters,
   buildSolveFilters,
@@ -658,6 +659,16 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     [presetHolds, targetPresetNum, presetNames],
   );
 
+  // A solve aimed at a preset came back empty: the pieces asked for that the
+  // presets above hold, when they are why (R-601).
+  const heldEmpty = useMemo(() => {
+    if (solving || solveResults.length > 0 || !(emptyReason || emptyCause) || targetPresetNum == null || teamActive || !inventory || !game || !selected) return null;
+    const heldBy = new Map([...presetBlockedUids(presetHolds, targetPresetNum)].map((uid) => [uid, presetsOf(uid)[0] ?? "a preset ranked above"] as const));
+    return heldReason({
+      game, inventory, heroUid: selected.uid, heroPriority, excludedPieceUids: [...(excludedPieceUids ?? [])], ...(worklistClaims ? { worklistClaims } : {}), filters: buildSolveFilters(filters),
+    }, effectiveCharacter(selected, game.characters).def?.cls ?? null, heldBy);
+  }, [solving, solveResults, emptyReason, emptyCause, targetPresetNum, teamActive, inventory, game, selected, presetHolds, presetsOf, heroPriority, excludedPieceUids, worklistClaims, filters]);
+
   // Every change of the open hero's filters is written to App's per-hero map
   // (persisted there), so Presets reads it live and a relaunch keeps it — or,
   // on a preset or in team context, to that preset's or member's filters only.
@@ -1000,6 +1011,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
               solving={solving}
               error={solveError}
               emptyReason={emptyReason}
+              heldReason={heldEmpty}
               setsReason={setsReason}
               solvedEmpty={solvedEmpty}
               passivesReason={passivesReason}

@@ -379,6 +379,10 @@ export interface ReoptimizePass {
    *  those `decided` in the pass: the ones it leaves out, and the ones it comes
    *  to later, since it goes by hero first (R-598). */
   heldAbove?: (t: ReoptimizeTarget, decided: ReadonlySet<number>) => Iterable<string>;
+  /** With no outfit: which pieces `filters` ask for are held by another preset
+   *  (`heldBy`: uid → its name, null for one of `heldAbove`), when that is why
+   *  (`heldReason`, R-601). */
+  heldReason?: (t: ReoptimizeTarget, filters: SolverFilters, heldBy: ReadonlyMap<string, string | null>) => string | null;
   /** The gems kept from preset `t`, one id per copy (`presetGemHolds.ts`): those
    *  of the presets `decided` in the pass — the build applied, null for one left
    *  as it is — and of those ranked above it. */
@@ -405,7 +409,8 @@ export interface ReoptimizePass {
 /** Run the pass; resolves with the presets the player decided on, in order.
  *  Stop (or `shouldStop` during a solve) ends it before the next decision. */
 export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<ReoptimizeRecord[]> {
-  const kept = new Set<string>();
+  /** Pieces of the presets decided so far → the preset's name. */
+  const kept = new Map<string, string>();
   /** Borrowed Chaos pieces of the presets left as they are → their hero. */
   const keptOnHero = new Map<string, string>();
   /** Pieces of the outfits applied so far → the preset's name and hero. */
@@ -437,7 +442,8 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       if ("reason" in made) {
         outcome = { ...t, build: null, reason: made.reason, priority: {}, lost, sameHero: queuedFor != null };
       } else {
-        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...kept, ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid), ...(pass.heldAbove?.(t, decided) ?? [])]);
+        const heldBy = new Map<string, string | null>([...[...(pass.heldAbove?.(t, decided) ?? [])].map((u) => [u, null] as const), ...kept]);
+        const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...heldBy.keys(), ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid)]);
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
           exclusion, gemReserved: new Set(pass.excluded), ...(gemReservedIds.length > 0 ? { gemReservedIds } : {}), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
@@ -473,10 +479,11 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
             missed = verdict.missed;
           }
         }
+        const held = build ? null : pass.heldReason?.(t, made.filters, heldBy) ?? null;
         // Under the floor, a CHC minimum brought down isn't what counted.
         const lowered = (made.lowered ?? []).filter((m) => !(chcKept && m.kind === "stat" && m.key === "critRate"));
         outcome = {
-          ...t, build, reason: !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
+          ...t, build, reason: held ? `Other presets hold what it asks for — ${held}` : !build && chcKept ? chcFloorReason(reason) : reason, priority: { ...made.filters.priority }, ...(made.filters.target ? { target: made.filters.target } : {}), ...(made.filters.buffs ? { buffs: made.filters.buffs } : {}),
           ...(chcKept ? { chcKept } : {}), ...(chcDropped ? { chcDropped } : {}),
           ...(charm ? { rogueCharm: chcKept ? "reached" as const : "missed" as const } : {}),
           ...(lowered.length > 0 ? { lowered } : {}), ...(missed.length > 0 ? { missed } : {}),
@@ -495,14 +502,15 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
     const decision = answer === "apply" && canApply(outcome) ? "apply" : "skip";
     // What this preset keeps from now on: its new outfit when applied, else
     // what is left of its current one.
+    const name = t.presetName || "Unnamed preset";
     if (decision === "apply" && outcome.build) {
-      appliedHeroes.set(t.heroUid, t.presetName || "Unnamed preset");
+      appliedHeroes.set(t.heroUid, name);
       for (const u of buildUids(outcome.build)) {
-        kept.add(u);
-        takenBy.set(u, { by: t.presetName || "Unnamed preset", hero: t.heroUid });
+        kept.set(u, name);
+        takenBy.set(u, { by: name, hero: t.heroUid });
       }
     } else {
-      for (const u of current) kept.add(u);
+      for (const u of current) kept.set(u, name);
       for (const u of borrowed) keptOnHero.set(u, t.heroUid);
     }
     decided.add(t.presetNum);

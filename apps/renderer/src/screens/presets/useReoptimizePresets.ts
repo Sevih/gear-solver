@@ -12,7 +12,8 @@ import type { GameData, Inventory, Preset, UserGeasLevels } from "@gear-solver/c
 import { fetchReco } from "../../lib/reco/fetchReco.js";
 import { talismanFamilyKeys } from "../../lib/reco/translateReco.js";
 import { priorityOf } from "../../lib/heroPriority/weights.js";
-import { filterDefaults, type SolverFilters } from "../../lib/solver/builderFilters.js";
+import { heldReason } from "../../lib/solver/heldReason.js";
+import { buildSolveFilters, filterDefaults, type SolverFilters } from "../../lib/solver/builderFilters.js";
 import { defaultRuleOfHero } from "../../lib/solver/pickRule.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { presetOptimizePatch } from "../../lib/presets/optimize.js";
@@ -20,12 +21,12 @@ import { presetOutfit, presetRows, type PresetRow } from "../../lib/presets/pres
 import { asksForRogueCharm, critChainTalismans } from "../../lib/presets/rogueCharm.js";
 import { lowerMins } from "../../lib/presets/reoptimizeMins.js";
 import {
-  chcFloorFilters, heldByBuild, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, presetGemsOf, presetReferences, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
+  chcFloorFilters, claimedByOthers, heldByBuild, heroLookups, judgeOutfit, pickInRealRolls, presetBaseFilters, presetGemsOf, presetReferences, realRollsFilters, reoptimizeEntry, reoptimizeLine, reoptimizeQueue, runPresetsReoptimize, scoredContext,
   type PresetRules, type ReoptimizeOutcome, type ReoptimizeRecord, type ReoptimizeTarget,
 } from "../../lib/presets/reoptimize.js";
 import type { WorklistEntry } from "../../lib/storage/worklist.js";
 import { createDecisionGate } from "../../lib/presets/reoptimizeGate.js";
-import { presetBlockedUids, presetHolds, withoutPresets } from "../../lib/presets/presetHolds.js";
+import { presetBlockedUids, presetHoldersOf, presetHolds, withoutPresets } from "../../lib/presets/presetHolds.js";
 import { borrowedChaos, evaluatePresetFor, heroBases, withGearIndex, type PresetEvalContext } from "../../lib/presets/evaluate.js";
 import { cloneFilters, filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
@@ -139,6 +140,8 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     setRunId((n) => n + 1);
     const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
     const presetHeroes = loadPresetHeroes();
+    const { classOf } = heroLookups(inventory, game);
+    const presetNameOf = (num: number | undefined) => (num != null && presetOf.get(num)?.name) || "a preset ranked above";
     const references = presetReferences(rows, presetHeroes, inventory, game);
     const holds = presetHolds(inventory, presetRank, references);
     // The gems: every preset's, then those of the outfits applied on the way.
@@ -192,6 +195,10 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           }),
           presetPieces: new Map(rows.map((r) => [presetId(r.preset), presetOutfit(r)])),
           borrowed: (t) => { const r = rowOf.get(t.presetNum); return r ? borrowedChaos(t.heroUid, presetOutfit(r), evalCtx) : []; },
+          heldReason: (t, filters, heldBy) => heldReason({
+            game, inventory, heroUid: t.heroUid, heroPriority: {}, excludedPieceUids: [...excluded, ...claimedByOthers(worklistClaims, t.heroUid)],
+            filters: buildSolveFilters({ ...filters, options: { ...filters.options, equippedScope: "all" } }),
+          }, classOf(t.heroUid), new Map([...heldBy].map(([uid, by]) => [uid, by ?? presetNameOf(presetHoldersOf(holds, uid, t.presetNum)[0])]))),
           heldGems: (t, builds) => heldGemIds(gemsAgainst(t, builds), inventory.gear, (g) => excluded.has(g.uid)),
           asLeft: (t, builds) => {
             const savedGems = gemsLeftTo(t.presetNum, {
