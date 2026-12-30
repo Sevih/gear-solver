@@ -1148,7 +1148,7 @@ function HeroLine({
         </span>
       )}
       {evalPreset && gemNames.length > 0 && (
-        <span className="basis-full pl-10 text-[11px] text-zinc-300" title="The gems of their own EE that score best with this preset — the Talisman's stay as they are (part of the preset). Picked among all the gems you own, but those a preset ranked above holds on its Talisman or its heroes' EE">
+        <span className="basis-full pl-10 text-[11px] text-zinc-300" title="The gems of their own EE that score best with this preset — the Talisman's stay as they are (part of the preset). Picked among all the gems you own, except those a preset ranked above holds, those on heroes in this preset's &quot;Don't take from…&quot;, and those on &quot;Never use&quot; pieces">
           <span className="text-[9px] uppercase tracking-wider text-zinc-400">EE gems:</span> {gemNames.join(", ")}
         </span>
       )}
