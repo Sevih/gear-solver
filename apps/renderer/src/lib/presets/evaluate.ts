@@ -83,6 +83,9 @@ export interface PresetEvalContext {
   presetHolds?: PresetHolds;
   /** The « Never use » pieces: their gems are out of the EE gem pool. */
   excludedPieces?: ReadonlySet<string>;
+  /** The heroes a preset's hero takes no gem from (its « Don't take from… »);
+   *  preset null: a local one. */
+  excludedHeroesFor?: (heroUid: string, presetNum: number | null) => ReadonlySet<string> | undefined;
   /** The inventory's gear by uid (`withGearIndex`): an outfit is then read
    *  without scanning the inventory — Re-optimize presets reads up to
    *  Result count builds per preset (R-160). Absent: scanned. */

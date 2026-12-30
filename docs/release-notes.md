@@ -25,6 +25,7 @@
 - **A minimum on EHP or Damage no longer hides builds** that reach it with the right gems: the gems are now chosen before the build is ruled out.
 - **Better outfits found**: the search could miss the best outfit for Ehp, Dmg and the like, depending on your processor. It now looks at far more
   of them with the right gems, and a preset's own pieces are always tried.
+- **"Don't take from…" covers gems everywhere**: a preset is no longer offered gems from the Talisman or EE of a hero its filters leave out.
 - **Stop** in Re-optimize presets now cuts the search in progress. What you applied stays.
 - **A hero whose EE is in your bag** is no longer solved without it: it is counted, with its gems, and the app tells you to equip it in the game.
 - **Re-optimize presets is about three times faster**, for the same outfits: combinations that can't meet a minimum are ruled out early.

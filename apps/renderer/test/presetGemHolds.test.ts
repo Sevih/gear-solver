@@ -101,5 +101,7 @@ describe("settlePresetGems", () => {
 it("gemSourcesFor: free, its own, the heroes in no preset, the presets below from the last, those above with what they keep", () => {
   const out = gemSourcesFor(2, "B", inventory, presetGemHolds(input({ kept: { [key(1, "A")]: { talisman: { uid: "t1", gems: [10, 1] } } } })), rank, new Set(["eeZ"]));
   expect(out.map((s) => s.uid)).toEqual(["free", "t2", "eeB", "tz", "eeC", "t3", "t1", "eeA"]);
+  // « Don't take from… »: neither the Talisman nor the EE of Y, C and Z; the hero's own all the same.
+  expect(gemSourcesFor(2, "B", inventory, presetGemHolds(input()), rank, new Set(), new Set(["Y", "C", "Z", "B"])).map((s) => s.uid)).toEqual(["free", "t2", "eeB", "eeA"]);
   expect(out.filter((s) => s.keeps.length).map((s) => [s.uid, s.keeps])).toEqual([["t1", [10, 1]], ["eeA", [2]]]);
 });

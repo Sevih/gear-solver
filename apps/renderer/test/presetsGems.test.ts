@@ -15,6 +15,7 @@ import { INITIAL_FILTERS } from "../src/lib/solver/builderFilters.js";
 import { presetRows } from "../src/lib/presets/presetRows.js";
 import { presetHolds } from "../src/lib/presets/presetHolds.js";
 import { presetGemHolds } from "../src/lib/presets/presetGemHolds.js";
+import { presetFiltersKey } from "../src/lib/storage/presetFilters.js";
 import { presetWorklistFor } from "../src/lib/presets/presetWorklist.js";
 import type { FinalStatsBaseline, ScalingMap } from "../src/lib/composeBuild.js";
 import { upsertWorklistEntry, type WorklistEntry } from "../src/lib/storage/worklist.js";
@@ -181,6 +182,17 @@ describe("eeGemProposals (R-608)", () => {
     expect(count(all.get(eeGemLineKey(1, "A")), ATK6)).toBe(3);
     expect(count(all.get(eeGemLineKey(1, "A")), CRC6)).toBe(1);
     expect(all.get(eeGemLineKey(2, "C"))).toBeNull();
+  });
+
+  it("none from a hero of the preset's « Don't take from… », what a preset above holds there not taken off twice", () => {
+    // Z holds three ATK%, all kept by A's preset; one more in the bag.
+    const lent = { ...inventory, gear: [...gear, piece("ooparts", "tZ", "Z", [], [ATK6, ATK6, ATK6, 0, 0])], presets: [preset(1, ["wA", "tZ"]), preset(2, ["wC"])], looseGems: { [ATK6]: 1 } } as Inventory;
+    const gems = presetGemHolds({ inventory: lent, rank, presetHeroes: {}, references, kept: { [presetFiltersKey(lent.presets[0]!, "A")]: { talisman: { uid: "tZ", gems: [ATK6, ATK6, 0, 0, 0] } } } });
+    const ask = (out: string[]) => count(bestEeGemsFor("C", line(2, "C").outfit, { ...ctx, inventory: lent, presetHolds: { ...holds, gems }, excludedHeroesFor: (uid, n) => (uid === "C" && n === 2 ? new Set(out) : undefined) }, 2), ATK6);
+    expect(ask(["Z"])).toBe(1);
+    expect(ask([])).toBe(1);
+    expect(count(bestEeGemsFor("C", line(2, "C").outfit, { ...ctx, inventory: { ...lent, presets: inventory.presets }, excludedHeroesFor: () => new Set(["Z"]) }, 2), ATK6)).toBe(1);
+    expect(count(bestEeGemsFor("C", line(2, "C").outfit, { ...ctx, inventory: { ...lent, presets: inventory.presets } }, 2), ATK6)).toBe(4);
   });
 
   it("an EE with gems kept proposes none, and leaves the bag to the next", () => {

@@ -31,7 +31,7 @@ import { borrowedChaos, evaluatePresetFor, heroBases, withGearIndex, type Preset
 import { cloneFilters, filtersForHero, type HeroFiltersMap } from "../../lib/storage/heroFilters.js";
 import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/presetFilters.js";
 import type { PresetGems, PresetGemsMap } from "../../lib/storage/presetGems.js";
-import { gemsLeftTo, heldGemIds, heldGemsAgainst, presetGemHolds } from "../../lib/presets/presetGemHolds.js";
+import { gemsLeftTo, heldGemIds, heldGemsAgainst, onExcludedHero, presetGemHolds } from "../../lib/presets/presetGemHolds.js";
 import { loadPresetHeroes } from "../../lib/storage/presetHeroes.js";
 import { loadSavedBuilds } from "../../lib/storage/savedBuilds.js";
 import type { PriorityRank } from "../../lib/storage/rankPriority.js";
@@ -207,7 +207,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
             const ee = evalCtx.gearIndex?.eeOf.get(t.heroUid);
             return ee && gemsAgainst(t, builds).find((h) => h.uid === ee.uid)?.gems;
           },
-          heldGems: (t, builds) => heldGemIds(gemsAgainst(t, builds), inventory.gear, (g) => excluded.has(g.uid)),
+          heldGems: (t, builds, filters) => heldGemIds(gemsAgainst(t, builds), inventory.gear, (g) => excluded.has(g.uid) || onExcludedHero(g, t.heroUid, filters.excludedHeroes)),
           asLeft: (t, builds) => {
             const savedGems = gemsLeftTo(t.presetNum, {
               talisman: presetOutfit(rowOf.get(t.presetNum)!).find((g) => g.slot === "ooparts"), ee: evalCtx.gearIndex?.eeOf.get(t.heroUid),

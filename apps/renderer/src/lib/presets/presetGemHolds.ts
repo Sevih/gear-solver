@@ -98,6 +98,13 @@ export function presetGemHolds({ inventory, rank, presetHeroes, references, kept
   });
 }
 
+/** Whether the gems of `g` are out for `heroUid`: on a hero of its « Don't take
+ *  from… » (worn, or claimed by the Worklist), as `buildGemPool` reads it. */
+export const onExcludedHero = (g: GearPiece, heroUid: string, excludedHeroes: ReadonlySet<string>, claims: Readonly<Record<string, string>> = {}): boolean => {
+  const owner = claims[g.uid] ?? g.equippedBy;
+  return owner != null && owner !== heroUid && excludedHeroes.has(owner);
+};
+
 /** What a solve aimed at `target` (null: none, every preset holds) leaves to the
  *  presets ranked above it, one entry per piece. `decided` (« Re-optimize
  *  presets »): the presets decided in the pass hold first, whatever their rank —
@@ -197,9 +204,11 @@ const slotOf = (inventory: Pick<Inventory, "gear">, uid: string): "talisman" | "
  *  the free pieces, its own, those of the heroes in no preset, then the presets
  *  below it, the last ranked first, and the presets above it. `keeps`: the gems
  *  a preset above holds on that piece, never to be taken; the others may be.
- *  The `excluded` pieces (« Never use ») aren't in it. */
+ *  The `excluded` pieces (« Never use ») aren't in it, nor those on the
+ *  `excludedHeroes` (the preset's « Don't take from… »). */
 export function gemSourcesFor(
   target: number, heroUid: string, inventory: Pick<Inventory, "gear">, holds: readonly HeldGems[], rank: PresetRank, excluded: ReadonlySet<string> = new Set(),
+  excludedHeroes: ReadonlySet<string> = new Set(),
 ): Array<{ uid: string; keeps: number[] }> {
   const above = new Map(heldGemsAgainst(holds, rank, target).map((h) => [h.uid, h.gems] as const));
   const own = new Set(holds.filter((h) => h.preset === target).map((h) => h.uid));
@@ -213,7 +222,7 @@ export function gemSourcesFor(
     return at != null ? [3, -at] : g.equippedBy ? [2, 0] : [0, 0];
   };
   return inventory.gear
-    .filter((g) => (g.slot === "ooparts" || g.slot === "exclusive") && !excluded.has(g.uid) && (g.gemSlots ?? []).some((id) => id))
+    .filter((g) => (g.slot === "ooparts" || g.slot === "exclusive") && !excluded.has(g.uid) && !onExcludedHero(g, heroUid, excludedHeroes) && (g.gemSlots ?? []).some((id) => id))
     .map((g) => ({ uid: g.uid, keeps: (above.get(g.uid) ?? []).filter((id) => id), key: key(g) }))
     .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1])
     .map(({ uid, keeps }) => ({ uid, keeps }));

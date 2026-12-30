@@ -7,7 +7,7 @@
  *
  * The gems on offer are the preset's, as in « Optimize preset → »: every one but
  * those the presets above it hold (`presetGemHolds.ts`), its own Talisman's and
- * its other heroes' EE ones. An EE a preset above holds keeps its gems. Without
+ * its other heroes' EE ones, nor any on a hero of its « Don't take from… ». An EE a preset above holds keeps its gems. Without
  * the presets' gems (`ctx.presetHolds`): those free in the bag, the hero's own EE
  * ones and those sitting on a Talisman / EE nobody wears, nor the worklist
  * reserves for another hero.
@@ -19,7 +19,7 @@ import { gameRulesOf } from "@gear-solver/core";
 import { computeFinalStats } from "../composeBuild.js";
 import { gemDmgGains } from "../solver/engine.js";
 import { allocateGemsCapped, buildGemPool, gemSlotsOf, lowGemsOn, scoreGemPool, withGems } from "../solver/gems.js";
-import { heldGemIds, heldGemsAgainst } from "./presetGemHolds.js";
+import { heldGemIds, heldGemsAgainst, onExcludedHero } from "./presetGemHolds.js";
 import { eeGemOverride, eeOf, evaluatePresetFor, type PresetEvalContext } from "./evaluate.js";
 
 export interface EeGems {
@@ -44,14 +44,15 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   // piece reserved for another hero by the worklist counts as theirs.
   const presetUids = new Set(presetPieces.map((p) => p.uid));
   const offLimits = new Set([...(ctx.excludedPieces ?? []), ...(presetNum == null ? presetUids : [])]);
-  const rules = { heroUid, heroPriority: {}, excludedHeroes: new Set<string>(), worklistClaims: ctx.worklistClaims, gems: game.gems, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) };
+  const excludedHeroes = new Set(ctx.excludedHeroesFor?.(heroUid, presetNum) ?? []);
+  const rules = { heroUid, heroPriority: {}, excludedHeroes, worklistClaims: ctx.worklistClaims, gems: game.gems, ...(ctx.excludedPieces ? { reservedPieceUids: ctx.excludedPieces } : {}) };
   const holds = ctx.presetHolds?.gems;
   const above = holds ? heldGemsAgainst(holds, ctx.presetHolds!.rank, presetNum) : [];
   if (presetNum != null && above.some((h) => h.uid === ee.uid)) return null;
   const held = holds ? [...above, ...holds.filter((h) => h.preset === presetNum && !above.some((a) => a.uid === h.uid))].filter((h) => h.uid !== ee.uid) : [];
   // Its own gems under level 6 may stay.
   const pool = withGems(holds ? buildGemPool(ctx.inventory, {
-    ...rules, equippedScope: "all", reservedPieceUids: offLimits, reservedIds: heldGemIds(held, ctx.inventory.gear, (g) => offLimits.has(g.uid)),
+    ...rules, equippedScope: "all", reservedPieceUids: offLimits, reservedIds: heldGemIds(held, ctx.inventory.gear, (g) => offLimits.has(g.uid) || onExcludedHero(g, heroUid, excludedHeroes, ctx.worklistClaims)),
   }) : buildGemPool(
     { ...ctx.inventory, gear: ctx.inventory.gear.filter((g) => g.uid === ee.uid || (!g.equippedBy && !presetUids.has(g.uid))) },
     { ...rules, equippedScope: "none" },

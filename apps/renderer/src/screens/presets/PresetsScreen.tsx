@@ -244,12 +244,25 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
     () => reoptimizeEmptyReason(rows, presetHeroes, roster, classOf),
     [rows, presetHeroes, roster, classOf],
   );
-  const ctx = useMemo<PresetEvalContext | null>(() => {
+  const evalCtx = useMemo<PresetEvalContext | null>(() => {
     if (!inventory) return null;
     const bases = heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds }));
     // Indexed: the cards and the Re-optimize window read many outfits (R-160).
     return withGearIndex({ inventory, game, heroes: bases, savedBuilds, worklistClaims, excludedPieces, ...(presetHolds ? { presetHolds } : {}) });
   }, [inventory, game, userGeasLevels, userCodexLevel, heroFilters, savedBuilds, worklistClaims, excludedPieces, presetHolds]);
+  // « Don't take from… » of each hero on each preset: the filters kept for it,
+  // else the hero's own, as « Re-optimize presets » reads them.
+  const ctx = useMemo<PresetEvalContext | null>(() => {
+    if (!evalCtx) return null;
+    const presetOf = new Map(rows.map((r) => [presetId(r.preset), r.preset]));
+    return {
+      ...evalCtx,
+      excludedHeroesFor: (heroUid, num) => {
+        const preset = num == null ? undefined : presetOf.get(num);
+        return ((preset && presetFilters?.[presetFiltersKey(preset, heroUid)]) ?? heroFilters[heroUid])?.excludedHeroes;
+      },
+    };
+  }, [evalCtx, rows, presetFilters, heroFilters]);
   const cards = useMemo(() => rows.map((row) => {
     const stored = presetHeroesFor(presetHeroes, presetId(row.preset), roster);
     return { row, stored, classes: presetClasses(row, stored, (uid) => heroes.get(uid)?.cls ?? null) };

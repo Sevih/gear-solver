@@ -404,8 +404,9 @@ export interface ReoptimizePass {
   heldReason?: (t: ReoptimizeTarget, filters: SolverFilters, heldBy: ReadonlyMap<string, string | null>) => string | null;
   /** The gems kept from preset `t`, one id per copy (`presetGemHolds.ts`): those
    *  of the presets `decided` in the pass — the build applied, null for one left
-   *  as it is — and of those ranked above it. */
-  heldGems?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>) => readonly number[];
+   *  as it is — and of those ranked above it. `filters`: the heroes they exclude
+   *  lend none, so what those presets hold there isn't taken off twice. */
+  heldGems?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>, filters: SolverFilters) => readonly number[];
   /** The gems of its hero's EE when one of those presets holds it. */
   heldEeGems?: (t: ReoptimizeTarget, decided: ReadonlyMap<number, SolveBuild | null>) => readonly number[] | undefined;
   /** Preset `t` as the presets decided before it leave it: the gems it still has. */
@@ -445,7 +446,6 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
   for (let i = 0; i < pass.targets.length; i++) {
     if (pass.shouldStop()) break;
     const t = pass.asLeft?.(pass.targets[i]!, builds) ?? pass.targets[i]!;
-    const gemReservedIds = pass.heldGems?.(t, builds) ?? [];
     const heldEeGems = pass.heldEeGems?.(t, builds);
     pass.onStart?.(t, i);
     const current = (pass.presetPieces.get(t.presetNum) ?? []).filter((g) => g.slot !== "exclusive").map((g) => g.uid);
@@ -466,6 +466,7 @@ export async function runPresetsReoptimize(pass: ReoptimizePass): Promise<Reopti
       } else {
         const heldBy = new Map<string, string | null>([...[...(pass.heldAbove?.(t, decided) ?? [])].map((u) => [u, null] as const), ...kept]);
         const exclusion = new Set([...pass.excluded, ...claimedByOthers(pass.claims, t.heroUid), ...heldBy.keys(), ...claimedByOthers(Object.fromEntries(keptOnHero), t.heroUid)]);
+        const gemReservedIds = pass.heldGems?.(t, builds, made.filters) ?? [];
         const solveWith = (filters: SolverFilters) => pass.solve({
           heroUid: t.heroUid, filters, mode: hasScorePriority(filters.priority, pass.cannotCrit?.(t.heroUid) ?? false) ? "score" : "cp",
           exclusion, gemReserved: new Set(pass.excluded), ...(gemReservedIds.length > 0 ? { gemReservedIds } : {}), ...(heldEeGems ? { heldEeGems } : {}), talismanMains: new Map(), talismanBuffs: [], rule: t.rule,
