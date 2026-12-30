@@ -56,20 +56,21 @@ describe("a gem free in the inventory", () => {
   });
 });
 
-describe("a free gem covers what the others take, before a socketed one (R-433)", () => {
+describe("the bag's gems in a member's pool (sevih, 30/12)", () => {
   const t = team({}, ["a", build("tA", 7, 7)], ["b", null]);
-  const pool = (loose?: Record<string, number> | null) => buildGemPool({ gear: GEAR } as unknown as Inventory, {
-    heroUid: "b", equippedScope: "all", heroPriority: {}, excludedHeroes: new Set(), reservedPieceUids: reservedGemPieces(t, "b"), reservedIds: reservedGemIds(t, "b", pieces, undefined, loose),
+  const pool = (loose?: Record<string, number> | null) => buildGemPool({ gear: GEAR, looseGems: loose ?? undefined } as unknown as Inventory, {
+    heroUid: "b", equippedScope: "all", heroPriority: {}, excludedHeroes: new Set(), reservedPieceUids: reservedGemPieces(t, "b"), reservedIds: reservedGemIds(t, "b", pieces),
   });
-  it("the socketed copy stays in the others' pool; the free one never joins it", () => {
-    expect([pool({ 7: 1 }).get(7), pool({ 7: 9 }).get(7)]).toEqual([1, 1]);
+  it("join it, but for the copies the others take", () => {
+    expect([pool({ 7: 1 }).get(7), pool({ 7: 9 }).get(7)]).toEqual([1, 9]);
+    expect(pool({ 3: 5 }).get(3)).toBe(6);
   });
-  it("another gem, none, or stock not read: as before", () => {
-    for (const loose of [{ 3: 5 }, {}, null, undefined] as Array<Record<string, number> | null | undefined>) expect([...pool(loose)].sort()).toEqual([[2, 1], [3, 1]]);
+  it("none, or stock not read: the socketed ones only", () => {
+    for (const loose of [{}, null, undefined] as Array<Record<string, number> | null | undefined>) expect([...pool(loose)].sort()).toEqual([[2, 1], [3, 1]]);
   });
-  it("copy by copy, over the plan and the team together", () => {
+  it("the plan and the team together", () => {
     const outside = { claims: new Map(), gems: new Set<string>(), gemIds: [7, 3], gemsBefore: [] };
-    expect([0, 1, 2].map((n) => reservedGemIds(t, "b", pieces, outside, { 7: n }))).toEqual([[7, 3, 7], [3, 7], [3]]);
+    expect(reservedGemIds(t, "b", pieces, outside)).toEqual([7, 3, 7]);
   });
   it("only the gems of the stock count", () => {
     expect(looseGemsIn({ 7: 2, 900: 5 }, { 7: {} })).toEqual({ 7: 2 });
@@ -94,12 +95,12 @@ describe("a free gem covers what the others take, before a socketed one (R-433)"
         for (const { part, member } of planOrder(planOf(teams, "V")).filter((s) => (parts as readonly string[]).includes(s.part))) {
           const now = planOf(teams, "V")[part]!;
           await runTeamBuild({
-            team: now, keep: new Set(now.members.map((m) => m.heroUid).filter((u) => u !== member.heroUid)), excludedPieces: new Set(), pieces: have, loose, shouldStop: () => false, now: () => 1,
+            team: now, keep: new Set(now.members.map((m) => m.heroUid).filter((u) => u !== member.heroUid)), excludedPieces: new Set(), pieces: have, shouldStop: () => false, now: () => 1,
             outsideOf: (x, uid) => planOutside(teams, x, uid, have, new Set(parts)),
             solve: async (r) => {
-              const poolFor = (reservedIds: readonly number[]) => [...buildGemPool({ gear } as unknown as Inventory, { heroUid: r.heroUid, equippedScope: "all", heroPriority: {}, excludedHeroes: new Set(), reservedPieceUids: r.gemReserved, reservedIds })].flatMap(([id, n]) => Array<number>(n).fill(id));
+              const poolFor = (reservedIds: readonly number[], bag: Record<string, number> = loose) => [...buildGemPool({ gear, looseGems: bag } as unknown as Inventory, { heroUid: r.heroUid, equippedScope: "all", heroPriority: {}, excludedHeroes: new Set(), reservedPieceUids: r.gemReserved, reservedIds })].flatMap(([id, n]) => Array<number>(n).fill(id));
               const pool = poolFor(r.gemReservedIds ?? []);
-              if (pool.length > poolFor(reservedGemIds(now, r.heroUid, have, planOutside(teams, now, r.heroUid, have, new Set(parts)))).length) helped++;
+              if (pool.length > poolFor(r.gemReservedIds ?? [], {}).length) helped++;
               const free = gear.filter((g) => !r.exclusion.has(g.uid));
               // Wants the gems as they come: the worst case for a promise.
               return { build: { pieceUids: [free[pick(free.length)]!.uid], gemAllocation: { talisman: pool.sort(() => roll() - 0.5).slice(0, 3), ee: [] } } as unknown as SolveBuild, reason: null };

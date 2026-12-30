@@ -147,7 +147,7 @@ export function supporterBuild({ team, memberOf, solve, ...pass }: {
   team: Team;
   memberOf: (heroUid: string, slot: number) => TeamMember;
   solve: MemberSolver;
-} & Pick<Parameters<typeof runTeamBuild>[0], "excludedPieces" | "pieces" | "loose" | "outsideOf" | "shouldStop" | "onMemberStart">): SupporterBuild {
+} & Pick<Parameters<typeof runTeamBuild>[0], "excludedPieces" | "pieces" | "outsideOf" | "shouldStop" | "onMemberStart">): SupporterBuild {
   return async (before, pick, oneSearch) => {
     let built: Team = { ...team, members: [...before, memberOf(pick.uid, pick.slot)] };
     await runTeamBuild({

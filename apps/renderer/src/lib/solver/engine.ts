@@ -230,9 +230,9 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const counted = target
     ? { ...req.inventory, gear: req.inventory.gear.map((g) => (isChaosSlot(g.slot) ? g : withTargetCounted(g, target))) }
     : req.inventory;
-  // `options.noGems`: every Talisman and EE comes in with its sockets empty, so
-  // the gem pool is empty and no fallback finds a gem on a piece.
-  const inv = filters.options.noGems ? { ...counted, gear: counted.gear.map(withoutGems) } : counted;
+  // `options.noGems`: every Talisman and EE comes in with its sockets empty and
+  // the bag's gems are left out, so the gem pool is empty and no fallback finds a gem on a piece.
+  const inv = filters.options.noGems ? { ...counted, looseGems: undefined, gear: counted.gear.map(withoutGems) } : counted;
 
   const sheet = composeHero(hero, meta, game, req.userGeasLevels, req.userCodexLevel, req.userSkills)!;
   const composed = { ...sheet, scaling: inFight(sheet.scaling, target, filters.buffs) };
@@ -420,7 +420,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     if (required) pools[slot] = pools[slot].map((p) => withRequestedPassiveCounted(p, required));
   }
 
-  // Gem pool — full inventory union (eligibility below, where it is scored).
+  // Gem pool — the bag and the full inventory union (eligibility below, where it is scored).
   // Built here: the prune's Min check bounds the gems a Min may get from it.
   const gemPool = buildGemPool(inv, {
     heroUid,
@@ -621,14 +621,15 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
     : priority;
   const dmgStat = meta.dmgStat ?? "atk";
   const noCrit = meta.noCrit ?? false;
+  const eeSlotCount = gemSlotsOf(ee, rules);
   const scoredGems = scoreGemPool(gemPool, gemPriority, game, {
+    sockets: rules.gemSlots.ooparts.base + rules.gemSlots.ooparts.unlocks.reduce((n, u) => n + u.slots, 0) + eeSlotCount,
     fillGain: gemDmgGains(
       ratedBase, composed.scaling, equipped, game,
       dmgStat, dmgSec, noCrit, target, launch,
     ),
     noFill: new Set(Object.entries(filters.statFilters).filter(([, b]) => b?.max != null).map(([k]) => k)),
   });
-  const eeSlotCount = gemSlotsOf(ee, rules);
   // Allocate the gems once per talismanSlots variant — the base count and one
   // per unlock tier of the rules (4 and 5 today) cover every talisman in the
   // inventory. One allocator call gives

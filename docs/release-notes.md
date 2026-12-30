@@ -22,6 +22,8 @@
 - **A preset's card counts the Chaos pieces the preset holds**, and its **+ Worklist** queues them.
 - **A preset with a Rogue's Charm (or a Sharp Adventurer's Talisman, same effect) now goes for 100% CHC** in Re-optimize presets, even when it is under it today: its Chain Points
   come from critical hits. When no outfit gets there, you see the best one without it, and the window says so.
+- **The gems in your bag count**: the Optimizer, Re-optimize presets, the EE gems of the preset cards and Build team now pick from the gems
+  free in your inventory too, not only from those already socketed.
 - **The app remembers the gems of your presets.** The game doesn't, so when you apply an outfit in Re-optimize presets, its gems are
   kept here: the preset's card shows them, counts them, and **+ Worklist** queues them. **Forget** goes back to what is socketed.
 - **Optimize preset →** starts from the reco's Chaos reactor and module, and no longer takes the ones a preset ranked above holds. When no free module has the effect asked for, the results say so.

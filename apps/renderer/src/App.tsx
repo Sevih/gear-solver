@@ -42,7 +42,7 @@ import { onDataPruned, reconcileDataHash } from "./lib/storage/dataHash.js";
 import { loadPresetGems, persistPresetGems, withPresetGems, type PresetGemsMap } from "./lib/storage/presetGems.js";
 import { cloneFilters, loadHeroFilters, persistHeroFilters, withHeroFilters, type HeroFiltersMap } from "./lib/storage/heroFilters.js";
 import { loadTeams, persistTeams } from "./lib/storage/teams.js";
-import { looseGemsIn, retainBuild, setMemberFilters, updateTeam, type LooseGems, type Team, type TeamBuild } from "./lib/teams/teams.js";
+import { looseGemsIn, retainBuild, setMemberFilters, updateTeam, withLooseGems, type Team, type TeamBuild } from "./lib/teams/teams.js";
 import { teamContextOf } from "./lib/teams/teamContext.js";
 import { teamPassivesReader } from "./lib/teams/teamPassives.js";
 import { teamWorklistNotice, upsertWorklistEntries } from "./lib/teams/teamWorklist.js";
@@ -129,7 +129,6 @@ export function App() {
   const [userCodex, setUserCodex] = useState<number | null>(null);
   const [stock, setStock] = useState<AccountStock | null>(null);
   // Apart from the stock: a gold gain must not renew what the teams read.
-  const [looseGems, setLooseGems] = useState<LooseGems>(null);
   // In-game presets' ranks — edited in Presets, read by the Builder
   // ("Optimize preset →" keeps out the pieces of the better-ranked presets).
   // They are the in-game order itself unless the player wants their own
@@ -334,7 +333,7 @@ export function App() {
   // The inventory's pieces by uid — the team rule reads the retained Talismans' main stats there.
   const pieceByUid = useMemo(() => new Map<string, GearPiece>(inv?.gear.map((g) => [g.uid, g]) ?? []), [inv]);
   const teamPassivesOf = useMemo(() => (inv ? teamPassivesReader(inv, game?.characters) : undefined), [inv, game]);
-  const builderTeamContext = useMemo(() => teamContextOf(teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf, looseGems), [teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf, looseGems]);
+  const builderTeamContext = useMemo(() => teamContextOf(teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf), [teams, builderTeam, excludedPieces, pieceByUid, teamPassivesOf]);
   const optimizeTeamMember = useCallback((teamId: string, heroUid: string) => {
     setBuilderHero(heroUid);
     setBuilderPatch(null);
@@ -353,7 +352,7 @@ export function App() {
   // "Build team": one pass at a time, never while the Optimizer solves (it
   // reports its solving state here).
   const [optimizerSolving, setOptimizerSolving] = useState(false);
-  const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, loose: looseGems, topN: solverTopN, topK: solverTopK, notify });
+  const teamBuild = useTeamBuild({ teams, setTeams, inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, topN: solverTopN, topK: solverTopK, notify });
   const reoptimize = useReoptimizePresets({
     inventory: inv, game, userGeasLevels: userGeas, userCodexLevel: userCodex, excludedPieces, worklistClaims: solverWorklistClaims,
     heroFilters, presetFilters, presetGems, heroPriority, presetRank, presetRules, defaultReforgeMode, defaultRerollPotential,
@@ -412,11 +411,10 @@ export function App() {
     // Most moves in game (a gold gain, a stage) leave the gear and the heroes
     // as they were: the same reference then, and nothing built on it is
     // computed again (the Optimizer's pools, the presets, the hero ranks).
-    setInv((prev) => keepIfSame(prev, r.inventory));
+    setInv((prev) => keepIfSame(prev, withLooseGems(r.inventory, looseGemsIn(r.stock?.items, r.game?.gems))));
     setUserGeas((prev) => keepIfSame(prev, r.userGeasLevels));
     setUserCodex(r.userCodexLevel);
     setStock(r.stock);
-    setLooseGems((prev) => keepIfSame(prev, looseGemsIn(r.stock?.items, r.game?.gems)));
     if (r.inventory) {
       // Silent on the initial auto-import — the loaded inventory is its
       // own visual signal (tab badges fill in, tiles render). Only chime
@@ -533,14 +531,13 @@ export function App() {
       const notKept = await keepManualImport(userItem, userChar);
       // Kept: read back like any capture, with what the folder had beside it.
       if (notKept === null) { notify(await refreshInventory("Manual import OK")); return; }
-      setInv(imported);
       // The picked files carry no gift/archive snapshot: drop the geas/codex
       // levels of whatever capture was loaded before (another account, maybe).
       setUserGeas(null);
       setUserCodex(null);
       const items = accountStock(userItem, null, game ?? undefined);
       setStock(items);
-      setLooseGems(looseGemsIn(items.items, game?.gems));
+      setInv(withLooseGems(imported, looseGemsIn(items.items, game?.gems)));
       announce(`Manual import OK, until the app closes: not saved, ${notKept}.`);
     } catch (err) {
       announce(`Manual import failed — ${err instanceof Error ? err.message : String(err)}`);
@@ -719,7 +716,7 @@ export function App() {
               <ScreenErrorBoundary>
                 <TeamsScreen
                   inventory={inv}
-                  loose={looseGems}
+                  loose={inv?.looseGems}
                   game={game}
                   teams={teams}
                   onTeamsChange={setTeams}

@@ -5,7 +5,7 @@
  * does (`buildGemPool` → `scoreGemPool` → `allocateGemsCapped`), with the
  * pieces fixed: the hero's priority, only the EE's slots to fill.
  *
- * The gems on offer are the hero's own EE ones plus those sitting on a
+ * The gems on offer are those free in the bag, the hero's own EE ones and those sitting on a
  * Talisman / EE nobody wears — never the preset's Talisman (shared with every
  * hero of the preset), a piece another hero wears, nor a free piece the
  * worklist reserves for another hero (`ctx.worklistClaims`, like the Builder).
@@ -54,6 +54,7 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   const outfitUids = new Set([...presetUids, ee.uid]);
   const outfit = ctx.inventory.gear.filter((g) => outfitUids.has(g.uid));
   const scored = scoreGemPool(pool, hero.priority, game, {
+    sockets: slots,
     fillGain: gemDmgGains(hero.baseline, hero.scaling, outfit, game, hero.dmgStat, hero.dmgSec, hero.noCrit, null, hero.launch),
   });
   // CHC before the EE gems — a crit gem past the cap is wasted (score caps at 100).

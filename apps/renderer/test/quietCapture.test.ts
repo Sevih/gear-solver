@@ -22,7 +22,7 @@ describe("a capture without a change", () => {
 
   it("App sets the inventory and the geas levels through it", () => {
     const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-    expect(app).toContain("setInv((prev) => keepIfSame(prev, r.inventory))");
+    expect(app).toContain("setInv((prev) => keepIfSame(prev, withLooseGems(r.inventory, ");
     expect(app).toContain("setUserGeas((prev) => keepIfSame(prev, r.userGeasLevels))");
   });
 });

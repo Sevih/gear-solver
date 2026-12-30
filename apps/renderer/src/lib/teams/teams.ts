@@ -31,7 +31,7 @@
  * edit returns a new team, the same one when nothing changes; a refused edit
  * (a fifth member, a hero twice, an invalid name) returns null.
  */
-import type { GearPiece } from "@gear-solver/core";
+import type { GearPiece, Inventory } from "@gear-solver/core";
 import type { TeamBuff } from "../composeBuild.js";
 import { mainStatKeysOf, type SolverFilters } from "../solver/builderFilters.js";
 import type { SolveBuild, SolveMode } from "../solver/types.js";
@@ -332,14 +332,17 @@ export function looseGemsIn(items: Readonly<Record<string, number>> | undefined,
   return items && gems ? Object.fromEntries(Object.entries(items).filter(([id]) => gems[id])) : null;
 }
 
+/** `inventory` with the gems of its bag (`Inventory.looseGems`): what every
+ *  gem pool counts beside the socketed ones. */
+export function withLooseGems<I extends Inventory | null>(inventory: I, loose: LooseGems): I {
+  return inventory && loose ? { ...inventory, looseGems: loose } : inventory;
+}
+
 /** The gems (OptionIDs, one per copy) a member's solve leaves out of its pool
- *  on top of `reservedGemPieces`: those the other members' builds take from a
- *  piece none of them wears. A gem serves once, like a piece. The
- *  loose copies serve them first, as in `buildStaleness`: the pool holds none. */
-export function reservedGemIds(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside, loose?: LooseGems): number[] {
-  const taken = [...(outside?.gemIds ?? []), ...team.members.flatMap((m) => (m.heroUid === heroUid || !m.build ? [] : gemsFromElsewhere(m.build, pieces)))];
-  const left = new Map<number, number>();
-  return taken.filter((id) => { const n = left.get(id) ?? loose?.[id] ?? 0; left.set(id, n - 1); return n <= 0; });
+ *  on top of `reservedGemPieces`: those the other members' builds take from the
+ *  bag or from a piece none of them wears. A gem serves once, like a piece. */
+export function reservedGemIds(team: Team, heroUid: string, pieces: TeamPieces, outside?: TeamOutside): number[] {
+  return [...(outside?.gemIds ?? []), ...team.members.flatMap((m) => (m.heroUid === heroUid || !m.build ? [] : gemsFromElsewhere(m.build, pieces)))];
 }
 
 const gemTotals = new WeakMap<TeamPieces, Map<number, number>>();

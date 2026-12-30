@@ -1,6 +1,6 @@
 /**
- * Gem sub-solver. Builds the player's gem pool from currently-socketed
- * gems on Talisman / EE pieces, scores each gem against the user's priority
+ * Gem sub-solver. Builds the player's gem pool from the gems free in the bag
+ * and those socketed on Talisman / EE pieces, scores each gem against the user's priority
  * weights, and greedily picks the top K to fill the available gem slots.
  *
  * Why greedy? Each gem is a pure additive contribution to a single stat
@@ -52,14 +52,15 @@ export interface GemPoolOptions {
   // (`presetBlockedUids` gates the piece pool only).
 }
 
-/** Multiset of OptionIDs the player can re-socket. Pool = union of every
- *  gem currently sitting on a Talisman / EE in the inventory, gated by the
+/** Multiset of OptionIDs the player can re-socket. Pool = the gems free in the
+ *  bag (`Inventory.looseGems`; sevih, 30/12), and every gem currently sitting on a Talisman / EE in the inventory, gated by the
  *  same eligibility rule the engine applies to the piece pools. Without the
  *  gate, the solver could propose to socket gems that physically require
  *  unequipping another hero's Talisman/EE even when the user explicitly
  *  unticked "Include gear equipped on other heroes". */
 export function buildGemPool(inv: Inventory, opts: GemPoolOptions): Map<number, number> {
   const pool = new Map<number, number>();
+  for (const [id, n] of Object.entries(inv.looseGems ?? {})) if (n > 0) pool.set(Number(id), n);
   for (const g of inv.gear) {
     if (g.slot !== "ooparts" && g.slot !== "exclusive") continue;
     if (opts.reservedPieceUids?.has(g.uid) && !(g.slot === "exclusive" && g.equippedBy === opts.heroUid)) continue;
@@ -110,6 +111,8 @@ export interface ScoreGemOptions {
    *  equipped build — the `fill` key of the zero-score gems. Omitted → every
    *  filler gains 0 and they rank by raw magnitude alone. */
   fillGain?: (stat: string, value: number, percent: boolean) => number;
+  /** Sockets a build has: no more copies of a gem than that are kept. */
+  sockets?: number;
   /** Priority keys never placed as filler — the stats carrying a `max` bound
    *  in `filters.statFilters` (a filler there would push the build out of its
    *  band). */
@@ -152,7 +155,7 @@ export function scoreGemPool(
     const fill = hasPriority && score === 0 && !options.noFill?.has(pk)
       ? Math.max(0, options.fillGain?.(r.stat, r.value, r.percent) ?? 0)
       : undefined;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < Math.min(count, options.sockets ?? count); i++) {
       out.push({ id, stat: r.stat, value: r.value, percent: r.percent, score, ...(fill != null ? { fill } : {}) });
     }
   }
@@ -514,7 +517,7 @@ export const gemRemoveCost = (id: number, gems: GameData["gems"] | undefined): n
  *  room — on each piece, the gems wanted there beyond those it holds and its
  *  empty sockets, one the other piece wants leaving first, then the cheapest.
  *  `moved`: the gems that change piece without that, which cost their removal
- *  when no loose copy is at hand; the solver doesn't know the loose gems, so
+ *  when no loose copy is at hand; the solver doesn't look for one, so
  *  it only settles equal `room`s. */
 function splitCost(pieces: ReadonlyArray<{ want: readonly number[]; on: readonly number[] }>, cost: (id: number) => number): { room: number; moved: number } {
   const states = pieces.map(({ want, on }) => {

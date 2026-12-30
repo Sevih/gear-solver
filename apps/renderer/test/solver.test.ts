@@ -127,6 +127,12 @@ describe("buildGemPool", () => {
     expect(pool.get(99999)).toBeUndefined(); // not socketed
   });
 
+  it("the bag's gems count, less the copies promised elsewhere (sevih, 30/12)", () => {
+    const inv = { gear: [talismanWithGems([15001, 15004])], characters: [], presets: [], looseGems: { 15001: 3, 15053: 2, 15049: 0 } } as Inventory;
+    expect(Object.fromEntries(buildGemPool(inv, ALL_GEMS))).toEqual({ 15001: 4, 15004: 1, 15053: 2 });
+    expect(Object.fromEntries(buildGemPool(inv, { ...ALL_GEMS, reservedIds: [15053, 15053, 15001] }))).toEqual({ 15001: 3, 15004: 1 });
+  });
+
   it("ignores gemSlots=0 (empty sockets)", () => {
     const inv = {
       gear: [talismanWithGems([0, 0, 0, 0, 0])],

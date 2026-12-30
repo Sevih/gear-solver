@@ -278,6 +278,9 @@ export interface Inventory {
   /** The snapshot was edited in the app since the last capture: the pieces may
    *  not be where the game has them. */
   editedInApp?: boolean;
+  /** The gems free in the bag: OptionID → copies. Absent: not read, only the
+   *  socketed ones count. */
+  looseGems?: Readonly<Record<string, number>>;
   /** Items left out because the game data doesn't know them at all, though they
    *  carry stats: gear newer than the data. */
   unknownGear?: number;
