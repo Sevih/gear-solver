@@ -29,8 +29,8 @@ export interface HeldGems {
   preset: number;
   uid: string;
   gems: number[];
-  /** Kept by the app under this key and slot (`gs.presets.gems`). */
-  plan?: { key: string; slot: "talisman" | "ee" };
+  /** Kept by the app under this key and slot (`gs.presets.gems`); `heroUid`: the associated hero's. */
+  plan?: { key: string; slot: "talisman" | "ee"; heroUid?: string };
   /** An associated hero's EE. */
   associated?: true;
 }
@@ -89,11 +89,19 @@ export function presetGemHolds({ inventory, rank, presetHeroes, references, kept
       return [{ preset, uid: piece.uid, gems, plan: { key, slot } }, ...(rest.length > 0 ? [{ preset, uid: current!.uid, gems: rest }] : [])];
     };
     const talisman = p.itemUids.map((u) => byUid.get(u)).find((g) => g?.slot === "ooparts");
-    const associated = (presetHeroes[String(preset)]?.associatedUids ?? []).filter((u) => u !== hero).flatMap((u) => eeOf.get(u) ?? []);
+    // Its associated heroes' EE, in their order: with the gems kept for it.
+    const associated = [...new Set(presetHeroes[String(preset)]?.associatedUids ?? [])].filter((u) => u !== hero).flatMap((heroUid): HeldGems[] => {
+      const g = eeOf.get(heroUid);
+      if (!g) return [];
+      const planned = entry?.associated?.[heroUid];
+      return [key && planned?.uid === g.uid
+        ? { preset, uid: g.uid, gems: withSocketed(planned.gems, g), associated: true, plan: { key, slot: "ee", heroUid } }
+        : { preset, uid: g.uid, gems: [...(g.gemSlots ?? [])], associated: true }];
+    });
     return [
       ...on("talisman", entry?.talisman, talisman),
       ...on("ee", entry?.ee, hero ? eeOf.get(hero) : undefined),
-      ...associated.map((g): HeldGems => ({ preset, uid: g.uid, gems: [...(g.gemSlots ?? [])], associated: true })),
+      ...associated,
     ];
   });
 }
@@ -174,26 +182,32 @@ export function settlePresetGems(input: PresetGemInput): PresetGemsMap {
   const left = owned(inventory);
   const socketsOf = new Map(inventory.gear.map((g) => [g.uid, g.gemSlots ?? []] as const));
   let out = kept;
-  const settleEntry = (key: string, slot: "talisman" | "ee") => {
-    const wanted = out[key]?.[slot];
+  const settleEntry = (key: string, slot: "talisman" | "ee", heroUid?: string) => {
+    const wanted = heroUid ? out[key]?.associated?.[heroUid] : out[key]?.[slot];
     if (!wanted) return;
     const gems = settle(wanted.gems, socketsOf.get(wanted.uid) ?? [], left).map((g) => (g.kept ? g.id : 0));
-    if (gems.some((id, i) => id !== wanted.gems[i])) out = { ...out, [key]: { ...out[key], [slot]: { ...wanted, gems } } };
+    if (gems.some((id, i) => id !== wanted.gems[i])) {
+      out = { ...out, [key]: { ...out[key], ...(heroUid ? { associated: { ...out[key]!.associated, [heroUid]: { ...wanted, gems } } } : { [slot]: { ...wanted, gems } }) } };
+    }
   };
+  const idOf = (key: string, slot: string, heroUid = "") => `${key}|${slot}|${heroUid}`;
   const seen = new Set<string>();
   const done = new Set<string>();
   const holds = presetGemHolds(input);
-  const planned = new Set(holds.flatMap((h) => (h.plan ? [`${h.preset}|${h.plan.slot}`] : [])));
+  const planned = new Set(holds.flatMap((h) => (h.plan && !h.associated ? [`${h.preset}|${h.plan.slot}`] : [])));
   for (const h of holds) {
-    if (h.plan) done.add(`${h.plan.key}|${h.plan.slot}`);
+    if (h.plan) done.add(idOf(h.plan.key, h.plan.slot, h.plan.heroUid));
     if (seen.has(h.uid)) continue;
     seen.add(h.uid);
-    if (h.plan) settleEntry(h.plan.key, h.plan.slot);
+    if (h.plan) settleEntry(h.plan.key, h.plan.slot, h.plan.heroUid);
     // The old piece of an applied outfit holds nothing more.
     else if (h.associated || !planned.has(`${h.preset}|${slotOf(inventory, h.uid)}`)) for (const id of h.gems) take(left, id);
   }
-  // The entries no preset reads any more (another reference hero since).
-  for (const key of Object.keys(kept)) for (const slot of ["talisman", "ee"] as const) if (!done.has(`${key}|${slot}`)) settleEntry(key, slot);
+  // The entries no preset reads any more (another reference hero since, a hero no longer associated).
+  for (const [key, entry] of Object.entries(kept)) {
+    for (const slot of ["talisman", "ee"] as const) if (!done.has(idOf(key, slot))) settleEntry(key, slot);
+    for (const heroUid of Object.keys(entry.associated ?? {})) if (!done.has(idOf(key, "ee", heroUid))) settleEntry(key, "ee", heroUid);
+  }
   return out;
 }
 

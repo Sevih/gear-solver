@@ -105,3 +105,24 @@ it("gemSourcesFor: free, its own, the heroes in no preset, the presets below fro
   expect(gemSourcesFor(2, "B", inventory, presetGemHolds(input()), rank, new Set(), new Set(["Y", "C", "Z", "B"])).map((s) => s.uid)).toEqual(["free", "t2", "eeB", "eeA"]);
   expect(out.filter((s) => s.keeps.length).map((s) => [s.uid, s.keeps])).toEqual([["t1", [10, 1]], ["eeA", [2]]]);
 });
+
+describe("the EE gems kept for the associated heroes (sevih, 30/12)", () => {
+  const heroes = { 1: { referenceUid: "A", associatedUids: ["C", "A", "Z"] } };
+  const kept = (gems: number[], uid = "eeZ") => ({ [key(1, "A")]: { ee: { uid: "eeA", gems: [10, 0] }, associated: { Z: { uid, gems } } } });
+  const of = (k: PresetGemInput["kept"]) => presetGemHolds(input({ presetHeroes: heroes, kept: k })).filter((h) => h.preset === 1).map((h) => [h.uid, h.gems, h.plan?.heroUid]);
+
+  it("held after the reference's, in the order of the associated; another EE since: as socketed", () => {
+    expect(of(kept([10, 0]))).toEqual([["t1", [1, 1], undefined], ["eeA", [10, 0], undefined], ["eeC", [6, 6], undefined], ["eeZ", [10, 8], "Z"]]);
+    expect(of(kept([10, 10], "old")).at(-1)).toEqual(["eeZ", [8, 8], undefined]);
+  });
+
+  it("no copy promised twice: the reference first, then the associated", () => {
+    const k = kept([10, 10]);
+    // Two in the bag: the reference takes one, one is left for Z.
+    expect(settlePresetGems(input({ presetHeroes: heroes, kept: k }))[key(1, "A")]).toEqual({ ee: { uid: "eeA", gems: [10, 0] }, associated: { Z: { uid: "eeZ", gems: [10, 0] } } });
+    // No longer associated: read last, never dropped.
+    expect(settlePresetGems(input({ kept: k }))[key(1, "A")]!.associated).toEqual({ Z: { uid: "eeZ", gems: [10, 0] } });
+    const fine = kept([10, 0]);
+    expect(settlePresetGems(input({ presetHeroes: heroes, kept: fine }))).toBe(fine);
+  });
+});

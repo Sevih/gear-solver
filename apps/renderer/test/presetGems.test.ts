@@ -10,7 +10,7 @@ import type { PresetRow } from "../src/lib/presets/presetRows.js";
 import { presetWorklistFor } from "../src/lib/presets/presetWorklist.js";
 import { judgeOutfit, presetGemsOf, reoptimizeEntry, reoptimizeLine, type ReoptimizeOutcome } from "../src/lib/presets/reoptimize.js";
 import { filterDefaults } from "../src/lib/solver/builderFilters.js";
-import { withAppliedGems, isReadablePresetGems, loadPresetGems, persistPresetGems, PRESET_GEMS_KEY, presetGemsFor, withPresetGems } from "../src/lib/storage/presetGems.js";
+import { associatedGemsFor, withAppliedGems, isReadablePresetGems, loadPresetGems, persistPresetGems, PRESET_GEMS_KEY, presetGemsFor, withPresetGems } from "../src/lib/storage/presetGems.js";
 import { gemsText } from "../src/lib/worklist/changes.js";
 import { GAME, INV, SLOTS } from "./abfInventory.js";
 
@@ -111,5 +111,20 @@ describe("what counts afterwards", () => {
 
   it("said in words, each gem once", () => {
     expect(gemsText([HIGH, 0, HIGH, LOW], GAME)).toMatch(/^Lv \d Attack% ×2, Lv \d Attack%$/);
+  });
+});
+
+describe("the associated heroes' EE gems", () => {
+  const Z = { uid: "eeZ", gems: [HIGH, 0] };
+  it("read back alone, an unreadable one left out by itself", () => {
+    store.set(PRESET_GEMS_KEY, JSON.stringify({ "4:H": { associated: { Z, Y: { uid: 3 } } }, "5:H": { associated: { Y: 1 } } }));
+    expect(loadPresetGems()).toEqual({ "4:H": { associated: { Z } } });
+    expect(isReadablePresetGems({ associated: { Z } })).toBe(true);
+  });
+  it("under the reference's entry, for the EE they were chosen for", () => {
+    const map = { "4:H": { associated: { Z } } };
+    expect(associatedGemsFor(map, preset, "H", "Z", { uid: "eeZ", gemSlots: [LOW, LOW] })).toEqual([HIGH, LOW]);
+    expect(associatedGemsFor(map, preset, "H", "Z", { uid: "other", gemSlots: [LOW, LOW] })).toBeNull();
+    expect(associatedGemsFor(map, preset, "new", "Z", { uid: "eeZ", gemSlots: [] })).toBeNull();
   });
 });

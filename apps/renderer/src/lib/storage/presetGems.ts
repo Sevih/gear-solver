@@ -24,6 +24,9 @@ export interface PieceGems {
 export interface PresetGems {
   talisman?: PieceGems;
   ee?: PieceGems;
+  /** The associated heroes' EE, by hero uid (sevih, 30/12). One no longer
+   *  associated is ignored, not dropped. */
+  associated?: Record<string, PieceGems>;
 }
 
 /** `presetFiltersKey` → its gems. */
@@ -34,12 +37,16 @@ function pieceGemsOf(v: unknown): PieceGems | null {
   return o && typeof o.uid === "string" && Array.isArray(o.gems) && o.gems.every((id) => Number.isInteger(id)) ? { uid: o.uid, gems: [...o.gems] } : null;
 }
 
-/** An entry read back; null when neither slot can be. */
+/** An entry read back, without what can't be; null when nothing can. */
 function readEntry(v: unknown): PresetGems | null {
   if (!v || typeof v !== "object") return null;
   const talisman = pieceGemsOf((v as PresetGems).talisman);
   const ee = pieceGemsOf((v as PresetGems).ee);
-  return talisman || ee ? { ...(talisman ? { talisman } : {}), ...(ee ? { ee } : {}) } : null;
+  const heroes = (v as PresetGems).associated;
+  const associated = heroes && typeof heroes === "object" && !Array.isArray(heroes)
+    ? Object.fromEntries(Object.entries(heroes).flatMap(([uid, g]) => { const p = pieceGemsOf(g); return p ? [[uid, p] as const] : []; })) : {};
+  const some = Object.keys(associated).length > 0;
+  return talisman || ee || some ? { ...(talisman ? { talisman } : {}), ...(ee ? { ee } : {}), ...(some ? { associated } : {}) } : null;
 }
 
 /** Whether `loadPresetGems` would keep this stored entry (backup import). */
@@ -85,4 +92,13 @@ export function presetGemsFor(
   const talisman = on(entry?.talisman);
   const ee = on(entry?.ee);
   return talisman || ee ? { ...(talisman ? { talisman } : {}), ...(ee ? { ee } : {}) } : null;
+}
+
+/** The gems kept for `preset` on the EE of an associated hero, under the entry
+ *  of its reference hero; null when it has none, or wears another EE since. */
+export function associatedGemsFor(
+  map: PresetGemsMap | undefined, preset: Pick<Preset, "num" | "presetType">, referenceUid: string, heroUid: string, ee: Pick<GearPiece, "uid" | "gemSlots"> | null,
+): number[] | null {
+  const kept = map?.[presetFiltersKey(preset, referenceUid)]?.associated?.[heroUid];
+  return kept && ee?.uid === kept.uid ? kept.gems.map((id, i) => id || (ee.gemSlots?.[i] ?? 0)) : null;
 }
