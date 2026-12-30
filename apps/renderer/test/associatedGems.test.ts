@@ -84,6 +84,20 @@ describe("bestEeGemsFor with needs", () => {
     expect(needsText(missed)).toBe(`CHC ${100 - CHC}% (needs 100%)`);
   });
 
+  it("a minimum the EE can't reach takes no gem; of several, as many as it can hold", () => {
+    const HP6 = 15048, DEF6 = 15047;
+    const { ctx } = world({ [HP6]: 5, [DEF6]: 5 });
+    const at = (gems: number[], k: "hp" | "def" | "atk") => evaluatePresetFor("A", OUTFIT, ctx, gems)!.finalStats[k];
+    const ask = (mins: Array<{ key: string; min: number }>) => bestEeGemsFor("A", OUTFIT, ctx, 1, { needs: mins })?.ee;
+    const five = (id: number) => [id, id, id, id, id];
+    expect(at(five(DEF6), "def")).toBeGreaterThan(at(five(HP6), "def"));
+    expect(ask([{ key: "hp", min: 1e6 }])).toBeUndefined();
+    expect(ask([{ key: "hp", min: 1e6 }, { key: "def", min: at([DEF6, DEF6, 0, 0, 0], "def") }])!.filter((id) => id !== ATK6)).toEqual([DEF6, DEF6]);
+    // HP takes four sockets, ATK and DEF two each: the two of them, not HP.
+    const got = ask([{ key: "hp", min: at([HP6, HP6, HP6, HP6, 0], "hp") }, { key: "def", min: at([DEF6, DEF6, 0, 0, 0], "def") }, { key: "atk", min: at([ATK6, ATK6, 0, 0, 0], "atk") }])!;
+    expect([count(got, HP6), count(got, DEF6), count(got, ATK6)]).toEqual([0, 2, 3]);
+  });
+
   it("a hero who never crits is asked no CHC; one without a priority still serves the needs", () => {
     expect(bestEeGemsFor("A", OUTFIT, world({ [CRC6]: 5 }, { A: { noCrit: true } }).ctx, 1, { needs })).toBeNull();
     expect(count(bestEeGemsFor("A", OUTFIT, world({ [CRC6]: 5 }, { A: { priority: null } }).ctx, 1, { needs })!.ee, CRC6)).toBe(2);

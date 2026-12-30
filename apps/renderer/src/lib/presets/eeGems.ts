@@ -24,7 +24,7 @@ import { gemDmgGains } from "../solver/engine.js";
 import { allocateGemsCapped, allocateGemsServingMins, buildGemPool, gemSlotsOf, lowGemsOn, scoreGemPool, withGems, type GemMinNeed } from "../solver/gems.js";
 import { STAT_TO_PRIORITY } from "../statRegistry.js";
 import { heldGemIds, heldGemsAgainst, onExcludedHero, type HeldGems } from "./presetGemHolds.js";
-import { needsOfHero, shortOf, type StatNeed } from "./presetNeeds.js";
+import { answered, CHC, needsOfHero, type StatNeed } from "./presetNeeds.js";
 import { eeGemOverride, eeOf, evaluatePresetFor, type PresetEvalContext } from "./evaluate.js";
 
 export interface EeGems {
@@ -36,7 +36,8 @@ export interface EeGemOptions {
   /** An associated hero's: the preset's reference, whose « Don't take from… »
    *  is the preset's. A « Never use » EE then keeps its gems. */
   referenceUid?: string;
-  /** What the preset asks of an associated hero: reached first, or neared. */
+  /** What the preset asks of an associated hero, before its score: the CHC
+   *  reached or neared, then as many of the minimums as the EE can reach. */
   needs?: readonly StatNeed[];
   /** The gems kept for the preset's Talisman (absent: as socketed). */
   talisman?: readonly number[];
@@ -99,23 +100,30 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   const read = (gems: readonly number[]) => evaluatePresetFor(heroUid, presetPieces, ctx, { ...talisman, ee: gems });
   const picks = delta ? [alloc.ee] : [];
   if (needs.length > 0) {
-    // What is short without the EE's gems, the furthest in proportion first,
-    // then each first in turn: they may not all fit.
+    // What is short without the EE's gems. The CHC is served whatever it takes;
+    // the others only where the EE can reach them, in every combination.
     const sheet = read(ee.gemSlots?.map(() => 0) ?? []);
     const stats = sheet?.finalStats as unknown as Record<string, number> | undefined;
-    const short = needs.flatMap((n): Array<GemMinNeed & { ratio: number }> => {
+    const short = needs.flatMap((n): GemMinNeed[] => {
       const shortfall = n.min - (stats?.[n.key] ?? n.min);
-      return shortfall > 1e-6 ? [{ stat: n.key, shortfall, ratio: shortfall / (Math.abs(n.min) || 1), gainOf: (g) => rollGainOnSheet(hero.scaling, STAT_TO_PRIORITY[g.stat] ?? g.stat, g.value, g.percent) }] : [];
-    }).sort((a, b) => b.ratio - a.ratio);
+      return shortfall > 1e-6 ? [{ stat: n.key, shortfall, gainOf: (g) => rollGainOnSheet(hero.scaling, STAT_TO_PRIORITY[g.stat] ?? g.stat, g.value, g.percent) }] : [];
+    });
+    // The gain is an estimate: a little under still gets its try.
+    const reachable = (m: GemMinNeed) => scored.filter((g) => (STAT_TO_PRIORITY[g.stat] ?? g.stat) === m.stat).map(m.gainOf).sort((x, y) => y - x)
+      .slice(0, slots).reduce((sum, v) => sum + v, 0) >= m.shortfall * 0.98;
+    const chcNeed = short.filter((m) => m.stat === CHC);
+    const sets = short.filter((m) => m.stat !== CHC && reachable(m)).reduce<GemMinNeed[][]>((all, m) => [...all, ...all.map((one) => [...one, m])], [[]]);
     const chc = sheet ? sheet.finalStats.critRateUncapped ?? sheet.finalStats.critRate : 0;
-    for (const first of short) picks.push(allocateGemsServingMins(scored, 0, slots, [first, ...short.filter((m) => m !== first)], chc).alloc.ee);
+    for (const one of sets) picks.push(allocateGemsServingMins(scored, 0, slots, [...chcNeed, ...one], chc).alloc.ee);
   }
-  const rated = (gems: readonly number[]) => { const e = read(gems); return { gems, short: shortOf(needs, e), score: e?.score ?? null }; };
+  const rated = (gems: readonly number[]) => { const e = read(gems); return { gems, ...answered(needs, e), score: e?.score ?? null }; };
   const today = rated(socketed);
   let best = today;
   for (const pick of picks) {
     const p = rated(alignToSockets(pick, socketed));
-    if (p.short < best.short - 1e-9 || (p.short <= best.short + 1e-9 && p.score != null && best.score != null && p.score > best.score + 1e-9)) best = p;
+    const better = Math.abs(p.chcShort - best.chcShort) > 1e-6 ? p.chcShort < best.chcShort : p.met !== best.met ? p.met > best.met
+      : p.score != null && best.score != null && p.score > best.score + 1e-9;
+    if (better) best = p;
   }
   return best === today ? null : { ee: [...best.gems] };
 }

@@ -14,7 +14,7 @@ export interface StatNeed { key: string; min: number }
 /** One a hero doesn't reach, with what they have. */
 export interface MissedNeed extends StatNeed { value: number }
 
-const CHC = "critRate";
+export const CHC = "critRate";
 const statOf = (e: PresetEval, key: string): number | null => (e.finalStats as unknown as Record<string, number | undefined>)[key] ?? null;
 
 /** What the preset asks of its associated heroes. `gems`: those the reference
@@ -38,6 +38,10 @@ export function missedNeeds(needs: readonly StatNeed[], e: PresetEval | null): M
   return !e ? [] : needs.flatMap((n) => { const value = statOf(e, n.key); return value != null && value < n.min - 1e-6 ? [{ ...n, value }] : []; });
 }
 
-/** How far `e` is from the needs: the sum of what is short, each in proportion. */
-export const shortOf = (needs: readonly StatNeed[], e: PresetEval | null): number =>
-  missedNeeds(needs, e).reduce((sum, n) => sum + (n.min - n.value) / (Math.abs(n.min) || 1), 0);
+/** How `e` answers the needs: the CHC still short (neared even out of reach),
+ *  then how many of the others are reached — one it can't reach is worth no gem. */
+export function answered(needs: readonly StatNeed[], e: PresetEval | null): { chcShort: number; met: number } {
+  const missed = missedNeeds(needs, e);
+  const chc = missed.find((n) => n.key === CHC);
+  return { chcShort: chc ? chc.min - chc.value : 0, met: needs.length - missed.length - (chc || !needs.some((n) => n.key === CHC) ? 0 : 1) };
+}
