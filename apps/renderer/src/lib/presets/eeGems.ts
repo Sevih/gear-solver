@@ -80,6 +80,34 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
   return { ee: proposal };
 }
 
+/** One hero on one in-game preset, as `eeGemProposals` reads it. */
+export interface EeGemLine {
+  preset: number;
+  heroUid: string;
+  outfit: readonly GearPiece[];
+  /** The context the hero's line is scored in. */
+  ctx: PresetEvalContext;
+  /** The app keeps gems for this EE: none are proposed in their place. */
+  kept: boolean;
+}
+export const eeGemLineKey = (preset: number, heroUid: string): string => `${preset}:${heroUid}`;
+
+/** `bestEeGemsFor` on every line, best-ranked preset first: what one is offered
+ *  is no longer on offer below (R-608), what it gives back is. */
+export function eeGemProposals(lines: readonly EeGemLine[]): Map<string, EeGems | null> {
+  const offered = new Map<string, number[]>();
+  const key = (h: { preset: number; uid: string }) => `${h.preset}|${h.uid}`;
+  return new Map(lines.map((l) => {
+    const holds = l.ctx.presetHolds;
+    const ctx = holds?.gems && offered.size > 0
+      ? { ...l.ctx, presetHolds: { ...holds, gems: holds.gems.map((h) => { const gems = offered.get(key(h)); return gems ? { ...h, gems } : h; }) } } : l.ctx;
+    const best = l.kept ? null : bestEeGemsFor(l.heroUid, l.outfit, ctx, l.preset);
+    const ee = best && eeOf(l.heroUid, ctx);
+    if (best && ee) offered.set(key({ preset: l.preset, uid: ee.uid }), best.ee);
+    return [eeGemLineKey(l.preset, l.heroUid), best];
+  }));
+}
+
 /** `wanted` reordered so a gem already in a socket stays there (the fewest
  *  worklist lines), the others filling the remaining sockets in pick order. A
  *  socket the pick leaves empty keeps what it holds — the game never removes a

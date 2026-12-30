@@ -69,7 +69,7 @@ import {
   bestKnownFor, eeOf, evaluatePresetFor, heroBases, presetLoss, presetOvercap, withGearIndex, type PresetEvalContext,
 } from "../../lib/presets/evaluate.js";
 import { overcapText } from "../../lib/overcap.js";
-import { bestEeGemsFor } from "../../lib/presets/eeGems.js";
+import { bestEeGemsFor, eeGemLineKey, eeGemProposals, type EeGems } from "../../lib/presets/eeGems.js";
 import { presetWorklistFor } from "../../lib/presets/presetWorklist.js";
 import { pendingSetChoice, PRESET_KEPT_NOTE, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type BuilderPatch, type PendingSetChoice, type PresetOptimize } from "../../lib/presets/optimize.js";
 import { presetQuality, presetRolls, type PresetRoll } from "../../lib/presets/presetQuality.js";
@@ -99,6 +99,7 @@ import { presetFiltersKey, type PresetFiltersMap } from "../../lib/storage/prese
 import type { PresetHolds } from "../../lib/presets/presetHolds.js";
 import { presetGemsFor, type PresetGemsMap } from "../../lib/storage/presetGems.js";
 import { effectivePriority, priorityOf } from "../../lib/heroPriority/weights.js";
+import { rankOrder } from "../../lib/storage/rankPriority.js";
 import { HeroPicker } from "../../design/HeroPicker.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
@@ -253,6 +254,24 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
     const stored = presetHeroesFor(presetHeroes, presetId(row.preset), roster);
     return { row, stored, classes: presetClasses(row, stored, (uid) => heroes.get(uid)?.cls ?? null) };
   }), [rows, presetHeroes, roster, heroes]);
+  // The EE gems proposed, best-ranked preset first: no copy on two cards.
+  const eeProposals = useMemo(() => {
+    if (!ctx || !inventory) return undefined;
+    const references = presetReferences(rows, presetHeroes, inventory, game);
+    const ranked = [...rows].sort((a, b) => rankOrder(presetRank, String(presetId(a.preset))) - rankOrder(presetRank, String(presetId(b.preset))));
+    return eeGemProposals(ranked.flatMap((r) => {
+      const id = presetId(r.preset);
+      const reference = references.get(id);
+      const heroUids = new Set([reference, ...(presetHeroes[String(id)]?.associatedUids ?? [])].filter((u) => u != null));
+      return [...heroUids].map((heroUid) => {
+        const priority = heroUid === reference ? effectivePriority(presetFilters?.[presetFiltersKey(r.preset, heroUid)]?.priority) : null;
+        return {
+          preset: id, heroUid, outfit: presetOutfit(r), ctx: priority ? scoredContext(ctx, heroUid, priority) : ctx,
+          kept: !!presetGemsFor(presetGems, r.preset, heroUid, [eeOf(heroUid, ctx)])?.ee,
+        };
+      });
+    }));
+  }, [ctx, inventory, game, rows, presetHeroes, presetRank, presetFilters, presetGems]);
   const several = useMemo(
     () => (inventory ? heroesOnSeveral(rows, presetHeroes, presetReferences(rows, presetHeroes, inventory, game)) : undefined),
     [rows, presetHeroes, inventory, game],
@@ -442,6 +461,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
             presetFilters={presetFilters}
             presetGems={presetGems}
             several={several?.get(presetId(row.preset))}
+            eeProposals={eeProposals}
             onForgetGems={onForgetGems}
             rule={storedPresetRule(presetRules, presetId(row.preset))}
             onSetRule={onPresetRulesChange ? (rule) => onPresetRulesChange((r) => withPresetRule(r, presetId(row.preset), rule)) : undefined}
@@ -525,8 +545,10 @@ const NO_NUMBER: ReadonlySet<number> = new Set();
 function PresetCard({
   row, classes, game, ctx, heroes, roster, stored, lossWarnPct, forced, choice, onChoose, worklist, onOptimize, onOptimizePreset, presetFilters, presetGems, onForgetGems,
   onSetReference, onAddAssociated, onRemoveAssociated,
-  onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER, several = [],
+  onCopyLocal, local, rule = null, onSetRule, highlighted = false, numbered = NO_NUMBER, several = [], eeProposals,
 }: {
+  /** `eeGemProposals` of the in-game cards. */
+  eeProposals?: ReadonlyMap<string, EeGems | null>;
   /** Its heroes who are on other presets too, and which (`heroesOnSeveral`). */
   several?: ReadonlyArray<{ uid: string; others: PresetRef[] }>;
   /** The presets whose number shows (`numberedPresets`). */
@@ -698,7 +720,7 @@ function PresetCard({
                 {referenceMismatch && (
                   <span className="text-[11px] text-amber-200" data-reference-mismatch="">{referenceMismatch} — pick a hero of its class.</span>
                 )}
-                {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} kept={presetFilters?.[presetFiltersKey(row.preset, referenceUid)]} presetGems={presetGems} onForgetGems={onForgetGems} reference nameAbove />}
+                {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} eeProposals={eeProposals} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} kept={presetFilters?.[presetFiltersKey(row.preset, referenceUid)]} presetGems={presetGems} onForgetGems={onForgetGems} reference nameAbove />}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -714,7 +736,7 @@ function PresetCard({
                   return (
                     <Fragment key={uid}>
                       {mismatch && <span className="text-[11px] text-amber-200" data-associated-mismatch="">{mismatch} — remove it, or pick a hero of its class.</span>}
-                      <HeroLine uid={uid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onRemove={() => onRemoveAssociated(uid)} />
+                      <HeroLine uid={uid} row={row} ctx={ctx} eeProposals={eeProposals} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onRemove={() => onRemoveAssociated(uid)} />
                     </Fragment>
                   );
                 })}
@@ -899,8 +921,10 @@ const DMGS_TITLE = "Dmg × SPD at the rotation's average factor per turn.";
  *  outfit overshoots (orange line from `OVERCAP_WARN_PTS` of waste); "+ Worklist" for both, then
  *  "Optimize preset →" for the reference hero, "Optimize →" for the others. */
 function HeroLine({
-  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, presetGems, onForgetGems, reference = false, nameAbove = false, onRemove,
+  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, presetGems, onForgetGems, eeProposals, reference = false, nameAbove = false, onRemove,
 }: {
+  /** `eeGemProposals` of the in-game cards. */
+  eeProposals?: ReadonlyMap<string, EeGems | null>;
   uid: string;
   row: PresetRow;
   ctx: PresetEvalContext;
@@ -927,7 +951,10 @@ function HeroLine({
   const ctx = useMemo(() => (keptPriority ? scoredContext(heroCtx, uid, keptPriority) : heroCtx), [heroCtx, uid, keptPriority]);
   // Its Chaos pieces included, as Re-optimize presets reads it (R-592).
   const outfit = useMemo(() => presetOutfit(row), [row]);
-  const eeGems = useMemo(() => bestEeGemsFor(uid, outfit, ctx, row.localId ? null : presetId(row.preset)), [uid, outfit, ctx, row]);
+  const eeGems = useMemo(() => {
+    const proposed = row.localId ? undefined : eeProposals?.get(eeGemLineKey(presetId(row.preset), uid));
+    return proposed !== undefined ? proposed : bestEeGemsFor(uid, outfit, ctx, row.localId ? null : presetId(row.preset));
+  }, [uid, outfit, ctx, row, eeProposals]);
   const keptGems = useMemo(() => presetGemsFor(presetGems, row.preset, uid, [...row.presentPieces, eeOf(uid, ctx)]), [presetGems, row, uid, ctx]);
   // The gems kept for the preset, else the EE's proposed ones.
   const gems = useMemo(() => (keptGems ? { ...keptGems, ...(!keptGems.ee && eeGems ? { ee: eeGems.ee } : {}) } : eeGems), [keptGems, eeGems]);

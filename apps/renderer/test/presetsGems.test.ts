@@ -8,11 +8,13 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Character, GameData, GearPiece, Inventory, Preset, RolledStat, StatScaling } from "@gear-solver/core";
 import { resolveStat } from "@gear-solver/core";
-import { alignToSockets, bestEeGemsFor } from "../src/lib/presets/eeGems.js";
+import { alignToSockets, bestEeGemsFor, eeGemLineKey, eeGemProposals } from "../src/lib/presets/eeGems.js";
 import { evaluatePresetFor, type HeroBase, type PresetEvalContext } from "../src/lib/presets/evaluate.js";
 import { priorityOf } from "../src/lib/heroPriority/weights.js";
 import { INITIAL_FILTERS } from "../src/lib/solver/builderFilters.js";
 import { presetRows } from "../src/lib/presets/presetRows.js";
+import { presetHolds } from "../src/lib/presets/presetHolds.js";
+import { presetGemHolds } from "../src/lib/presets/presetGemHolds.js";
 import { presetWorklistFor } from "../src/lib/presets/presetWorklist.js";
 import type { FinalStatsBaseline, ScalingMap } from "../src/lib/composeBuild.js";
 import { upsertWorklistEntry, type WorklistEntry } from "../src/lib/storage/worklist.js";
@@ -155,6 +157,36 @@ describe("bestEeGemsFor", () => {
   it("alignToSockets keeps a gem in its socket and never empties one", () => {
     expect(alignToSockets([ATK6, ATK6, CHD6, HP6, HP6], five(HP6))).toEqual([HP6, HP6, ATK6, ATK6, CHD6]);
     expect(alignToSockets([ATK6, 0, 0, 0, 0], [HP6, CHD6, 0, 0, 0])).toEqual([ATK6, CHD6, 0, 0, 0]);
+  });
+});
+
+describe("eeGemProposals (R-608)", () => {
+  // Two presets, A's then C's, both EEs empty; three ATK% in the bag, one CHC.
+  const gear = [
+    piece("weapon", "wA", "A", [atk(300)]), piece("exclusive", "eA", "A", [], five(0)),
+    piece("weapon", "wC", "C", [atk(300)]), piece("exclusive", "eC", "C", [], five(0)),
+  ];
+  const inventory = { ...INVENTORY, gear, presets: [preset(1, ["wA"]), preset(2, ["wC"])], looseGems: { [ATK6]: 3, [CRC6]: 1 } } as Inventory;
+  const rank = { 1: 1, 2: 2 };
+  const references = new Map([[1, "A"], [2, "C"]]);
+  const holds = { ...presetHolds(inventory, rank, references), gems: presetGemHolds({ inventory, rank, presetHeroes: {}, references, kept: {} }) };
+  const ctx = { ...ctxWith([base("A"), base("C")]), inventory, presetHolds: holds };
+  const line = (n: number, heroUid: string, kept = false) => ({ preset: n, heroUid, outfit: presetRows(inventory)[n - 1]!.presentPieces, ctx, kept });
+  const count = (g: { ee: number[] } | null | undefined, id: number) => g?.ee.filter((x) => x === id).length ?? 0;
+
+  it("a copy offered on a card isn't on the ones below", () => {
+    // Each card alone wants the same ones.
+    expect(count(bestEeGemsFor("C", line(2, "C").outfit, ctx, 2), ATK6)).toBe(3);
+    const all = eeGemProposals([line(1, "A"), line(2, "C")]);
+    expect(count(all.get(eeGemLineKey(1, "A")), ATK6)).toBe(3);
+    expect(count(all.get(eeGemLineKey(1, "A")), CRC6)).toBe(1);
+    expect(all.get(eeGemLineKey(2, "C"))).toBeNull();
+  });
+
+  it("an EE with gems kept proposes none, and leaves the bag to the next", () => {
+    const all = eeGemProposals([line(1, "A", true), line(2, "C")]);
+    expect(all.get(eeGemLineKey(1, "A"))).toBeNull();
+    expect(count(all.get(eeGemLineKey(2, "C")), ATK6)).toBe(3);
   });
 });
 
