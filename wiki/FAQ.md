@@ -49,7 +49,7 @@ live in the app's local storage. Nothing leaves your machine.
 ## After a game patch
 
 **Stats or gear look wrong / outdated after an OUTERPLANE update.**
-The app refreshes its game tables on launch, but you can force it: **Settings › Data & updates › Sync
+The app refreshes its game data on launch, but you can force it: **Settings › Data & updates › Sync
 game data**, then **re-capture** your account. The loaded snapshot's version is shown in
 **Settings › Data & updates** (a short hash) so you can confirm it changed.
 

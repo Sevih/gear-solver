@@ -845,7 +845,7 @@ A dense, searchable grid of every gear piece you own.
 - **Sort**: by enhance level, stars, breakthrough, or by a specific substat's value.
 - **Scrap value** (a card under the piece card, once a filter is set or pieces are selected): what
   the pieces would return in-game — the gold from selling them, and the gold and materials from
-  dissolving them (a min–max range, from the game tables), with the gold and material icons; hover a
+  dissolving them (a min–max range, from the game data), with the gold and material icons; hover a
   material for its name, and past six materials hover **+n more** for the rest. The card prices
   your **selection** when there is one (every selected piece, even those outside the current view),
   the pieces on screen otherwise; its header says which (**2 selected** or **37 shown**). Only free
@@ -930,7 +930,7 @@ The same grid, set up to pick what to sell or dissolve:
   or of another tab, is left out, and the card says how many. Those the slot buttons hide do count, and the
   card says so too.
 - The **Scrap value** card is always there: it prices your selection, or the pieces on screen when
-  nothing is selected. When the synced game tables carry no sell / dissolve values, a line above the
+  nothing is selected. When the synced game data has no sell / dissolve values, a line above the
   grid says so instead (sync game data in **Settings › Data & updates**).
 
 An estimate only: nothing is sold or dissolved from the app — you do it in the game.
@@ -952,9 +952,9 @@ passed).
   checking, downloading with its progress, ready → **Install new version**, offline → **Retry**,
   manual → the reason) and **Check again**; app updates come from the GitHub releases, checked in the
   background whatever the tab (no native pop-ups). Then the current **game-data version** (game
-  version of the tables, hash and date — so you can see which snapshot is loaded), **Sync game data**
-  (download the latest game tables published by outerpedia after a patch; also done at launch, and
-  without a network a short notice says the tables already on this PC are used) and **Wipe captured data**
+  version of the data, hash and date — so you can see which snapshot is loaded), **Sync game data**
+  (download the latest game data published by outerpedia after a patch; also done at launch, and
+  without a network a short notice says the data already on this PC is used) and **Wipe captured data**
   (with the game closed).
 - **Solver** — what the next solve reads (*Solver tuning · applies next solve*): worker count
   (Auto = use your CPU; or pin a number), how many results to return and, under *Show advanced*, the
@@ -1026,7 +1026,7 @@ data**.
   downloaded, whatever the tab. Click it (or open **Settings › Data & updates**) and click
   **Install new version**. On Linux the AppImage needs to sit in a folder you can write to;
   otherwise the card reads **Manual** with the reason, and you download the new AppImage by hand.
-- **Game data** — after an OUTERPLANE patch, the app refreshes its game tables on launch. You can
+- **Game data** — after an OUTERPLANE patch, the app refreshes its game data on launch. You can
   also force it from **Settings › Data & updates › Sync game data**, then re-capture your account.
 - **The capture plugin** — after a game update, the capture pill reads **Plugin update
   available** when the plugin needs a refresh: close the game and click **Update plugin** in the

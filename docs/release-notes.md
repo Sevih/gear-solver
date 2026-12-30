@@ -37,7 +37,7 @@
 - **A hero on several presets is flagged** on their cards, with the other presets: keep each hero on one.
 - **No outfit found?** When it is because presets ranked above hold a piece or a set this one asks for, the app now says which piece and which preset.
 - **A gem is promised once**: Re-optimize presets, **Optimize preset →** and the preset cards can use any gem you own, except those a preset
-  ranked above holds on its Talisman or its heroes' EE. Heroes in none of your presets lend theirs, whatever "Equipped items" says.
+  ranked above holds on its Talisman or its heroes' EE, and those on heroes in "Don't take from…" or on "Never use" pieces. Heroes in none of your presets lend theirs, whatever "Equipped items" says.
 - **Level 6 gems only**: builds and the gems proposed on preset cards no longer use gems under level 6. A socket with no useful level 6 gem
   left for it keeps the gem it has. To count every level, turn off "Level 6 gems only" in Settings › Solver.
 - **The gems in your bag count**: the Optimizer, Re-optimize presets, the EE gems of the preset cards and Build team now pick from the gems
