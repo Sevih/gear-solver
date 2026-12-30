@@ -579,7 +579,7 @@ export function withTargetCounted(piece: GearPiece, target: DamageTarget | null)
     const stat = p.content && p.content === PRISM_CONTENT[target.mode] ? PRISM_STAT[p.stat] : undefined;
     return stat ? [{ stat: stat as StatType, value: p.value, ...counted }] : [];
   });
-  const gear = target.gear ? gearEffectLines(piece, { table: target.gear.table, on: target.on, kit: target.kit, broken: target.broken, hp: target.hp, atk: target.atk, eff: target.eff, immunity: target }) : [];
+  const gear = target.gear ? gearEffectLines(piece, { table: target.gear.table, on: target.on, kit: target.kit, broken: target.broken, hp: target.hp, atk: target.atk, eff: target.eff, immunity: target, ...(target.given?.enhanced ? { enhanced: true } : {}) }) : [];
   const more = [...moduleLines(piece, target.kit), ...(target.twice ? talismanTwice(piece) : []), ...gear, ...launchBuffLines(piece, target)]
     .map((l) => ({ ...l, stat: l.stat as StatType, ...counted }));
   if (prisms.length === 0 && more.length === 0 && !piece.main.some((m) => targetStatOf(m, target))) return piece;

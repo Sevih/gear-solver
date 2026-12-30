@@ -40,6 +40,10 @@
 - **Optimize preset →** starts from the reco's Chaos reactor and module, and no longer takes the ones a preset ranked above holds. When no free module has the effect asked for, the results say so.
 - **Re-optimize presets leaves alone the pieces of every preset ranked above**, the ones without a reference hero and the ones it solves later included.
 
+### Optimizer
+- **Buff Enhancement** joins the **Buffs in force** (Context): it doubles the hero's stat buffs, whether ticked there, given by the weapon or
+  the accessory, or carried by the hero's own attacks. What is on the boss doesn't change.
+
 ### Gear
 - **New tab, Sort out** (Gear › Pieces, next to Special Gear): your Chaos reactors and modules sorted into what can be dissolved
   (**Outclassed**, **Weak**, **Extra**), what to **reroll**, and what to **keep**. One group

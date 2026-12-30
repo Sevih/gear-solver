@@ -51,11 +51,12 @@ const ofEffect = (tooltipId: number, slot: "weapon" | "accessory") =>
 describe("the buffs in force", () => {
   it("have the values of the game's own named effects", () => {
     const values = new Map(Object.values(EFFECTS).flat().filter((e) => e.tooltipId !== undefined).map((e) => [e.tooltipId!, e.effect === "marked" ? (e.values[0]! - 1000) / 10 : Math.abs(e.values[0]!) / 10]));
-    for (const b of GIVEN_BUFFS) expect([b.name, values.get(b.tooltipId)]).toEqual([b.name, b.value]);
-    expect(values.size).toBe(GIVEN_BUFFS.length);
+    const named = GIVEN_BUFFS.filter((b) => b.bucket);
+    for (const b of named) expect([b.name, values.get(b.tooltipId)]).toEqual([b.name, b.value]);
+    expect(values.size).toBe(named.length);
   });
   it("count on every build, the sheet unmoved but for the CHC", () => {
-    const off = at({}), on = at(Object.fromEntries(GIVEN_BUFFS.map((b) => [b.key, b.value])));
+    const off = at({}), on = at(Object.fromEntries(GIVEN_BUFFS.filter((b) => b.bucket).map((b) => [b.key, b.value])));
     expect(off.t!.given).toBeUndefined();
     expect(on.f.fight).toMatchObject({ atk: 5200, def: 1500, spd: 130, eff: 200 });
     expect(on.f).toMatchObject({ vsPen: 30, vsCritDmg: 50, vsMarked: 15, vsTargetDef: 50, atk: off.f.atk, critRate: 60, pen: 10 });
@@ -113,6 +114,48 @@ describe("the buffs in force", () => {
   });
 });
 
+describe("Buff Enhancement", () => {
+  const up = { "buff:enhance": 100 };
+  const all = Object.fromEntries(GIVEN_BUFFS.map((b) => [b.key, b.value]));
+  it("doubles the hero's stat buffs, not what is on the boss", () => {
+    const { f } = at(all);
+    expect(f.fight).toMatchObject({ atk: 6400, def: 2000, spd: 160, eff: 300 });
+    expect(f).toMatchObject({ vsPen: 60, vsCritDmg: 100, vsMarked: 15, vsTargetDef: 50, critRate: 100, critRateUncapped: 110 });
+    expect(sheetBuffsOf({ ...up, "buff:chc": 50 })[0]!.value).toBe(100);
+  });
+  it("alone, changes nothing", () => {
+    for (const boss of ["b", null]) {
+      const off = at({}, [], { boss }).r, on = at(up, [], { boss }).r;
+      for (const k of Object.keys(off) as Array<keyof typeof off>) expect(on[k], k).toBeCloseTo(off[k], 8);
+    }
+    expect(at(up, [ofEffect(7, "accessory")]).f.fight).toEqual(at({}).f.fight);
+  });
+  it("doubles a piece's named buff too, and the strongest still counts once", () => {
+    const worn = ofEffect(7, "accessory"), key = gearKeys.named(7);
+    expect(at({ ...up, [key]: 1 }, [worn]).f.fight!.atk).toBe(6400);
+    expect(at({ ...up, [key]: 1, "buff:atk": 30 }, [worn]).f.fight!.atk).toBe(6400);
+    const chc = at({ ...up, [gearKeys.named(11)]: 1, "buff:chc": 50 }, [ofEffect(11, "accessory")]).f;
+    expect(chc.critRateUncapped! + (chc.vsCritRate ?? 0)).toBe(110);
+  });
+  it("leaves the pieces' effects on the boss and those that build up", () => {
+    const on = { [gearKeys.named(17)]: 1, [gearKeys.named(36)]: 1 }, worn = [ofEffect(17, "weapon"), ofEffect(36, "weapon")];
+    expect(at({ ...up, ...on }, worn).r).toEqual(at(on, worn).r);
+    const stacks = Object.keys(EFFECTS).find((id) => EFFECTS[id]!.some((e) => e.effect === "pen" && e.stacks))!, count = { [gearKeys.stacks(stacks)]: 5 };
+    expect(at(count, [piece(stacks, "accessory")]).f.vsPen).toBeGreaterThan(0);
+    expect(at({ ...up, ...count }, [piece(stacks, "accessory")]).f.vsPen).toBe(at(count, [piece(stacks, "accessory")]).f.vsPen);
+  });
+  it("doubles the Increased Penetration an attack carries, not its other PEN nor Skadi's", () => {
+    const kit = (id: string, shared: boolean) => ({ kitPen: [{ id, value: 300, ...(shared ? { shared: true as const } : {}) }] });
+    for (const boss of ["b", null]) {
+      const at60 = at({ "buff:pen": 30, ...up }, [], { boss }).r, own = at(up, [], { boss, kit: kit("k", true) }).r;
+      expect(own.dmg).toBeCloseTo(at60.dmg, 8);
+      expect(own.dmgs).toBeCloseTo(at60.dmgs, 8);
+      expect(at({ ...up, "buff:pen": 30 }, [], { boss, kit: kit("k", true) }).r.dmg).toBeCloseTo(at60.dmg, 8);
+      for (const k of [kit("k", false), kit("2000114_U_2_2", true)]) expect(at(up, [], { boss, kit: k }).r.dmg).toBeCloseTo(at({}, [], { boss, kit: k }).r.dmg, 8);
+    }
+  });
+});
+
 describe("what is stored", () => {
   it("the known buffs at the game's value, the CHC at the one typed", () => {
     expect(readBuffs({ "buff:atk": 1, "buff:chc": 41.4, "buff:spd": 0, "buff:gone": 3, x: "y" })).toEqual({ "buff:atk": 30, "buff:chc": 41 });
@@ -142,6 +185,13 @@ describe("the panel", () => {
     expect(out).toContain("once a boss is picked in Target");
     expect(contextCount(input(null))).toBe(0);
     expect(contextCount(input(null, { "buff:atk": 30, "buff:chc": 41 }))).toBe(2);
+  });
+  it("Buff Enhancement: the values doubled, what it doubles said", () => {
+    const out = html(null, { buffs: { "buff:atk": 30, "buff:chc": 50, "buff:enhance": 100 } });
+    for (const t of ["+60% ATK", "+100% CHC", "Buff Enhancement doubles", "the gear needs none"]) expect(out).toContain(t);
+    expect(out).toContain("+50% CHD");
+    expect(html(null, { buffs: { "buff:atk": 30 } })).not.toContain("Buff Enhancement doubles");
+    expect(readBuffs({ "buff:enhance": 1 })).toEqual({ "buff:enhance": 100 });
   });
   it("the badge counts what is declared, not what the boss is immune to nor what isn't shown", () => {
     const gear = new Map(Object.keys(EFFECTS).filter((id) => EFFECTS[id]!.some((e) => e.tooltipId === 7)).slice(0, 1).map((id) => [id, "Piece"] as const));

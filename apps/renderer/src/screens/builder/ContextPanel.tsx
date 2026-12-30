@@ -14,7 +14,7 @@ import {
 } from "../../lib/solver/target.js";
 import { countsOf, statesOf, type FightCount, type LaunchBuffs } from "../../lib/launchBonus.js";
 import { gearConditionsOf, gearForOthers, type GearCondition } from "../../lib/solver/gearEffects.js";
-import { CHC_BUFF, GIVEN_BUFFS, refuses, withBuff, type DeclaredBuffs, type Immunity } from "../../lib/solver/givenBuffs.js";
+import { CHC_BUFF, GIVEN_BUFFS, enhanced, refuses, valueInForce, withBuff, type DeclaredBuffs, type Immunity } from "../../lib/solver/givenBuffs.js";
 import { Panel } from "./Panel.js";
 import { Choice, Section, TargetNumbers, kindLabel, signed, type Targets } from "./TargetPanel.js";
 
@@ -250,7 +250,7 @@ const IMMUNE = " — this boss is immune";
 
 /** The buffs on the hero and on the boss that every build gets. */
 function BuffsInForce({ buffs, boss, reads, set }: { buffs: DeclaredBuffs | undefined; boss: Immunity; reads: readonly string[]; set: (b: DeclaredBuffs | undefined) => void }) {
-  const chc = buffs?.[CHC_BUFF] ?? 0;
+  const typed = buffs?.[CHC_BUFF] ?? 0, twice = enhanced(buffs), chc = typed * (twice ? 2 : 1);
   return (
     <Section title="Buffs in force">
       <div className="mb-1 text-[10.5px] leading-snug text-white/65">Counted for every build, whoever puts them on: an ally or the hero. The same buff from a weapon or an accessory doesn&apos;t add up.</div>
@@ -261,15 +261,20 @@ function BuffsInForce({ buffs, boss, reads, set }: { buffs: DeclaredBuffs | unde
           return (
             <label key={b.key} className={cx("flex items-center gap-2 text-[11px]", no ? "opacity-50" : "cursor-pointer")}>
               <input type="checkbox" checked={on && !no} disabled={no} onChange={(e) => set(withBuff(buffs, b, e.target.checked))} className="shrink-0 accent-cyan-400" />
-              <span className="min-w-0"><span className="text-white">{on && value !== b.value ? `+${value}% CHC` : b.what}</span> <span className="text-white/65">{b.name}{no && IMMUNE}</span></span>
+              <span className="min-w-0"><span className="text-white">{on ? b.what.replace(String(b.value), String(valueInForce(buffs, b))) : b.what}</span> <span className="text-white/65">{b.name}{no && IMMUNE}</span></span>
             </label>
           );
         })}
       </div>
+      {twice && (
+        <div className="mt-1 text-[10.5px] leading-snug text-cyan-200/90" data-context-enhance="">
+          Buff Enhancement doubles the buffs on the hero: those ticked here, those of the weapon and the accessory, and the Increased Penetration of the hero&apos;s own attacks. Not what is on the boss. The game only doubles the buffs given after it: Demiurge Saeran&apos;s Ultimate gives it before its own DEF and CHD.
+        </div>
+      )}
       {chc > 0 && (
         <div className="mt-1 text-[10.5px] leading-snug text-cyan-200/90" data-context-chc="">
-          {`The CHC shown includes these ${chc}%: the search, your bounds and the Score aim for 100% with them, so the gear only needs ${100 - chc}%. The CP doesn't count them.`}
-          {chc !== CHC_VALUE && ` ${chc}% is what was typed for this hero in Teams: untick then tick for the game's ${CHC_VALUE}%.`}
+          {`The CHC shown includes these ${chc}%: the search, your bounds and the Score aim for 100% with them, so ${chc >= 100 ? "the gear needs none" : `the gear only needs ${100 - chc}%`}. The CP doesn't count them.`}
+          {typed !== CHC_VALUE && ` ${typed}% is what was typed for this hero in Teams: untick then tick for the game's ${CHC_VALUE}%.`}
         </div>
       )}
     </Section>

@@ -200,7 +200,7 @@ pour `reevaluateBuilds`. Une recherche qui trouve quelque chose n'est jamais rel
 Pendant ces relances (`minRescue` comprise), `onProgress` porte `retry` et l'écran le dit (R-528).
 
 **e) Gemmes de la colonne** (sevih, 20/12) — `SolveRequest.column`, `columnGems.ts` : la boucle pose les gemmes selon
-la priorité. Chaque processus reprend ensuite ses 400 meilleurs builds de la colonne (`COLUMN_GEMS_KEPT` ; 20 avant le 30/12 : le résultat dépendait du nombre de processus) et échange
+la priorité. Chaque processus reprend ensuite ses meilleurs builds de la colonne (`columnGemsKept` : 8 000 répartis entre les processus, 400 chacun au moins ; 20 avant le 30/12 : le résultat dépendait du nombre de processus) et échange
 leurs gemmes une à une, chaque fois l'échange qui monte le plus la colonne, tant que le build reste dans les filtres.
 Le résultat porte `gemsFor` et s'ajoute aux mêmes pièces avec les gemmes de la priorité (`buildSig`). Pas de gemme
 DMG RED sans priorité dessus : les EHP ne la comptent que sur des coups normaux.
@@ -544,7 +544,13 @@ Le boss visé (Dimensional Singularity et son EX Buff, World Boss, Guild Raid ; 
     celle d'une pièce (`FinalStats.vsSharedPen`, `Launch.sharedPen`) : avant le 27/12, celle d'une pièce s'y ajoutait.
   - Boss immunisé (`BossTarget.statImmune` contient `ST_DEF`, `immune` contient `BT_MARKING`) : case grisée, rien de compté, l'effet
     d'une pièce compris. `statImmune` absent = compté.
-  - Pas compté : les renforts de buffs (`STAT_BUFF_ENHANCE`). Les nombres « per buff on the hero / team / boss » restent
+  - **Buff Enhancement** (`ENHANCE_BUFF`, sevih 30/12) : double les buffs de stats nommés du héros : ceux cochés ici (CHC de la fiche
+    compris, +100), ceux de l'arme et de l'accessoire (`GearFight.enhanced`), l'Increased Penetration que l'attaque porte
+    (`Launch.enhanced`, sauf Skadi : son buff n'a pas d'infobulle, `UNSEEN`). Jamais la DEF du boss, Marked, ce qui s'empile, ni les
+    PEN et dégâts propres au kit. Le jeu fixe la valeur à la pose : seuls les buffs posés après lui sont doublés. L'ultime de
+    Demiurge Saeran (2000129) le pose en premier, sa DEF et son CHD sont donc doublés. Comparé au calculateur du site
+    (`applyStatEnhance`, 30/12). Celui que Bell Cranel (2000095) a en permanence au palier 8 n'est pas compté tout seul : à cocher.
+  - Les nombres « per buff on the hero / team / boss » restent
     à saisir, buffs cochés compris (l'infobulle le dit).
 - **Forme transformée** (`CharacterDef.form`, Saeran et Luna) : `TargetChoice.form` note le héros avec le kit de la forme
   (`lib/heroKit.ts`), sinon avec le sien ; jamais un mélange. La forme notée est écrite sur les colonnes de dégâts.

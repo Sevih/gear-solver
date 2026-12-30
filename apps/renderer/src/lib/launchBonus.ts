@@ -33,6 +33,9 @@ interface Bonus {
   /** The part of `pen` that is the game's Increased Penetration (`shared`), which
    *  doesn't add up with another one on the hero (`FinalStats.vsSharedPen`). */
   sharedPen?: number;
+  /** What Buff Enhancement adds to `sharedPen`: as much again, for a buff the
+   *  game shows (`UNSEEN`). Counted with `FinalStats.vsEnhanced`. */
+  enhanced?: number;
   /** Added to the damage rate, 1 = +100 %. */
   dmg: number;
   /** Multiplies the hit: 1 but for an advantage the hero's element lacks. */
@@ -204,6 +207,10 @@ type Attacks = Pick<CharacterDef, "bestSkill" | "rotation" | "attackRange">;
 /** Whether `skill` hits every enemy (`attackRange`); unknown: no. */
 const hitsAll = (hero: Partial<Attacks>, skill: LaunchSkill | null): boolean => !!skill && hero.attackRange?.[skill] === "ALL";
 
+/** Increased Penetration the game gives without its icon (no tooltip in its
+ *  tables): Buff Enhancement leaves it alone. Skadi's Burst. */
+const UNSEEN = new Set(["2000114_U_2_2"]);
+
 /** What `buffs` add to one skill, ‰: the entries of one buff (`id`) don't add
  *  up, nor do two Increased Penetration (`shared`) — the strongest stays. */
 function sumOn(skill: LaunchSkill | null, buffs: readonly LaunchBonus[]): number {
@@ -241,9 +248,11 @@ export function launchOf(
       if (b.value > (team.get(b.id)?.[0] ?? -Infinity) * 1000) team.set(b.id, [b.value / 1000, room]);
     }
     const sharedPen = sum(buffs.pen.filter((b) => b.shared)) / 10;
+    const seenPen = sharedPen ? sum(buffs.pen.filter((b) => b.shared && !UNSEEN.has(b.id))) / 10 : 0;
     return {
       pen: sum(buffs.pen) / 10,
       ...(sharedPen ? { sharedPen } : {}),
+      ...(seenPen ? { enhanced: Math.max(0, 2 * seenPen - sharedPen) } : {}),
       dmg: sum(buffs.dmg.filter((b) => !missing(b))) / 1000 + (forced ? target!.forced!.rate : 0),
       mult: forced ? target!.forced!.mult : 1,
       ...(late ? { late } : {}),

@@ -18,7 +18,7 @@
  */
 import type { CharacterDef, GameData, GearEffect, GearPiece } from "@gear-solver/core";
 import { moduleShareOf } from "../dmgRate.js";
-import { refuses, type Immunity } from "./givenBuffs.js";
+import { isHeroBuff, refuses, type Immunity } from "./givenBuffs.js";
 
 /** What a fight against the target hands the composer, by bucket. */
 export type GearLine = { stat: string; value: number };
@@ -90,6 +90,8 @@ export interface GearFight {
   hp?: number; atk?: number; eff?: number;
   /** The boss's. */
   immunity?: Immunity;
+  /** Buff Enhancement is on the hero (`givenBuffs.ts`). */
+  enhanced?: boolean;
 }
 
 /** How many times `e` counts in `fight`: 0 when it doesn't. */
@@ -120,7 +122,7 @@ export function gearEffectLines(piece: Pick<GearPiece, "slot" | "setId" | "break
     if (named) {
       if (refuses(fight.immunity ?? {}, named)) continue;
       // Twice on one piece: the strongest.
-      const stat = namedSlotOf(named, piece.slot), value = namedValue(e, v), had = out.find((l) => l.stat === stat);
+      const stat = namedSlotOf(named, piece.slot), value = namedValue(e, v) * (fight.enhanced && isHeroBuff(named) ? 2 : 1), had = out.find((l) => l.stat === stat);
       if (!had) out.push({ stat, value }); else had.value = Math.max(had.value, value);
       continue;
     }

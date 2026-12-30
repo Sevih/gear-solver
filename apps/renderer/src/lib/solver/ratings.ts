@@ -80,15 +80,19 @@ const RATE_BONUS_CAP = 1000;
 const penMultOf = (def: number, pen: number): number => (TARGET_DEF + 1000) / (def * (1 - Math.min(pen, 100) / 100) + 1000);
 
 /** PEN × damage rate over a turn: each skill hits with its own. */
-function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number, late: number) => number, self = 0, selfUlt = 0, sharedPen = 0): number {
+function turnRate(def: number, pen: number, launch: Launch, rateOf: (dmg: number, late: number) => number, self = 0, selfUlt = 0, sharedPen = 0, enhanced = 0): number {
   let m = 0;
-  for (const t of launch.turn) m += t.share * t.mult * penMultOf(def, pen + ownPen(t, sharedPen)) * rateOf(t.dmg + selfBuffRate(t, self, selfUlt), t.late ?? 0);
+  for (const t of launch.turn) m += t.share * t.mult * penMultOf(def, pen + ownPen(t, sharedPen, enhanced)) * rateOf(t.dmg + selfBuffRate(t, self, selfUlt), t.late ?? 0);
   return m;
 }
 
 /** The PEN an attack adds to a hero who has `on` points of Increased
- *  Penetration already: its own such buff doesn't add up, the strongest counts. */
-const ownPen = (l: Pick<Launch, "pen" | "sharedPen">, on: number): number => l.pen - Math.min(l.sharedPen ?? 0, on);
+ *  Penetration already: its own such buff doesn't add up, the strongest counts.
+ *  With Buff Enhancement on the hero (`enhanced`), its own is doubled first. */
+function ownPen(l: Pick<Launch, "pen" | "sharedPen" | "enhanced">, on: number, enhanced: number): number {
+  const more = enhanced ? l.enhanced ?? 0 : 0;
+  return l.pen + more - Math.min((l.sharedPen ?? 0) + more, on);
+}
 
 /** The stats a fight can change (`FinalStats.fight`). */
 type FightStats = Pick<FinalStats, "atk" | "def" | "hp" | "spd" | "eff">;
@@ -259,12 +263,12 @@ function targetRatings(
   // Marked: the game's ×1.15 on the final damage; Decreased Defense off the boss's.
   const def = target.def * (1 - Math.min(s.vsTargetDef ?? 0, 100) / 100);
   const marked = 1 + (s.vsMarked ?? 0) / 100;
-  const mult = target.final * marked * (launch ? launch.mult : 1) * penMultOf(def, pen + (launch ? ownPen(launch, s.vsSharedPen ?? 0) : 0));
+  const mult = target.final * marked * (launch ? launch.mult : 1) * penMultOf(def, pen + (launch ? ownPen(launch, s.vsSharedPen ?? 0, s.vsEnhanced ?? 0) : 0));
   const stat = dmgStat === "def" ? f.def : dmgStat === "hp" ? f.hp : f.atk;
   const base = stat * mult;
   const late = launch?.late ?? 0;
   const perTurn = (rateOf: (bonus: number, nc: number, late: number) => number) => (launch
-    ? stat * target.final * marked * turnRate(def, pen, launch, (own, l) => rateOf(turn + own, turnNc, l), s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0, s.vsSharedPen ?? 0)
+    ? stat * target.final * marked * turnRate(def, pen, launch, (own, l) => rateOf(turn + own, turnNc, l), s.vsSelfBuffs ?? 0, s.vsSelfUltBuffs ?? 0, s.vsSharedPen ?? 0, s.vsEnhanced ?? 0)
     : base * rateOf(turn, turnNc, 0));
   const hitDot = dotDamage(f, launch, "hit", def, pen, target.dmgRed), turnDot = dotDamage(f, launch, "turn", def, pen, target.dmgRed);
   return {

@@ -10,6 +10,13 @@
  * accessory's; the Increased Penetration an attack carries is held to the same
  * (`FinalStats.vsSharedPen`).
  *
+ * Buff Enhancement (`ENHANCE_BUFF`) doubles the hero's named stat buffs, not
+ * the boss's debuffs: those declared here, those of the pieces
+ * (`gearEffectLines`) and the Increased Penetration an attack carries
+ * (`Launch.enhanced`). The game sets a buff's value when it puts it on: only
+ * those given after it are doubled, in the order of the skill's list. Demiurge
+ * Saeran's Ultimate puts it first, its DEF and CHD after it.
+ *
  * The CHC buff alone also enters the sheet (`sheetBuffsOf`), as a team buff:
  * the bounds, the Score and the gems then aim for 100 % with it, so nothing is
  * spent past the cap. The CP doesn't count it.
@@ -23,7 +30,8 @@ import type { TargetChoice } from "./target.js";
 export interface GivenBuff {
   /** Key in `SolverFilters.buffs`. */
   key: string;
-  bucket: NamedBucket;
+  /** Null: no stat of its own (`ENHANCE_BUFF`). */
+  bucket: NamedBucket | null;
   /** The game's id of the effect, and its standard value, display units. */
   tooltipId: number;
   value: number;
@@ -43,6 +51,7 @@ export const GIVEN_BUFFS: readonly GivenBuff[] = [
   { key: "buff:eff", bucket: "vsNamedEff", tooltipId: 9, value: 100, what: "+100% EFF", name: "Increased Effectiveness", reads: "eff" },
   { key: "buff:bossDef", bucket: "vsTargetDef", tooltipId: 17, value: 50, what: "−50% boss DEF", name: "Decreased Defense on the boss" },
   { key: "buff:marked", bucket: "vsMarked", tooltipId: 36, value: 15, what: "+15% damage", name: "Boss Marked" },
+  { key: "buff:enhance", bucket: null, tooltipId: 92, value: 100, what: "×2 stat buffs", name: "Buff Enhancement" },
 ];
 
 /** The buffs declared, by `GivenBuff.key`: its value. Only the CHC's can differ
@@ -51,6 +60,18 @@ export type DeclaredBuffs = Readonly<Record<string, number>>;
 
 /** Of the CHC buff, the one the sheet counts. */
 export const CHC_BUFF = "buff:chc";
+
+/** Doubles the hero's stat buffs. */
+export const ENHANCE_BUFF = "buff:enhance";
+export const enhanced = (declared: DeclaredBuffs | undefined): boolean => (declared?.[ENHANCE_BUFF] ?? 0) > 0;
+
+/** Whether the named effect of `bucket` is a stat buff of the hero: what Buff
+ *  Enhancement doubles, never what is on the boss. */
+export const isHeroBuff = (bucket: NamedBucket | null): boolean => bucket !== null && bucket !== "vsTargetDef" && bucket !== "vsMarked";
+
+/** What `b` gives as declared, Buff Enhancement counted; 0 when it isn't on. */
+export const valueInForce = (declared: DeclaredBuffs | undefined, b: GivenBuff): number =>
+  (declared?.[b.key] ?? 0) * (isHeroBuff(b.bucket) && enhanced(declared) ? 2 : 1);
 
 /** `declared` with `b` on (at the game's value) or off; undefined for none left. */
 export function withBuff(declared: DeclaredBuffs | undefined, b: GivenBuff, on: boolean): DeclaredBuffs | undefined {
@@ -84,7 +105,7 @@ export function withBuffsRead<F extends { target?: TargetChoice | null; buffs?: 
 
 /** What the declared buffs add to the sheet: the CHC. */
 export function sheetBuffsOf(declared: DeclaredBuffs | undefined): TeamBuff[] {
-  const value = declared?.[CHC_BUFF] ?? 0;
+  const value = (declared?.[CHC_BUFF] ?? 0) * (enhanced(declared) ? 2 : 1);
   return value > 0 ? [{ stat: "critRate", value, percent: true, fromBuff: true, stacks: true }] : [];
 }
 
@@ -95,11 +116,12 @@ export interface Immunity { immune?: readonly string[]; statImmune?: readonly st
 export const refuses = (im: Immunity, bucket: NamedBucket | null): boolean =>
   (bucket === "vsTargetDef" && !!im.statImmune?.includes("ST_DEF")) || (bucket === "vsMarked" && !!im.immune?.includes("BT_MARKING"));
 
-export type GivenBuffs = Partial<Record<NamedBucket, number>>;
+/** `enhanced`: Buff Enhancement is on the hero, counted in the values already. */
+export type GivenBuffs = Partial<Record<NamedBucket, number>> & { enhanced?: true };
 
 /** The buffs declared that hold against a boss with `im`; undefined for none. */
 export function givenBuffsOf(declared: DeclaredBuffs | undefined, im: Immunity = {}): GivenBuffs | undefined {
-  const out: GivenBuffs = {};
-  for (const b of GIVEN_BUFFS) if ((declared?.[b.key] ?? 0) > 0 && !refuses(im, b.bucket)) out[b.bucket] = declared![b.key]!;
+  const out: GivenBuffs = enhanced(declared) ? { enhanced: true } : {};
+  for (const b of GIVEN_BUFFS) if (b.bucket && (declared?.[b.key] ?? 0) > 0 && !refuses(im, b.bucket)) out[b.bucket] = valueInForce(declared, b);
   return Object.keys(out).length > 0 ? out : undefined;
 }

@@ -56,6 +56,8 @@ export interface FinalStats {
   /** The part of `vsPen` that is the game's Increased Penetration: the one an
    *  attack carries (`Launch.sharedPen`) doesn't add to it. */
   vsSharedPen?: number;
+  /** 1: Buff Enhancement doubles the one an attack carries (`Launch.enhanced`). */
+  vsEnhanced?: number;
   /** The buffs the weapon and the accessory put on when an attack starts, and
    *  when the Ultimate does (`target.ts` `launchBuffLines`). */
   vsSelfBuffs?: number;
@@ -762,6 +764,7 @@ export function finalStatsFromBucketArray(baseline: FinalStatsBaseline, scaling:
   }
   const sharedPen = named("vsNamedPen", BP_NAMED.pen);
   if (sharedPen) out.vsSharedPen = sharedPen;
+  if (given?.enhanced) out.vsEnhanced = 1;
   for (const [k, i] of BP_NOCRIT) if (b[i]) out[k] = b[i]!;
   for (const [k, i] of BP_TARGET) { const v = named(k, i); if (v) out[k] = v; }
   if (b[BP_SELF.all]) out.vsSelfBuffs = b[BP_SELF.all]!;
