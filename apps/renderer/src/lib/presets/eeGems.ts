@@ -116,11 +116,12 @@ export function bestEeGemsFor(heroUid: string, presetPieces: readonly GearPiece[
     const chc = sheet ? sheet.finalStats.critRateUncapped ?? sheet.finalStats.critRate : 0;
     for (const one of sets) picks.push(allocateGemsServingMins(scored, 0, slots, [...chcNeed, ...one], chc).alloc.ee);
   }
+  const serves = new Set(scored.filter((g) => needs.some((n) => n.key === (STAT_TO_PRIORITY[g.stat] ?? g.stat))).map((g) => g.id));
   const rated = (gems: readonly number[]) => { const e = read(gems); return { gems, ...answered(needs, e), score: e?.score ?? null }; };
   const today = rated(socketed);
   let best = today;
   for (const pick of picks) {
-    const p = rated(alignToSockets(pick, socketed));
+    const p = rated(alignToSockets(pick, socketed, options.needs ? (id) => serves.has(id) : undefined));
     const better = Math.abs(p.chcShort - best.chcShort) > 1e-6 ? p.chcShort < best.chcShort : p.met !== best.met ? p.met > best.met
       : p.score != null && best.score != null && p.score > best.score + 1e-9;
     if (better) best = p;
@@ -168,8 +169,10 @@ export function eeGemProposals(lines: readonly EeGemLine[]): Map<string, EeGems 
 /** `wanted` reordered so a gem already in a socket stays there (the fewest
  *  worklist lines), the others filling the remaining sockets in pick order. A
  *  socket the pick leaves empty keeps what it holds — the game never removes a
- *  gem by itself, and the worklist doesn't queue a removal. */
-export function alignToSockets(wanted: readonly number[], socketed: readonly number[]): number[] {
+ *  gem by itself, and the worklist doesn't queue a removal. `keep` (an
+ *  associated hero's EE, R-614): the empty sockets take the picks first, then
+ *  those whose gem it doesn't name; without it, in the sockets' order. */
+export function alignToSockets(wanted: readonly number[], socketed: readonly number[], keep?: (id: number) => boolean): number[] {
   const left = new Map<number, number>();
   for (const id of wanted) if (id) left.set(id, (left.get(id) ?? 0) + 1);
   const out = wanted.map(() => 0);
@@ -186,5 +189,11 @@ export function alignToSockets(wanted: readonly number[], socketed: readonly num
     if (n > 0) left.set(id, n - 1);
     return n > 0;
   });
-  return out.map((id, i) => id || rest.shift() || (socketed[i] ?? 0));
+  const open = out.flatMap((id, i) => (id ? [] : [i]));
+  if (keep) {
+    const cost = (i: number) => { const s = socketed[i] ?? 0; return !s ? 0 : keep(s) ? 2 : 1; };
+    open.sort((a, b) => cost(a) - cost(b) || a - b);
+  }
+  rest.forEach((id, k) => { out[open[k]!] = id; });
+  return out.map((id, i) => id || (socketed[i] ?? 0));
 }

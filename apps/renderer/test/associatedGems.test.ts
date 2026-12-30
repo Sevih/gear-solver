@@ -103,6 +103,21 @@ describe("bestEeGemsFor with needs", () => {
     expect(count(bestEeGemsFor("A", OUTFIT, world({ [CRC6]: 5 }, { A: { priority: null } }).ctx, 1, { needs })!.ee, CRC6)).toBe(2);
   });
 
+  it("the empty sockets first; a gem in place gives way only when none is left, not one a need asks for (R-614)", () => {
+    const HP6 = 15048;
+    const socketed = (gems: number[], ask = needs) => {
+      const w = world({ [CRC6]: 5 }, { A: { priority: null } });
+      const gear = GEAR.map((g) => (g.uid === "eeA" ? piece("exclusive", "eeA", "A", gems) : g));
+      const ctx = { ...w.ctx, inventory: { ...w.ctx.inventory, gear } };
+      return bestEeGemsFor("A", OUTFIT, ctx, 1, { needs: ask })!.ee;
+    };
+    expect(socketed([ATK6, 0, 0, 0, 0])).toEqual([ATK6, CRC6, CRC6, 0, 0]);
+    expect(socketed([ATK6, ATK6, 0, 0, 0])).toEqual([ATK6, ATK6, CRC6, CRC6, 0]);
+    expect(socketed([0, 0, 0, ATK6, ATK6])).toEqual([CRC6, CRC6, 0, ATK6, ATK6]);
+    expect(socketed([ATK6, ATK6, ATK6, ATK6, 0])).toEqual([CRC6, ATK6, ATK6, ATK6, CRC6]);
+    expect(socketed([HP6, ATK6, ATK6, ATK6, ATK6], [...needs, { key: "hp", min: 1e6 }])).toEqual([HP6, CRC6, CRC6, ATK6, ATK6]);
+  });
+
   it("the gems kept for the Talisman count", () => {
     const { ctx } = world({ [CRC6]: 5 });
     expect(bestEeGemsFor("A", OUTFIT, ctx, 1, { needs, talisman: [CRC6, CRC6, 0, 0, 0] })).toBeNull();
