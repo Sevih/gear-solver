@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.13.0] — 2026-12-30
+
 ### Presets
 - **Re-optimize presets: try another weapon without leaving the pass.** **Change what it requires…** opens the weapon, accessory,
   Talisman and set filters of the preset on screen, then solves it again. On Apply the preset keeps the new filters for its next
