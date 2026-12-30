@@ -550,8 +550,8 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   keeps its pieces for the presets after it; **Skip** leaves the preset as it is and keeps its pieces.
   **Change what it requires…** opens the Optimizer's Unique gear, Sets and Chaos panels on the preset at hand: pick another
   weapon, accessory, Talisman, set or Chaos effect, then **Solve again** — the pass stays where it is, and the outfit found shows even
-  when it does worse than today's. **Back to its own filters** undoes it. The filters kept for the preset change only if
-  you tick **On Apply, keep these filters for this preset's next solves**.
+  when it does worse than today's. **Back to its own filters** undoes it. On **Apply**, those filters become the preset's own:
+  untick **On Apply, keep these filters for this preset's next solves** to use them this once (ticked again at the next preset).
   **Gems**: the window lists those of the new outfit. The game keeps none in a preset, so **Apply** makes the app
   remember them for that preset and its reference hero: its card shows them (*Preset gems*), scores the preset with them
   and **+ Worklist** queues them, and the next pass counts them in *Before*. They hold as long as the preset has the

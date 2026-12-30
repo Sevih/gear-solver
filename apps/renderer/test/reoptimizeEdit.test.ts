@@ -92,11 +92,11 @@ describe("the window", () => {
   const inventory = { gear: [piece("w1", "weapon"), piece("w2", "weapon")], characters: [], presets: [] } as unknown as Inventory;
   const row = { preset: { num: 1, name: "Dianne" }, presentPieces: [inventory.gear[0]], pieces: [], chaosPieces: [], wearerUids: [], missingCount: 0, sharedCount: 0, empty: false } as unknown as PresetRow;
   const ctx = { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext;
-  const render = (over: Partial<ReoptimizeOutcome>) => renderToStaticMarkup(createElement(ReoptimizeWindow, {
+  const render = (over: Partial<ReoptimizeOutcome>, keepFilters = true) => renderToStaticMarkup(createElement(ReoptimizeWindow, {
     game: null, hero: () => null,
     hook: {
       runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {}, onRetry: () => {}, onKeepFilters: () => {},
-      pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: build("w2"), reason: null, lost: [], sameHero: false, ...over }, records: [], queued: [], stopping: false, rows: [row], ctx },
+      pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: build("w2"), reason: null, lost: [], sameHero: false, ...over }, records: [], queued: [], stopping: false, keepFilters, rows: [row], ctx },
     } satisfies ReoptimizeHook,
   }));
 
@@ -106,12 +106,13 @@ describe("the window", () => {
     expect(render({ sameHero: true, build: null })).not.toContain("Change what it requires…");
   });
 
-  it("solved with changed filters: said, « Your filters » gone, keeping them is asked and off", () => {
+  it("solved with changed filters: said, « Your filters » gone, keeping them is asked, on unless unticked", () => {
     const html = render({ asked: wanting("other"), edited: true });
     expect(html).toContain("data-reoptimize-edited");
     expect(html).not.toContain("data-reoptimize-kept");
     expect(html).toContain("Back to its own filters");
-    expect(html).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*>\s*On Apply, keep these filters/);
+    expect(html).toMatch(/<input type="checkbox"[^>]*checked[^>]*>\s*On Apply, keep these filters/);
+    expect(render({ asked: wanting("other"), edited: true }, false)).toMatch(/<input type="checkbox"(?![^>]*checked)[^>]*>\s*On Apply, keep these filters/);
     expect(render({ asked: wanting("own") })).not.toContain("On Apply, keep these filters");
   });
 });
@@ -131,7 +132,7 @@ describe("the reactor and the module, before and after", () => {
       game: null, hero: () => null,
       hook: {
         runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {},
-        pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: { ...build("w1"), chaosUids: [next.uid] }, reason: null, lost: [], sameHero: false, ...over }, records: [], queued: [], stopping: false, rows: [row], ctx: { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext },
+        pass: { targets: [target], index: 0, phase: "deciding", current: { ...target, priority: {}, build: { ...build("w1"), chaosUids: [next.uid] }, reason: null, lost: [], sameHero: false, ...over }, records: [], queued: [], stopping: false, keepFilters: true, rows: [row], ctx: { inventory, game: null, heroes: new Map(), savedBuilds: {} } as PresetEvalContext },
       } satisfies ReoptimizeHook,
     })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replaceAll("&#x27;", "'");
   };

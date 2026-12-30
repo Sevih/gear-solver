@@ -50,8 +50,8 @@ export interface ReoptimizeState {
   queued: readonly number[];
   stopping: boolean;
   /** The preset at hand was solved with filters changed in the window: Apply
-   *  keeps them for it. */
-  keepFilters?: boolean;
+   *  keeps them for it. On again at each preset (sevih, 30/12). */
+  keepFilters: boolean;
   /** The presets and the evaluation the pass works on — the inventory as it
    *  was when it started: the window reads them, so what it shows is what
    *  the pass weighed (R-161). */
@@ -98,7 +98,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
   // The pass reads the inputs as they are when it starts.
   const inputs = useRef(input);
   useLayoutEffect(() => { inputs.current = input; });
-  const keepFiltersRef = useRef(false);
+  const keepFiltersRef = useRef(true);
   const setKeepFilters = useCallback((on: boolean) => {
     keepFiltersRef.current = on;
     setPass((p) => (p ? { ...p, keepFilters: on } : p));
@@ -134,7 +134,7 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
     }
     runningRef.current = true;
     stopRef.current = false;
-    keepFiltersRef.current = false;
+    keepFiltersRef.current = true;
     setRunId((n) => n + 1);
     const rowOf = new Map(rows.map((r) => [presetId(r.preset), r]));
     const excluded = new Set(excludedPieces);
@@ -146,11 +146,11 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
       inventory, game, savedBuilds, worklistClaims,
       heroes: heroBases(inventory, game, userGeasLevels, userCodexLevel, (uid) => priorityOf(uid, { heroFilters, savedBuilds })),
     });
-    setPass({ targets, index: 0, phase: "solving", current: null, records: [], queued: [], stopping: false, rows, ctx: evalCtx });
+    setPass({ targets, index: 0, phase: "solving", current: null, records: [], queued: [], stopping: false, keepFilters: true, rows, ctx: evalCtx });
     const defaults = filterDefaults(defaultReforgeMode, defaultRerollPotential);
     const talismanFamily = talismanFamilyKeys(game.equipment);
     /** What an applied preset keeps in the app, once its outfit is on its way:
-     *  its gems, and the filters changed in the window when asked to. */
+     *  its gems, and the filters changed in the window unless told not to. */
     const remember = (o: ReoptimizeOutcome) => {
       const preset = presetOf.get(o.presetNum);
       if (!preset) return;
@@ -224,8 +224,8 @@ export function useReoptimizePresets(input: ReoptimizeInput) {
           shouldStop: () => stopRef.current,
           onStart: (_t, index) => setPass((p) => (p ? { ...p, index, phase: "solving", current: null } : p)),
           onDone: (rec) => {
-            keepFiltersRef.current = false;
-            setPass((p) => (p ? { ...p, records: [...p.records, rec], keepFilters: false } : p));
+            keepFiltersRef.current = true;
+            setPass((p) => (p ? { ...p, records: [...p.records, rec], keepFilters: true } : p));
           },
         });
       } finally {

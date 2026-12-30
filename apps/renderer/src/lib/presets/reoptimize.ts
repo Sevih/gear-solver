@@ -49,8 +49,8 @@
  *   was applied stays in the Worklist.
  * - Another weapon, accessory or set (sevih, 29/12): on the preset at hand the
  *   player changes the filters (`asked`) and has it solved again (`retry`),
- *   without leaving the pass. The filters kept for the preset change only when
- *   the player says so (`useReoptimizePresets`).
+ *   without leaving the pass. Applied, they become the filters kept for the
+ *   preset, unless the player unticks it (`useReoptimizePresets`).
  *
  * Nothing is written to the game: the preset itself is saved again in-game
  * by the player.

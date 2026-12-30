@@ -118,7 +118,7 @@ describe("the window", () => {
     game: null, hero: () => null,
     hook: {
       runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {},
-      pass: { targets: [target], index: 0, phase: "deciding", current: o, records: [], queued: [], stopping: false, rows: [row], ctx },
+      pass: { targets: [target], index: 0, phase: "deciding", current: o, records: [], queued: [], stopping: false, keepFilters: true, rows: [row], ctx },
     } satisfies ReoptimizeHook,
   }));
   const RECOMMENDED = /bg-cyan-400[^"]*"[^>]*>Apply — to the Worklist/;
@@ -155,7 +155,7 @@ describe("the window", () => {
       game: GAME, hero: () => null,
       hook: {
         runId: 1, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {},
-        pass: { targets: [target], index: 0, phase: "deciding", current: o, records: [], queued: [], stopping: false, rows: [presetRow], ctx: real },
+        pass: { targets: [target], index: 0, phase: "deciding", current: o, records: [], queued: [], stopping: false, keepFilters: true, rows: [presetRow], ctx: real },
       } satisfies ReoptimizeHook,
     }));
 

@@ -14,8 +14,8 @@
 
 ### Presets
 - **Re-optimize presets: try another weapon without leaving the pass.** **Change what it requires…** opens the weapon, accessory,
-  Talisman and set filters of the preset on screen, then solves it again. Your saved filters for that preset stay as they are,
-  unless you tick the box to keep the new ones.
+  Talisman and set filters of the preset on screen, then solves it again. On Apply the preset keeps the new filters for its next
+  solves; untick the box to use them this once.
 - **Re-optimize presets picks the Chaos reactor and module too**, like the Optimizer. One already taken by an earlier preset, or
   marked "Never use", is left out. Apply adds them to the Worklist with the rest. The window, now wider, shows the reactor's lines
   and the module's effect before and after, each with its rank, and reminds you to move the Astral Prisms of a replaced one.

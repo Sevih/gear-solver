@@ -368,7 +368,7 @@ describe("the window (sevih 16/12: gear in the game's 5 × 2 grid, stats below, 
     return renderToStaticMarkup(createElement(ReoptimizeWindow, { hook, game: null, hero }));
   };
   // R-161: the window reads the pass's own presets and evaluation.
-  const state = (extra: Partial<ReoptimizeState>): ReoptimizeState => ({ targets, index: 0, phase: "deciding", current: null, records: [], queued: [], stopping: false, rows, ctx, ...extra });
+  const state = (extra: Partial<ReoptimizeState>): ReoptimizeState => ({ targets, index: 0, phase: "deciding", current: null, records: [], queued: [], stopping: false, keepFilters: true, rows, ctx, ...extra });
 
   it("says which presets were solved with their kept filters, at the step and in the summary (R-200)", () => {
     const tags = (html: string) => (html.match(/data-reoptimize-kept/g) ?? []).length;

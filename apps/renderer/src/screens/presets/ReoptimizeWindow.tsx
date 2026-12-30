@@ -229,7 +229,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
       )}
       {o.edited && hook.onKeepFilters && (
         <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-200" title="Off: these filters count for this pass only, and the preset keeps the ones it had">
-          <input type="checkbox" checked={hook.pass?.keepFilters ?? false} onChange={(e) => hook.onKeepFilters?.(e.target.checked)} className="h-3.5 w-3.5 accent-cyan-400" />
+          <input type="checkbox" checked={hook.pass?.keepFilters ?? true} onChange={(e) => hook.onKeepFilters?.(e.target.checked)} className="h-3.5 w-3.5 accent-cyan-400" />
           On Apply, keep these filters for this preset&apos;s next solves
         </label>
       )}
