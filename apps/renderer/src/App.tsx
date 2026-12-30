@@ -160,7 +160,7 @@ export function App() {
   const [heroFilters, setHeroFilters] = useStored<HeroFiltersMap>(loadHeroFilters, persistHeroFilters, onDataPruned);
   // The same for each preset optimized (`gs.solver.presetFilters`): apart from
   // the hero's own, read by the Presets tab and the Re-optimize pass.
-  const [presetGems, setPresetGems] = useStored<PresetGemsMap>(loadPresetGems, persistPresetGems);
+  const [keptGems, setPresetGems] = useStored<PresetGemsMap>(loadPresetGems, persistPresetGems);
   const [presetFilters, setPresetFilters] = useStored<PresetFiltersMap>(loadPresetFilters, persistPresetFilters, onDataPruned);
   const [status, setStatus] = useState("");
   // Floating notices for what changes out of sight (see design/Toast.tsx).
@@ -308,6 +308,8 @@ export function App() {
   useRankDefaults({ inventory: inv, presetRank: ownPresetRank, onPresetRankChange: setOwnPresetRank, setPresetRules, setPresetHeroes });
   // The presets' pieces with their ranks, for the solver.
   const gemHoldInput = useMemo(() => (inv ? { inventory: inv, rank: presetRank, presetHeroes, references: presetReferences(presetRows(inv), presetHeroes, inv, game) } : null), [inv, presetRank, presetHeroes, game]);
+  // No copy promised twice, whatever was written before that rule or changed in the game since.
+  const presetGems = useMemo(() => (gemHoldInput ? settlePresetGems({ ...gemHoldInput, kept: keptGems }) : keptGems), [gemHoldInput, keptGems]);
   const solverPresetHolds = useMemo(() => (gemHoldInput
     ? { ...presetHolds(gemHoldInput.inventory, gemHoldInput.rank, gemHoldInput.references), gems: presetGemHolds({ ...gemHoldInput, kept: presetGems }) }
     : undefined), [gemHoldInput, presetGems]);
