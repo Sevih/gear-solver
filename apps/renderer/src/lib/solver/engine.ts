@@ -57,6 +57,7 @@ import { dmgRatesOf, type DmgRate } from "../dmgRate.js";
 import { dmgSkillFactor, turnSkillFactor } from "../dmgSkill.js";
 import { steeringPriority, type ColumnRef, type PoolSizes, type SetPlan, type SolveBuild, type SolveMode, type SolveRequest } from "./types.js";
 import { allSetsComplete, armorSetWhitelist, setsFeasible } from "./setPlans.js";
+import { ownEe } from "../heroes/ownEe.js";
 import { gemMemoLimitOf, ServedGemMemo } from "./servedGemMemo.js";
 import { hasPriority } from "../heroPriority/weights.js";
 import { projectPieceForReforge, type ReforgeTickWeights, reforgeTickWeights } from "./reforgeProjection.js";
@@ -274,7 +275,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   // Slots the hero leaves empty (`options.emptySlots`): no EE, no Chaos piece
   // there, and a gear slot's pool is the empty piece alone (below).
   const emptySlots = new Set(filters.options.emptySlots ?? []);
-  const wornEe = emptySlots.has("exclusive") ? null : inv.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
+  const wornEe = emptySlots.has("exclusive") ? null : ownEe(inv, heroUid);
   // Aimed at a preset: what the presets above it hold (sevih, 30/12).
   const heldGems = req.targetPresetNum != null && req.presetHolds?.gems ? heldGemsAgainst(req.presetHolds.gems, req.presetHolds.rank, req.targetPresetNum) : null;
   const heldEeGems = wornEe ? req.heldEeGems ?? heldGems?.find((h) => h.uid === wornEe.uid)?.gems : undefined;
@@ -450,7 +451,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const reroll = filters.options.rerollPotential ?? false;
   if ((reforgeMode !== "disable" || reroll) && !filters.options.onlyMaxed) {
     if (reforgeMode !== "disable" && !prioritized) {
-      const equippedNow = inv.gear.filter((g) => g.equippedBy === heroUid);
+      const equippedNow = inv.gear.filter((g) => g.equippedBy === heroUid || g.uid === ee?.uid);
       reforgeWeights = reforgeTickWeights(
         composed.noGearStats, composed.scaling, equippedNow, game,
         makeCpEvaluator({ showUIStar: starMeta.showUIStar, starPlus: starMeta.starPlus, skills, ee, fused: starMeta.fused }),
@@ -495,7 +496,7 @@ export function precomputeContext(req: SolveRequest): PrecomputedSolveContext {
   const pooled = new Map(Object.values(pools).flatMap((pool) => pool.map((p) => [p.uid, p] as const)));
   const refOutfit = (refUids
     ? inv.gear.filter((g) => refUids.has(g.uid)).map((g) => pooled.get(g.uid) ?? g)
-    : inv.gear.filter((g) => g.equippedBy === heroUid)).map((g) => (ee && g.uid === ee.uid ? ee : g));
+    : inv.gear.filter((g) => g.equippedBy === heroUid || g.uid === ee?.uid)).map((g) => (ee && g.uid === ee.uid ? ee : g));
   const refGemIds = cpRef ? [...cpRef.gemAllocation.talisman, ...(heldEeGems ? [] : cpRef.gemAllocation.ee)].filter((id) => id) : [];
   const refGems = refGemIds.length > 0 ? gemDeltaOf(refGemIds, game) : undefined;
   const withoutReactor = refOutfit.filter((g) => g.slot !== "chaosReactor");
@@ -1858,9 +1859,9 @@ export async function reevaluateBuilds(req: SolveRequest, builds: readonly Solve
  *  target, buffs, projection), the pieces kept: the build pinned for Compare,
  *  after a solve with other filters. `outside`: those filters rule it out — a
  *  piece they leave out, a set, a bound; it is scored all the same. The EE is
- *  the one the hero wears. Null when a piece is gone from the inventory. */
+ *  the hero's own (`ownEe`). Null when a piece is gone from the inventory. */
 export async function rateBuild(req: SolveRequest, build: SolveBuild): Promise<{ build: SolveBuild; outside: boolean } | null> {
-  const ee = req.inventory.gear.find((g) => g.slot === "exclusive" && g.equippedBy === req.heroUid && !build.emptySlots?.includes("exclusive"));
+  const ee = build.emptySlots?.includes("exclusive") ? null : ownEe(req.inventory, req.heroUid);
   const pieceUids = [...build.pieceUids.slice(0, 6), ...(ee ? [ee.uid] : []), build.pieceUids[build.pieceUids.length - 1]!];
   const { cpRef: _cpRef, minReactor, gemsFor, ...rest } = build;
   const own: SolveBuild = { ...rest, pieceUids, ...(gemsFor && req.mode === "score" ? { gemsFor } : {}) };

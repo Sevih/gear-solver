@@ -17,6 +17,7 @@
  */
 import { debuffDmgOf, isDebuffDmg, type TargetHero } from "../solver/target.js";
 import { effectiveCharacter, resolveOption, type Character, type CharactersTable, type GearPiece, type StatType, type TeamPassive } from "@gear-solver/core";
+import { ownEes } from "../heroes/ownEe.js";
 import type { MinMax } from "../solver/builderFilters.js";
 import { buildPieces, type Team, type TeamMember, type TeamTalismanBuff } from "./teams.js";
 
@@ -82,9 +83,9 @@ export function activeTeamPassives(
 }
 
 /** The EE a member brings: none when their retained build leaves the slot empty
- *  on purpose (`emptySlots`), the one of that build, else the one they wear (no
+ *  on purpose (`emptySlots`), the one of that build, else their own (no
  *  build, or a build that doesn't say: a saved lineup the game kept in part, an
- *  EE gone since). `solved` (the member being solved): the one they wear, the only one a
+ *  EE gone since). `solved` (the member being solved): their own, the only one a
  *  solve takes, unless their filters leave its slot empty. */
 function eeOf(m: TeamMember, solved: boolean, pieces: ReadonlyMap<string, GearPiece>, worn: ReadonlyMap<string, GearPiece>): GearPiece | null {
   if (solved) return m.filters.options.emptySlots?.includes("exclusive") ? null : worn.get(m.heroUid) ?? null;
@@ -104,7 +105,7 @@ export function teamPassivesReader(
 ): TeamPassivesOf {
   const heroes = new Map(inventory.characters.map((c) => [c.uid, c]));
   const pieces = new Map(inventory.gear.map((g) => [g.uid, g]));
-  const worn = new Map(inventory.gear.flatMap((g) => (g.slot === "exclusive" && g.equippedBy ? [[g.equippedBy, g] as const] : [])));
+  const worn = ownEes(inventory);
   return (team, heroUid) => {
     const receiver = heroes.get(heroUid);
     const me = receiver ? effectiveCharacter(receiver, characters).def : null;

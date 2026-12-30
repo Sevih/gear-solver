@@ -10,6 +10,7 @@
  * Pure: the screen wraps the lines into a `WorklistEntry`.
  */
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
+import { ownEe } from "../heroes/ownEe.js";
 import { diffBuildVsLoadout } from "../buildDiff.js";
 import { worklistChangesFor } from "../worklist/changes.js";
 import type { WorklistChange } from "../storage/worklist.js";
@@ -33,10 +34,9 @@ export function presetWorklistFor(
 ): PresetWorklist {
   const pieceByUid = new Map<string, GearPiece>(inventory.gear.map((g) => [g.uid, g]));
   const uids = presetOutfit(row).map((p) => p.uid);
-  // The hero's EE joins the diff for its gem lines only — it is worn, so it
-  // never makes a piece line.
-  const ee = inventory.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid);
-  if (ee && gems?.ee) uids.push(ee.uid);
+  // The hero's EE joins the diff for its gem lines; a piece line when it is in the bag.
+  const ee = ownEe(inventory, heroUid);
+  if (ee && (gems?.ee || !ee.equippedBy)) uids.push(ee.uid);
   const changes = worklistChangesFor(
     diffBuildVsLoadout(uids, heroUid, pieceByUid),
     { talisman: [...(gems?.talisman ?? [])], ee: [...(gems?.ee ?? [])] },

@@ -17,6 +17,7 @@
  * Pure: the screen builds the context (`heroBases` composes each hero once).
  */
 import type { PresetHolds } from "./presetHolds.js";
+import { ownEe, ownEes, type EeInventory } from "../heroes/ownEe.js";
 import { heroKitOf, type HeroKit } from "../heroKit.js";
 import { launchOf, type Launch, type LaunchBuffs } from "../launchBonus.js";
 import { sheetBuffsOf, type DeclaredBuffs } from "../solver/givenBuffs.js";
@@ -98,19 +99,17 @@ export interface GearIndex {
   chaosOf: ReadonlyMap<string, readonly GearPiece[]>;
 }
 
-export function gearIndexOf(inventory: Pick<Inventory, "gear">): GearIndex {
+export function gearIndexOf(inventory: EeInventory): GearIndex {
   const byUid = new Map<string, GearPiece>();
   const pos = new Map<string, number>();
-  const eeOf = new Map<string, GearPiece>();
   const chaosOf = new Map<string, GearPiece[]>();
   inventory.gear.forEach((g, i) => {
     byUid.set(g.uid, g);
     pos.set(g.uid, i);
     if (!g.equippedBy) return;
-    if (g.slot === "exclusive" && !eeOf.has(g.equippedBy)) eeOf.set(g.equippedBy, g);
     if (isChaosSlot(g.slot)) chaosOf.set(g.equippedBy, [...(chaosOf.get(g.equippedBy) ?? []), g]);
   });
-  return { byUid, pos, eeOf, chaosOf };
+  return { byUid, pos, eeOf: ownEes(inventory), chaosOf };
 }
 
 /** `ctx` with its gear indexed (`gearIndexOf`), once for many reads. */
@@ -194,10 +193,10 @@ function indexedPieces(heroUid: string, uids: ReadonlySet<string>, index: GearIn
   return out.sort((a, b) => index.pos.get(a.uid)! - index.pos.get(b.uid)!);
 }
 
-/** The hero's own EE — the one they wear today. */
+/** The hero's own EE: the one they wear, else theirs in the bag (`ownEe`). */
 export function eeOf(heroUid: string, ctx: PresetEvalContext): GearPiece | null {
   if (ctx.gearIndex) return ctx.gearIndex.eeOf.get(heroUid) ?? null;
-  return ctx.inventory.gear.find((g) => g.slot === "exclusive" && g.equippedBy === heroUid) ?? null;
+  return ownEe(ctx.inventory, heroUid);
 }
 
 /** Gems per gem-bearing slot (OptionIDs, 0 = empty) — a `SolveBuild.gemAllocation`,

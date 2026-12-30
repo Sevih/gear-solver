@@ -15,6 +15,7 @@
  * Pure, and plain JSON: the list rides in the solve request (`PresetHolds.gems`).
  */
 import type { GearPiece, Inventory } from "@gear-solver/core";
+import { ownEes } from "../heroes/ownEe.js";
 import { isLowerPriority, rankOrder } from "../storage/rankPriority.js";
 import type { PresetRank } from "../storage/presetPriority.js";
 import { presetFiltersKey } from "../storage/presetFilters.js";
@@ -35,7 +36,7 @@ export interface HeldGems {
 }
 
 export interface PresetGemInput {
-  inventory: Pick<Inventory, "gear" | "presets" | "looseGems">;
+  inventory: Pick<Inventory, "gear" | "presets" | "looseGems"> & Partial<Pick<Inventory, "characters">>;
   rank: PresetRank;
   presetHeroes: PresetHeroesMap;
   /** Preset id → its reference hero (`presetReferences`). */
@@ -71,7 +72,7 @@ export const withSocketed = (gems: readonly number[], piece: Pick<GearPiece, "ge
  *  presets hold is in it twice (`heldGemsAgainst`). */
 export function presetGemHolds({ inventory, rank, presetHeroes, references, kept }: PresetGemInput): HeldGems[] {
   const byUid = new Map(inventory.gear.filter((g) => g.slot === "ooparts" || g.slot === "exclusive").map((g) => [g.uid, g] as const));
-  const eeOf = new Map([...byUid.values()].flatMap((g) => (g.slot === "exclusive" && g.equippedBy ? [[g.equippedBy, g] as const] : [])));
+  const eeOf = ownEes(inventory);
   const order = [...inventory.presets].sort((a, b) => rankOrder(rank, String(presetId(a))) - rankOrder(rank, String(presetId(b))));
   return order.flatMap((p) => {
     const preset = presetId(p);

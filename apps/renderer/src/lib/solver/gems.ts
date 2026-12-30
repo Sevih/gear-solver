@@ -20,6 +20,7 @@
  */
 import type { GameData, GearPiece, Inventory } from "@gear-solver/core";
 import { DEFAULT_RULES, gemSlotsAt, resolveStat, type GameRules } from "@gear-solver/core";
+import { ownEe } from "../heroes/ownEe.js";
 import { ROLL_NORMS, STAT_TO_PRIORITY } from "./ratings.js";
 import { isLowerPriority, type HeroPriority } from "../storage/heroPriority.js";
 import type { EquippedScope } from "./types.js";
@@ -81,11 +82,12 @@ export interface GemPoolOptions {
  *  unticked "Include gear equipped on other heroes". */
 export function buildGemPool(inv: Inventory, opts: GemPoolOptions): Map<number, number> {
   const pool = new Map<number, number>();
+  const own = ownEe(inv, opts.heroUid)?.uid;
   const low = (id: number) => !inv.gemsAnyLevel && isLowGem(id, opts.gems);
   for (const [id, n] of Object.entries(inv.looseGems ?? {})) if (n > 0 && !low(Number(id))) pool.set(Number(id), n);
   for (const g of inv.gear) {
     if (g.slot !== "ooparts" && g.slot !== "exclusive") continue;
-    if (opts.reservedPieceUids?.has(g.uid) && !(g.slot === "exclusive" && g.equippedBy === opts.heroUid)) continue;
+    if (opts.reservedPieceUids?.has(g.uid) && g.uid !== own) continue;
     // Owned by another hero — physically equipped or worklist-claimed — gated
     // like the piece pool. Selected hero is exempt (the user might tick
     // himself; that shouldn't drop his own gems).

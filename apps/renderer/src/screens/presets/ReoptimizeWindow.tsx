@@ -23,13 +23,14 @@ import { cx } from "../../design/cx.js";
 import { RuleHelp } from "../../design/RuleHelp.js";
 import { PRESET_KEPT_NOTE } from "../../lib/presets/optimize.js";
 import {
-  buildPiecesFor, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, type PresetEval, type PresetEvalContext,
+  buildPiecesFor, eeOf, evaluateBuildFor, evaluatePresetFor, presetPiecesFor, type PresetEval, type PresetEvalContext,
 } from "../../lib/presets/evaluate.js";
 import { presetOutfit, type PresetRow } from "../../lib/presets/presetRows.js";
 import {
   CHC_FLOOR, canApply, changesSomething, chcFallsShort, checkedByDefault, lostNote, reoptimizeLine, ruleValue, scoredContext,
   type ReoptimizeLine, type ReoptimizeOutcome, type ReoptimizeRecord,
 } from "../../lib/presets/reoptimize.js";
+import { EE_NOT_WORN } from "../../lib/heroes/ownEe.js";
 import { MODULE_MISSED_NOTE } from "../../lib/chaos/chaosPick.js";
 import type { MinOf } from "../../lib/presets/reoptimizeMins.js";
 import { isPickRule, pickRuleLabel, type PickRule } from "../../lib/solver/pickRule.js";
@@ -166,7 +167,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
   // Applied with nothing to queue: the hero already wore that outfit (R-163).
   const inWorklist = appliedFor == null || queued.includes(appliedFor.presetNum);
   const appliedName = appliedFor?.presetName || "an earlier preset";
-  const notes = stepNotes(o, line);
+  const notes = stepNotes(o, line, eeOf(o.heroUid, ctx));
   const { talisman = [], ee = [] } = o.build?.gemAllocation ?? {};
   const gems = ([["Talisman", talisman], ["EE", ee]] as const).flatMap(([slot, ids]) => (ids.some((id) => id) ? [`${slot}: ${gemsText(ids, game)}`] : []));
 
@@ -308,8 +309,9 @@ function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
 }
 
 /** The notes under the stats: what changes, the CHC kept or not. */
-function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine): string[] {
+function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine, ee: GearPiece | null): string[] {
   const out: string[] = [];
+  if (ee && !ee.equippedBy) out.push(EE_NOT_WORN);
   if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
   if (o.recoFailed) out.push("Outerpedia's reco couldn't be loaded: solved from its current pieces alone");
   if (o.rogueCharm === "missed") out.push(`No outfit reaches ${CHC_FLOOR}% CHC for its talisman's Chain Points: ${o.build ? "the best one without it is shown" : "and none comes out without it either"}`);

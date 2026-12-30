@@ -11,6 +11,7 @@
 import type { TargetHero } from "./target.js";
 import type { GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
 import SolverWorker from "../../workers/solver.worker.ts?worker";
+import { ownEe } from "../heroes/ownEe.js";
 import { debug, debugEnabled } from "../log.js";
 import { availableCores, readSetting, settingDefault, WORKER_COUNT_CEILING } from "../settings.js";
 import type { TeamBuff } from "../composeBuild.js";
@@ -522,9 +523,10 @@ export class SolverOrchestrator {
       return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), cpRef, ...this.rescued }, first);
     }
     const best = pickByRule([...this.buf, ...this.columnBuf], column);
+    const ee = ownEe(args.inventory, args.heroUid)?.uid;
     const columnRef: ColumnRef = best
       ? { column, pieceUids: best.pieceUids, gemAllocation: best.gemAllocation }
-      : { column, pieceUids: args.inventory.gear.filter((g) => g.equippedBy === args.heroUid).map((g) => g.uid) };
+      : { column, pieceUids: args.inventory.gear.filter((g) => g.equippedBy === args.heroUid || g.uid === ee).map((g) => g.uid) };
     return this.searchAgain("second search", args, { ...leanSeedOf(args, this.solveId, topK), columnRef, ...(this.rescued.minReactor ? { minReactor: this.rescued.minReactor } : {}) }, first);
   }
 

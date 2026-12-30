@@ -599,6 +599,8 @@ function PresetCard({
   const wearsIt = (uid: string) => unwearablePieces(row, heroes.get(uid)?.cls).length === 0;
   const suggested = !local && stored.referenceUid == null && wearerUids.length === 1 && wearsIt(wearerUids[0]!) ? wearerUids[0]! : null;
   const referenceUid = stored.referenceUid ?? suggested;
+  const ee = referenceUid ? eeOf(referenceUid, ctx) : null;
+  const eeInBag = ee != null && !ee.equippedBy;
   const referenceHeroes = gearClass ? roster.filter((c) => heroes.get(c.uid)?.cls === gearClass || c.uid === referenceUid) : roster;
   const mismatchOf = (uid: string) => (local ? null : classMismatchReason(row, heroes.get(uid)?.name ?? "This hero", heroes.get(uid)?.cls ?? null));
   const referenceMismatch = stored.referenceUid ? mismatchOf(stored.referenceUid) : null;
@@ -673,7 +675,7 @@ function PresetCard({
 
       {open && (
         <>
-          {(row.missingCount > 0 || sharedWith.length > 0 || several.length > 0) && (
+          {(row.missingCount > 0 || sharedWith.length > 0 || several.length > 0 || eeInBag) && (
             <div className="flex flex-col gap-1 rounded-md border border-amber-400/30 bg-amber-500/8 px-2 py-1 text-[11px] text-amber-100">
               {row.missingCount > 0 && (
                 <span>{row.missingCount} piece{row.missingCount === 1 ? " is" : "s are"} no longer in your inventory — scores use the remaining pieces.</span>
@@ -683,6 +685,7 @@ function PresetCard({
                   {row.sharedCount} piece{row.sharedCount === 1 ? "" : "s"} shared with {sharedWith.map((r) => presetRefLabel(r, numbered)).join(", ")} — two presets can't be worn at once.
                 </span>
               )}
+              {eeInBag && <span data-ee-not-worn="">{heroes.get(referenceUid!)?.name ?? "The hero"}'s EE isn't worn: equip it in the game. It is counted here.</span>}
               {several.map(({ uid, others }) => (
                 <span key={uid} data-hero-several="" title="Their EE and its gems follow the best-ranked of these presets">
                   {heroes.get(uid)?.name ?? "A hero"} is also on {others.map((r) => presetRefLabel(r, numbered)).join(", ")} — keep each hero on one preset.
@@ -694,7 +697,7 @@ function PresetCard({
           {/* Wide: pieces left of the hero lines; the lines keep a floor
               (R-151) and drop below the pieces when the row is too narrow. */}
           <div className="flex flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-start xl:gap-4">
-            <PresetPieces pieces={pieces} chaosPieces={row.chaosPieces} game={game} ee={referenceUid ? eeOf(referenceUid, ctx) : null} />
+            <PresetPieces pieces={pieces} chaosPieces={row.chaosPieces} game={game} ee={ee} />
             <PresetSummary pieces={pieces} />
 
             {local ? (

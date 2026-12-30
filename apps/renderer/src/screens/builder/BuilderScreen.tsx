@@ -56,6 +56,7 @@ import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import { armorSetCatalogFromInventory, passiveCatalogFromInventory } from "./catalogs.js";
 import { uniqueGearCatalog } from "./uniqueGear.js";
 import { chaosBestRanks } from "../../lib/chaos/chaosPanel.js";
+import { EE_NOT_WORN } from "../../lib/heroes/ownEe.js";
 import { availableChaos, MODULE_MISSED_NOTE } from "../../lib/chaos/chaosPick.js";
 import { statLabelFor } from "./statColumns.js";
 import { BuilderToolbar } from "./BuilderToolbar.js";
@@ -1053,6 +1054,13 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                     className="min-w-0 truncate rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-100"
                     title="The modules with that effect are held by a preset ranked above, marked Never use, or not owned."
                   >{MODULE_MISSED_NOTE[selectedBuild.moduleMissed]}</span>
+                )}
+                {buildDiff.some((d) => d.slot === "exclusive" && d.changed) && (
+                  <span
+                    data-ee-not-worn=""
+                    className="min-w-0 truncate rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-100"
+                    title="It is free in your inventory: the results count it, with its gems."
+                  >{EE_NOT_WORN}</span>
                 )}
                 {selectedBuild && (
                   <span className="flex items-center gap-2 text-[10px] tabular-nums text-white/45">
