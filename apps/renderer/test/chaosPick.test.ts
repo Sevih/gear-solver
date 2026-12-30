@@ -58,9 +58,9 @@ describe("pickChaos — a module's damage against a target", () => {
 
 describe("moduleEffectMissed (R-600)", () => {
   const prefs = { reactor: [], module: ["A", "B"] };
-  it("a module with none of the effects asked for, never without one asked or without a module", () => {
-    expect([module("m", "C", 1), module("m", "B", 1), undefined].map((m) => moduleEffectMissed(prefs, m))).toEqual([true, false, false]);
-    expect([undefined, { reactor: [["atkPct"]], module: [] }].map((p) => moduleEffectMissed(p, module("m", "C", 1)))).toEqual([false, false]);
+  it("a module with none of the effects asked for, none at all; never without one asked", () => {
+    expect([module("m", "C", 1), module("m", "B", 1), undefined].map((m) => moduleEffectMissed(prefs, m))).toEqual(["other", null, "none"]);
+    expect([undefined, { reactor: [["atkPct"]], module: [] }].map((p) => moduleEffectMissed(p, module("m", "C", 1)))).toEqual([null, null]);
   });
 });
 
@@ -177,15 +177,22 @@ function requestOf(gear: GearPiece[], filters: Partial<SolveFilters> = {}, prior
 const precompute = (...args: Parameters<typeof requestOf>) => precomputeContext(requestOf(...args));
 
 describe("a result whose module lacks the effect asked for (R-600)", () => {
-  const of = (effect: string) => {
-    const req = requestOf([module("def", "UO_MODULE_DEFFENDER_01", 4)], { chaos: { reactor: [], module: [effect] } });
+  const of = (effect: string, options: Partial<SolveFilters["options"]> = {}, gear = [module("def", "UO_MODULE_DEFFENDER_01", 4)]) => {
+    const req = requestOf(gear, { chaos: { reactor: [], module: [effect] }, options: options as SolveFilters["options"] });
     const ctx = { ...precomputeContext(req), req };
     const build = { pieceUids: [], gemAllocation: { talisman: [], ee: [] }, finalStats: ctx.baseline, ratings: {}, score: 1, cp: 1, upg: 0 } as unknown as SolveBuild;
     return finalizeBuilds(ctx, [build], "score")[0]!;
   };
   it("carries it, with the module taken instead", () => {
-    expect(of("UO_MODULE_DEFFENDER_02")).toMatchObject({ chaosUids: ["def"], moduleMissed: true });
+    expect(of("UO_MODULE_DEFFENDER_02")).toMatchObject({ chaosUids: ["def"], moduleMissed: "other" });
     expect(of("UO_MODULE_DEFFENDER_01").moduleMissed).toBeUndefined();
+  });
+  it("said when no module is free at all, not when it is kept or left out on purpose (R-602)", () => {
+    const worn = { ...module("worn", "UO_MODULE_DEFFENDER_01", 4), equippedBy: "H" };
+    expect(of("UO_MODULE_DEFFENDER_02", {}, []).moduleMissed).toBe("none");
+    expect(of("UO_MODULE_DEFFENDER_02", { emptySlots: ["chaosModule"] }, []).moduleMissed).toBeUndefined();
+    expect(of("UO_MODULE_DEFFENDER_02", { keepCurrent: true }, [worn]).moduleMissed).toBeUndefined();
+    expect(of("UO_MODULE_DEFFENDER_02", {}, [worn]).moduleMissed).toBe("other");
   });
 });
 

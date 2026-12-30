@@ -168,13 +168,19 @@ export interface ChaosPickInput {
   moduleObjective?: (module: GearPiece, reactor: GearPiece | undefined) => number;
 }
 
-/** Whether `module` has none of the effects asked for: every module with one
- *  is held by a preset above, kept out or not owned (R-600). */
-export const moduleEffectMissed = (prefs: ChaosPrefs | undefined, module: Pick<GearPiece, "chaosEffect"> | undefined): boolean =>
-  !!module && !!prefs?.module.length && !prefs.module.includes(module.chaosEffect?.effect ?? "");
+/** The effects asked for of `module` aren't there: `other` = it has none of them,
+ *  `none` = no module was free at all; null when it has one, or none is asked
+ *  for. Every module with one is held by a preset above, kept out or not owned
+ *  (R-600, R-602). */
+export type ModuleMissed = "other" | "none";
+export const moduleEffectMissed = (prefs: ChaosPrefs | undefined, module: Pick<GearPiece, "chaosEffect"> | undefined): ModuleMissed | null =>
+  !prefs?.module.length || (module && prefs.module.includes(module.chaosEffect?.effect ?? "")) ? null : module ? "other" : "none";
 
 /** What the results and the « Re-optimize presets » window say of it. */
-export const MODULE_MISSED_NOTE = "No free module has the effect asked for: another one was taken";
+export const MODULE_MISSED_NOTE: Readonly<Record<ModuleMissed, string>> = {
+  other: "No free module has the effect asked for: another one was taken",
+  none: "No module is free: none is counted",
+};
 
 /** The reactor and the module to wear (each absent when none is available),
  *  reactor first. */

@@ -10,6 +10,7 @@ import type { FinalStats, TeamBuff } from "../composeBuild.js";
 import type { PrecomputedSolveContext, ReforgeMode } from "./engine.js";
 import type { CheapRatings } from "./ratings.js";
 import type { HeroPriority } from "../storage/heroPriority.js";
+import type { ModuleMissed } from "../chaos/chaosPick.js";
 import type { PresetHolds } from "../presets/presetHolds.js";
 import type { SingularityGrade } from "../singularityPassives.js";
 
@@ -374,8 +375,9 @@ export interface SolveBuild {
   cpRef?: CpRef;
   /** The reactor a search tried for the Mins (`SolveRequest.minReactor`). */
   minReactor?: { uid: string };
-  /** Its module has none of the effects asked for (`moduleEffectMissed`). */
-  moduleMissed?: true;
+  /** The module effects asked for aren't there (`moduleEffectMissed`), unless
+   *  the slot is left empty or « Keep current » keeps the worn module. */
+  moduleMissed?: ModuleMissed;
   /** Piece uid → the uids of the pieces equivalent to it (same stats for the
    *  build, `equivalents.ts`) that the solve left out in its favor, only for
    *  the pieces that have some. Filled in by `finalizeBuilds`. */

@@ -1040,7 +1040,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                     data-module-missed=""
                     className="min-w-0 truncate rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-100"
                     title="The modules with that effect are held by a preset ranked above, marked Never use, or not owned."
-                  >{MODULE_MISSED_NOTE}</span>
+                  >{MODULE_MISSED_NOTE[selectedBuild.moduleMissed]}</span>
                 )}
                 {selectedBuild && (
                   <span className="flex items-center gap-2 text-[10px] tabular-nums text-white/45">

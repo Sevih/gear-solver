@@ -1655,7 +1655,9 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
   const chaosUids = ctx.chaos.map((p) => p.uid);
   const forced = req.minReactor && ctx.chaos.find((p) => p.slot === "chaosReactor");
   const minReactor = forced ? { uid: forced.uid } : null;
-  const moduleMissed = moduleEffectMissed(req.filters.chaos, ctx.chaos.find((p) => p.slot === "chaosModule"));
+  const module = ctx.chaos.find((p) => p.slot === "chaosModule");
+  const moduleMissed = (req.filters.options.keepCurrent && module?.equippedBy === req.heroUid) || req.filters.options.emptySlots?.includes("chaosModule")
+    ? null : moduleEffectMissed(req.filters.chaos, module);
   const isCrit = (id: number) => isCritGem(id, req.game);
   const removeCost = (id: number) => gemRemoveCost(id, req.game.gems);
   const out: SolveBuild[] = [];
@@ -1690,7 +1692,7 @@ export function finalizeBuilds(ctx: SolveContext, builds: SolveBuild[], mode: So
     // Where each gem goes, once the builds are ranked: the split changes nothing
     // they were ranked on.
     const gemAllocation = placeGems(b.gemAllocation, { talisman: byUid.get(b.pieceUids[b.pieceUids.length - 1] ?? "")?.gemSlots, ee: ee?.gemSlots }, isCrit, removeCost, (id) => !req.inventory.gemsAnyLevel && isLowGem(id, req.game.gems));
-    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(minReactor ? { minReactor } : {}), ...(moduleMissed ? { moduleMissed: true as const } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
+    out.push({ ...b, gemAllocation, cp, upg, ratings, chaosUids, ...(req.cpRef ? { cpRef: req.cpRef } : {}), ...(minReactor ? { minReactor } : {}), ...(moduleMissed ? { moduleMissed } : {}), ...(alts ? { alternatives: alts } : {}), ...(emptySlots.length ? { emptySlots } : {}), ...(req.filters.options.noGems ? { noGems: true as const } : {}) });
   }
   return out;
 }

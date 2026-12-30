@@ -102,7 +102,7 @@ describe("the window", () => {
 
   it("a module without the effect asked for is said (R-600)", () => {
     const note = "No free module has the effect asked for: another one was taken";
-    expect(render({ build: { ...build("w2"), moduleMissed: true } })).toContain(note);
+    expect(render({ build: { ...build("w2"), moduleMissed: "other" } })).toContain(note);
     expect(render({})).not.toContain(note);
   });
 
