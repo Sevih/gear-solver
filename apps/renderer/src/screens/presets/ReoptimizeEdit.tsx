@@ -47,11 +47,11 @@ export function ReoptimizeEdit({ base, heroUid, leftOut, inventory, game, onSolv
       <div role="tablist" className="flex items-center gap-1.5">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cx(
-            "h-7 rounded-md border px-2.5 text-[11.5px]",
+            "h-7 rounded-md border px-2.5 text-[12.5px]",
             tab === t.id ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-50" : "border-white/10 bg-white/3 text-zinc-300 hover:text-white",
           )}>{t.label}</button>
         ))}
-        <button type="button" onClick={onCancel} className="ml-auto px-2 text-[11.5px] text-zinc-300 hover:text-white">Cancel</button>
+        <button type="button" onClick={onCancel} className="ml-auto px-2 text-[12.5px] text-zinc-300 hover:text-white">Cancel</button>
         <CyanButton size="sm" onClick={() => onSolve(filters)}>Solve again</CyanButton>
       </div>
       <div className="overflow-x-auto">

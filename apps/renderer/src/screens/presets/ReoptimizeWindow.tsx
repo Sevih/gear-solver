@@ -113,7 +113,7 @@ export function ReoptimizeWindow({ hook, game, ownOrder = false, hero }: {
           <span className={cx("rounded-md border px-2 py-0.5 text-[12.5px] tabular-nums", stopped ? "border-amber-400/40 bg-amber-500/10 text-amber-200" : pass.phase === "done" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")}>
             {pass.phase === "done" ? `${stopped ? "Stopped" : "Done"} · ${pass.records.length} of ${total}` : `Preset ${pass.index + 1} of ${total}`}
           </span>
-          {ownOrder && <span data-own-order="" title="The presets come in the order you set, not the one of your presets. Change it in Settings › Presets" className="rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[12px] text-amber-200">Your own order, not the presets'</span>}
+          {ownOrder && <span data-own-order="" title="The presets come in the order you set, not the one of your presets. Change it in Settings › Presets" className="rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[12.5px] text-amber-200">Your own order, not the presets'</span>}
           <div className="h-1 flex-1 overflow-hidden rounded bg-white/7" aria-hidden="true">
             <div className="h-full bg-cyan-400" style={{ width: `${Math.round((at / Math.max(1, total)) * 100)}%` }} />
           </div>
@@ -190,7 +190,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
     <button key="apply" type="button" onClick={hook.onApply} disabled={!appliable} className={cx(
       "inline-flex h-10 items-center rounded-lg px-4 text-[13px]",
       recommendApply ? "bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300" : "border border-white/14 bg-white/4 font-medium text-zinc-200 hover:text-white",
-      "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-zinc-500",
+      "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-zinc-400",
     )}>{o.sameHero ? `Apply — ${heroName} already ${inWorklist ? "queued" : "applied"}` : line.associated > 0 && !changesReference(line) ? "Apply — keep these gems" : "Apply — to the Worklist"}</button>
   );
 
@@ -205,10 +205,10 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
         )}
         <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <PresetNumber num={presetIdNum(o.presetNum)} shown={numbered} className="text-[12px]" />
+          <PresetNumber num={presetIdNum(o.presetNum)} shown={numbered} className="text-[12.5px]" />
           <h2 className="font-display text-[19px] font-bold text-white" title={presetNumberTitle(presetIdNum(o.presetNum))}>{o.presetName.trim() || "Unnamed preset"}</h2>
           <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
-          <span className="rounded-md border border-white/12 px-2 py-0.5 text-[12px] text-zinc-300">Best by {pickRuleLabel(o.rule)}</span>
+          <span className="rounded-md border border-white/12 px-2 py-0.5 text-[12.5px] text-zinc-300">Best by {pickRuleLabel(o.rule)}</span>
           {o.edited ? <EditedTag /> : solvedOnKept(o) && <KeptTag />}
           <span className="self-center"><RuleHelp {...reoptimizeRuleNote(solvedOnKept(o))} /></span>
         </div>
@@ -248,7 +248,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
         <ReoptimizeEdit base={o.asked} heroUid={o.heroUid} leftOut={o.leftOut} inventory={ctx.inventory} game={game} onSolve={hook.onRetry} onCancel={() => setEditing(false)} />
       )}
       {o.edited && hook.onKeepFilters && (
-        <label className="flex cursor-pointer items-center gap-2 text-[12px] text-zinc-200" title="Off: these filters count for this pass only, and the preset keeps the ones it had">
+        <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-zinc-200" title="Off: these filters count for this pass only, and the preset keeps the ones it had">
           <input type="checkbox" checked={hook.pass?.keepFilters ?? true} onChange={(e) => hook.onKeepFilters?.(e.target.checked)} className="h-3.5 w-3.5 accent-cyan-400" />
           On Apply, keep these filters for this preset&apos;s next solves
         </label>
@@ -259,7 +259,7 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
         {o.asked && hook.onRetry && !editing && (
           <span className="mr-auto flex items-center gap-3">
             <button type="button" onClick={() => setEditing(true)} title="Another weapon, accessory, Talisman, set or Chaos effect for this preset, then solve it again" className="inline-flex h-10 items-center rounded-lg border border-white/14 bg-white/4 px-4 text-[13px] font-medium text-zinc-200 hover:text-white">Change what it requires…</button>
-            {o.edited && <button type="button" onClick={() => hook.onRetry?.(null)} className="text-[12px] text-cyan-300 hover:text-cyan-200">Back to its own filters</button>}
+            {o.edited && <button type="button" onClick={() => hook.onRetry?.(null)} className="text-[12.5px] text-cyan-300 hover:text-cyan-200">Back to its own filters</button>}
           </span>
         )}
         {skip}
@@ -293,7 +293,7 @@ function reoptimizeRuleNote(kept: boolean): { title: string; details: string[] }
 
 function EditedTag() {
   return (
-    <span data-reoptimize-edited="" title="Solved again with the filters you changed in this window" className="shrink-0 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-normal text-cyan-200">Changed filters</span>
+    <span data-reoptimize-edited="" title="Solved again with the filters you changed in this window" className="shrink-0 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[12px] font-normal text-cyan-200">Changed filters</span>
   );
 }
 
@@ -302,7 +302,7 @@ function KeptTag() {
     <span
       data-reoptimize-kept=""
       title="Solved with the filters and priority you last used on this preset, required effects and sets included. Start over on its card goes back to its outfit and the outerpedia reco."
-      className="shrink-0 rounded-md border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-normal text-violet-200"
+      className="shrink-0 rounded-md border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[12px] font-normal text-violet-200"
     >Your filters</span>
   );
 }
@@ -442,7 +442,7 @@ function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval
   const table = (list: typeof rows) => (
     <table className="w-full text-[13px]" data-reoptimize-stats="">
       <thead>
-        <tr className="text-left text-[12px] text-zinc-400">
+        <tr className="text-left text-[12.5px] text-zinc-400">
           <th className="px-2 py-1 font-normal">Stat</th>
           <th className="px-2 py-1 text-right font-normal">Before</th>
           <th className="px-2 py-1 text-right font-normal">{after ? "After" : ""}</th>
@@ -460,9 +460,9 @@ function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval
                   {r.label}
                 </span>
               </td>
-              <td className="px-2 py-1 text-right font-mono tabular-nums text-zinc-400">{fmt(r.b, r.unit)}</td>
-              <td className="px-2 py-1 text-right font-mono tabular-nums">{after ? fmt(r.a, r.unit) : ""}</td>
-              <td className={cx("rounded-r px-2 py-1 text-right font-mono tabular-nums", d.tone)}>{after ? d.text : ""}</td>
+              <td className="px-2 py-1 text-right tabular-nums text-zinc-400">{fmt(r.b, r.unit)}</td>
+              <td className="px-2 py-1 text-right tabular-nums">{after ? fmt(r.a, r.unit) : ""}</td>
+              <td className={cx("rounded-r px-2 py-1 text-right tabular-nums", d.tone)}>{after ? d.text : ""}</td>
             </tr>
           );
         })}

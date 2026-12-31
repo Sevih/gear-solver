@@ -70,7 +70,7 @@ export function CaptureControls({ steam, onReload, busy = false }: CaptureContro
       <span
         title={badge.title}
         className={cx(
-          "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium",
+          "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12px] font-medium",
           badge.tone === "live" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"
           : badge.tone === "warn" ? "border-amber-400/30 bg-amber-500/10 text-amber-200"
           : "border-white/8 bg-white/3 text-white",
@@ -85,7 +85,7 @@ export function CaptureControls({ steam, onReload, busy = false }: CaptureContro
           disabled={off}
           title={action.title}
           className={cx(
-            "inline-flex h-7 items-center rounded-md border px-3 text-[11px] font-semibold transition-colors",
+            "inline-flex h-7 items-center rounded-md border px-3 text-[12px] font-semibold transition-colors",
             off ? "cursor-not-allowed border-white/6 bg-white/2 text-white/65"
             : "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25",
           )}
@@ -175,8 +175,8 @@ export function GsHeader({ active, onTabChange, capture, update = null, onOpenUp
       <div className="flex items-center gap-4">
         <div className="leading-tight">
           <div className="font-display text-[14px] font-semibold tracking-tight text-white">Gear Solver</div>
-          <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/80">
-            Outerpedia · v{version}{gameVersion ? <> · game {gameVersion}</> : null}
+          <div className="text-[12px] text-zinc-300">
+            v{version}{gameVersion ? <> · game {gameVersion}</> : null}
           </div>
         </div>
 
@@ -197,7 +197,7 @@ export function GsHeader({ active, onTabChange, capture, update = null, onOpenUp
                 {t}
                 {count != null && (
                   <span className={cx(
-                    "rounded-sm px-1 font-mono text-[10px] tabular-nums",
+                    "rounded-sm px-1 text-[12px] tabular-nums",
                     t === active ? "bg-cyan-500/15 text-cyan-200" : "bg-white/10 text-white",
                   )}>
                     {count}
@@ -215,7 +215,7 @@ export function GsHeader({ active, onTabChange, capture, update = null, onOpenUp
             onClick={onOpenUpdate}
             title="Open Settings › Data & updates"
             className={cx(
-              "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold transition-colors",
+              "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12px] font-semibold transition-colors",
               update.tone === "ready" ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25"
               : update.tone === "manual" ? "border-amber-400/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20"
               : "border-white/8 bg-white/3 text-white hover:bg-white/6",
@@ -229,7 +229,7 @@ export function GsHeader({ active, onTabChange, capture, update = null, onOpenUp
         )}
         <button
           onClick={onSetup}
-          title="Open Settings (Setup, Data & updates, Solver, Display, Heroes, Backup, Advanced)"
+          title="Open Settings (Setup, Data & updates, Solver, Display, Presets & heroes, Backup, Advanced)"
           className="grid h-7 w-7 place-items-center rounded-md border border-white/8 bg-white/3 text-white transition-colors hover:bg-white/6 active:scale-95"
           aria-label="Settings"
         >
@@ -259,7 +259,7 @@ export function CyanButton({
       disabled={disabled}
       className={cx(
         "inline-flex items-center justify-center gap-1.5 rounded-md font-semibold transition-colors",
-        size === "lg" ? "h-10 px-5 text-[13px]" : size === "sm" ? "h-7 px-2.5 text-[11.5px]" : "h-8 px-3.5 text-[12px]",
+        size === "lg" ? "h-10 px-5 text-[13px]" : size === "sm" ? "h-7 px-2.5 text-[12.5px]" : "h-8 px-3.5 text-[12.5px]",
         disabled
           ? "cursor-not-allowed border border-white/6 bg-white/2 text-white/65"
           : "border border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25 shadow-[0_0_18px_-6px_rgba(34,211,238,0.6)]",
@@ -279,7 +279,7 @@ export function GhostButton({
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        "inline-flex h-7 items-center justify-center gap-1.5 rounded-md border px-2.5 text-[11.5px] transition-colors",
+        "inline-flex h-7 items-center justify-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors",
         disabled && "cursor-not-allowed opacity-50",
         active
           ? "border-white/12 bg-white/7 text-white"

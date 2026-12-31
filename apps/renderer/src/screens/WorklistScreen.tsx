@@ -122,7 +122,7 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
     return (
       <div className="flex flex-col items-center justify-center gap-2 px-6 py-24 text-center">
         <h2 className="font-display text-[15px] font-semibold text-white/85">Worklist is empty</h2>
-        <p className="max-w-md text-[12px] leading-relaxed text-white/55">
+        <p className="max-w-md text-[12.5px] leading-relaxed text-white/65">
           Optimize a hero in the <span className="text-cyan-200">Optimizer</span>, pick a build, then
           press <span className="text-cyan-200">+ Worklist</span> (also on each hero line of the
           <span className="text-cyan-200"> Presets</span> tab). Queued gear changes land here as a
@@ -145,7 +145,7 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
                 {plan.assignments.length} change{plan.assignments.length === 1 ? "" : "s"} across{" "}
                 {plan.heroes} hero{plan.heroes === 1 ? "" : "es"}
               </div>
-              <div className="font-mono text-[10.5px] text-white/50">
+              <div className="text-[12px] text-white/65">
                 {plan.applicable
                   ? plan.hasDeps
                     ? "Applied in free-before-use order — a piece is freed before the build that reuses it."
@@ -158,9 +158,9 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
               onClick={() => void applyAll()}
               disabled={applyingAll || !game || !plan.applicable || !!applyBlockedReason}
               className={cx(
-                "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[11.5px] font-medium transition-colors",
+                "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[12.5px] font-medium transition-colors",
                 applyingAll || !game || !plan.applicable || applyBlockedReason
-                  ? "cursor-not-allowed border-white/6 bg-white/2 text-white/45"
+                  ? "cursor-not-allowed border-white/6 bg-white/2 text-white/65"
                   : "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25",
               )}
               title={applyBlockedReason ?? "Apply every queued change across all heroes in one snapshot rewrite (does NOT touch the game)."}
@@ -170,23 +170,23 @@ export function WorklistScreen({ inventory, game, equipped, worklist, onChange, 
           </div>
           {/* Contention — unsolvable by ordering, the user must drop/retarget. */}
           {!plan.applicable && (
-            <div className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-100/90">
+            <div className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[12px] leading-relaxed text-amber-100/90">
               <span className="font-semibold">Contested:</span>{" "}
               {contendedNames.join(", ")} — two builds want the same single copy. Remove or
               re-optimize one entry, then Apply all.
             </div>
           )}
-          {applyAllError && <span className="text-[11px] text-rose-300">{applyAllError}</span>}
+          {applyAllError && <span className="text-[12px] text-rose-300">{applyAllError}</span>}
         </div>
       )}
 
       {/* After an Apply: the game doesn't have those swaps yet. */}
       {inventory?.editedInApp && (
-        <div className="rounded-md border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100/90">{LOCAL_EDIT_NOTE}</div>
+        <div className="rounded-md border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-100/90">{LOCAL_EDIT_NOTE}</div>
       )}
 
       {/* What the queue holds back from the next solves. */}
-      <div className="flex items-start gap-2 rounded-md border border-cyan-400/15 bg-cyan-500/5 px-3 py-2 text-[11px] leading-relaxed text-white/70">
+      <div className="flex items-start gap-2 rounded-md border border-cyan-400/15 bg-cyan-500/5 px-3 py-2 text-[12px] leading-relaxed text-white/70">
         <span aria-hidden className="shrink-0 text-cyan-300">ⓘ</span>
         <span>{RESERVATION_NOTE}</span>
       </div>
@@ -316,12 +316,12 @@ function WorklistCard({
         {/* Suggested apply order — only shown when builds depend on each other. */}
         {cyclic ? (
           <span title="This build and another each free a piece the other needs — no sequential order works. Use Apply all (resolved atomically)."
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-amber-400/40 bg-amber-500/10 text-[11px] text-amber-200">
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-amber-400/40 bg-amber-500/10 text-[12px] text-amber-200">
             ↻
           </span>
         ) : step != null ? (
           <span title={`Apply step ${step} — frees a piece a later build reuses, so do it first.`}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-cyan-400/30 bg-cyan-500/10 font-mono text-[11px] font-semibold tabular-nums text-cyan-200">
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-cyan-400/30 bg-cyan-500/10 text-[12px] font-semibold tabular-nums text-cyan-200">
             {step}
           </span>
         ) : null}
@@ -338,7 +338,7 @@ function WorklistCard({
             <span className="block min-w-0 flex-1">
               <span className="flex items-baseline gap-1.5">
                 <span className="truncate font-display text-[13.5px] font-semibold text-white group-hover:text-cyan-100">{entry.heroName}</span>
-                <span className="shrink-0 text-[10px] text-cyan-300/60 group-hover:text-cyan-200">Optimize →</span>
+                <span className="shrink-0 text-[12px] text-cyan-300/60 group-hover:text-cyan-200">Optimize →</span>
               </span>
               <CardStatus entry={entry} allApplied={allApplied && !localEdit} remaining={remaining} />
             </span>
@@ -354,13 +354,13 @@ function WorklistCard({
         )}
         {hasConflict && (
           <span title="Another queued build wants one of these pieces too — a piece is a single copy, so only one hero can wear it."
-            className="shrink-0 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-200">
+            className="shrink-0 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[12px] font-semibold text-amber-200">
             conflict
           </span>
         )}
         {hasStale && (
           <span title="A target piece is no longer in the inventory (used up, sold or dissolved in-game) — it's skipped on apply."
-            className="shrink-0 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-200">
+            className="shrink-0 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[12px] font-semibold text-amber-200">
             gone
           </span>
         )}
@@ -407,39 +407,39 @@ function WorklistCard({
             <div className="min-w-0 flex-1">
               {/* Slot · item name · status. */}
               <div className="flex items-center gap-1.5">
-                <span className="shrink-0 text-[9.5px] uppercase tracking-wider text-white/45">{SLOT_BY[ds]?.label ?? ds}</span>
+                <span className="shrink-0 text-[12px] text-white/65">{SLOT_BY[ds]?.label ?? ds}</span>
                 <span className={cx("min-w-0 truncate text-[12.5px] font-medium", applied && !localEdit ? "text-emerald-300" : "text-white")}>{target.name}</span>
                 {applied ? (
-                  <span className={cx("ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider", localEdit && !c.done ? "text-amber-300" : "text-emerald-300")}>{!localEdit ? "applied" : c.done ? "done in game" : "to do in game"}</span>
+                  <span className={cx("ml-auto shrink-0 text-[12px] font-semibold", localEdit && !c.done ? "text-amber-300" : "text-emerald-300")}>{!localEdit ? "applied" : c.done ? "done in game" : "to do in game"}</span>
                 ) : conflict ? (
-                  <span className="ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-amber-300">contested</span>
+                  <span className="ml-auto shrink-0 text-[12px] font-semibold text-amber-300">contested</span>
                 ) : stale ? (
                   <PieceGone />
                 ) : null}
               </div>
               {/* Stats — main(s) then substats (the deterministic identifier). */}
               {ui && (ui.main.length > 0 || ui.subs.length > 0) && (
-                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[10.5px] tabular-nums">
+                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] tabular-nums">
                   {ui.main.map((m, i) => (
                     <span key={`m${i}`} className="flex items-center gap-0.5 text-white/90">
                       <StatIcon stat={m.stat} size={11} className="shrink-0" />{m.value}
                     </span>
                   ))}
                   {ui.subs.map((s, i) => (
-                    <span key={`s${i}`} className="flex items-center gap-0.5 text-white/55">
+                    <span key={`s${i}`} className="flex items-center gap-0.5 text-white/65">
                       <StatIcon stat={s.stat} size={11} className="shrink-0" />{s.value}
                     </span>
                   ))}
                 </div>
               )}
               {ui?.chaosLines && (
-                <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] text-white/70">
+                <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[12px] text-white/70">
                   {ui.chaosLines.map((l, i) => <span key={i}><GameText text={l.text} /></span>)}
                 </div>
               )}
               {/* No live piece to draw (gone, or no game data): its main alone. */}
               {!ui && target.main && (
-                <div className="mt-1 flex items-center gap-0.5 font-mono text-[10.5px] tabular-nums text-white/90">
+                <div className="mt-1 flex items-center gap-0.5 text-[12px] tabular-nums text-white/90">
                   <StatIcon stat={target.main.stat} size={11} className="shrink-0" />
                   {target.main.value}{target.main.percent ? "%" : ""}
                 </div>
@@ -447,7 +447,7 @@ function WorklistCard({
               {/* Where the item currently lives + what it replaces on the hero.
                *  The links are buttons inside the line's label: a click on
                *  them doesn't tick the checkbox (interactive content). */}
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-white/55">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-white/65">
                 {owner ? (
                   onOptimize ? (
                     <button
@@ -473,18 +473,18 @@ function WorklistCard({
                       onClick={() => onShowPiece(c.toUid)}
                       aria-label={`Show ${target.name} in Gear`}
                       title="Show this piece in the Gear tab"
-                      className="text-white/50 underline decoration-white/20 underline-offset-2 hover:text-cyan-200"
+                      className="text-white/65 underline decoration-white/20 underline-offset-2 hover:text-cyan-200"
                     >
                       in Gear
                     </button>
                   ) : (
-                    <span className="text-white/50">in Gear</span>
+                    <span className="text-white/65">in Gear</span>
                   )
                 ) : null}
                 {c.fromName && (isTakeOff(c) ? (
-                  <span className="text-white/55">· take off <span className="line-through">{c.fromName}</span></span>
+                  <span className="text-white/65">· take off <span className="line-through">{c.fromName}</span></span>
                 ) : (
-                  <span className="text-white/35">· replaces <span className="line-through">{c.fromName}</span></span>
+                  <span className="text-white/65">· replaces <span className="line-through">{c.fromName}</span></span>
                 ))}
               </div>
             </div>
@@ -499,9 +499,9 @@ function WorklistCard({
           onClick={() => void applyLocally()}
           disabled={applying || !pieceTodo || !game || !!blockedReason}
           className={cx(
-            "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11.5px] font-medium transition-colors",
+            "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium transition-colors",
             applying || !pieceTodo || !game || blockedReason
-              ? "cursor-not-allowed border-white/6 bg-white/2 text-white/45"
+              ? "cursor-not-allowed border-white/6 bg-white/2 text-white/65"
               : "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25",
           )}
           title={blockedReason ?? "Rewrite the captured snapshot so the app reflects these swaps (does NOT touch the game)."}
@@ -513,13 +513,13 @@ function WorklistCard({
           onClick={() => confirmRemove(remove)}
           title="Remove this hero's changes from the Worklist and free the pieces they reserve"
           className={cx(
-            "inline-flex h-7 items-center rounded-md border px-2.5 text-[11.5px] transition-colors",
+            "inline-flex h-7 items-center rounded-md border px-2.5 text-[12.5px] transition-colors",
             removeArmed ? "border-rose-400/40 bg-rose-500/15 text-rose-100" : "border-white/8 bg-white/3 text-white/70 hover:bg-white/6 hover:text-white",
           )}
         >
           {removeArmed ? "Click again to remove" : "Remove"}
         </button>
-        {applyError && <span className="text-[11px] text-rose-300">{applyError}</span>}
+        {applyError && <span className="text-[12px] text-rose-300">{applyError}</span>}
       </div>
     </div>
   );
@@ -528,8 +528,8 @@ function WorklistCard({
 /** A card's status line — mode · progress · CP. */
 function CardStatus({ entry, allApplied, remaining }: { entry: WorklistEntry; allApplied: boolean; remaining: number }) {
   return (
-    <span className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums text-white/50">
-      <span className="uppercase tracking-wider">{entry.mode === "cp" ? "CP" : entry.mode === "preset" ? "Preset" : entry.mode === "lineup" ? "Saved lineup" : entry.mode === "worn" ? "Worn at import" : "Score"}</span>
+    <span className="flex items-center gap-1.5 text-[12px] tabular-nums text-white/65">
+      <span className="uppercase">{entry.mode === "cp" ? "CP" : entry.mode === "preset" ? "Preset" : entry.mode === "lineup" ? "Saved lineup" : entry.mode === "worn" ? "Worn at import" : "Score"}</span>
       {!!entry.missingSlots && <span className="text-amber-200" title="The game's save has no piece for these slots: what the hero wears there stays">{`· ${entry.missingSlots} slot${entry.missingSlots === 1 ? "" : "s"} missing`}</span>}
       <span>·</span>
       <span>{allApplied ? "all applied" : `${remaining} of ${entry.changes.length} to do`}</span>
@@ -555,7 +555,7 @@ function orderLines(changes: readonly WorklistChange[]): WorklistChange[] {
 /** The status of a line whose piece left the inventory. */
 function PieceGone() {
   return (
-    <span className="ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-amber-300">
+    <span className="ml-auto shrink-0 text-[12px] font-semibold text-amber-300">
       piece gone (used up, sold or dissolved in-game)
     </span>
   );
@@ -603,25 +603,25 @@ function GemLine({ c, pieceName, game, applied, stale, nested, slotLabel, onTogg
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="shrink-0 text-[9.5px] uppercase tracking-wider text-white/45">
+          <span className="shrink-0 text-[12px] text-white/65">
             {nested ? `Gem ${c.gemIndex + 1}` : `${slotLabel} · gem ${c.gemIndex + 1}`}
           </span>
-          <span className={cx("min-w-0 truncate text-[12px] font-medium", applied ? "text-emerald-300" : "text-white")}>{c.toGem.name}</span>
+          <span className={cx("min-w-0 truncate text-[12.5px] font-medium", applied ? "text-emerald-300" : "text-white")}>{c.toGem.name}</span>
           {value && (
-            <span className="flex shrink-0 items-center gap-0.5 font-mono text-[10.5px] tabular-nums text-white/75">
+            <span className="flex shrink-0 items-center gap-0.5 text-[12px] tabular-nums text-white/75">
               {c.toGem.stat && <StatIcon stat={c.toGem.stat.stat} size={11} className="shrink-0" />}{value}
             </span>
           )}
           {applied ? (
-            <span className="ml-auto shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-emerald-300">applied</span>
+            <span className="ml-auto shrink-0 text-[12px] font-semibold text-emerald-300">applied</span>
           ) : stale ? (
             <PieceGone />
           ) : (
-            <span className="ml-auto shrink-0 text-[9.5px] uppercase tracking-wider text-white/40">socket in-game</span>
+            <span className="ml-auto shrink-0 text-[12px] text-white/65">socket in-game</span>
           )}
         </div>
-        <div className="mt-0.5 text-[10.5px] text-white/35">
-          {!nested && <span className="text-white/55">on {pieceName} · </span>}
+        <div className="mt-0.5 text-[12px] text-white/65">
+          {!nested && <span className="text-white/65">on {pieceName} · </span>}
           was {c.fromGem ? <span className="line-through">{c.fromGem.name}</span> : "empty"}
         </div>
       </div>

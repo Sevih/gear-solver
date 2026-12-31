@@ -24,7 +24,7 @@ export function StatIcon({
   const tip = title === null ? undefined : (title ?? meta?.label);
   if (!meta?.icon) {
     return (
-      <span className={cx("font-mono uppercase tracking-wider text-zinc-400", className)} title={tip} style={{ fontSize: Math.max(9, Math.round(size * 0.7)) }}>
+      <span className={cx("font-mono uppercase tracking-wider text-zinc-400", className)} title={tip} style={{ fontSize: Math.max(12, Math.round(size * 0.7)) }}>
         {meta?.label ?? stat.toUpperCase()}
       </span>
     );
@@ -95,7 +95,7 @@ export function raritySlotBg(rarity: DesignRarity): string {
 const ENH_TEXT_SHADOW = "1px -1px 0 rgba(30,30,30,.4), 1px 1px 0 rgba(0,0,0,.2)";
 const TIER_TEXT_SHADOW = "1px -1px 0 rgba(30,30,30,.78), 1px 1px 0 rgba(0,0,0,.5)";
 // Vertical Singularity gradient — cyan top → magenta bottom (matches in-game name treatment).
-const ENH_ASCENDED_GRADIENT = "linear-gradient(180deg, #16EBF1 0%, #9D51FF 50%, #E02BCD 100%)";
+const ENH_ASCENDED_GRADIENT = "linear-gradient(180deg, #7FF6FA 0%, #C9A2FF 50%, #FF9BF0 100%)";
 
 /** Striped fallback when the item art file is missing. */
 function ArtFallback({ slot, k }: { slot: string; k: number }) {
@@ -193,7 +193,7 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", lock = false, cl
   // Both bottom-edge badges sit at the same baseline. When stars are present
   // they sit just above the star row; otherwise they hug the bottom edge.
   const badgeBottom = starCount > 0 ? starSize + Math.round(size * 0.08) : Math.max(2, Math.round(size * 0.04));
-  const badgeFontSize = Math.max(9, Math.round(size * 0.14));
+  const badgeFontSize = Math.max(12, Math.round(size * 0.14));
   const overlaySize = Math.max(10, Math.round(size * 0.25));
 
   const bgKey = piece.singularity ? "TI_Slot_Singularity" : RARITY_SLOT_BG[piece.rarity];
@@ -308,7 +308,7 @@ function EquipmentIconImpl({ piece, size = 50, detail = "full", lock = false, cl
             right: Math.max(2, Math.round(size * 0.04)),
             fontSize: badgeFontSize,
             fontWeight: 600,
-            padding: "1px 4px",
+            padding: size < 48 ? "1px 2px" : "1px 3px",
             borderRadius: 3,
             background: "rgba(0,0,0,0.78)",
           }}
@@ -554,7 +554,7 @@ function CharacterPortraitImpl({
           style={{
             top: "70%",
             right: "2%",
-            fontSize: Math.max(8, Math.round(size * 0.13)),
+            fontSize: Math.max(12, Math.round(size * 0.13)),
             textShadow: "1px 1px 0 rgba(0,0,0,0.85), -1px -1px 0 rgba(0,0,0,0.65)",
           }}
         >

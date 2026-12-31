@@ -165,7 +165,6 @@ export function BuilderToolbar({
     filters.options.rerollPotential && "Transistone potential",
     optionCount > 0 && `Options ${optionCount}`,
     ratingCount > 0 && `Ratings ${ratingCount}`,
-    passiveCount > 0 && `+15 passives ${passiveCount}`,
     emptyCount > 0 && `Empty slots ${emptyCount}`,
     target,
     buffCount > 0 && `Context ${buffCount}`,
@@ -222,7 +221,7 @@ export function BuilderToolbar({
         )}
         {/* What each solve asks for, on one line on the right, then « More »
          *  (the group wraps under the hero in a narrow window, still flush
-         *  right). Unique gear and Chaos open from their right edge so
+         *  right). Unique gear, +15 passives and Chaos open from their right edge so
          *  their panel stays inside the toolbar's width; the others fit from
          *  their left edge. */}
         <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -237,6 +236,9 @@ export function BuilderToolbar({
           </PopoverButton>
           <PopoverButton label="Unique gear" count={uniqueCount} align="right" openKey={openKey} myKey="unique" onToggle={toggle} onClose={close}>
             <UniqueGearPanel catalog={uniqueGear} filters={filters} heroClass={heroClass} dispatch={dispatch} />
+          </PopoverButton>
+          <PopoverButton label="+15 passives" count={passiveCount} align="right" openKey={openKey} myKey="passives" onToggle={toggle} onClose={close}>
+            <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />
           </PopoverButton>
           <PopoverButton label="Chaos" count={chaosCount} align="right" openKey={openKey} myKey="chaos" onToggle={toggle} onClose={close}>
             <ChaosPanel chaos={filters.chaos} game={game} heroClass={heroClass} available={chaosAvailable} owned={chaosOwned} onLoadReco={selectedUid ? onLoadChaosReco : undefined} dispatch={dispatch} />
@@ -295,9 +297,6 @@ export function BuilderToolbar({
         />
         <PopoverButton label="Ratings" count={ratingCount} openKey={openKey} myKey="rating" onToggle={toggle} onClose={close}>
           <RatingFiltersPanel filters={filters.ratingFilters} dispatch={dispatch} dmgSkill={dmgSkill} />
-        </PopoverButton>
-        <PopoverButton label="+15 passives" count={passiveCount} align="left" openKey={openKey} myKey="passives" onToggle={toggle} onClose={close}>
-          <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />
         </PopoverButton>
         <PopoverButton label="Empty slots" count={emptyCount} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} noGems={filters.options.noGems ?? false} dispatch={dispatch} />

@@ -8,7 +8,7 @@
  * The label inherits any text styling from the parent (case / spacing /
  * color / font); the popover RESETS those properties so explanatory copy
  * always renders as normal-cased body text — easy to slot inside an
- * uppercase eyebrow without the tooltip body inheriting the chrome.
+ * eyebrow without the tooltip body inheriting the chrome.
  *
  * Positioning: portal-mounted on document.body via fixed positioning so the
  * tooltip ALWAYS clears parent `overflow: hidden` / clipping containers
@@ -28,7 +28,7 @@ export interface HoverHintProps {
    *  block so long explanations stay readable. */
   text: ReactNode;
   /** Extra classes for the outer wrapper — mainly to pass parent text
-   *  styling (e.g. `font-semibold uppercase tracking-wider text-zinc-400`)
+   *  styling (e.g. `font-semibold text-zinc-400`)
    *  that should affect the `name` but not the tooltip body. */
   className?: string;
   /** Popover max width in px. Bump it for long explanatory copy so it doesn't
@@ -58,7 +58,7 @@ export function HoverHint({ name, text, className, maxWidth = TOOLTIP_MAX_W }: H
       >
         <span
           aria-hidden
-          className="grid h-3 w-3 place-items-center rounded-full border border-white/60 text-[8px] font-bold leading-none text-white transition-colors group-hover:border-white group-focus-visible:border-white"
+          className="grid h-4 w-4 place-items-center rounded-full border border-white/60 text-[12px] font-bold leading-none text-white transition-colors group-hover:border-white group-focus-visible:border-white"
         >
           ?
         </span>
@@ -69,7 +69,7 @@ export function HoverHint({ name, text, className, maxWidth = TOOLTIP_MAX_W }: H
           ref={popRef}
           role="tooltip"
           style={style}
-          className="pointer-events-none z-9999 whitespace-normal rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[11px] font-normal leading-snug tracking-normal text-white normal-case shadow-lg shadow-black/40"
+          className="pointer-events-none z-9999 whitespace-normal rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[12px] font-normal leading-snug tracking-normal text-white normal-case shadow-lg shadow-black/40"
         >
           {text}
         </div>,

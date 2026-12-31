@@ -11,13 +11,14 @@ import { Panel } from "./Panel.js";
 import { CloseIcon } from "../../design/Icons.js";
 
 function ActionButton({
-  children, tone = "neutral", onClick, disabled,
-}: { children: ReactNode; tone?: "primary" | "neutral"; onClick?: () => void; disabled?: boolean }) {
+  children, tone = "neutral", onClick, disabled, title,
+}: { children: ReactNode; title?: string; tone?: "primary" | "neutral"; onClick?: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      title={title}
       className={cx(
         "rounded-md border px-2 py-1.5 text-[12.5px] font-medium transition-colors",
         tone === "primary"
@@ -69,7 +70,7 @@ export function RightSidebar({
           <ActionButton tone="primary" disabled={!canGetPreset || recoBusy} onClick={onGetPreset}>
             {recoBusy ? "Loading reco…" : "Load reco"}
           </ActionButton>
-          <ActionButton disabled={!canSave} onClick={onSaveBuild}>Save build</ActionButton>
+          <ActionButton disabled={!canSave} onClick={onSaveBuild} title="Keeps the selected build and the filters in use, under one name">Save build</ActionButton>
           <ActionButton disabled={!onSaveFilters} onClick={onSaveFilters ?? undefined}>Save filters</ActionButton>
           {onSaveLocalPreset && <SaveLocalPreset canSave={canSave} onSave={onSaveLocalPreset} />}
         </div>

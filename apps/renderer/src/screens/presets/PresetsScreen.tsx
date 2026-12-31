@@ -370,7 +370,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           ))}
         </div>
         {classFilter.size > 0 && (
-          <button type="button" onClick={() => setClassFilter(new Set())} className="text-[11px] text-cyan-300 hover:text-cyan-200">Clear</button>
+          <button type="button" onClick={() => setClassFilter(new Set())} className="text-[12px] text-cyan-300 hover:text-cyan-200">Clear</button>
         )}
         <div className="ml-auto flex items-center gap-2">
           {reoptimize && (
@@ -403,7 +403,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           ? <span className="text-[12.5px] text-zinc-400">This capture holds no in-game preset.</span>
           : shown.length === 0 && <span className="text-[12.5px] text-zinc-400">No preset of the selected classes.</span>}
         {shown.length > 0 && (
-          <div className={cx(LINE_GRID, "shrink-0 px-[13px] text-[12px] text-zinc-400")} aria-hidden="true">
+          <div className={cx(LINE_GRID, "shrink-0 px-[13px] text-[12.5px] text-zinc-400")} aria-hidden="true">
             <span className="pl-5">Preset</span><span>Hero</span><span>Pieces</span><span className="text-right">Result</span><span>Gems</span><span />
           </div>
         )}
@@ -615,11 +615,11 @@ function PresetCard({
             })}
             <span className="min-w-0 leading-tight">
               <span className="flex min-w-0 items-center gap-1.5">
-                {!local && <PresetNumber num={preset.num} shown={numbered.has(presetId(preset))} className="text-[12px] tabular-nums" />}
+                {!local && <PresetNumber num={preset.num} shown={numbered.has(presetId(preset))} className="text-[12.5px] tabular-nums" />}
                 <span className="truncate font-display text-[14px] font-semibold text-white" title={preset.name}>{preset.name.trim() || "Unnamed preset"}</span>
                 {preset.favorite && <span title="Favorite in-game" className="shrink-0 text-amber-300"><StarIcon filled /></span>}
               </span>
-              {issue && <span className={cx("block truncate text-[12px]", issue.tone)} title={issue.title}>{issue.text}</span>}
+              {issue && <span className={cx("block truncate text-[12.5px]", issue.tone)} title={issue.title}>{issue.text}</span>}
             </span>
           </button>
         </div>
@@ -760,21 +760,21 @@ function LocalPresetActions({ name, actions }: { name: string; actions: LocalAct
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Escape") setDraft(null); }}
             aria-label="Local preset name"
-            className="h-7 w-32 rounded-md border border-white/8 bg-black/30 px-1.5 text-[11px] text-white focus:border-cyan-400/40 focus:outline-none"
+            className="h-7 w-32 rounded-md border border-white/8 bg-black/30 px-1.5 text-[12px] text-white focus:border-cyan-400/40 focus:outline-none"
           />
           <button
             type="submit"
             disabled={!valid}
-            className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[12px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
           >Save</button>
-          <button type="button" onClick={() => setDraft(null)} className="px-1 text-[11px] text-zinc-400 hover:text-zinc-200">Cancel</button>
+          <button type="button" onClick={() => setDraft(null)} className="px-1 text-[12px] text-zinc-400 hover:text-zinc-200">Cancel</button>
         </form>
       ) : (
         <button
           type="button"
           onClick={() => setDraft(name)}
           title={`Rename (${LOCAL_PRESET_NAME_MAX} characters max, the in-game limit)`}
-          className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[11px] text-zinc-400 transition-colors hover:text-zinc-200"
+          className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[12px] text-zinc-400 transition-colors hover:text-zinc-200"
         >Rename</button>
       )}
       <button
@@ -783,7 +783,7 @@ function LocalPresetActions({ name, actions }: { name: string; actions: LocalAct
         onBlur={() => setConfirm(false)}
         title={confirm ? "Click again to delete this local preset" : "Delete this local preset"}
         className={cx(
-          "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
+          "inline-flex h-7 items-center rounded-md border px-2 text-[12px] transition-colors",
           confirm ? "border-rose-400/50 bg-rose-500/15 text-rose-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-rose-300",
         )}
       >{confirm ? "Delete?" : "Delete"}</button>
@@ -828,7 +828,7 @@ function PresetPieces({ pieces, chaosPieces = [], game, ee }: { pieces: PresetPi
           <RichTooltip
             placement="right"
             className="cursor-help"
-            content={<div className="flex flex-col gap-1.5"><span className="text-[11px] italic text-zinc-300">{EE_NOTE}</span><GearCardBody piece={ui} game={game} effects="card" inTooltip /></div>}
+            content={<div className="flex flex-col gap-1.5"><span className="text-[12px] text-zinc-300">{EE_NOTE}</span><GearCardBody piece={ui} game={game} effects="card" inTooltip /></div>}
           >{tile}</RichTooltip>
         ) : <div title={EE_NOTE}>{tile}</div>}
       </div>
@@ -892,7 +892,7 @@ function Badge({ tone, title, children }: { tone: "rose" | "amber"; title: strin
     <span
       title={title}
       className={cx(
-        "pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 rounded px-1 text-[10px] font-semibold",
+        "pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 rounded px-1 text-[12px] font-semibold",
         tone === "rose" ? "bg-rose-500/90 text-white" : "bg-amber-500/90 text-black",
       )}
     >{children}</span>
@@ -1059,11 +1059,11 @@ function HeroLine({
         {!nameAbove && <span className="truncate text-[13px] text-white">{h.name}</span>}
       </div>
       {!evalPreset ? (
-        <span className="text-[12.5px] italic text-zinc-400">Stats unavailable for this hero (missing game data).</span>
+        <span className="text-[12.5px] text-zinc-400">Stats unavailable for this hero (missing game data).</span>
       ) : (
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
           <Metric label="Score" value={evalPreset.score == null ? "—" : fmtNum(evalPreset.score)} title={SCORE_TITLE} />
-          {socketedScore && <span className="font-mono text-[12.5px] tabular-nums text-zinc-400" title="Score with the gems as socketed today">({socketedScore} as socketed)</span>}
+          {socketedScore && <span className="text-[12.5px] tabular-nums text-zinc-400" title="Score with the gems as socketed today">({socketedScore} as socketed)</span>}
           <Metric label="Damage" value={fmtNum(evalPreset.ratings.dmg)} title={DMG_TITLE} />
           <Metric label="DPS" value={fmtNum(evalPreset.ratings.dmgs)} title={DMGS_TITLE} />
           {evalPreset.score == null ? (
@@ -1074,12 +1074,12 @@ function HeroLine({
             ) : warn ? (
               <span className="text-[12.5px] font-medium text-orange-200" title={lossTitle}>{h.name} loses {lossPct} % vs their {vs}</span>
             ) : (
-              <span className="font-mono text-[12.5px] tabular-nums text-zinc-300" title={lossTitle}>
+              <span className="text-[12.5px] tabular-nums text-zinc-300" title={lossTitle}>
                 {lossPct > 0 ? `−${lossPct}` : `+${-lossPct}`} % vs {vs}
               </span>
             )
           )}
-          {fromSaved && <span className="text-[12.5px] italic text-zinc-400" title="No Optimizer priority kept for this hero — scored with the priority their most recent saved build was solved with">priority from saved build</span>}
+          {fromSaved && <span className="text-[12.5px] text-zinc-400" title="No Optimizer priority kept for this hero — scored with the priority their most recent saved build was solved with">priority from saved build</span>}
           {overcap.map((o) => (
             <span
               key={o.key}
@@ -1221,7 +1221,7 @@ function ClassIcon({ label }: { label: string }) {
 function Metric({ label, value, title }: { label: string; value: ReactNode; title?: string }) {
   return (
     <span title={title} className={cx("flex items-baseline gap-1.5 text-[13px] tabular-nums", title && "cursor-help")}>
-      <span className="text-[12px] text-zinc-400">{label}</span>
+      <span className="text-[12.5px] text-zinc-400">{label}</span>
       <span className="text-white">{value}</span>
     </span>
   );

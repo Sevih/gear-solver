@@ -16,7 +16,7 @@ import { SIMULATED_HP_FRACTION } from "../lib/composeBuild.js";
 import { COMBAT_EFFECT_NOTE, combatEffectLines } from "../lib/setCombatEffects.js";
 import { HoverCard } from "./HoverCard.js";
 
-const PILL = "rounded border border-white/12 px-1 py-px font-mono text-[9px] text-white/55";
+const PILL = "rounded border border-white/12 px-1 py-px text-[12px] text-white/65";
 
 function CombatEffectBody({ effects }: { effects: readonly SetCombatEffect[] }) {
   return (
@@ -36,7 +36,7 @@ export function SetCombatBadge({ effects, expanded = false }: {
     return (
       <span className="mt-0.5 block">
         <span className={PILL}>combat</span>
-        <span className="mt-0.5 block text-[10.5px] leading-snug"><CombatEffectBody effects={effects} /></span>
+        <span className="mt-0.5 block text-[12px] leading-snug"><CombatEffectBody effects={effects} /></span>
       </span>
     );
   }

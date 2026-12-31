@@ -84,7 +84,7 @@ export function ToastStack({ toasts, onDismiss }: { toasts: readonly Toast[]; on
           key={t.id}
           type="button"
           onClick={() => onDismiss(t.id)}
-          className="pointer-events-auto max-w-full rounded-md border border-cyan-400/30 bg-zinc-950/95 px-3 py-2 text-left text-[11.5px] leading-snug text-white/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)]"
+          className="pointer-events-auto max-w-full rounded-md border border-cyan-400/30 bg-zinc-950/95 px-3 py-2 text-left text-[12.5px] leading-snug text-white/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)]"
         >
           {t.text}
         </button>

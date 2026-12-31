@@ -40,7 +40,7 @@ export function GradePicker({ label, value, onChange, game, disabled = false, ti
             onClick={() => onChange(g)}
             style={{ color, borderColor: on ? color : "transparent" }}
             className={cx(
-              "h-6 min-w-5 rounded-md border px-0.5 text-[10.5px] font-bold transition-opacity disabled:cursor-not-allowed",
+              "h-6 min-w-5 rounded-md border px-0.5 text-[12px] font-bold transition-opacity disabled:cursor-not-allowed",
               on ? "bg-white/10" : "opacity-55 enabled:hover:opacity-100",
             )}
           >

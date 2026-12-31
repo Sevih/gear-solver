@@ -51,7 +51,7 @@ export function RichTooltip({ content, children, className, placement = "top" }:
           ref={popRef}
           role="tooltip"
           style={style}
-          className="pointer-events-none z-9999 whitespace-normal rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[11px] font-normal leading-snug tracking-normal text-white normal-case shadow-lg shadow-black/40"
+          className="pointer-events-none z-9999 whitespace-normal rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[12px] font-normal leading-snug tracking-normal text-white normal-case shadow-lg shadow-black/40"
         >
           {content}
         </div>,

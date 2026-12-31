@@ -11,7 +11,7 @@ export function RuleHelp({ title, details, extra }: { title: string; details: re
     <HoverCard
       maxWidth={360}
       content={
-        <div className="flex flex-col gap-1 text-left text-[11px] leading-snug">
+        <div className="flex flex-col gap-1 text-left text-[12px] leading-snug">
           <div className="font-semibold text-white">{title.charAt(0).toUpperCase() + title.slice(1)}</div>
           <ul className="flex flex-col gap-0.5 text-white/75">
             {details.map((d, i) => <li key={i}>• {d}</li>)}
@@ -24,7 +24,7 @@ export function RuleHelp({ title, details, extra }: { title: string; details: re
         role="img"
         aria-label={`${title}: ${details.join(" ")}`}
         data-rule-help=""
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-cyan-300/50 bg-cyan-400/10 text-[10px] font-semibold text-cyan-200"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-cyan-300/50 bg-cyan-400/10 text-[12px] font-semibold text-cyan-200"
       >?</span>
     </HoverCard>
   );

@@ -23,7 +23,7 @@ import { num } from "../../lib/format.js";
 import type { HeroView } from "../teams/TeamCard.js";
 
 /** The columns, shared by the head of the list and every line. */
-export const LINE_GRID = "grid items-center gap-x-4 grid-cols-[minmax(150px,1fr)_minmax(170px,1.15fr)_396px_minmax(84px,0.5fr)_minmax(84px,0.5fr)_84px] max-[1400px]:gap-x-3 max-[1400px]:grid-cols-[minmax(120px,1fr)_minmax(140px,1.15fr)_348px_80px_82px_84px]";
+export const LINE_GRID = "grid items-center gap-x-4 grid-cols-[minmax(150px,1fr)_minmax(170px,1.15fr)_396px_minmax(84px,0.5fr)_minmax(84px,0.5fr)_84px] max-[1400px]:gap-x-3 max-[1400px]:grid-cols-[minmax(120px,0.7fr)_minmax(140px,1.3fr)_348px_80px_82px_84px]";
 
 /** How much of the preset its hero has on; else who wears it whole. */
 export function wornState(row: PresetRow, heroUid: string | null, nameOf: (uid: string) => string | undefined = () => undefined): { text: string; tone: string } {

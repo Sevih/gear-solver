@@ -13,7 +13,7 @@ const noop = () => {};
 let more = true;
 (globalThis as { localStorage?: Storage }).localStorage = { getItem: (k: string) => (k === "gs.builder.moreOpen" ? String(more) : null), setItem: () => {}, removeItem: () => {} } as unknown as Storage;
 
-const POPOVERS = ["Stat filters", "Priority", "Sets", "Unique gear", "Chaos", "More"];
+const POPOVERS = ["Stat filters", "Priority", "Sets", "Unique gear", "+15 passives", "Chaos", "More"];
 const POPOVER_GROUP = '<div class="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">';
 const ROW2 = '<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-white/8 pt-2">';
 
@@ -78,7 +78,7 @@ describe("Optimizer toolbar — rows", () => {
 
   it("row 2: Options first, then Reforge, Maxed only, Transistone potential, Empty slots, Context, reset filters", () => {
     const [, row2] = rows();
-    expect(popovers(row2)).toEqual(["Options", "Ratings", "+15 passives", "Empty slots", "Context"]);
+    expect(popovers(row2)).toEqual(["Options", "Ratings", "Empty slots", "Context"]);
     for (const m of row2.matchAll(/<button[^>]*aria-expanded="[^"]*"[^>]*>/g)) expect(m[0]).toContain("h-8 ");
     const order = [">Options<", ">Reforge<", "Maxed only", "Transistone potential", ">Empty slots<", ">Context<", ">Reset filters<"].map((t) => row2.indexOf(t));
     expect(order.every((i) => i > -1)).toBe(true);
@@ -106,10 +106,10 @@ describe("Optimizer toolbar — Unique gear and +15 passives counts", () => {
         armor: { "Reduced DMG Taken vs Fire": { state: "excluded", minGrade: "C" }, "Reduced DMG Taken from targets": { state: "required", minGrade: "C" } },
       },
     };
-    const [row1, row2] = rows(false, filters);
+    const [row1] = rows(false, filters);
     // 2 main stats + 6 pieces (no catalog: each key counts once).
     expect(badge(row1, "Unique gear")).toBe("8");
-    expect(badge(row2, "+15 passives")).toBe("3");
+    expect(badge(row1, "+15 passives")).toBe("3");
     const empty = rows().join("");
     for (const label of ["Unique gear", "+15 passives"]) expect(badge(empty, label)).toBeNull();
   });

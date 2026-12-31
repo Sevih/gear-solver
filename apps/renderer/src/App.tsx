@@ -89,11 +89,11 @@ class ScreenErrorBoundary extends Component<{ children: ReactNode; resetKey?: un
       return (
         <div className="flex flex-col items-center justify-center gap-3 px-6 py-20 text-center">
           <h2 className="font-display text-[16px] font-semibold text-rose-300">Something broke on this screen</h2>
-          <p className="max-w-md font-mono text-[11.5px] leading-relaxed text-zinc-400">{this.state.error.message}</p>
+          <p className="max-w-md text-[12.5px] leading-relaxed text-zinc-400">{this.state.error.message}</p>
           <button
             type="button"
             onClick={() => this.setState({ error: null })}
-            className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-[12px] text-cyan-100 hover:bg-cyan-500/25"
+            className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-[12.5px] text-cyan-100 hover:bg-cyan-500/25"
           >
             Retry
           </button>
@@ -674,19 +674,19 @@ export function App() {
           rows instead of mounting every tile. Screens without an inner scroll
           area (Worklist) get a scrolling wrapper below. */}
       {settingsSync.offer && (
-        <div role="status" data-sync-offer={settingsSync.offer.pc} className="flex shrink-0 items-center gap-3 border-b border-cyan-400/30 bg-cyan-500/10 px-4 py-1.5 text-[12px] text-cyan-100">
+        <div role="status" data-sync-offer={settingsSync.offer.pc} className="flex shrink-0 items-center gap-3 border-b border-cyan-400/30 bg-cyan-500/10 px-4 py-1.5 text-[12.5px] text-cyan-100">
           <span className="min-w-0">
             Settings from <strong className="text-white">{settingsSync.offer.pc}</strong> (saved there {new Date(settingsSync.offer.exportedAt).toLocaleString()}) differ from this PC's.
             {" "}Importing them changes: <span data-sync-changes="" className="text-white">{changesLine(settingsSync.offer.changes)}</span>
             {settingsSync.offer.changes.some((c) => c.gone > 0) && <span className="text-amber-200"> (− = gone from this PC)</span>}.
             <span className="text-cyan-100/65"> This PC's current ones are kept and can be restored (Settings › Backup); the worker count stays.{settingsSync.offer.first ? " Nothing of this PC goes to the folder before you choose." : ""}</span>
           </span>
-          <button type="button" onClick={() => void settingsSync.accept()} className="ml-auto inline-flex h-6 shrink-0 items-center rounded-md border border-cyan-300/40 bg-cyan-500/20 px-2.5 text-[11.5px] text-white hover:bg-cyan-500/30">Import</button>
-          <button type="button" onClick={settingsSync.later} className="inline-flex h-6 shrink-0 items-center rounded-md border border-white/15 px-2.5 text-[11.5px] text-zinc-200 hover:text-white">{settingsSync.offer.first ? "Keep this PC's" : "Not now"}</button>
+          <button type="button" onClick={() => void settingsSync.accept()} className="ml-auto inline-flex h-6 shrink-0 items-center rounded-md border border-cyan-300/40 bg-cyan-500/20 px-2.5 text-[12.5px] text-white hover:bg-cyan-500/30">Import</button>
+          <button type="button" onClick={settingsSync.later} className="inline-flex h-6 shrink-0 items-center rounded-md border border-white/15 px-2.5 text-[12.5px] text-zinc-200 hover:text-white">{settingsSync.offer.first ? "Keep this PC's" : "Not now"}</button>
         </div>
       )}
       <main className="min-h-0 flex-1 overflow-hidden">
-        <Suspense fallback={<div className="px-6 py-10 text-center text-[12px] text-zinc-400">Loading {tab.toLowerCase()}…</div>}>
+        <Suspense fallback={<div className="px-6 py-10 text-center text-[12.5px] text-zinc-400">Loading {tab.toLowerCase()}…</div>}>
           {/* Gear / Builds are cheap to rebuild, so they stay
               conditionally rendered (and remount fresh — which also resets
               their per-screen error boundary). */}
@@ -779,14 +779,14 @@ export function App() {
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
       {!inv && (
-        <div className="px-6 py-2 text-center text-[11px] text-zinc-400">
+        <div className="px-6 py-2 text-center text-[12px] text-zinc-400">
           Manual fallback:{" "}
           <input
             type="file"
             accept="application/json"
             multiple
             onChange={(e) => void onFiles(e.currentTarget)}
-            className="text-[11px] text-zinc-400"
+            className="text-[12px] text-zinc-400"
           />
         </div>
       )}

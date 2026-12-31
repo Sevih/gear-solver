@@ -103,12 +103,12 @@ function SinglePicker({ heroes, game, value, onChange, disabledUids, disabledTit
         onFocus={() => { setOpen(true); setQuery(""); }}
         onKeyDown={(e) => onKeyDown(e, pick)}
         placeholder={selectedName || "Search hero…"}
-        className="w-full rounded-md border border-white/8 bg-black/30 px-2 py-1 text-[11.5px] text-white placeholder:text-white/55 focus:border-cyan-400/40 focus:outline-none"
+        className="w-full rounded-md border border-white/8 bg-black/30 px-2 py-1 text-[12.5px] text-white placeholder:text-white/65 focus:border-cyan-400/40 focus:outline-none"
       />
       {open && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-md border border-white/10 bg-zinc-900 shadow-lg">
           {filtered.length === 0 ? (
-            <div className="px-2 py-2 text-[11px] italic text-white/65">No hero matches</div>
+            <div className="px-2 py-2 text-[12px] text-white/65">No hero matches</div>
           ) : (
             <ul id={listId} role="listbox" className="flex flex-col py-1">
               {filtered.map((c, i) => (
@@ -143,7 +143,7 @@ function MultiPicker({
     // action valid HTML and keyboard-reachable.
     <div
       ref={wrapRef}
-      className="relative flex w-full items-center gap-0 rounded-md border border-white/8 bg-black/30 text-[11px] text-white/70 hover:bg-white/6"
+      className="relative flex w-full items-center gap-0 rounded-md border border-white/8 bg-black/30 text-[12px] text-white/70 hover:bg-white/6"
     >
       <button
         type="button"
@@ -180,10 +180,10 @@ function MultiPicker({
             onKeyDown={(e) => onKeyDown(e, (c) => onToggle(c.uid))}
             autoFocus
             placeholder="Search hero…"
-            className="shrink-0 border-b border-white/8 bg-black/30 px-2 py-1 text-[11px] text-white placeholder:text-white/55 focus:outline-none"
+            className="shrink-0 border-b border-white/8 bg-black/30 px-2 py-1 text-[12px] text-white placeholder:text-white/65 focus:outline-none"
           />
           {filtered.length === 0 ? (
-            <div className="px-2 py-2 text-[11px] italic text-white/65">No hero matches</div>
+            <div className="px-2 py-2 text-[12px] text-white/65">No hero matches</div>
           ) : (
             <ul id={listId} role="listbox" aria-multiselectable className="min-h-0 flex-1 overflow-y-auto py-1">
               {filtered.map((c, i) => (
@@ -226,8 +226,8 @@ function HeroRow({
   const body = (
     <>
       <CrossedOut on={note?.crossed ?? false}><CharacterPortrait charId={displayCharId} name={name} cls={meta?.cls} element={meta?.element} size={26} /></CrossedOut>
-      <span className="truncate text-[11.5px] text-white">{name}</span>
-      {note && <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-zinc-300">{note.text}</span>}
+      <span className="truncate text-[12.5px] text-white">{name}</span>
+      {note && <span className="ml-auto shrink-0 text-[12px] tabular-nums text-zinc-300">{note.text}</span>}
     </>
   );
   return (

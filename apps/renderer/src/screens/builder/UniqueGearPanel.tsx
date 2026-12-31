@@ -141,7 +141,7 @@ function ItemRow({ column, view, dispatch }: { column: UniqueColumnKey; view: Un
           aria-disabled={disabled || undefined}
           aria-label={`${item.name} — ${stateLine}`}
           className={cx(
-            "flex h-[26px] w-full min-w-0 items-center gap-1.5 rounded-md border px-1.5 text-left text-[12px] transition-colors",
+            "flex min-h-[26px] w-full min-w-0 items-center gap-1.5 rounded-md border px-1.5 text-left text-[12px] transition-colors",
             disabled ? "cursor-not-allowed border-dashed border-white/10 bg-transparent text-white/65"
               : orphan ? "border-amber-400/55 bg-amber-500/12 text-amber-100 hover:bg-amber-500/20"
               : state === "required" ? "border-cyan-400/55 bg-cyan-500/15 text-cyan-50 hover:bg-cyan-500/25"
@@ -154,7 +154,7 @@ function ItemRow({ column, view, dispatch }: { column: UniqueColumnKey; view: Un
             {src && item.rarity && <img src={`/img/ui/bg/${raritySlotBg(item.rarity)}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />}
             {src && <img src={src} alt="" className="relative h-4 w-4 object-contain" draggable={false} />}
           </span>
-          <span className={cx("truncate", state === "excluded" && "line-through")}>{item.name}</span>
+          <span className={cx("min-w-0 leading-tight", state === "excluded" && "line-through")}>{item.name}</span>
         </button>
       </RichTooltip>
     </>
