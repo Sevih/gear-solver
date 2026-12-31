@@ -63,7 +63,7 @@ function FilterRow({
   const inverted = minValue != null && maxValue != null && minValue > maxValue;
   return (
     <>
-      <div className="flex w-12 items-center gap-1 text-[10.5px] text-white/70">
+      <div className="flex w-12 items-center gap-1 text-[12px] text-white/70">
         {iconKey && <StatIcon stat={iconKey} size={12} />}
         {label && <span className="truncate">{label}</span>}
       </div>
@@ -71,7 +71,7 @@ function FilterRow({
       <FilterInput value={maxValue} onChange={onMax} invalid={inverted} title={inverted ? "Min > Max — no build can match." : undefined} />
       {fromTeam && (
         <div
-          className="col-span-3 -mt-0.5 text-right text-[9.5px] text-violet-200/80"
+          className="col-span-3 -mt-0.5 text-right text-[12px] text-violet-200/80"
           title="Team passives, counted in the stat these bounds apply to. The in-game sheet doesn't show them."
         >
           {fromTeam} from team
@@ -79,7 +79,7 @@ function FilterRow({
       )}
       {fromBuff && (
         <div
-          className="col-span-3 -mt-0.5 text-right text-[9.5px] text-cyan-200/80"
+          className="col-span-3 -mt-0.5 text-right text-[12px] text-cyan-200/80"
           title="The buff ticked in Context, counted in the stat these bounds apply to. The in-game sheet doesn't show it."
         >
           {`+${fromBuff}% from the buff in Context`}
@@ -116,7 +116,7 @@ export function FilterInput({
         onChange(n);
       }}
       className={cx(
-        "min-w-0 rounded border bg-black/30 px-1 py-0.5 text-right text-[10.5px] font-mono tabular-nums text-white focus:outline-none",
+        "min-w-0 rounded border bg-black/30 px-1 py-0.5 text-right text-[12px] tabular-nums text-white focus:outline-none",
         invalid
           ? "border-rose-400/60 focus:border-rose-300"
           : "border-white/8 focus:border-cyan-400/40",

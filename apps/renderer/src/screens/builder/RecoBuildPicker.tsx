@@ -38,7 +38,7 @@ export function RecoBuildPicker({ reco, onPick, onClose }: {
           <h3 className="font-display text-[13px] font-semibold text-white">Choose a build</h3>
           <button type="button" onClick={onClose} className="-m-1.5 grid h-7 w-7 place-items-center rounded-md text-white/65 hover:bg-white/8 hover:text-white" aria-label="Close"><CloseIcon /></button>
         </div>
-        <p className="mb-3 text-[11px] leading-snug text-white/70">
+        <p className="mb-3 text-[12px] leading-snug text-white/70">
           This hero has multiple recommended builds. Pick one to apply its mains, sets, effects, substat priority and Chaos picks.
         </p>
         <ul className="flex flex-col gap-1.5">
@@ -52,7 +52,7 @@ export function RecoBuildPicker({ reco, onPick, onClose }: {
                   className="w-full rounded-md border border-white/10 bg-white/2 px-3 py-2 text-left transition-colors hover:border-cyan-400/40 hover:bg-cyan-500/10"
                 >
                   <div className="text-[12.5px] font-medium text-white">{name}</div>
-                  <div className="text-[10.5px] text-white/70">{summarize(b)}</div>
+                  <div className="text-[12px] text-white/70">{summarize(b)}</div>
                 </button>
               </li>
             );

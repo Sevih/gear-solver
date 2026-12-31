@@ -68,12 +68,12 @@ export function ComparePanel({
     <section className="shrink-0 rounded-lg border border-cyan-400/20 bg-bg-elev-2 p-2" aria-label="Compare builds">
       <header className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">Compare</span>
-          <span className="text-[10.5px] tabular-nums text-white/55" data-compare-summary>
+          <span className="text-[12px] font-semibold text-white/70">Compare</span>
+          <span className="text-[12px] tabular-nums text-white/65" data-compare-summary>
             {cmp.differing} piece{cmp.differing === 1 ? "" : "s"} differ, {swaps} swap{swaps === 1 ? "" : "s"} vs loadout
           </span>
-          {pinned.note && <span className="text-[10.5px] text-amber-200/90" title={pinned.note.title} data-compare-note>{pinned.note.text}</span>}
-          {same && <span className="text-[10.5px] italic text-white/45">Select another row to compare.</span>}
+          {pinned.note && <span className="text-[12px] text-amber-200/90" title={pinned.note.title} data-compare-note>{pinned.note.text}</span>}
+          {same && <span className="text-[12px] text-white/65">Select another row to compare.</span>}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button
@@ -85,7 +85,7 @@ export function ComparePanel({
               ? (canPickSelected ? "Compare with the selected row instead" : "Select another row to compare with it")
               : "Compare with the hero's current loadout (gear as captured)"}
             className={cx(
-              "inline-flex h-6 items-center rounded-md border px-2 text-[10.5px] font-medium transition-colors",
+              "inline-flex h-6 items-center rounded-md border px-2 text-[12px] font-medium transition-colors",
               vsLoadout ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-white/8 bg-white/3 text-white/80 hover:bg-white/6",
               vsLoadout && !canPickSelected && "cursor-not-allowed opacity-60",
             )}
@@ -97,7 +97,7 @@ export function ComparePanel({
             onClick={onClose}
             title="Close the comparison (unpins the build)"
             aria-label="Close the comparison"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/8 bg-white/3 text-[12px] text-white/70 hover:bg-white/6"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/8 bg-white/3 text-[12.5px] text-white/70 hover:bg-white/6"
           >
             ×
           </button>
@@ -106,7 +106,7 @@ export function ComparePanel({
       <div className="mt-1.5 flex flex-wrap items-start gap-3">
         <TileColumn title={pinned.title} swaps={pinned.swaps} side="a" bySlot={bySlot} game={game} size={tile} />
         <div
-          className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 gap-y-0.5 font-mono text-[10.5px] tabular-nums"
+          className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 gap-y-0.5 text-[12px] tabular-nums"
           data-compare-stats
         >
           {rows.map((r) => <AxisRow key={r.cmp.key} {...r} pinnedStats={pinned.side} otherStats={other.side} />)}
@@ -118,7 +118,7 @@ export function ComparePanel({
 }
 
 function AxisLabel({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cx("text-[9px] uppercase tracking-wider text-zinc-400", className)}>{children}</span>;
+  return <span className={cx("text-[12px] text-zinc-400", className)}>{children}</span>;
 }
 
 /** Display rounding of the results table: integer at |v| ≥ 100, else 0.1. */
@@ -131,7 +131,7 @@ function Value({ v, unit, crit }: { v: number | null; unit: string; crit?: Compa
   if (v == null) return <>—</>;
   if (crit) {
     const { shown, over } = critCellParts(crit);
-    if (over > 0) return <>{`${round(shown)}${unit}`}<sup className="ml-px text-[7.5px] leading-none text-amber-300">+{over}</sup></>;
+    if (over > 0) return <>{`${round(shown)}${unit}`}<sup className="ml-px text-[12px] leading-none text-amber-300">+{over}</sup></>;
   }
   return <>{`${round(v)}${unit}`}</>;
 }
@@ -145,14 +145,14 @@ function AxisRow({ cmp, icon, unit, title, pinnedStats, otherStats }: {
   otherStats: CompareSide;
 }) {
   const d = cmp.delta != null ? round(cmp.delta) : null;
-  const tone = d == null || d === 0 ? "text-white/40" : d > 0 ? "text-emerald-300" : "text-rose-300";
+  const tone = d == null || d === 0 ? "text-white/65" : d > 0 ? "text-emerald-300" : "text-rose-300";
   const crit = cmp.key === "critRate";
   return (
     <div className="grid grid-cols-[3.25rem_minmax(max-content,1fr)_minmax(max-content,1fr)_3.5rem] items-center gap-1.5" title={title}>
       <span className="flex items-center">{icon}</span>
       <span className="text-right text-white"><Value v={cmp.a} unit={unit} crit={crit ? pinnedStats.finalStats : undefined} /></span>
       <span className="text-right text-white"><Value v={cmp.b} unit={unit} crit={crit ? otherStats.finalStats : undefined} /></span>
-      <span className={cx("text-right text-[9.5px]", tone)} data-delta>
+      <span className={cx("text-right text-[12px]", tone)} data-delta>
         {d == null ? "" : d === 0 ? "=" : `${d > 0 ? "+" : ""}${d}${unit}`}
       </span>
     </div>
@@ -172,8 +172,8 @@ function TileColumn({ title, swaps, side, bySlot, game, size }: {
   return (
     <div className="flex shrink-0 flex-col gap-1" data-compare-side={side}>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-[10.5px] font-semibold text-white/80">{title}</span>
-        <span className="text-[9.5px] tabular-nums text-white/45">{swaps} swap{swaps === 1 ? "" : "s"}</span>
+        <span className="truncate text-[12px] font-semibold text-white/80">{title}</span>
+        <span className="text-[12px] tabular-nums text-white/65">{swaps} swap{swaps === 1 ? "" : "s"}</span>
       </div>
       <GearGrid layout="narrow" gap="gap-1" cell={(slot) => {
           const s = bySlot.get(toEngineSlot(slot));

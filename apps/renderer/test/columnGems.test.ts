@@ -143,7 +143,7 @@ describe("the gems of the column", () => {
       build: b, upg: 0, ranges: computeColumnRanges([b], []), statCols: [], ratingCols: [], showScore: false, showUpg: false, showWpn: false, showAcc: false,
       effects: undefined, setTags: undefined, index: 0, onSelect: () => {},
     }))));
-    expect(row(best)).toMatch(/data-gems-for="ehp"[^>]*>gems: Ehp</);
+    expect(row(best)).toMatch(/data-gems-for="ehp"[^>]*>gems: EHP</);
     expect(row({ ...best, gemsFor: undefined })).not.toContain("gems:");
   });
 

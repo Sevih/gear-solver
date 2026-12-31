@@ -35,6 +35,7 @@ import { useClickOutside } from "./useClickOutside.js";
 import { REFORGE_MODES } from "../../lib/solver/reforge.js";
 import { PriorityBanner, type PriorityBannerState } from "./PriorityBanner.js";
 import { settingDefault } from "../../lib/settings.js";
+import { usePersistedState } from "../../hooks/usePersistedState.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
 import { CaretIcon, CloseIcon } from "../../design/Icons.js";
 
@@ -124,6 +125,8 @@ export function BuilderToolbar({
   targetReads?: readonly string[];
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
+  /** The second row, what a solve rarely needs: kept as left. */
+  const [moreOpen, setMoreOpen] = usePersistedState("gs.builder.moreOpen", false);
   const close = () => setOpenKey(null);
   const toggle = (k: string) => setOpenKey((cur) => (cur === k ? null : k));
 
@@ -153,6 +156,21 @@ export function BuilderToolbar({
   const target = targetLabel(game, targetInForce(filters.target, teamTarget));
   const context = { buffs: filters.buffs, picked: filters.target, ofTeam: teamTarget, hero: targetHero ?? selectedMeta, kit: targetKit, gear: targetGear, team: teamMembers, game };
 
+  const reforge = filters.options.reforgeMode === "disable" ? null : REFORGE_MODES.find((m) => m.value === filters.options.reforgeMode)?.label;
+  const buffCount = contextCount(context);
+  const emptyCount = (filters.options.emptySlots?.length ?? 0) + (filters.options.noGems ? 1 : 0);
+  const inForce = [
+    reforge && `Reforge ${reforge}`,
+    filters.options.onlyMaxed && "Maxed only",
+    filters.options.rerollPotential && "Transistone potential",
+    optionCount > 0 && `Options ${optionCount}`,
+    ratingCount > 0 && `Ratings ${ratingCount}`,
+    passiveCount > 0 && `+15 passives ${passiveCount}`,
+    emptyCount > 0 && `Empty slots ${emptyCount}`,
+    target,
+    buffCount > 0 && `Context ${buffCount}`,
+  ].filter((x): x is string => !!x);
+
   return (
     <div className="relative flex shrink-0 flex-col gap-2 rounded-lg border border-white/8 bg-bg-elev-2 px-2.5 py-2">
       {/* Row 1 — selected hero (portrait + search) and the primary actions on
@@ -178,41 +196,38 @@ export function BuilderToolbar({
         <SolveButton solving={solving} canSolve={canSolve} blocked={solveBlocked} loading={recoLoading} onSolve={() => onSolve(solveMode)} onCancelSolve={onCancelSolve} />
         {/* Post-solve client filter: re-applies the stat/rating bands to the
          *  stored results without re-solving (instant after the first solve). */}
-        <button
+        {(canFilter || filterActive) && <button
           type="button"
           onClick={onFilter}
           disabled={!canFilter || solving}
           title="Filter the existing results by the stat/rating bands — no re-solve (instant after the first solve)."
           className={cx(
-            "h-9 shrink-0 rounded-lg border px-3.5 text-[11px] font-semibold uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+            "h-9 shrink-0 rounded-lg border px-3.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             filterActive
               ? "border-amber-400/50 bg-amber-400/12 text-amber-200 hover:bg-amber-400/20"
-              : "border-white/12 bg-white/4 text-white/70 hover:text-white",
+              : "border-white/12 bg-white/4 text-white/85 hover:text-white",
           )}
         >
-          Filter
-        </button>
+          Filter results
+        </button>}
         {filterActive && (
           <button
             type="button"
             onClick={onClearFilter}
             title="Show all stored results again."
-            className="h-9 shrink-0 rounded-lg px-1 text-[11px] text-white/65 hover:text-white/80"
+            className="h-9 shrink-0 rounded-lg px-1 text-[12px] text-white/65 hover:text-white/80"
           >
             <CloseIcon className="h-3 w-3" />
           </button>
         )}
-        {/* The seven filter popovers, on one line on the right in toolbar order
+        {/* What each solve asks for, on one line on the right, then « More »
          *  (the group wraps under the hero in a narrow window, still flush
-         *  right). Talismans and +15 passives open from their right edge so
+         *  right). Unique gear and Chaos open from their right edge so
          *  their panel stays inside the toolbar's width; the others fit from
          *  their left edge. */}
         <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <PopoverButton label="Stat filters" count={statCount} openKey={openKey} myKey="stat" onToggle={toggle} onClose={close}>
             <StatFiltersPanel filters={filters.statFilters} dispatch={dispatch} fromTeam={statsFromTeam} chcBuff={sheetBuffsOf(filters.buffs)[0]?.value} />
-          </PopoverButton>
-          <PopoverButton label="Ratings" count={ratingCount} openKey={openKey} myKey="rating" onToggle={toggle} onClose={close}>
-            <RatingFiltersPanel filters={filters.ratingFilters} dispatch={dispatch} dmgSkill={dmgSkill} />
           </PopoverButton>
           <PopoverButton label="Priority" count={priorityCount} accent="violet" openKey={openKey} myKey="priority" onToggle={toggle} onClose={close}>
             <SubstatPriorityPanel priority={filters.priority} topPct={filters.topPct} dispatch={dispatch} noCrit={heroCannotCrit(game, heroes, selectedUid)} />
@@ -223,14 +238,27 @@ export function BuilderToolbar({
           <PopoverButton label="Unique gear" count={uniqueCount} align="right" openKey={openKey} myKey="unique" onToggle={toggle} onClose={close}>
             <UniqueGearPanel catalog={uniqueGear} filters={filters} heroClass={heroClass} dispatch={dispatch} />
           </PopoverButton>
-          <PopoverButton label="+15 passives" count={passiveCount} align="right" openKey={openKey} myKey="passives" onToggle={toggle} onClose={close}>
-            <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />
-          </PopoverButton>
           <PopoverButton label="Chaos" count={chaosCount} align="right" openKey={openKey} myKey="chaos" onToggle={toggle} onClose={close}>
             <ChaosPanel chaos={filters.chaos} game={game} heroClass={heroClass} available={chaosAvailable} owned={chaosOwned} onLoadReco={selectedUid ? onLoadChaosReco : undefined} dispatch={dispatch} />
           </PopoverButton>
+          <button
+            type="button"
+            onClick={() => { close(); setMoreOpen(!moreOpen); }}
+            aria-expanded={moreOpen}
+            title="Reforge, options, ratings, target… what a solve rarely needs"
+            className={cx("flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors", moreOpen ? "border-white/20 bg-white/10 text-white" : "border-white/10 bg-white/4 text-white/80 hover:text-white")}
+          >
+            More
+            <CaretIcon open={moreOpen} className="h-2.5 w-2.5 text-white/65" />
+          </button>
         </div>
       </div>
+      {/* « More » folded: what it holds that is set, in words. */}
+      {!moreOpen && inForce.length > 0 && (
+        <button type="button" onClick={() => setMoreOpen(true)} data-more-set="" title="Set under More: click to change" className="w-fit rounded px-1 text-left text-[12.5px] text-cyan-200 hover:text-white">
+          Also set: {inForce.join(" · ")}
+        </button>
+      )}
 
       {/* Priority banner — where the Score's weights come from when the hero
        *  has none of their own; visible with the popovers closed. */}
@@ -248,7 +276,7 @@ export function BuilderToolbar({
       {/* Row 2 — the Options popover (its panel opens under the row, from the
        *  toolbar's left edge), reforge mode, the two quick toggles and
        *  "reset filters". */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      {moreOpen && <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-white/8 pt-2">
         <PopoverButton label="Options" count={optionCount} openKey={openKey} myKey="options" onToggle={toggle} onClose={close}>
           <OptionsPanel options={filters.options} minQuality={filters.minQuality} excludedHeroes={filters.excludedHeroes} heroes={heroes} game={game} dispatch={dispatch} scopeLock={scopeLock} />
         </PopoverButton>
@@ -265,24 +293,30 @@ export function BuilderToolbar({
           onClick={() => dispatch({ type: "setOption", key: "rerollPotential", value: !(filters.options.rerollPotential ?? false) })}
           title={`Project the best eligible substat line up to tier 4 — a 6★ Legendary without a tier-4 line can reroll one line to tier 4 by Transistone (a 5 % draw per pass; reforge ticks are kept); one that already has a tier-4 line can still raise one line to tier 3. The line: the hero's highest-priority substat, else the largest roll. Works with or without a reforge mode; ignored under Maxed only (no extrapolation). Default for a hero's first solve: ${defaultRerollPotential ? "on" : "off"} — Settings › Solver.`}
         />
-        <PopoverButton label="Empty slots" count={(filters.options.emptySlots?.length ?? 0) + (filters.options.noGems ? 1 : 0)} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
+        <PopoverButton label="Ratings" count={ratingCount} openKey={openKey} myKey="rating" onToggle={toggle} onClose={close}>
+          <RatingFiltersPanel filters={filters.ratingFilters} dispatch={dispatch} dmgSkill={dmgSkill} />
+        </PopoverButton>
+        <PopoverButton label="+15 passives" count={passiveCount} align="left" openKey={openKey} myKey="passives" onToggle={toggle} onClose={close}>
+          <PassivesPanel passives={passiveCatalog} passivePicks={filters.passivePicks} game={game} dispatch={dispatch} />
+        </PopoverButton>
+        <PopoverButton label="Empty slots" count={emptyCount} openKey={openKey} myKey="emptySlots" onToggle={toggle} onClose={close}>
           <EmptySlotsPanel emptySlots={filters.options.emptySlots} noGems={filters.options.noGems ?? false} dispatch={dispatch} />
         </PopoverButton>
         {TARGET_MODES.some((m) => targetMode(game, m)) && <PopoverButton label="Target" count={target ? 1 : 0} fit openKey={openKey} myKey="target" onToggle={toggle} onClose={close}>
           <TargetPanel picked={filters.target} ofTeam={teamTarget} hero={targetHero ?? selectedMeta} kit={targetKit} team={teamMembers} game={game} ratingFilters={filters.ratingFilters} dispatch={dispatch} />
         </PopoverButton>}
-        <PopoverButton label="Context" count={contextCount(context)} fit openKey={openKey} myKey="context" onToggle={toggle} onClose={close}>
+        <PopoverButton label="Context" count={buffCount} fit openKey={openKey} myKey="context" onToggle={toggle} onClose={close}>
           <ContextPanel {...context} reads={targetReads} dispatch={dispatch} />
         </PopoverButton>
-        {target && <span className="text-[11px] text-cyan-200/90" data-target-label="">{target}</span>}
+        {target && <span className="text-[12px] text-cyan-200/90" data-target-label="">{target}</span>}
         <button
           type="button"
           onClick={() => dispatch({ type: "resetAll", to: filterDefaults(defaultReforgeMode, defaultRerollPotential) })}
-          className="ml-auto shrink-0 text-[11px] text-white/70 underline-offset-2 hover:text-white/80 hover:underline"
+          className="ml-auto shrink-0 text-[12px] text-white/70 underline-offset-2 hover:text-white/80 hover:underline"
         >
-          reset filters
+          Reset filters
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -307,7 +341,7 @@ function SolveModeControl({ value, onChange, disabled }: { value: SolveMode; onC
             aria-pressed={on}
             title={m.desc}
             className={cx(
-              "h-full rounded px-2.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+              "h-full rounded px-2.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
               on ? "bg-cyan-400/20 text-cyan-200" : "text-white/70 hover:text-white/80",
             )}
           >
@@ -334,7 +368,7 @@ function SolveButton({ solving, canSolve, blocked, loading, onSolve, onCancelSol
       <button
         type="button"
         onClick={onCancelSolve}
-        className="h-9 shrink-0 rounded-lg border border-rose-400/40 bg-rose-500/10 px-5 text-[12px] font-bold uppercase tracking-wider text-rose-200 transition-colors hover:bg-rose-500/20"
+        className="h-9 shrink-0 rounded-lg border border-rose-400/40 bg-rose-500/10 px-5 text-[12.5px] font-bold text-rose-200 transition-colors hover:bg-rose-500/20"
       >
         Cancel
       </button>
@@ -348,7 +382,7 @@ function SolveButton({ solving, canSolve, blocked, loading, onSolve, onCancelSol
       disabled={!canSolve || loading || blocked != null}
       title={blocked ?? "Enter also starts it, outside a field"}
       style={grad}
-      className="h-9 shrink-0 rounded-lg px-5 text-[12px] font-bold uppercase tracking-wider text-[#06262b] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+      className="h-9 shrink-0 rounded-lg px-5 text-[12.5px] font-bold text-[#06262b] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {loading ? "Loading reco…" : "Solve"}
     </button>
@@ -363,8 +397,8 @@ function SolveButton({ solving, canSolve, blocked, loading, onSolve, onCancelSol
 function ReforgeModeControl({ value, defaultMode, dispatch }: { value: ReforgeMode; defaultMode: ReforgeMode; dispatch: Dispatch<SolverAction> }) {
   const defaultLabel = REFORGE_MODES.find((m) => m.value === defaultMode)?.label ?? defaultMode;
   return (
-    <div className="flex h-6 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/4 pl-2.5 pr-1">
-      <span className="text-[10.5px] text-white/70" title={`Default for a hero's first solve: ${defaultLabel} — Settings › Solver`}>Reforge</span>
+    <div className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/4 pl-2.5 pr-1">
+      <span className="text-[12px] text-white/70" title={`Default for a hero's first solve: ${defaultLabel} — Settings › Solver`}>Reforge</span>
       <div className="flex items-center gap-0.5">
         {REFORGE_MODES.map((m) => {
           const on = value === m.value;
@@ -376,7 +410,7 @@ function ReforgeModeControl({ value, defaultMode, dispatch }: { value: ReforgeMo
               aria-pressed={on}
               title={m.hint}
               className={cx(
-                "h-5 rounded px-1.5 text-[10.5px] font-semibold transition-colors",
+                "h-6 rounded px-2 text-[12px] font-semibold transition-colors",
                 on ? "bg-cyan-400/20 text-cyan-200" : "text-white/70 hover:text-white/80",
               )}
             >
@@ -398,8 +432,8 @@ function ToolbarToggle({ label, on, onClick, title }: { label: string; on: boole
       aria-pressed={on}
       title={title}
       className={cx(
-        "flex h-6 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-[10.5px] transition-colors",
-        on ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200" : "border-white/10 bg-white/4 text-white/70 hover:text-white",
+        "flex h-8 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-[12px] transition-colors",
+        on ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200" : "border-white/10 bg-white/4 text-white/85 hover:text-white",
       )}
     >
       <span
@@ -481,13 +515,13 @@ function PopoverButton({
         onClick={() => onToggle(myKey)}
         aria-expanded={open}
         className={cx(
-          "flex h-6 items-center gap-1.5 rounded-lg border px-2 text-[10.5px] font-semibold transition-colors",
-          open ? activeTone : "border-white/10 bg-white/4 text-white/70 hover:text-white",
+          "flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors",
+          open ? activeTone : "border-white/10 bg-white/4 text-white/85 hover:text-white",
         )}
       >
         {label}
         {count > 0 && (
-          <span className={cx("rounded px-1.5 font-mono text-[9px] tabular-nums", badgeTone)}>{count}</span>
+          <span className={cx("rounded px-1.5 text-[12px] tabular-nums", badgeTone)}>{count}</span>
         )}
         <CaretIcon open={open} className="h-2.5 w-2.5 text-white/65" />
       </button>

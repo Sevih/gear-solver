@@ -19,7 +19,7 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        "rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+        "rounded-md border px-2 py-1.5 text-[12.5px] font-medium transition-colors",
         tone === "primary"
           ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25"
           : "border-white/8 bg-white/4 text-white hover:bg-white/8",
@@ -65,11 +65,11 @@ export function RightSidebar({
   return (
     <aside className="flex w-full shrink-0 flex-col gap-2">
       <Panel foldId="library" title="Library" hint="Load reco pulls the outerpedia build reco for this hero (mains / sets / effects / substat priority). Save build also saves its filter set under the same name; Save filters keeps the filters alone, solved or not. Kept per hero, on this PC." width="w-full">
-        <div className="grid grid-cols-1 gap-1">
+        <div className="grid grid-cols-2 gap-1.5 [&>:first-child]:col-span-2 [&>:nth-child(n+4)]:col-span-2">
           <ActionButton tone="primary" disabled={!canGetPreset || recoBusy} onClick={onGetPreset}>
             {recoBusy ? "Loading reco…" : "Load reco"}
           </ActionButton>
-          <ActionButton disabled={!canSave} onClick={onSaveBuild}>Save build + filter set</ActionButton>
+          <ActionButton disabled={!canSave} onClick={onSaveBuild}>Save build</ActionButton>
           <ActionButton disabled={!onSaveFilters} onClick={onSaveFilters ?? undefined}>Save filters</ActionButton>
           {onSaveLocalPreset && <SaveLocalPreset canSave={canSave} onSave={onSaveLocalPreset} />}
         </div>
@@ -78,7 +78,7 @@ export function RightSidebar({
 
       <Panel foldId="saved" title="Saved builds" hint="Click a build to load it into the table + bottom band. ✕, clicked twice, removes it permanently." width="w-full">
         {savedBuilds.length === 0 ? (
-          <div className="text-[10.5px] italic text-white/65">No saved builds for this hero.</div>
+          <div className="text-[12px] text-white/65">No saved builds for this hero.</div>
         ) : (
           <ul className="flex flex-col gap-0.5">
             {savedBuilds.map((b) => (
@@ -96,7 +96,7 @@ export function RightSidebar({
 
       <Panel foldId="filterSets" title="Filter sets" hint="Load a saved filter set into the panels. Useful to switch between e.g. 'CHC build' and 'tank build' without re-clicking every chip." width="w-full">
         {presets.length === 0 ? (
-          <div className="text-[10.5px] italic text-white/65">No filter sets for this hero.</div>
+          <div className="text-[12px] text-white/65">No filter sets for this hero.</div>
         ) : (
           <ul className="flex flex-col gap-0.5">
             {presets.map((p) => (
@@ -126,7 +126,7 @@ export function RecoStatusLines({ recoStatus }: {
     <>
       {recoStatus && (
         <div data-reco-status="" className={cx(
-          "mt-1.5 text-[10px] leading-snug first:mt-0",
+          "mt-1.5 text-[12px] leading-snug first:mt-0",
           recoStatus.tone === "ok" && "text-emerald-300/80",
           recoStatus.tone === "warn" && "text-amber-300/80",
           recoStatus.tone === "error" && "text-rose-300/80",
@@ -159,7 +159,7 @@ function SaveLocalPreset({ canSave, onSave }: { canSave: boolean; onSave: (name:
           disabled={!canSave}
           onClick={() => { setSaved(null); setName(""); }}
         >Save as local preset…</ActionButton>
-        {saved && <div className="text-[10px] leading-snug text-emerald-300/80">Saved as local preset “{saved}” — see the Presets tab.</div>}
+        {saved && <div className="text-[12px] leading-snug text-emerald-300/80">Saved as local preset “{saved}” — see the Presets tab.</div>}
       </>
     );
   }
@@ -177,18 +177,18 @@ function SaveLocalPreset({ canSave, onSave }: { canSave: boolean; onSave: (name:
         onKeyDown={(e) => { if (e.key === "Escape") setName(null); }}
         placeholder={`Name (${LOCAL_PRESET_NAME_MAX} chars max)`}
         aria-label="Local preset name"
-        className="min-w-0 flex-1 rounded-md border border-white/8 bg-black/30 px-1.5 py-1 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400/40 focus:outline-none"
+        className="min-w-0 flex-1 rounded-md border border-white/8 bg-black/30 px-1.5 py-1 text-[12px] text-white placeholder:text-white/65 focus:border-cyan-400/40 focus:outline-none"
       />
       <button
         type="submit"
         disabled={!valid || !canSave}
-        className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 text-[11px] font-medium text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 text-[12px] font-medium text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
       >Save</button>
       <button
         type="button"
         onClick={() => setName(null)}
         title="Cancel"
-        className="px-1 text-[12px] text-white/55 hover:text-white"
+        className="px-1 text-[12.5px] text-white/65 hover:text-white"
       ><CloseIcon /></button>
     </form>
   );
@@ -209,15 +209,15 @@ export function LibraryRow({
         className="flex min-w-0 flex-1 flex-col items-start text-left"
         title={title}
       >
-        <span className="truncate text-[11px] text-white">{title}</span>
-        <span className="truncate text-[10px] text-white/65">{subtitle}</span>
+        <span className="truncate text-[12px] text-white">{title}</span>
+        <span className="truncate text-[12px] text-white/65">{subtitle}</span>
       </button>
       <button
         type="button"
         onClick={() => confirmClick(onDelete)}
         className={cx(
           "shrink-0 px-1 transition-opacity focus-visible:opacity-100 group-hover:opacity-100",
-          armed ? "text-[11px] font-semibold text-rose-300" : "text-[12px] text-white/55 opacity-0 hover:text-rose-300",
+          armed ? "text-[12px] font-semibold text-rose-300" : "text-[12.5px] text-white/65 opacity-0 hover:text-rose-300",
         )}
         title={armed ? "Click again to delete" : "Delete"}
         aria-label={armed ? `Click again to delete ${title}` : `Delete ${title}`}

@@ -31,13 +31,13 @@ export function Panel({ title, hint, hintWidth, action, children, width, foldId 
   useEffect(() => (register && foldId != null ? register(foldId) : undefined), [register, foldId]);
   const heading = hint ? (
     <HoverHint
-      className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70"
+      className="text-[13px] font-semibold text-white"
       name={title}
       text={hint}
       maxWidth={hintWidth}
     />
   ) : (
-    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">{title}</span>
+    <span className="text-[13px] font-semibold text-white">{title}</span>
   );
   return (
     <section className={cx("shrink-0 rounded-lg border border-white/8 bg-bg-elev-2 p-2", width)} data-fold={foldable ? foldId : undefined} data-folded={folded ? "true" : undefined}>
@@ -50,7 +50,7 @@ export function Panel({ title, hint, hintWidth, action, children, width, foldId 
               aria-expanded={!folded}
               aria-label={folded ? `Unfold ${title}` : `Fold ${title}`}
               title={folded ? "Unfold" : "Fold onto its title"}
-              className="grid h-4 w-4 shrink-0 place-items-center rounded text-[10px] text-white/55 hover:bg-white/8 hover:text-white"
+              className="grid h-4 w-4 shrink-0 place-items-center rounded text-[12px] text-white/65 hover:bg-white/8 hover:text-white"
             ><ChevronIcon open={!folded} /></button>
             {heading}
           </span>

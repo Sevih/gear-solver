@@ -29,7 +29,7 @@ export function PromptDialog({
         className="w-80 rounded-lg border border-white/10 bg-zinc-900 p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-white/70">{prompt.title}</div>
+        <div className="mb-2 text-[12.5px] font-semibold text-white/70">{prompt.title}</div>
         <input
           type="text"
           value={value}
@@ -40,18 +40,18 @@ export function PromptDialog({
             if (e.key === "Enter") submit();
             else if (e.key === "Escape") onClose();
           }}
-          className="w-full rounded border border-white/10 bg-black/30 px-2 py-1 text-[12px] text-white placeholder:text-white/55 focus:border-cyan-400/40 focus:outline-none"
+          className="w-full rounded border border-white/10 bg-black/30 px-2 py-1 text-[12.5px] text-white placeholder:text-white/65 focus:border-cyan-400/40 focus:outline-none"
         />
         <div className="mt-3 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-white/8 px-3 py-1 text-[11px] text-white/70 hover:bg-white/6"
+            className="rounded border border-white/8 px-3 py-1 text-[12px] text-white/70 hover:bg-white/6"
           >Cancel</button>
           <button
             type="button"
             onClick={submit}
-            className="rounded border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-[11px] text-cyan-100 hover:bg-cyan-500/25"
+            className="rounded border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-[12px] text-cyan-100 hover:bg-cyan-500/25"
           >Save</button>
         </div>
       </div>

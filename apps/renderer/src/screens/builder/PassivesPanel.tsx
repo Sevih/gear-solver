@@ -43,12 +43,12 @@ export function PassivesPanel({
       width="w-[30rem]"
     >
       {rows.length === 0 ? (
-        <div className="text-[10.5px] italic text-white/65">The +15 passives arrive with the game data.</div>
+        <div className="text-[12px] text-white/65">The +15 passives arrive with the game data.</div>
       ) : (
         <div className="grid grid-cols-[7.5rem_repeat(3,minmax(0,1fr))] items-center gap-x-1.5 gap-y-1">
-          <span className="text-[10px] uppercase tracking-wider text-white/50">Family</span>
+          <span className="text-[12px] text-white/65">Family</span>
           {PASSIVE_GROUPS.map((g) => (
-            <span key={g} className="text-[10px] uppercase tracking-wider text-white/70">{GROUP_TITLES[g]}</span>
+            <span key={g} className="text-[12px] text-white/70">{GROUP_TITLES[g]}</span>
           ))}
           {rows.map((row) => (
             <MatrixRow key={row.key} row={row} picks={picks} owned={owned} game={game} dispatch={dispatch} />
@@ -68,7 +68,7 @@ function MatrixRow({ row, picks, owned, game, dispatch }: {
 }) {
   return (
     <>
-      <span className="flex min-h-7 items-center gap-1.5 text-[11px] text-white/90">
+      <span className="flex min-h-7 items-center gap-1.5 text-[12px] text-white/90">
         <span
           aria-hidden
           className={cx("h-2 w-2 shrink-0 rounded-full", !row.element && "border border-white/25")}
@@ -78,7 +78,7 @@ function MatrixRow({ row, picks, owned, game, dispatch }: {
       </span>
       {PASSIVE_GROUPS.map((group) => {
         const family = row.cells[group];
-        if (!family) return <span key={group} className="text-center text-[11px] text-white/25" title="This group can't roll it">—</span>;
+        if (!family) return <span key={group} className="text-center text-[12px] text-white/25" title="This group can't roll it">—</span>;
         return (
           <PassiveCell
             key={group}
@@ -130,8 +130,8 @@ function PassiveCell({ group, family, pick, owned, game, dispatch }: {
         aria-label={`${GROUP_TITLES[group]} · ${family}`}
         title={title}
         className={cx(
-          "h-6 min-w-0 flex-1 rounded-md border px-1.5 text-[10.5px] font-medium transition-colors",
-          disabled ? "cursor-not-allowed border-dashed border-white/10 bg-transparent text-white/35"
+          "h-6 min-w-0 flex-1 rounded-md border px-1.5 text-[12px] font-medium transition-colors",
+          disabled ? "cursor-not-allowed border-dashed border-white/10 bg-transparent text-white/65"
             : orphan ? "border-amber-400/55 bg-amber-500/12 text-amber-100 hover:bg-amber-500/20"
             : state === "required" ? "border-cyan-400/55 bg-cyan-500/15 text-cyan-50 hover:bg-cyan-500/25"
             : state === "excluded" ? "border-rose-400/50 bg-rose-500/12 text-rose-100 line-through hover:bg-rose-500/20"
@@ -147,7 +147,7 @@ function PassiveCell({ group, family, pick, owned, game, dispatch }: {
           onContextMenu={(e: MouseEvent) => { e.preventDefault(); step(-1); }}
           aria-label={`Minimum grade ${minGrade} for ${family}`}
           title="Minimum grade — left click: one up · right click: one down"
-          className="h-6 min-w-7 rounded-md border border-white/14 bg-black/30 px-1 font-mono text-[10.5px] font-bold"
+          className="h-6 min-w-7 rounded-md border border-white/14 bg-black/30 px-1 text-[12px] font-bold"
           style={{ color: singularityGradeColor(minGrade, game) }}
         >
           ≥{minGrade}

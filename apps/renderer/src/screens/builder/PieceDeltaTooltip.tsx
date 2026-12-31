@@ -49,7 +49,7 @@ export function PieceDeltaTooltip({ delta }: { delta: PieceDelta }) {
       {weighted.length > 0 && (
         <table className="w-full border-collapse tabular-nums">
           <thead>
-            <tr className="text-[10px] uppercase tracking-wide text-white/60">
+            <tr className="text-[12px] text-white/60">
               <th className="pr-2 text-left font-medium">Stat</th>
               <th className="pr-2 text-right font-medium">Worn → this</th>
               <th className="pr-2 text-right font-medium">Δ</th>

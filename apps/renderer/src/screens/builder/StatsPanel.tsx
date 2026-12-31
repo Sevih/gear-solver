@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { StatIcon } from "../../design/EquipmentIcon.js";
 import { cx } from "../../design/cx.js";
 import type { FinalStats, SheetStatKey } from "../../lib/composeBuild.js";
+import { num } from "../../lib/format.js";
 import { critCellParts, critCellTitle, critRawOf } from "./critCell.js";
 import { Panel } from "./Panel.js";
 import { SOLVER_STATS } from "./statColumns.js";
@@ -24,23 +25,21 @@ export function StatsPanel({
 }) {
   return (
     <Panel foldId="stats" title="Current → Projected" hint="Current stats on the left, projected stats from the selected build on the right." width={width}>
-      <div className="grid grid-cols-[auto_1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-x-1.5 gap-y-0.5 font-mono text-[10.5px] tabular-nums">
-        {/* CP has no stat icon — labelled like StatIcon's text fallback. Takes
-            the left half of its own row so the stat pairs below keep their grid. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap text-[12.5px] tabular-nums">
+        {/* CP has no stat icon: its name starts where the others do. */}
         <StatsPanelRow
-          icon={<span className="text-[9px] uppercase tracking-wider text-zinc-400" title="Combat Power">CP</span>}
+          icon={<span className="pl-5 text-white/80" title="Combat Power">CP</span>}
           unit=""
           cur={cp.current}
           proj={cp.projected}
         />
-        <span className="col-span-4" />
         {SOLVER_STATS.map((s) =>
           s.key === "critRate" ? (
             // Crit reads its raw sum (delta, colour) and prints "100% ⁺N" past
             // the sheet's 100 bound, on either side.
             <StatsPanelRow
               key={s.key}
-              icon={<StatIcon stat={s.iconKey} size={12} />}
+              icon={<span className="flex min-w-0 items-center gap-1.5 text-white/80"><StatIcon stat={s.iconKey} size={14} />{s.label}</span>}
               unit={s.unit}
               cur={stats ? critRawOf(stats) : null}
               proj={projected ? critRawOf(projected) : null}
@@ -50,7 +49,7 @@ export function StatsPanel({
           ) : (
             <StatsPanelRow
               key={s.key}
-              icon={<StatIcon stat={s.iconKey} size={12} />}
+              icon={<span className="flex min-w-0 items-center gap-1.5 text-white/80"><StatIcon stat={s.iconKey} size={14} />{s.label}</span>}
               unit={s.unit}
               cur={stats?.[s.key as SheetStatKey] ?? null}
               proj={projected?.[s.key as SheetStatKey] ?? null}
@@ -93,16 +92,16 @@ function StatsPanelRow({
   return (
     <>
       {icon}
-      <span className={cx("text-right", cur != null ? "text-white" : "text-white/55")} title={curCap?.title}>
+      <span className={cx("text-right", cur != null ? "text-white" : "text-white/65")} title={curCap?.title}>
         {cur != null ? <CappedValue v={cur} unit={unit} cap={curCap} /> : "—"}
       </span>
-      <span className="text-white/65">▸</span>
+      <span className="text-white/65">→</span>
       <span className={cx("flex items-baseline justify-end gap-1 text-right", projTone)}>
         {proj != null ? (
           <>
             <span title={projCap?.title}><CappedValue v={proj} unit={unit} cap={projCap} /></span>
             {delta != null && delta !== 0 && (
-              <span className="text-[8.5px] opacity-70">{delta > 0 ? `+${delta}` : delta}{unit}</span>
+              <span className="text-[12px] opacity-85">{delta > 0 ? `+${num(delta)}` : num(delta)}{unit}</span>
             )}
           </>
         ) : "—"}
@@ -113,12 +112,12 @@ function StatsPanelRow({
 
 /** `v` + unit, or — past the bound — the shown value + the amber "⁺N". */
 function CappedValue({ v, unit, cap }: { v: number; unit: string; cap?: CappedSide }) {
-  if (!cap) return <>{`${v}${unit}`}</>;
-  if (cap.over === 0) return <>{`${cap.shown}${unit}`}</>;
+  if (!cap) return <>{`${num(v)}${unit}`}</>;
+  if (cap.over === 0) return <>{`${num(cap.shown)}${unit}`}</>;
   return (
     <>
-      {`${cap.shown}${unit}`}
-      <sup className="ml-px text-[7.5px] leading-none text-amber-300">+{cap.over}</sup>
+      {`${num(cap.shown)}${unit}`}
+      <span className="ml-1 text-[12px] text-amber-300">+{cap.over}</span>
     </>
   );
 }

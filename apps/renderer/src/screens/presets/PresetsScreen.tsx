@@ -1065,7 +1065,7 @@ function HeroLine({
           <Metric label="Score" value={evalPreset.score == null ? "—" : fmtNum(evalPreset.score)} title={SCORE_TITLE} />
           {socketedScore && <span className="font-mono text-[12.5px] tabular-nums text-zinc-400" title="Score with the gems as socketed today">({socketedScore} as socketed)</span>}
           <Metric label="Damage" value={fmtNum(evalPreset.ratings.dmg)} title={DMG_TITLE} />
-          <Metric label="Damage × speed" value={fmtNum(evalPreset.ratings.dmgs)} title={DMGS_TITLE} />
+          <Metric label="DPS" value={fmtNum(evalPreset.ratings.dmgs)} title={DMGS_TITLE} />
           {evalPreset.score == null ? (
             <span className="text-[12.5px] text-zinc-300">No priority yet: set one in the Optimizer</span>
           ) : !reference && (

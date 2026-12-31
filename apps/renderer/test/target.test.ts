@@ -253,7 +253,7 @@ describe("TargetPanel", () => {
 
   it("warns that a minimum on a damage rating now reads the damage against the boss", () => {
     const mins = { dmg: { min: 90000 }, ehp: { min: 1 } };
-    expect(html({ picked: choice(HARSHNA), ratingFilters: mins })).toContain("Your minimum on Dmg (Ratings)");
+    expect(html({ picked: choice(HARSHNA), ratingFilters: mins })).toContain("Your minimum on Damage (Ratings)");
     expect(html({ ratingFilters: mins })).not.toContain("Your minimum on");
     expect(html({ picked: choice(HARSHNA), ratingFilters: { ehp: { min: 1 }, dmg: {} } })).not.toContain("Your minimum on");
   });

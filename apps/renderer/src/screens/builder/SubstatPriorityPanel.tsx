@@ -34,7 +34,7 @@ export function SubstatPriorityPanel({
         <button
           type="button"
           onClick={() => dispatch({ type: "clearPriority" })}
-          className="text-[10px] uppercase tracking-wider text-cyan-300 hover:text-cyan-200"
+          className="text-[12px] text-cyan-300 hover:text-cyan-200"
           title="Reset every priority to 0."
         >
           (clear)
@@ -54,7 +54,7 @@ export function SubstatPriorityPanel({
         ))}
       </div>
       <div className="mt-2 flex items-center gap-2 border-t border-white/6 pt-2">
-        <span className="text-[10.5px] uppercase tracking-wider text-white/60">Top %</span>
+        <span className="text-[12px] text-white/60">Top %</span>
         <input
           type="range"
           min={5}
@@ -64,15 +64,15 @@ export function SubstatPriorityPanel({
           onChange={(e) => dispatch({ type: "setTopPct", value: Number(e.target.value) })}
           className="min-w-0 flex-1 accent-cyan-400"
         />
-        <span className="w-7 text-right font-mono text-[11px] tabular-nums text-white">{topPct}</span>
+        <span className="w-7 text-right text-[12px] tabular-nums text-white">{topPct}</span>
       </div>
       {noCrit && (
-        <div className="mt-1 text-[10px] leading-snug text-amber-200/85">
+        <div className="mt-1 text-[12px] leading-snug text-amber-200/85">
           Can&apos;t crit: CHC and CHD don&apos;t count in the score and crit gems aren&apos;t aimed for. Stat filters on them still apply.
         </div>
       )}
       {!prioritized && (
-        <div className="mt-1 text-[10px] leading-snug text-amber-300/80">
+        <div className="mt-1 text-[12px] leading-snug text-amber-300/80">
           No priority set: Solve takes the outerpedia reco's weights, or goes by Combat Power for a hero without one.
         </div>
       )}
@@ -96,7 +96,7 @@ function SubstatPriorityPanelRow({
         className={cx("min-w-0 flex-1 accent-cyan-400", ignored && "opacity-35")}
         title={ignored ? "Can't crit: ignored by the score" : undefined}
       />
-      <span className={cx("w-4 text-right font-mono text-[10px] tabular-nums", ignored ? "text-white/35 line-through" : "text-white")}>{value}</span>
+      <span className={cx("w-4 text-right text-[12px] tabular-nums", ignored ? "text-white/65 line-through" : "text-white")}>{value}</span>
     </>
   );
 }

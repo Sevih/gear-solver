@@ -17,6 +17,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import type { Character, GameData, GearPiece, Inventory, UserGeasLevels } from "@gear-solver/core";
 import { effectiveCharacter } from "@gear-solver/core";
 import { cx } from "../../design/cx.js";
+import { setLastSolveDebug } from "../../lib/solver/lastDebug.js";
+import { compact } from "../../lib/format.js";
 import { deadSlotsReason, emptySlotsSetsReason } from "../../lib/solver/emptyReason.js";
 import type { TeamBuff } from "../../lib/composeBuild.js";
 import type { ReforgeMode } from "../../lib/solver/engine.js";
@@ -60,7 +62,7 @@ import { EE_NOT_WORN } from "../../lib/heroes/ownEe.js";
 import { availableChaos, MODULE_MISSED_NOTE } from "../../lib/chaos/chaosPick.js";
 import { statLabelFor } from "./statColumns.js";
 import { BuilderToolbar } from "./BuilderToolbar.js";
-import { ResultsTable, RESULT_ROW_H } from "./ResultsTable.js";
+import { ResultsTable, RESULT_HEAD_H, RESULT_ROW_H } from "./ResultsTable.js";
 import { EquipBuildButton } from "./EquipBuildButton.js";
 import { BottomGearBand } from "./BottomGearBand.js";
 import { ComparePanel } from "./ComparePanel.js";
@@ -204,14 +206,6 @@ const CARTESIAN_WARN = 50_000_000;
 /** No team buffs (outside team context) — a stable reference for the memos. */
 const NO_TEAM_BUFFS: readonly TeamBuff[] = [];
 
-/** Compact big-number label for the guard-rail (2.4e9 → "2.4B"). */
-function formatCombos(n: number): string {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`;
-  if (n >= 1e6) return `${(n / 1e6).toFixed(0)}M`;
-  if (n >= 1e3) return `${(n / 1e3).toFixed(0)}K`;
-  return String(n);
-}
-
 /** The `sourceKey` of a preset's filters. */
 const presetSource = (key: string): string => `preset:${key}`;
 
@@ -354,8 +348,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   // results (`useSolverSession`).
   const {
     solveMode, setSolveMode, orchestratorRef, resultsReforge, setResultsReforge, solving, setSolving, progressStore,
-    livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
-    setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild,
+    livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs,
+    solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
     displayedResults, resolvedWorkers, applyClientFilter, solveScope, regraded, rateAsResults,
   } = useSolverSession({ selectedUid, selected, inventory, game, filters, userGeasLevels, userCodexLevel, heroPriority, excludedPieceUids, worklistClaims, presetHolds, targetPresetNum, team: teamActive, rule: solveRule, workerCount, topN, topK, onSolveEnd });
@@ -730,7 +724,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
     setSolveError(null);
     setEmptyCause(null);
     setLastSolveMs(null);
-    setLastDebugInfo(null);
+    setLastSolveDebug(null);
     setResultsReforge({ reforgeMode: "disable", priority: {} });
     resetSolveProgress();
     setLastSolveMode("score");
@@ -876,7 +870,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden p-2 pb-9">
       {teamActive && (
-        <div className="flex shrink-0 items-center gap-3 rounded-lg border border-violet-400/35 bg-violet-500/10 px-3 py-1.5 text-[11.5px] text-violet-100">
+        <div className="flex shrink-0 items-center gap-3 rounded-lg border border-violet-400/35 bg-violet-500/10 px-3 py-1.5 text-[12.5px] text-violet-100">
           <span className="flex items-center gap-1.5" data-team-headline="">
             <span>
               <span className="font-semibold">Team {teamActive.teamName}</span>
@@ -898,7 +892,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           <button
             type="button"
             onClick={onBackToTeams}
-            className="ml-auto inline-flex h-6 items-center rounded-md border border-violet-300/35 bg-violet-500/15 px-2 text-[11px] text-violet-50 hover:bg-violet-500/25"
+            className="ml-auto inline-flex h-6 items-center rounded-md border border-violet-300/35 bg-violet-500/15 px-2 text-[12px] text-violet-50 hover:bg-violet-500/25"
           >← Back to Teams</button>
         </div>
       )}
@@ -947,7 +941,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
        *  the Library folded or the column hidden, its result shows here
        *  rather than nowhere — the panel stays as sevih left it (R-154). */}
       {headline && (
-        <div className="flex shrink-0 items-center gap-1.5 px-1 text-[11.5px] text-white/80" data-optimizer-headline="">
+        <div className="flex shrink-0 items-center gap-1.5 px-1 text-[12.5px] text-white/80" data-optimizer-headline="">
           <span className="font-semibold text-white">{headline.head}</span>
           <span className="text-white/60">— {headline.rule}</span>
           <RuleHelp title={headline.rule} details={headline.details} />
@@ -964,10 +958,10 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         </div>
       )}
       {cartesianEstimate > CARTESIAN_WARN && (
-        <div className="flex shrink-0 items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-[11px] leading-snug text-amber-200">
+        <div className="flex shrink-0 items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-[12px] leading-snug text-amber-200">
           <span aria-hidden className="mt-px">⚠</span>
           <span>
-            ~{formatCombos(cartesianEstimate)} combinations to search — this can take minutes.
+            ~{compact(cartesianEstimate)} combinations to search — this can take minutes.
             Lower <b>Top %</b>, set a substat <b>priority</b>, or require a <b>set</b> to cut it down.
           </span>
         </div>
@@ -976,7 +970,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         <div
           role="status"
           data-testid="results-regraded"
-          className="flex shrink-0 items-center gap-2 px-0.5 text-[11px] leading-snug text-amber-200/90"
+          className="flex shrink-0 items-center gap-2 px-0.5 text-[12px] leading-snug text-amber-200/90"
           title="Your gear changed in game. The rows are the same builds, scored again on your pieces as they are now and sorted again; a build that lost a piece is gone. A new solve can find builds the old one never saw."
         >
           <span>
@@ -1003,7 +997,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
             // Fixed height at the chosen row count (capped at 15 — the table is
             // virtualized and scrolls for the rest), so it keeps its size and the
             // gear band below yields (scrolls) when space is tight, not the table.
-            style={{ height: Math.min(resultRows, 15) * RESULT_ROW_H + 46 }}
+            style={{ height: Math.min(resultRows, 15) * RESULT_ROW_H + RESULT_HEAD_H }}
           >
             <ResultsTable
               builds={displayedResults}
@@ -1039,37 +1033,37 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
           <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
             <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/55">
+                <span className="shrink-0 text-[12px] font-bold text-white/65">
                   {selectedBuild ? "Selected build" : "No build selected"}
                 </span>
                 {selectedBuild?.noGems && (
                   <span
-                    className="shrink-0 rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-100"
+                    className="shrink-0 rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[12px] font-semibold text-amber-100"
                     title="Solved with « Gems » ticked in Empty slots: stats, Score and CP are the gear's alone, and no gem is asked for."
                   >No gems counted</span>
                 )}
                 {selectedBuild?.moduleMissed && (
                   <span
                     data-module-missed=""
-                    className="min-w-0 truncate rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-100"
+                    className="min-w-0 truncate rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[12px] font-semibold text-amber-100"
                     title="The modules with that effect are held by a preset ranked above, marked Never use, or not owned."
                   >{MODULE_MISSED_NOTE[selectedBuild.moduleMissed]}</span>
                 )}
                 {buildDiff.some((d) => d.slot === "exclusive" && d.changed) && (
                   <span
                     data-ee-not-worn=""
-                    className="min-w-0 truncate rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-100"
+                    className="min-w-0 truncate rounded border border-amber-400/45 bg-amber-500/12 px-1.5 text-[12px] font-semibold text-amber-100"
                     title="It is free in your inventory: the results count it, with its gems."
                   >{EE_NOT_WORN}</span>
                 )}
                 {selectedBuild && (
-                  <span className="flex items-center gap-2 text-[10px] tabular-nums text-white/45">
+                  <span className="flex items-center gap-2 text-[12px] tabular-nums text-white/65">
                     {/* Read off the live inventory (`buildDiff`), not the solve-time
                         `upg`: after Equip the re-imported snapshot says 0. */}
                     <span>{equipPlan.moving} slot{equipPlan.moving === 1 ? "" : "s"} change</span>
                     {deltaCp != null && deltaCpText && (
                       <span
-                        className={cx("font-semibold", deltaCp > 0 ? "text-emerald-300" : deltaCp < 0 ? "text-rose-300" : "text-white/50")}
+                        className={cx("font-semibold", deltaCp > 0 ? "text-emerald-300" : deltaCp < 0 ? "text-rose-300" : "text-white/65")}
                         title={deltaCpText.title ?? undefined}
                       >
                         {deltaCpText.text}
@@ -1086,8 +1080,8 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                     disabled={!selectedBuild}
                     title={`Retain this build for ${teamActive.teamName} (member ${teamActive.position}) and go back to the Teams tab`}
                     className={cx(
-                      "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11.5px] font-medium transition-colors",
-                      selectedBuild ? "border-violet-400/45 bg-violet-500/15 text-violet-100 hover:bg-violet-500/25" : "cursor-not-allowed border-white/6 bg-white/2 text-white/45",
+                      "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium transition-colors",
+                      selectedBuild ? "border-violet-400/45 bg-violet-500/15 text-violet-100 hover:bg-violet-500/25" : "cursor-not-allowed border-white/6 bg-white/2 text-white/65",
                     )}
                   >Use for team</button>
                 )}
@@ -1099,9 +1093,9 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
                     ? "Replace this hero's Worklist entry with these changes (one entry per hero)."
                     : "Queue these changes onto the Worklist tab to apply later (across heroes)."}
                   className={cx(
-                    "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11.5px] font-medium transition-colors",
+                    "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium transition-colors",
                     !selectedBuild || worklistChanges.length === 0 || !onAddToWorklist
-                      ? "cursor-not-allowed border-white/6 bg-white/2 text-white/45"
+                      ? "cursor-not-allowed border-white/6 bg-white/2 text-white/65"
                       : worklistAdded
                         ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
                         : "border-white/8 bg-white/3 text-white hover:bg-white/6",
@@ -1150,7 +1144,7 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
               onClick={() => setSideFolds((f) => toggleFold(f, SIDE_COLUMN))}
               aria-label="Show the side panels"
               title="Show the side panels (stats, effects, sub tick, damage, library, saved builds, filter sets)"
-              className="flex h-full w-7 flex-col items-center gap-2 rounded-lg border border-white/8 bg-bg-elev-2 py-2 text-[10px] uppercase tracking-[0.16em] text-white/60 hover:bg-white/6 hover:text-white"
+              className="flex h-full w-7 flex-col items-center gap-2 rounded-lg border border-white/8 bg-bg-elev-2 py-2 text-[12px] text-white/60 hover:bg-white/6 hover:text-white"
             >
               <span aria-hidden="true">‹</span>
               <span className="[writing-mode:vertical-rl]">Panels</span>
@@ -1159,11 +1153,11 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         ) : (
         <SidePanelsContext.Provider value={sidePanels}>
         <div className="flex w-72 shrink-0 flex-col gap-1.5 overflow-y-auto" data-side-column="">
-          <div className="flex shrink-0 items-center justify-end gap-2 px-0.5 text-[10px]">
+          <div className="flex shrink-0 items-center justify-end gap-2 px-0.5 text-[12px]">
             <button
               type="button"
               onClick={() => setSideFolds((f) => foldAll(f, !allFolded(f, shownSidePanels)))}
-              className="text-white/55 hover:text-white hover:underline"
+              className="text-white/65 hover:text-white hover:underline"
             >{allFolded(sideFolds, shownSidePanels) ? "Unfold all" : "Fold all"}</button>
             <button
               type="button"
@@ -1218,7 +1212,6 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
         solving={solving}
         workerCount={resolvedWorkers}
         durationMs={lastSolveMs}
-        debugInfo={lastDebugInfo}
       />
       <PromptDialog
         prompt={namePrompt}

@@ -111,20 +111,20 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, team, game, rat
       title="Target"
       width="w-[32rem]"
       hintWidth={320}
-      hint="The boss this build is for: Dimensional Singularity, World Boss or Guild Raid. Dmg, DmgS, Mcd, McdS and DmgH are then counted against it: its DEF and damage reduction, the EX Buff, the element, what the boss gives the team, and the +15 passives that work there (against the boss's element, and those of Dimensional Singularity in that mode). The results come sorted by damage, and a minimum on Dmg in Ratings reads those numbers. Stats, CP, Score and EHP don't change. The numbers follow the game's formula and haven't all been checked in battle yet: compare builds with them rather than expect the exact hit."
+      hint="The boss this build is for: Dimensional Singularity, World Boss or Guild Raid. Damage, DPS, Max crit, Max crit DPS and Damage (HP) are then counted against it: its DEF and damage reduction, the EX Buff, the element, what the boss gives the team, and the +15 passives that work there (against the boss's element, and those of Dimensional Singularity in that mode). The results come sorted by damage, and a minimum on Dmg in Ratings reads those numbers. Stats, CP, Score and EHP don't change. The numbers follow the game's formula and haven't all been checked in battle yet: compare builds with them rather than expect the exact hit."
       action={choice ? (
-        <button type="button" onClick={() => set(ofTeam && picked !== undefined ? undefined : ofTeam ? null : undefined)} className="text-[10px] text-white/55 hover:text-white/80 hover:underline">
+        <button type="button" onClick={() => set(ofTeam && picked !== undefined ? undefined : ofTeam ? null : undefined)} className="text-[12px] text-white/65 hover:text-white/80 hover:underline">
           {ofTeam && picked !== undefined ? "back to the team's boss" : "no target"}
         </button>
       ) : ofTeam ? (
-        <button type="button" onClick={() => set(undefined)} className="text-[10px] text-white/55 hover:text-white/80 hover:underline">back to the team&apos;s boss</button>
+        <button type="button" onClick={() => set(undefined)} className="text-[12px] text-white/65 hover:text-white/80 hover:underline">back to the team&apos;s boss</button>
       ) : undefined}
     >
       {!list ? (
-        <div className="text-[10.5px] italic text-white/65">The bosses arrive with the game data.</div>
+        <div className="text-[12px] text-white/65">The bosses arrive with the game data.</div>
       ) : (
         <div className="space-y-2.5">
-          {ofTeam && picked === undefined && <div className="text-[10.5px] text-violet-200/85">The boss the team is placed at.</div>}
+          {ofTeam && picked === undefined && <div className="text-[12px] text-violet-200/85">The boss the team is placed at.</div>}
           {modes.length > 1 && (
             <div className="flex flex-wrap gap-1" role="group" aria-label="Mode">
               {modes.map((m) => <Choice key={m} on={mode === m} onClick={() => setTab(m)}>{bossesOf(game, m)!.mode.name}</Choice>)}
@@ -145,7 +145,7 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, team, game, rat
                   <div className="grid grid-cols-2 gap-1" role="group" aria-label="Fight">
                     {fights.map((f) => (
                       <Choice key={f.key} on={f.key === fight!.key} onClick={() => set(againstBoss(choice, choice.boss, kept, { fight: f.key }))} title={f.boss.name}>
-                        <span className="min-w-0 leading-tight">{fightLabel(f.boss, fights)} <span className="text-white/55">· {elementOf(f.boss)}</span></span>
+                        <span className="min-w-0 leading-tight">{fightLabel(f.boss, fights)} <span className="text-white/65">· {elementOf(f.boss)}</span></span>
                       </Choice>
                     ))}
                   </div>
@@ -164,7 +164,7 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, team, game, rat
                     {boss.geas!.map((g) => {
                       const on = !!choice.geas?.includes(g.id);
                       return (
-                        <label key={g.id} className="flex cursor-pointer items-center gap-2 text-[11px]">
+                        <label key={g.id} className="flex cursor-pointer items-center gap-2 text-[12px]">
                           <span className="flex w-12 shrink-0 justify-center">
                             <input type="checkbox" checked={on} onChange={() => { const { geas = [], ...rest } = choice, next = on ? geas.filter((id) => id !== g.id) : [...geas, g.id]; set(next.length > 0 ? { ...rest, geas: next } : rest); }} className="accent-cyan-400" />
                           </span>
@@ -191,20 +191,20 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, team, game, rat
                 </div>
               </Section>}
               {hero && (boss.uncounted ?? []).filter((u) => (!u.element || u.element === hero.element) && (!u.class || u.class === hero.cls)).map((u) => (
-                <div key={u.what.en} className="text-[10.5px] leading-snug text-amber-200/90" data-target-boss-uncounted="">{`Not counted: ${u.what.en}`}</div>
+                <div key={u.what.en} className="text-[12px] leading-snug text-amber-200/90" data-target-boss-uncounted="">{`Not counted: ${u.what.en}`}</div>
               ))}
               {unread > 0 && (
-                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-unread="">
+                <div className="text-[12px] leading-snug text-amber-200/90" data-target-unread="">
                   {`Not counted: ${unread} effect${unread > 1 ? "s" : ""} of this boss that this version of the app can't read, so the damage may be off.`}
                 </div>
               )}
               {uncounted.length > 0 && (
-                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-uncounted="">
+                <div className="text-[12px] leading-snug text-amber-200/90" data-target-uncounted="">
                   {`Chaos Modules: ${uncounted.join(" and ")} ${uncounted.length > 1 ? "aren't" : "isn't"} counted, so ${uncounted.length > 1 ? "those modules are" : "that module is"} never picked for the damage.`}
                 </div>
               )}
               {mins.length > 0 && (
-                <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-mins="">
+                <div className="text-[12px] leading-snug text-amber-200/90" data-target-mins="">
                   {`Your minimum on ${mins.join(", ")} (Ratings) is now compared with the damage against this boss, usually much lower: one set before may leave no build.`}
                 </div>
               )}
@@ -223,7 +223,7 @@ export function TargetNumbers({ numbers, hero, kit }: { numbers: DamageTarget | 
   // The best skill's own: an attack may always have the element advantage.
   const final = numbers.final * ((kit && hero && launchOf(kit, hero, numbers)?.mult) || 1);
   return (
-    <div className="font-mono text-[10.5px] tabular-nums text-white/65" data-target-numbers="">
+    <div className="text-[12px] tabular-nums text-white/65" data-target-numbers="">
       {`DEF ${Math.round(numbers.def)} · damage rate ${signed(numbers.rate * 100)} · final ×${Math.round(final * 100) / 100}`}
     </div>
   );
@@ -232,7 +232,7 @@ export function TargetNumbers({ numbers, hero, kit }: { numbers: DamageTarget | 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <div className="mb-1 text-[10px] uppercase tracking-wider text-white/50">{title}</div>
+      <div className="mb-1 text-[12px] text-white/65">{title}</div>
       {children}
     </div>
   );
@@ -246,7 +246,7 @@ export function Choice({ on, onClick, title, children }: { on: boolean; onClick:
       aria-pressed={on}
       title={title}
       className={cx(
-        "flex min-h-7 min-w-0 items-center gap-1.5 rounded-md border px-2 text-left text-[11px]",
+        "flex min-h-7 min-w-0 items-center gap-1.5 rounded-md border px-2 text-left text-[12px]",
         on ? "border-cyan-400/55 bg-cyan-500/15 text-cyan-50" : "border-white/12 bg-white/3 text-white/90 hover:bg-white/8",
       )}
     >{children}</button>

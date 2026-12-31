@@ -16,7 +16,7 @@ export function RatingFiltersPanel({ filters, dispatch, dmgSkill }: { filters: R
     <Panel
       title="Rating filters"
       hint="Same as Stat filters but on calculated ratings (DPS, EHP, …). Score and Swaps are derived in the solver."
-      width="w-56"
+      width="w-72"
     >
       <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-1 gap-y-0.5">
         {SOLVER_RATINGS.map((r) => (
@@ -48,7 +48,7 @@ function RatingFilterRow({
   const cur = filters[ratingKey] ?? {};
   return (
     <>
-      <div className="w-12 truncate text-[10.5px] text-white/70" title={title}>{label}</div>
+      <div className="w-24 text-[12.5px] text-white/85" title={title}>{label}</div>
       <FilterInput value={cur.min} onChange={(v) => dispatch({ type: "setRatingFilter", rating: ratingKey, bound: "min", value: v })} />
       <FilterInput value={cur.max} onChange={(v) => dispatch({ type: "setRatingFilter", rating: ratingKey, bound: "max", value: v })} />
     </>

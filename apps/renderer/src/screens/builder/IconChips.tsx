@@ -65,24 +65,24 @@ export function SetIconChip({ set, state, mode, slotsFree = ARMOR_SLOTS, onClick
 function SetTooltipBody({ set, stateLabel }: { set: ArmorSetEntry; stateLabel: string }) {
   return (
     <div className="space-y-1">
-      <div className="text-[11.5px] font-semibold">
+      <div className="text-[12.5px] font-semibold">
         {set.name} <span className="font-normal text-white/60">({set.owned} owned)</span>
       </div>
       <div className="border-t border-white/10" />
       {set.has2pc && (
-        <div className="text-[11px] leading-snug">
-          <span className="mr-1 font-mono text-white/60">2pc</span>
+        <div className="text-[12px] leading-snug">
+          <span className="mr-1 text-white/60">2pc</span>
           <GameText text={set.desc2pc ?? "(no description)"} />
         </div>
       )}
       {set.has4pc && (
-        <div className="text-[11px] leading-snug">
-          <span className="mr-1 font-mono text-white/60">4pc</span>
+        <div className="text-[12px] leading-snug">
+          <span className="mr-1 text-white/60">4pc</span>
           <GameText text={set.desc4pc ?? "(no description)"} />
         </div>
       )}
       <div className="border-t border-white/10" />
-      <div className="text-[10.5px] italic text-white/70">{stateLabel}</div>
+      <div className="text-[12px] text-white/70">{stateLabel}</div>
     </div>
   );
 }
@@ -92,7 +92,7 @@ function SetBadge({ state }: { state: SetChipState }) {
   const label = state === "req-4pc" ? "4" : state === "req-2pc" ? "2" : "✕";
   const tone = state === "excluded" ? "text-rose-300" : "text-cyan-200";
   return (
-    <span className={cx("absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-zinc-900 font-mono text-[9px] font-bold", tone)}>
+    <span className={cx("absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-zinc-900 text-[12px] font-bold", tone)}>
       {label}
     </span>
   );

@@ -39,7 +39,7 @@ export function SubValuePanel({ baseFlat, subTicks, width = "w-full" }: {
   return (
     <Panel
       foldId="subTick"
-      title="Sub tick value"
+      title="One substat tick"
       hintWidth={340}
       hint={
         <div className="space-y-1.5">
@@ -50,10 +50,10 @@ export function SubValuePanel({ baseFlat, subTicks, width = "w-full" }: {
       }
       width={width}
     >
-      <div className="grid grid-cols-[auto_1fr_1.4fr] items-center gap-x-2 gap-y-1 font-mono text-[10.5px] tabular-nums">
+      <div className="grid grid-cols-[auto_1fr_1.4fr] items-center gap-x-2 gap-y-1 text-[12px] tabular-nums">
         <span />
-        <span className="text-right text-[8.5px] uppercase tracking-wider text-white/65">flat</span>
-        <span className="text-right text-[8.5px] uppercase tracking-wider text-white/65">% (≈ flat)</span>
+        <span className="text-right text-[12px] text-white/65">Flat</span>
+        <span className="text-right text-[12px] text-white/65">% (≈ flat)</span>
         {rows.map((r) => (
           <Fragment key={r.key}>
             <StatIcon stat={r.key} size={12} />
@@ -61,7 +61,7 @@ export function SubValuePanel({ baseFlat, subTicks, width = "w-full" }: {
               +{r.cmp.flatTick}
             </span>
             <span className={cx("text-right", r.cmp.winner === "pct" ? "text-cyan-300" : "text-white/65")}>
-              +{r.cmp.pctTick}% <span className="text-white/55">≈{Math.round(r.cmp.pctFlatEquiv)}</span>
+              +{r.cmp.pctTick}% <span className="text-white/65">≈{Math.round(r.cmp.pctFlatEquiv)}</span>
             </span>
           </Fragment>
         ))}

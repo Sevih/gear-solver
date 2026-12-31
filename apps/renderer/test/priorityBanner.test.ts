@@ -14,6 +14,7 @@ import { BuilderToolbar } from "../src/screens/builder/BuilderToolbar.js";
 import { PriorityBanner, type PriorityBannerState } from "../src/screens/builder/PriorityBanner.js";
 
 const noop = () => {};
+(globalThis as { localStorage?: Storage }).localStorage = { getItem: (k: string) => (k === "gs.builder.moreOpen" ? "true" : null), setItem: () => {}, removeItem: () => {} } as unknown as Storage;
 
 function toolbar(over: { solveMode?: SolveMode; recoLoading?: boolean; priorityBanner?: PriorityBannerState | null; solving?: boolean } = {}) {
   return renderToStaticMarkup(createElement(BuilderToolbar, {

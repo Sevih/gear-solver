@@ -201,6 +201,7 @@ export const STORAGE_KEYS: readonly StorageKeySpec[] = [
   // The tab the app reopens on — where this install left off, Heroes on a
   // fresh install.
   appState(PRESET_TYPED_KEYS_KEY, "Preset keys by type", "lib/storage/presetPriority.ts"),
+  appState("gs.builder.moreOpen", "Optimizer layout", "screens/builder/BuilderToolbar.tsx"),
   appState("gs.tab", "Open tab", "App.tsx"),
   // Setup (plugin, capture) is per machine: a new install runs it again.
   appState("gs.onboarding.done", "Onboarding done", "App.tsx"),

@@ -38,7 +38,7 @@ import type {
 } from "./types.js";
 
 /** One-solve diagnostic snapshot — populated only when `gs.debug.solver` is on,
- *  surfaced to the UI via `onResult` so the footer's "Copy Debug Info" button can
+ *  surfaced to the UI via `onResult` so the "Copy debug info" (Settings › Advanced) button can
  *  copy it as JSON. Splits the wall-clock into `precomputeMs` (main-thread pool
  *  build) vs `searchMs` (worker cartesian) so a slow solve is attributable at a
  *  glance instead of guessed at from a single total. */

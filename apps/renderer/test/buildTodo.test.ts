@@ -88,8 +88,8 @@ describe("results table — \"to do\" column", () => {
   it("a sortable header after swaps in a reforge mode, hidden under disable", () => {
     const on = table("ascended");
     expect(on).toContain('title="Pieces to enhance, reforge or ascend to reach the build (talisman and EE not counted)"');
-    expect(on.indexOf(">swaps<")).toBeLessThan(on.indexOf(">to do<"));
-    expect(table("disable")).not.toContain(">to do<");
+    expect(on.indexOf(">Swaps<")).toBeLessThan(on.indexOf(">To do<"));
+    expect(table("disable")).not.toContain(">To do<");
   });
 
   it("the cell shows the count, its title the detail", () => {

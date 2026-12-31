@@ -102,7 +102,7 @@ export function PresetSummaryLine({ row, heroUid, rule, ctx, heroes, game, kept,
         <div className="text-[14px] font-medium tabular-nums text-white">{value == null ? "—" : num(Math.round(value))}</div>
         <div className="text-[12px] text-zinc-300">{pickRuleLabel(rule)}</div>
       </div>
-      <div className={cx("text-[12.5px]", state === "toSet" ? "text-amber-200" : state === "set" ? "text-emerald-300" : "text-zinc-400")} title={state === "toSet" ? "The gems kept for this preset aren't in its Talisman or its hero's EE yet: put them there in the game" : state === "set" ? "The gems kept for this preset are in place" : "No gems kept for this preset: it counts the ones in place"}>
+      <div className={cx("text-[12.5px]", state === "toSet" ? "text-zinc-200" : state === "set" ? "text-emerald-300" : "text-zinc-400")} title={state === "toSet" ? "The gems kept for this preset aren't in its Talisman or its hero's EE yet: put them there in the game" : state === "set" ? "The gems kept for this preset are in place" : "No gems kept for this preset: it counts the ones in place"}>
         {state === "toSet" ? "Gems to set" : state === "set" ? "Gems set" : "—"}
       </div>
     </>

@@ -84,7 +84,7 @@ export function BuildEffectsPanel({ build, pieceByUid, game }: {
               <div className="space-y-1.5">
                 {s.descs.map((d) => (
                   <div key={d.tag}>
-                    <span className="mr-1 font-mono text-[10px] font-semibold text-white/60">{d.tag}</span>
+                    <span className="mr-1 text-[12px] font-semibold text-white/60">{d.tag}</span>
                     {d.desc && <GameText text={d.desc} />}
                     <SetCombatBadge effects={d.combat} expanded />
                   </div>
@@ -112,8 +112,8 @@ function EffectRow({ icon = null, name, content, badge }: {
         {icon
           ? <img src={`/img/ui/effect/${icon}.webp`} alt="" className="h-5 w-5 shrink-0" />
           : <span className="h-5 w-5 shrink-0" />}
-        <span className="min-w-0 flex-1 truncate text-[11.5px] text-white">{name}</span>
-        {badge && <span className="shrink-0 rounded border border-white/12 px-1 py-px font-mono text-[9px] text-white/55">{badge}</span>}
+        <span className="min-w-0 flex-1 truncate text-[12.5px] text-white">{name}</span>
+        {badge && <span className="shrink-0 rounded border border-white/12 px-1 py-px text-[12px] text-white/65">{badge}</span>}
       </div>
     </HoverCard>
   );

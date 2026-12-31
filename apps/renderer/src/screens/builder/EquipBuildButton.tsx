@@ -31,7 +31,7 @@ export function EquipBuildButton({ disabled, blockedReason = null, moving, steal
         onClick={() => setOpen(true)}
         title={blockedReason ?? "Apply this build to the captured snapshot — the game itself is never touched"}
         className={cx(
-          "rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+          "rounded-md border px-2.5 py-1 text-[12px] font-semibold transition-colors",
           off
             ? "cursor-not-allowed border-white/10 bg-white/4 text-zinc-600"
             : "border-cyan-400/35 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20",
@@ -72,30 +72,30 @@ function EquipConfirm({ moving, steal, heroName, onEquip, onClose }: {
           <h3 className="font-display text-[13px] font-semibold text-white">Apply this build to the snapshot?</h3>
           <button type="button" onClick={onClose} disabled={busy} className="-m-1.5 grid h-7 w-7 place-items-center rounded-md text-white/65 hover:bg-white/8 hover:text-white disabled:opacity-40" aria-label="Close"><CloseIcon /></button>
         </div>
-        <p className="text-[11.5px] leading-snug text-white/80">
+        <p className="text-[12.5px] leading-snug text-white/80">
           Moves <span className="font-semibold text-white">{moving}</span> piece{moving > 1 ? "s" : ""} onto{" "}
           <span className="font-semibold text-white">{heroName ?? "this hero"}</span> in your captured snapshot.
         </p>
-        <p className="mt-1.5 text-[11px] leading-snug text-white/65">
+        <p className="mt-1.5 text-[12px] leading-snug text-white/65">
           Only the local capture is rewritten, never the game: equip the pieces in-game yourself.
         </p>
         {steal > 0 && (
-          <p className="mt-1.5 text-[11px] leading-snug text-amber-300/90">
+          <p className="mt-1.5 text-[12px] leading-snug text-amber-300/90">
             ⚠ {steal} piece{steal > 1 ? "s" : ""} {steal > 1 ? "are" : "is"} currently on another hero and will be taken off {steal > 1 ? "them" : "it"}.
           </p>
         )}
         {failed && (
-          <p className="mt-2 rounded-md border border-rose-400/40 bg-rose-500/10 px-2 py-1.5 text-[10.5px] leading-snug text-rose-300">
+          <p className="mt-2 rounded-md border border-rose-400/40 bg-rose-500/10 px-2 py-1.5 text-[12px] leading-snug text-rose-300">
             {EQUIP_FAILURE[failed]}
           </p>
         )}
         <div className="mt-3.5 flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={busy}
-            className="rounded-md border border-white/10 bg-white/4 px-3 py-1.5 text-[11.5px] font-semibold text-zinc-300 hover:bg-white/8 disabled:opacity-40">
+            className="rounded-md border border-white/10 bg-white/4 px-3 py-1.5 text-[12.5px] font-semibold text-zinc-300 hover:bg-white/8 disabled:opacity-40">
             Cancel
           </button>
           <button type="button" onClick={() => void confirm()} disabled={busy}
-            className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-[11.5px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50">
+            className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-[12.5px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50">
             {busy ? "Applying…" : failed ? "Retry" : "Apply"}
           </button>
         </div>

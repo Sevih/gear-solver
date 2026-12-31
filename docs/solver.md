@@ -983,7 +983,7 @@ build » (ou « No weapon yet » avant toute sélection, « Solve, then pick a b
   du dernier solve (wall-clock de tout le `solve()`, précalcul compris, `< 1 s` en ms sinon en s) — l'orchestrator
   remonte `durationMs` via `onResult`. Sert à jauger la vitesse du solver d'un coup d'œil.
 - **⚙ N workers** : taille du pool de recherche résolu (Settings › Solver › Worker threads).
-- **Copy Debug Info** : seulement avec Settings › Advanced › Solver fan-out logging (`gs.debug.solver`) — copie le
+- **Copy debug info** (Settings › Advanced) : seulement avec Settings › Advanced › Solver fan-out logging (`gs.debug.solver`) — copie le
   diagnostic du dernier solve (précalcul vs recherche, tailles de pools, P/S, CP top vs actuel) en JSON.
 
 ### Onglet Presets

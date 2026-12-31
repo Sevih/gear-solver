@@ -71,7 +71,7 @@ export function DmgPer1PctPanel({ comp, width = "w-full" }: {
   return (
     <Panel
       foldId="dmg"
-      title={`Damage / +1% · ${noCrit ? "no crit" : "100% crit"}`}
+      title={`Damage per +1% · ${noCrit ? "no crit" : "100% crit"}`}
       hintWidth={360}
       hint={
         <div className="space-y-1.5">
@@ -82,7 +82,7 @@ export function DmgPer1PctPanel({ comp, width = "w-full" }: {
               : <>at the <span className="text-cyan-300">crit cap</span> (100% CHC) — the endgame baseline you build toward.</>}
           </p>
           <div>
-            <div className="mb-0.5 text-[9px] uppercase tracking-wider text-white/40">+1% means, per row</div>
+            <div className="mb-0.5 text-[12px] text-white/65">+1% means, per row</div>
             <div className="space-y-0.5 text-white/75">
               <div><b className="text-white/90">ATK / DEF / HP</b> — a 1% sub (base × 1%, via the hero&apos;s mults)</div>
               <div><b className="text-white/90">CHD · DMG inc · EFF · CHC</b> — +1 point</div>
@@ -94,7 +94,7 @@ export function DmgPer1PctPanel({ comp, width = "w-full" }: {
       }
       width={width}
     >
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1 font-mono text-[10.5px] tabular-nums">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1 text-[12px] tabular-nums">
         {gains.map((g) => {
           const icon = DMG_STAT_ICON[g.key]!;
           const best = bestStr != null && g.gainPct.toFixed(2) === bestStr;

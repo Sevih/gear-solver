@@ -26,7 +26,7 @@ export function PriorityBanner({
 }) {
   if (state === "from-reco") {
     return (
-      <div className="flex items-center gap-2 rounded-md border border-violet-400/25 bg-violet-400/8 px-2.5 py-1 text-[11px] leading-snug text-violet-200">
+      <div className="flex items-center gap-2 rounded-md border border-violet-400/25 bg-violet-400/8 px-2.5 py-1 text-[12px] leading-snug text-violet-200">
         <span>Priority from outerpedia reco</span>
         <span aria-hidden className="text-white/30">·</span>
         <BannerAction label="Edit" onClick={onSetPriority} />
@@ -39,7 +39,7 @@ export function PriorityBanner({
     ? (cp ? "No priority set — CP mode needs none; Score will use the outerpedia reco's weights" : "No priority set — Solve will use the outerpedia reco's weights")
     : (cp ? "No priority set and no outerpedia reco for this hero — CP mode needs none" : "No priority set and no outerpedia reco for this hero — Solve will use Combat Power");
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] leading-snug text-amber-200">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[12px] leading-snug text-amber-200">
       <span aria-hidden>⚠</span>
       <span>{text}</span>
       {state === "none" && <BannerAction label="Load reco" onClick={onLoadReco} />}
@@ -54,7 +54,7 @@ function BannerAction({ label, onClick }: { label: string; onClick: () => void }
     <button
       type="button"
       onClick={onClick}
-      className="shrink-0 rounded border border-white/15 bg-white/6 px-1.5 py-px text-[10.5px] font-semibold text-white/85 hover:bg-white/12 hover:text-white"
+      className="shrink-0 rounded border border-white/15 bg-white/6 px-1.5 py-px text-[12px] font-semibold text-white/85 hover:bg-white/12 hover:text-white"
     >
       {label}
     </button>

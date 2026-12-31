@@ -65,7 +65,7 @@ export function SetsPanel({
 
   return (
     <Panel title="Sets" hint={hint} width="w-60">
-      <div className="mb-2 inline-flex rounded-md border border-white/10 bg-white/2 p-0.5 text-[10.5px]">
+      <div className="mb-2 inline-flex rounded-md border border-white/10 bg-white/2 p-0.5 text-[12px]">
         {(["require", "exclude"] as const).map((m) => (
           <button
             key={m}
@@ -99,7 +99,7 @@ export function SetsPanel({
           <button
             type="button"
             onClick={() => { dispatch({ type: "addPlan" }); setActivePlan(plans.length); }}
-            className="rounded border border-white/10 bg-white/2 px-1.5 py-0.5 text-[10.5px] text-white/60 hover:bg-white/8 hover:text-white"
+            className="rounded border border-white/10 bg-white/2 px-1.5 py-0.5 text-[12px] text-white/60 hover:bg-white/8 hover:text-white"
             title="Add an OR-alternative group"
           >
             + OR
@@ -108,7 +108,7 @@ export function SetsPanel({
       )}
 
       {sets.length === 0 ? (
-        <div className="text-[11px] italic text-white/65">No forms-anything set in inventory</div>
+        <div className="text-[12px] text-white/65">No forms-anything set in inventory</div>
       ) : (
         <div className="flex flex-wrap gap-1">
           {sets.map((s) => {
@@ -123,7 +123,7 @@ export function SetsPanel({
       )}
 
       {mode === "require" && summary && (
-        <div className="mt-2 text-[10px] leading-snug text-white/70">
+        <div className="mt-2 text-[12px] leading-snug text-white/70">
           <span className="text-white/65">Match: </span>{summary}
         </div>
       )}
@@ -131,7 +131,7 @@ export function SetsPanel({
        *  reachable via an imported preset / reco (the chip cycle now guards
        *  manual edits), so call it out instead of a silent "no builds". */}
       {mode === "require" && plans.some((p) => planSlots(p) > ARMOR_SLOTS) && (
-        <div className="mt-2 text-[10px] leading-snug text-rose-300/90">
+        <div className="mt-2 text-[12px] leading-snug text-rose-300/90">
           ⚠ A plan requires more than {ARMOR_SLOTS} armor pieces — it can never match. Remove a set from it.
         </div>
       )}
@@ -153,13 +153,13 @@ function PlanTab({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10.5px] transition-colors",
+        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[12px] transition-colors",
         active ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-100" : "border-white/10 bg-white/2 text-white/70 hover:text-white/85",
       )}
     >
       <button type="button" onClick={onSelect} className="flex items-center gap-1">
         {label}
-        {count > 0 && <span className="rounded-sm bg-white/10 px-1 text-[9px] tabular-nums">{count}</span>}
+        {count > 0 && <span className="rounded-sm bg-white/10 px-1 text-[12px] tabular-nums">{count}</span>}
       </button>
       {onRemove && (
         <button

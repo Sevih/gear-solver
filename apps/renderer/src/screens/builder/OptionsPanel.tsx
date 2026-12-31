@@ -42,7 +42,7 @@ export function OptionsPanel({
     <Panel title="Options" hint="Pool toggles. Equipped items + Don't take from… together drive what gear the solver may touch. (The reforge mode, Maxed only and Transistone potential sit in the toolbar.)" width="w-52">
       <div className="space-y-0.5">
         <div className="flex items-center justify-between gap-2 py-0.5">
-          <HoverHint className="text-[11px] text-white/80" name="Equipped items" text="Which gear equipped on OTHER heroes the solver may pull in (your own hero's gear and the free pieces are always in). Hover a choice for what it adds." />
+          <HoverHint className="text-[12px] text-white/80" name="Equipped items" text="Which gear equipped on OTHER heroes the solver may pull in (your own hero's gear and the free pieces are always in). Hover a choice for what it adds." />
           <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-white/4 p-0.5">
             {EQUIPPED_SCOPES.map((s) => {
               const on = (scopeLock ? "all" : options.equippedScope ?? "lower") === s.value;
@@ -54,7 +54,7 @@ export function OptionsPanel({
                   disabled={scopeLock != null}
                   aria-pressed={on}
                   title={scopeLock ?? s.hint}
-                  className={cx("h-5 whitespace-nowrap rounded px-1.5 text-[10px] font-semibold transition-colors", scopeLock && "cursor-not-allowed opacity-50", on ? "bg-cyan-400/20 text-cyan-200" : "text-white/65", !on && !scopeLock && "hover:text-white/85")}
+                  className={cx("h-5 whitespace-nowrap rounded px-1.5 text-[12px] font-semibold transition-colors", scopeLock && "cursor-not-allowed opacity-50", on ? "bg-cyan-400/20 text-cyan-200" : "text-white/65", !on && !scopeLock && "hover:text-white/85")}
                 >
                   {s.label}
                 </button>
@@ -66,11 +66,11 @@ export function OptionsPanel({
         <ToggleRow label="Allow broken sets" hint="On (default): a partial set requirement (e.g. a single 2pc) lets any gear fill the free armor slots. Off: every armor piece must complete a 2pc/4pc — the solver also prunes set-less pieces from the pool, so a fully-constrained requirement (2pc+2pc / 4pc) searches far fewer combos." checked={options.allowBrokenSets} onChange={set("allowBrokenSets")} />
       </div>
       <label className="mt-2 flex items-center justify-between gap-2" title="Drop gear below this rolled-substat quality from the pool. Counted on the piece as it is now, even when the reforge mode shows it better on the cards. Talisman / EE have no quality and are always kept.">
-        <span className="text-[11px] text-white/80">Min quality</span>
+        <span className="text-[12px] text-white/80">Min quality</span>
         <select
           value={minQuality ?? ""}
           onChange={(e) => dispatch({ type: "setMinQuality", value: (e.target.value || null) as QualityTier | null })}
-          className="rounded-md border border-white/8 bg-black/30 px-1.5 py-0.5 text-[11px] text-white focus:border-cyan-400/40 focus:outline-none"
+          className="rounded-md border border-white/8 bg-black/30 px-1.5 py-0.5 text-[12px] text-white focus:border-cyan-400/40 focus:outline-none"
         >
           <option value="">Any</option>
           {QUALITY_TIERS.map((q) => (
@@ -106,7 +106,7 @@ function ToggleRow({ label, checked, onChange, hint }: { label: string; checked:
         onChange={(e) => onChange(e.target.checked)}
         className="h-3.5 w-3.5 shrink-0 accent-cyan-400"
       />
-      <span className="truncate text-[11px] text-white">{label}</span>
+      <span className="truncate text-[12px] text-white">{label}</span>
     </label>
   );
 }

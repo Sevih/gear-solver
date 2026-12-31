@@ -63,7 +63,7 @@ describe("Panel with a foldId", () => {
     expect(html).not.toContain("Fold");
     expect(html).toContain("<i>body</i>");
     expect(inSide({ subTick: true }, panel())).toContain("<i>body</i>");
-    expect(html).toMatch(/<header class="[^"]*"><span class="text-\[10px\]/);
+    expect(html).toMatch(/<header class="[^"]*"><span class="text-\[13px\]/);
   });
 
   it("the Library, Saved builds and Filter sets fold one by one", () => {

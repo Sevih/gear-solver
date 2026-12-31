@@ -6,7 +6,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Character, GameData, Inventory, UserGeasLevels } from "@gear-solver/core";
-import { resolveWorkerCount, SolverOrchestrator, type SolveArgs, type SolveDebugInfo } from "../../lib/solver/orchestrator.js";
+import { setLastSolveDebug } from "../../lib/solver/lastDebug.js";
+import { resolveWorkerCount, SolverOrchestrator, type SolveArgs } from "../../lib/solver/orchestrator.js";
 import { buildSig } from "../../lib/solver/buildSlots.js";
 import type { PoolSizes, SolveBuild, SolveEmptyCause, SolveMode } from "../../lib/solver/types.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
@@ -152,9 +153,6 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
   /** Wall-clock of the last completed solve (ms), shown in the footer; null
    *  while solving or before the first solve. */
   const [lastSolveMs, setLastSolveMs] = useState<number | null>(null);
-  /** Per-solve diagnostic from the orchestrator — only populated when
-   *  `gs.debug.solver` is on. Backs the footer's "Copy Debug Info" button. */
-  const [lastDebugInfo, setLastDebugInfo] = useState<SolveDebugInfo | null>(null);
   const [solveError, setSolveError] = useState<string | null>(null);
   /** Why the last completed solve came back empty when no slot pool is (see
    *  `SolveEmptyCause`) — null otherwise. */
@@ -206,7 +204,7 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
     if (!orchestratorRef.current) {
       orchestratorRef.current = new SolverOrchestrator({
         onProgress: (p) => { progressStore.set(p); setLivePoolSizes(p.poolSizes ?? null); },
-        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(pickByRule(builds, (solveReforgeRef.current.sortBy ?? "score") as PickRule)); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastDebugInfo(debugInfo ?? null); setEmptyCause(cause); onSolveEndRef.current?.(solveEndText({ builds: builds.length })); },
+        onResult:   (builds, durationMs, debugInfo, tickWeights, cause) => { setSolveResultsRaw(builds); setResultsReforge({ ...solveReforgeRef.current, tickWeights }); setSelectedBuild(pickByRule(builds, (solveReforgeRef.current.sortBy ?? "score") as PickRule)); setDisplayFilter(null); setSolving(false); setLastSolveMs(durationMs); setLastSolveDebug(debugInfo ?? null); setEmptyCause(cause); onSolveEndRef.current?.(solveEndText({ builds: builds.length })); },
         onPartial:  (msg) => { setSolveError(`Part of the search failed (${msg}). The builds below come from the part that finished.`); },
         // A failed solve never shows builds: the orchestrator drops what the
         // finished workers returned (a partial search), the table stays empty.
@@ -352,8 +350,8 @@ export function useSolverSession({ selectedUid, selected, inventory, game, filte
 
   return {
     solveMode, setSolveMode, orchestratorRef, resultsReforge, setResultsReforge, solving, setSolving, progressStore,
-    livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs, lastDebugInfo,
-    setLastDebugInfo, solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild: selectedBuildIdx != null ? selectedBuild : null,
+    livePoolSizes, resetSolveProgress, solveResults, setSolveResults, lastSolveMs, setLastSolveMs,
+    solveError, setSolveError, emptyCause, setEmptyCause, estimatePools, selectedBuild: selectedBuildIdx != null ? selectedBuild : null,
     selectedBuildIdx, setSelectedBuild, selectBuildAt, displayFilter, setDisplayFilter, lastSolveMode, setLastSolveMode, startSolve, cancelSolve,
     displayedResults, resolvedWorkers, applyClientFilter, solveScope: scope, regraded, rateAsResults,
   };

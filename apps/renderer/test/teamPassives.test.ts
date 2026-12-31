@@ -178,7 +178,7 @@ describe("team passives in the Optimizer", () => {
     expect(passivesByStat(p)).toEqual({ effRes: "+150 +6%", spd: "+25", def: "+20%" });
     const over = (statFilters = {}, ratingFilters = {}) => passivesOverMax(p, { statFilters, ratingFilters });
     expect(over({ spd: { max: 162 }, atk: { max: 9000 }, def: { min: 2000 } }, { ehp: { max: 40000 }, dmg: { max: 1 }, cp: { max: 1 } }))
-      .toBe("SPD +25 from team (max 162) · Ehp (max 40000)");
+      .toBe("SPD +25 from team (max 162) · EHP (max 40000)");
     expect(over({ spd: { min: 162 } })).toBeNull();
     expect(passivesOverMax(undefined, { statFilters: { spd: { max: 1 } }, ratingFilters: {} })).toBeNull();
     expect(emptySolveReason(null, null, null, over({ spd: { max: 162 } })))

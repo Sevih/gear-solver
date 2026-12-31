@@ -167,14 +167,14 @@ export const BOUND_LABEL: Record<string, string> = {
 /** The ratings a passive raises, by the stats they read. Labels as
  *  `SOLVER_RATINGS`. */
 export const RATINGS: Record<string, { label: string; stats: readonly string[] }> = {
-  hps: { label: "HpS", stats: ["hp", "spd"] },
-  ehp: { label: "Ehp", stats: ["hp", "def", "dmgReduce"] },
-  ehps: { label: "EhpS", stats: ["hp", "def", "dmgReduce", "spd"] },
-  dmg: { label: "Dmg", stats: ["atk", "critRate", "critDmg", "dmgUp", "pen"] },
-  dmgs: { label: "DmgS", stats: ["atk", "critRate", "critDmg", "dmgUp", "pen", "spd"] },
-  mcd: { label: "Mcd", stats: ["atk", "critDmg", "dmgUp", "pen"] },
-  mcds: { label: "McdS", stats: ["atk", "critDmg", "dmgUp", "pen", "spd"] },
-  dmgh: { label: "DmgH", stats: ["hp", "critRate", "critDmg", "dmgUp", "pen"] },
+  hps: { label: "HP × SPD", stats: ["hp", "spd"] },
+  ehp: { label: "EHP", stats: ["hp", "def", "dmgReduce"] },
+  ehps: { label: "EHP × SPD", stats: ["hp", "def", "dmgReduce", "spd"] },
+  dmg: { label: "Damage", stats: ["atk", "critRate", "critDmg", "dmgUp", "pen"] },
+  dmgs: { label: "DPS", stats: ["atk", "critRate", "critDmg", "dmgUp", "pen", "spd"] },
+  mcd: { label: "Max crit", stats: ["atk", "critDmg", "dmgUp", "pen"] },
+  mcds: { label: "Max crit DPS", stats: ["atk", "critDmg", "dmgUp", "pen", "spd"] },
+  dmgh: { label: "Damage (HP)", stats: ["hp", "critRate", "critDmg", "dmgUp", "pen"] },
 };
 
 /** The maximums the passives push the member's stats towards — « SPD +15 from

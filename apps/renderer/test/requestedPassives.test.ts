@@ -213,8 +213,8 @@ describe("results table — the \"+15\" marker", () => {
       }))));
     const marked = row({ dmgUp: countedPassivesOfBuild([w], picks) });
     expect(marked).toContain('title="+120% DS DMG+ (A)"');
-    expect(marked).toMatch(/120%<sup[^>]*text-cyan-300[^>]*>\+15<\/sup>/);
-    expect(marked.match(/\+15<\/sup>/g)).toHaveLength(1); // DMG RED% unmarked
-    expect(row(undefined)).not.toContain("+15</sup>");
+    expect(marked).toMatch(/120%<span[^>]*text-cyan-300[^>]*>\+15<\/span>/);
+    expect(marked.match(/\+15<\/span>/g)).toHaveLength(1); // DMG RED% unmarked
+    expect(row(undefined)).not.toContain("+15</span>");
   });
 });

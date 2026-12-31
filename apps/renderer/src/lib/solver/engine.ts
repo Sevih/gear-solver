@@ -188,7 +188,7 @@ export interface PrecomputedSolveContext {
   pruned?: boolean;
   /** CP of the hero's CURRENTLY-equipped build (socketed gems, no override) —
    *  computed only when `gs.debug.solver` is on, else null. Surfaced so the
-   *  footer's "Copy Debug Info" can show top-CP-vs-current at a glance (a top
+   *  "Copy debug info" (Settings › Advanced) can show top-CP-vs-current at a glance (a top
    *  below current = a search/recall bug; a current below the in-game number =
    *  a compose/CP gap). CP mode only (null in Score mode). */
   debugCurCp?: number | null;

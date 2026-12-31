@@ -106,7 +106,7 @@ export function ContextPanel({ reads = [], dispatch, ...input }: ContextInput & 
       <div className="space-y-2.5">
         <BuffsInForce buffs={buffs} boss={fight?.boss ?? {}} reads={[...reads, ...(numbers?.effShort || comparesEff(game, hero) ? ["eff"] : [])]} set={(next) => dispatch({ type: "setBuffs", buffs: next })} />
         {!fight ? (
-          <div className="text-[10.5px] leading-snug text-white/65" data-context-no-target="">The conditions of the fight and those of the weapons&apos; and accessories&apos; unique effects show once a boss is picked in Target.</div>
+          <div className="text-[12px] leading-snug text-white/65" data-context-no-target="">The conditions of the fight and those of the weapons&apos; and accessories&apos; unique effects show once a boss is picked in Target.</div>
         ) : (
           <>
             {hero?.form && (
@@ -117,18 +117,18 @@ export function ContextPanel({ reads = [], dispatch, ...input }: ContextInput & 
                       {form ? "Transformed" : "Normal"}
                     </Choice>
                   ))}
-                  <span className="text-[10.5px] text-white/65">The damage is this form&apos;s alone, never a mix of both.</span>
+                  <span className="text-[12px] text-white/65">The damage is this form&apos;s alone, never a mix of both.</span>
                 </div>
               </Section>
             )}
             {hero && <Conditions table={fight.table} choice={fight.choice} hero={hero} states={states} counts={counts} bossBuffs={numbers?.buffs ?? 0} team={team} set={set} />}
             {gearRows.length > 0 && <GearConditions rows={gearRows} choice={fight.choice} boss={fight.boss} set={set} />}
             {!game?.gearEffects ? (
-              <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
+              <div className="text-[12px] leading-snug text-amber-200/90" data-target-gear-effects="">
                 The unique effects of weapons and accessories aren&apos;t counted: they come with the game data.
               </div>
             ) : forOthers.length > 0 && (
-              <div className="text-[10.5px] leading-snug text-amber-200/90" data-target-gear-effects="">
+              <div className="text-[12px] leading-snug text-amber-200/90" data-target-gear-effects="">
                 {forOthers.length > 1
                   ? `${forOthers.join(", ")}: their effects go to the allies, not to the hero wearing them, so they aren't counted here.`
                   : `${forOthers[0]}: its effect goes to the allies, not to the hero wearing it, so it isn't counted here.`}
@@ -187,30 +187,30 @@ function Conditions({ table, choice, hero, states, counts, bossBuffs, team, set 
           const text = <><span className="text-white">{value}</span> <span className="text-white/65">{what}{why}</span></>;
           if (!declared) {
             return (
-              <div key={p.id} className={cx("flex items-center gap-2 text-[11px]", times === 0 && !ofBuild && "opacity-50")}>
-                <span className="w-12 shrink-0 text-center text-[10px] text-white/60" title={ofBuild ? "Checked on each build: its Effectiveness against the boss's." : undefined}>{ofBuild ? "by build" : times > 1 ? `×${times}` : times > 0 ? "on" : "off"}</span>
+              <div key={p.id} className={cx("flex items-center gap-2 text-[12px]", times === 0 && !ofBuild && "opacity-50")}>
+                <span className="w-12 shrink-0 text-center text-[12px] text-white/60" title={ofBuild ? "Checked on each build: its Effectiveness against the boss's." : undefined}>{ofBuild ? "by build" : times > 1 ? `×${times}` : times > 0 ? "on" : "off"}</span>
                 <span>{text}</span>
               </div>
             );
           }
           const put = (n: number) => set(withCondition(table, choice, p.id, n));
           return (
-            <label key={p.id} className={cx("flex items-center gap-2 text-[11px]", why ? "opacity-50" : "cursor-pointer")}>
+            <label key={p.id} className={cx("flex items-center gap-2 text-[12px]", why ? "opacity-50" : "cursor-pointer")}>
               <span className="flex w-12 shrink-0 justify-center">
                 {max === 1
                   ? <input type="checkbox" checked={(p.state ? times : n) > 0} disabled={!!needs} onChange={(e) => put(e.target.checked ? 1 : 0)} className="accent-cyan-400" />
                   : <input
                       type="number" min={0} max={max} value={why ? 0 : n} disabled={!!why}
                       onChange={(e) => put(Math.max(0, Math.min(max, Math.floor(Number(e.target.value) || 0))))}
-                      className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
+                      className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right text-[12px] text-white"
                     />}
               </span>
-              <span>{text}{max > 1 && <span className="text-white/45"> (max {max})</span>}</span>
+              <span>{text}{max > 1 && <span className="text-white/65"> (max {max})</span>}</span>
             </label>
           );
         })}
         {states.map((s) => (
-          <label key={s.text} className="flex cursor-pointer items-center gap-2 text-[11px]">
+          <label key={s.text} className="flex cursor-pointer items-center gap-2 text-[12px]">
             <span className="flex w-12 shrink-0 justify-center">
               <input type="checkbox" checked={s.ids.some((id) => (choice.on?.[id] ?? 0) > 0)} onChange={(e) => set(withStates(choice, s.ids, e.target.checked))} className="accent-cyan-400" />
             </span>
@@ -218,19 +218,19 @@ function Conditions({ table, choice, hero, states, counts, bossBuffs, team, set 
           </label>
         ))}
         {counts.map((c) => (
-          <label key={c.id} className="flex cursor-pointer items-center gap-2 text-[11px]" title={COUNT_TITLE[c.per]}>
+          <label key={c.id} className="flex cursor-pointer items-center gap-2 text-[12px]" title={COUNT_TITLE[c.per]}>
             <span className="flex w-12 shrink-0 justify-center">
               <input
                 type="number" min={0} max={c.max} value={choice.on?.[c.id] ?? 0}
                 onChange={(e) => set(withCount(choice, c.id, Math.max(0, Math.min(c.max, Math.floor(Number(e.target.value) || 0)))))}
-                className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
+                className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right text-[12px] text-white"
               />
             </span>
-            <span><span className="text-white">{signed(c.value / 10)} DMG</span> <span className="text-white/65">{COUNT_TEXT[c.per]}{c.per === "target_buffs" && bossBuffs > 0 && `, besides the ${bossBuffs} it always has (counted)`}</span><span className="text-white/45"> (max {c.max})</span></span>
+            <span><span className="text-white">{signed(c.value / 10)} DMG</span> <span className="text-white/65">{COUNT_TEXT[c.per]}{c.per === "target_buffs" && bossBuffs > 0 && `, besides the ${bossBuffs} it always has (counted)`}</span><span className="text-white/65"> (max {c.max})</span></span>
           </label>
         ))}
         {hero.infusion && (
-          <label className="flex cursor-pointer items-center gap-2 text-[11px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it. In a fight it also counts twice, for this hero alone, the stats they give the team: their Talisman's main stat and their transcendence bonus, until they transform.">
+          <label className="flex cursor-pointer items-center gap-2 text-[12px]" title="One hero a day, until the daily reset. Ticked for you when today's capture shows it. In a fight it also counts twice, for this hero alone, the stats they give the team: their Talisman's main stat and their transcendence bonus, until they transform.">
             <span className="flex w-12 shrink-0 justify-center">
               <input type="checkbox" checked={giftCounted(choice, hero)} onChange={(e) => set({ ...choice, gift: e.target.checked })} className="accent-cyan-400" />
             </span>
@@ -253,13 +253,13 @@ function BuffsInForce({ buffs, boss, reads, set }: { buffs: DeclaredBuffs | unde
   const typed = buffs?.[CHC_BUFF] ?? 0, twice = enhanced(buffs), chc = typed * (twice ? 2 : 1);
   return (
     <Section title="Buffs in force">
-      <div className="mb-1 text-[10.5px] leading-snug text-white/65">Counted for every build, whoever puts them on: an ally or the hero. The same buff from a weapon or an accessory doesn&apos;t add up.</div>
+      <div className="mb-1 text-[12px] leading-snug text-white/65">Counted for every build, whoever puts them on: an ally or the hero. The same buff from a weapon or an accessory doesn&apos;t add up.</div>
       <div className="grid grid-cols-2 gap-x-2 gap-y-1" data-target-buffs="">
         {GIVEN_BUFFS.map((b) => {
           const value = buffs?.[b.key] ?? 0, on = value > 0, no = refuses(boss, b.bucket);
           if (b.reads && !on && !reads.includes(b.reads)) return null;
           return (
-            <label key={b.key} className={cx("flex items-center gap-2 text-[11px]", no ? "opacity-50" : "cursor-pointer")}>
+            <label key={b.key} className={cx("flex items-center gap-2 text-[12px]", no ? "opacity-50" : "cursor-pointer")}>
               <input type="checkbox" checked={on && !no} disabled={no} onChange={(e) => set(withBuff(buffs, b, e.target.checked))} className="shrink-0 accent-cyan-400" />
               <span className="min-w-0"><span className="text-white">{on ? b.what.replace(String(b.value), String(valueInForce(buffs, b))) : b.what}</span> <span className="text-white/65">{b.name}{no && IMMUNE}</span></span>
             </label>
@@ -267,12 +267,12 @@ function BuffsInForce({ buffs, boss, reads, set }: { buffs: DeclaredBuffs | unde
         })}
       </div>
       {twice && (
-        <div className="mt-1 text-[10.5px] leading-snug text-cyan-200/90" data-context-enhance="">
+        <div className="mt-1 text-[12px] leading-snug text-cyan-200/90" data-context-enhance="">
           Buff Enhancement doubles the buffs on the hero: those ticked here, those of the weapon and the accessory, and the Increased Penetration of the hero&apos;s own attacks. Not what is on the boss. The game only doubles the buffs given after it: Demiurge Saeran&apos;s Ultimate gives it before its own DEF and CHD.
         </div>
       )}
       {chc > 0 && (
-        <div className="mt-1 text-[10.5px] leading-snug text-cyan-200/90" data-context-chc="">
+        <div className="mt-1 text-[12px] leading-snug text-cyan-200/90" data-context-chc="">
           {`The CHC shown includes these ${chc}%: the search, your bounds and the Score aim for 100% with them, so ${chc >= 100 ? "the gear needs none" : `the gear only needs ${100 - chc}%`}. The CP doesn't count them.`}
           {typed !== CHC_VALUE && ` ${typed}% is what was typed for this hero in Teams${twice ? ", the value before doubling" : ""}: untick then tick for the game's ${CHC_VALUE}%.`}
         </div>
@@ -286,26 +286,26 @@ function BuffsInForce({ buffs, boss, reads, set }: { buffs: DeclaredBuffs | unde
 function GearConditions({ rows, choice, boss, set }: { rows: readonly GearCondition[]; choice: TargetChoice; boss: Immunity; set: (t: TargetChoice) => void }) {
   return (
     <Section title="Weapon and accessory effects">
-      <div className="mb-1 text-[10.5px] leading-snug text-white/65">Counted only in the builds that wear the piece.</div>
+      <div className="mb-1 text-[12px] leading-snug text-white/65">Counted only in the builds that wear the piece.</div>
       <div className="space-y-1" data-target-gear="">
         {rows.map((r) => {
           const no = refuses(boss, r.bucket ?? null);
           const n = no ? 0 : choice.on?.[r.key] ?? 0;
           return (
-            <label key={r.key} className={cx("flex items-center gap-2 text-[11px]", no ? "opacity-50" : "cursor-pointer")}>
+            <label key={r.key} className={cx("flex items-center gap-2 text-[12px]", no ? "opacity-50" : "cursor-pointer")}>
               <span className="flex w-12 shrink-0 justify-center">
                 {r.max === 1
                   ? <input type="checkbox" checked={n > 0} disabled={no} onChange={(e) => set(withCount(choice, r.key, e.target.checked ? 1 : 0))} className="accent-cyan-400" />
                   : <input
                       type="number" min={0} max={r.max} value={n}
                       onChange={(e) => set(withCount(choice, r.key, Math.max(0, Math.min(r.max, Math.floor(Number(e.target.value) || 0)))))}
-                      className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right font-mono text-[10.5px] text-white"
+                      className="h-5 w-12 rounded border border-white/14 bg-black/30 px-1 text-right text-[12px] text-white"
                     />}
               </span>
               <span className="min-w-0">
                 <span className="text-white">{r.gives.map((g) => `${g.names.join(", ")} (${g.what})`).join("; ")}</span>
                 <span className="text-white/65">: {r.when}{no && IMMUNE}</span>
-                {r.max > 1 && <span className="text-white/45"> (max {r.max})</span>}
+                {r.max > 1 && <span className="text-white/65"> (max {r.max})</span>}
               </span>
             </label>
           );

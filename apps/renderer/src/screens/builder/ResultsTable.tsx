@@ -9,7 +9,6 @@ import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { DEFAULT_RULES, gameRulesOf, type GameData, type GearPiece } from "@gear-solver/core";
 import { StatIcon } from "../../design/EquipmentIcon.js";
-import { Pill } from "../../design/Chips.js";
 import { cx } from "../../design/cx.js";
 import type { DmgSkillInfo } from "../../lib/dmgSkill.js";
 import type { SolveBuild } from "../../lib/solver/types.js";
@@ -71,15 +70,15 @@ function ColumnsMenu({
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         title="Show / hide columns — also opens on right-click of any column header."
-        className="flex items-center gap-1 rounded border border-white/10 bg-white/4 px-2 py-0.5 text-[9.5px] uppercase tracking-wider text-white/60 hover:text-white"
+        className="flex items-center gap-1 rounded border border-white/10 bg-white/4 px-1.5 py-0.5 text-[12px] text-white/60 hover:text-white"
       >
-        columns <CaretIcon open={open} />
+        Columns <CaretIcon open={open} />
       </button>
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-30 w-44 rounded-lg border border-white/10 bg-bg-elev-1 p-2 shadow-2xl shadow-black/70">
+        <div className="absolute right-0 top-[calc(100%+6px)] z-30 w-52 rounded-lg border border-white/10 bg-bg-elev-1 p-2 shadow-2xl shadow-black/70">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-[9px] font-semibold uppercase tracking-wider text-white/65">Visible columns</span>
-            <button type="button" onClick={onReset} className="text-[10px] text-cyan-300 hover:text-cyan-200">reset</button>
+            <span className="text-[12px] font-semibold text-white/65">Visible columns</span>
+            <button type="button" onClick={onReset} className="text-[12px] text-cyan-300 hover:text-cyan-200">Reset</button>
           </div>
           <div className="max-h-72 overflow-y-auto">
             {items.map((it) => {
@@ -89,7 +88,7 @@ function ColumnsMenu({
                   key={it.key}
                   title={it.forced ? "Forced visible — an active filter targets this column." : undefined}
                   className={cx(
-                    "flex items-center gap-2 rounded px-1 py-0.5 text-[11px]",
+                    "flex items-center gap-2 rounded px-1 py-0.5 text-[12px]",
                     it.forced ? "opacity-60" : "cursor-pointer hover:bg-white/5",
                   )}
                 >
@@ -163,7 +162,7 @@ export function CellMenu({
   }, [onClose]);
   const cell = onPick ? target.cell : null;
   const shown = cell ? `${cell.value}${cell.unit}` : "";
-  const item = "block w-full rounded px-2 py-0.5 text-left hover:bg-white/8";
+  const item = "block w-full rounded px-1.5 py-0.5 text-left hover:bg-white/8";
   // Kept on screen: 28 px per entry (84 for the three of the threshold menu).
   const height = 28 * ((cell ? 2 : 0) + (onTogglePin ? 1 : 0) + (onUseForTeam ? 1 : 0) + 1);
   // `window` is absent in a static render (tests) — no clamp there.
@@ -173,8 +172,8 @@ export function CellMenu({
     <div
       ref={ref}
       role="menu"
-      style={{ left: Math.min(target.x, vw - 136), top: Math.min(target.y, vh - height) }}
-      className="fixed z-40 w-32 rounded-lg border border-white/10 bg-bg-elev-1 p-1 font-mono text-[11px] tabular-nums text-white/85 shadow-2xl shadow-black/70"
+      style={{ left: Math.min(target.x, vw - 168), top: Math.min(target.y, vh - height) }}
+      className="fixed z-40 w-40 rounded-lg border border-white/10 bg-bg-elev-1 p-1 text-[12px] tabular-nums text-white/85 shadow-2xl shadow-black/70"
     >
       {cell && onPick && (
         <>
@@ -199,7 +198,7 @@ export function CellMenu({
           Use for team
         </button>
       )}
-      <button type="button" role="menuitem" className={cx(item, "text-white/55")} onClick={onClose}>Cancel</button>
+      <button type="button" role="menuitem" className={cx(item, "text-white/65")} onClick={onClose}>Cancel</button>
     </div>
   );
 }
@@ -479,7 +478,7 @@ export function ResultsTable({
   const totalSize = rowVirtualizer.getTotalSize();
   const padTop = virtualRows.length > 0 ? virtualRows[0]!.start : 0;
   const padBottom = virtualRows.length > 0 ? totalSize - virtualRows[virtualRows.length - 1]!.end : 0;
-  const colSpan = 1 + (showWpn ? 1 : 0) + (showAcc ? 1 : 0) + statCols.length + statCols.filter((c) => halfHpKeys.has(c.key)).length + ratingCols.length + (showScore ? 1 : 0) + (showUpg ? 1 : 0) + (showTodo ? 1 : 0) + 1;
+  const colSpan = 1 + (showWpn ? 1 : 0) + (showAcc ? 1 : 0) + statCols.length + statCols.filter((c) => halfHpKeys.has(c.key)).length + ratingCols.length + (showScore ? 1 : 0) + (showUpg ? 1 : 0) + (showTodo ? 1 : 0);
   // The boss of the solve, which the toolbar may have left since.
   const against = builds.length > 0 ? targetLabel(game, reforge.target) : null;
   const buffs = builds.length > 0 ? GIVEN_BUFFS.filter((b) => reforge.buffs?.[b.key]).map((b) => b.name) : [];
@@ -487,16 +486,16 @@ export function ResultsTable({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/8 bg-bg-elev-2">
       <div className="flex shrink-0 items-center justify-between border-b border-white/8 px-3 py-1.5">
         <div className="flex items-baseline gap-3">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">Results</span>
-          <span className="text-[10.5px] italic text-white/65">
-            {solving ? "Solving…" : error ? "Solver error — see below." : "Click a row to see its gear, a column to sort."}
+          <span className="text-[12px] font-semibold text-white/70">{num(builds.length)} build{builds.length === 1 ? "" : "s"}</span>
+          <span className="text-[12px] text-white/65">
+            {solving ? "Solving…" : error ? "Solver error — see below." : heatmap && builds.length > 1 ? "The greener, the higher in its column" : builds.length > 0 ? "Click a row to see its gear" : ""}
           </span>
-          {against && <span className="text-[10.5px] text-cyan-200/90" data-results-target="">Damage against {against}</span>}
-          {buffs.length > 0 && <span className="text-[10.5px] text-cyan-200/90" data-results-buffs="" title={`Counted for every build (Context): ${buffs.join(", ")}`}>{`${buffs.length} buff${buffs.length > 1 ? "s" : ""} in force`}</span>}
+          {against && <span className="text-[12px] text-cyan-200/90" data-results-target="">Damage against {against}</span>}
+          {buffs.length > 0 && <span className="text-[12px] text-cyan-200/90" data-results-buffs="" title={`Counted for every build (Context): ${buffs.join(", ")}`}>{`${buffs.length} buff${buffs.length > 1 ? "s" : ""} in force`}</span>}
         </div>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-1.5" title="Results table height (rows visible before scrolling) — lower it to keep the gear cards below in view">
-            <span className="text-[9.5px] uppercase tracking-wider text-white/65">height</span>
+            <span className="text-[12px] text-white/65">Height</span>
             <input
               type="range"
               min={5}
@@ -515,33 +514,33 @@ export function ResultsTable({
             open={colsMenuOpen}
             onOpenChange={setColsMenuOpen}
           />
-          <Pill tone={error ? "rose" : "emerald"}>{num(builds.length)} builds</Pill>
         </div>
       </div>
       {error && (
-        <div className="border-b border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-200">{error}</div>
+        <div className="border-b border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-[12px] text-rose-200">{error}</div>
       )}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full border-collapse font-mono text-[10.5px] tabular-nums">
+        <table className="w-full border-collapse text-[12.5px] tabular-nums">
           <thead className="sticky top-0 z-10 bg-bg-elev-1 text-white/70 [&_th]:bg-bg-elev-1">
             <tr
               className="border-b border-white/8"
               onContextMenu={(e) => { e.preventDefault(); setColsMenuOpen(true); }}
               title="Right-click to show / hide columns"
             >
-              <th className="px-1.5 py-1 text-left text-[9.5px] font-semibold uppercase tracking-wider">sets</th>
-              {showWpn && <th className="px-1.5 py-1 text-left text-[9.5px] font-semibold uppercase tracking-wider" title="Weapon effect">wpn</th>}
-              {showAcc && <th className="px-1.5 py-1 text-left text-[9.5px] font-semibold uppercase tracking-wider" title="Accessory effect">acc</th>}
+              <th className="px-1.5 py-1 text-left align-bottom text-[12px] font-medium">Sets</th>
+              {showWpn && <th className="px-1.5 py-1 text-left align-bottom text-[12px] font-medium" title="Weapon effect">Weapon</th>}
+              {showAcc && <th className="px-1.5 py-1 text-left align-bottom text-[12px] font-medium" title="Accessory effect">Acc.</th>}
               {statCols.map((s) => (
                 <Fragment key={s.key}>
                   <SortHeader colKey={s.key} title={statHeaderTooltip(s.key, s.label)} sortKey={sortKey} sortDir={sortDir} onClick={cycleSort}>
-                    <StatIcon stat={s.iconKey} size={14} title={null} className="inline-block align-middle" />
+                    <StatIcon stat={s.iconKey} size={14} title={null} className="ml-auto block" />
+                    <span className="whitespace-nowrap">{s.label}</span>
                   </SortHeader>
                   {halfHpKeys.has(s.key) && (
                     <SortHeader colKey={`${s.key}@50`} title={HALF_HP_TITLE[s.key as HalfHpKey]} sortKey={sortKey} sortDir={sortDir} onClick={cycleSort} className="text-amber-200/80">
                       <span data-half-hp-col={s.key} className="whitespace-nowrap">
                         <StatIcon stat={s.iconKey} size={12} title={null} className="inline-block align-middle" />
-                        <span className="ml-0.5 text-[8.5px] normal-case tracking-normal">@50%</span>
+                        <span className="ml-0.5 text-[12px] normal-case tracking-normal">@50%</span>
                       </span>
                     </SortHeader>
                   )}
@@ -549,11 +548,11 @@ export function ResultsTable({
               ))}
               {ratingCols.map((r) => (
                 <SortHeader key={r.key} colKey={r.key} title={ratingTitle(r, dmgSkill, false)} sortKey={sortKey} sortDir={sortDir} onClick={cycleSort}>
-                  {r.label.toLowerCase()}
+                  {r.label}
                   {SKILL_SCALED_RATINGS.has(r.key) && dmgSkill && (
                     // Which skill the column is scaled by (S1/S2/S3, "B1..3" =
                     // burst state) — amber "×1" when the hero has no skill data.
-                    <span className={cx("ml-0.5 text-[8px] normal-case tracking-normal", dmgSkill.missing ? "text-amber-300" : "text-white/40")}>
+                    <span className={cx("ml-0.5 text-[12px] normal-case tracking-normal", dmgSkill.missing ? "text-amber-300" : "text-white/65")}>
                       {dmgSkill.missing ? "×1" : dmgSkill.label}{dmgSkill.form ? ` ${dmgSkill.form}` : ""}
                     </span>
                   )}
@@ -561,50 +560,49 @@ export function ResultsTable({
               ))}
               {showScore && (
                 <SortHeader colKey="score" title="Aggregate priority-weighted score" sortKey={sortKey} sortDir={sortDir} onClick={cycleSort} className="text-amber-300">
-                  score
+                  Score
                 </SortHeader>
               )}
               {showUpg && (
                 <SortHeader colKey="upg" title="Slots that change vs the hero's current loadout — not upgrades to do" sortKey={sortKey} sortDir={sortDir} onClick={cycleSort}>
-                  swaps
+                  Swaps
                 </SortHeader>
               )}
               {showTodo && (
                 <SortHeader colKey="todo" title="Pieces to enhance, reforge or ascend to reach the build (talisman and EE not counted)" sortKey={sortKey} sortDir={sortDir} onClick={cycleSort}>
-                  to do
+                  To do
                 </SortHeader>
               )}
-              <th className="px-1.5 py-1 text-right text-[9.5px] uppercase tracking-wider">actions</th>
             </tr>
           </thead>
           <tbody>
             {builds.length === 0 && !solving && !error && (
-              // colSpan = 1 sets + statCols + N ratings + score + swaps + to do + actions.
-              <tr><td colSpan={colSpan} className="px-3 py-12 text-center text-[11px] italic">
+              // colSpan = 1 sets + statCols + N ratings + score + swaps + to do.
+              <tr><td colSpan={colSpan} className="px-3 py-12 text-center text-[12px]">
                 {heldReason ? (
                   <span className="text-amber-300/80" data-held-reason="">
                     No builds — presets ranked above hold what this one asks for.<br />
-                    <span className="not-italic text-[10.5px]">{heldReason}</span>
+                    <span className="not-italic text-[12px]">{heldReason}</span>
                   </span>
                 ) : emptyReason ? (
                   <span className="text-amber-300/80">
                     No builds — a slot has no pieces left after filtering.<br />
-                    <span className="not-italic font-mono text-[10.5px]">{emptyReason}</span>
+                    <span className="not-italic text-[12px]">{emptyReason}</span>
                   </span>
                 ) : setsReason ? (
                   <span className="text-amber-300/80">
                     No builds — the sets required can't fit in the armor slots left.<br />
-                    <span className="not-italic text-[10.5px]">{setsReason}. Fill a slot again (Empty slots), or ask for a smaller set.</span>
+                    <span className="not-italic text-[12px]">{setsReason}. Fill a slot again (Empty slots), or ask for a smaller set.</span>
                   </span>
                 ) : brokenSetsEmpty ? (
                   <span className="text-amber-300/80">
                     No builds — no armor combination completes its sets with “Allow broken sets” off.<br />
-                    <span className="not-italic text-[10.5px]">Turn it on, or raise Top % so more set pieces stay in the pools.</span>
+                    <span className="not-italic text-[12px]">Turn it on, or raise Top % so more set pieces stay in the pools.</span>
                   </span>
                 ) : solvedEmpty ? (
                   <span className="text-amber-300/80">
                     No build found within the filters.
-                    {passivesReason && <><br /><span className="not-italic text-[10.5px]">The team passives count in these maximums: {passivesReason}</span></>}
+                    {passivesReason && <><br /><span className="not-italic text-[12px]">The team passives count in these maximums: {passivesReason}</span></>}
                   </span>
                 ) : filteredOut ? (
                   <span className="text-white/65">No build passes the current filter.</span>
@@ -692,12 +690,12 @@ function SortHeader({
       onClick={() => onClick(colKey)}
       title={title}
       className={cx(
-        "cursor-pointer select-none px-1.5 py-1 text-right text-[9.5px] uppercase tracking-wider hover:text-white",
+        "cursor-pointer select-none px-1.5 py-1 text-right align-bottom text-[12px] font-medium hover:text-white",
         active && "text-cyan-300",
         className,
       )}
     >
-      {children}{arrow && <span className="ml-0.5 text-[8px]">{arrow}</span>}
+      {children}{arrow && <span className="ml-0.5 text-[12px]">{arrow}</span>}
     </th>
   );
 }
@@ -772,7 +770,9 @@ function halfHpValueOf(b: SolveBuild, k: HalfHpKey): number {
 
 /** Fixed result-row height (px) — forced on each row so the virtualizer's
  *  size estimate equals the actual height (zero scroll drift). */
-export const RESULT_ROW_H = 26;
+export const RESULT_ROW_H = 28;
+/** The table around its rows: the title bar and the two-line column names. */
+export const RESULT_HEAD_H = 88;
 
 /** One active armor-set bonus on a build — icon + bonus tier (2 or 4). */
 interface SetTag { icon: string; name: string; count: 2 | 4 }
@@ -837,25 +837,25 @@ export const ResultRow = memo(function ResultRow({
       style={{ height: RESULT_ROW_H }}
       className={cx(
         "cursor-pointer border-b border-white/4 hover:bg-white/4",
-        selected && "bg-rose-900/30 hover:bg-rose-900/40",
+        selected && "bg-cyan-500/15 shadow-[inset_3px_0_0_#22d3ee] hover:bg-cyan-500/20",
       )}
     >
-      <td className={cx("px-1.5 py-1 text-left", build.gemsFor && "relative")}>
+      <td className={cx("px-1.5 py-0 text-left", build.gemsFor && "relative")}>
         {build.gemsFor && <GemsForMark column={build.gemsFor} />}
         {setTags && setTags.length > 0 ? (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5 whitespace-nowrap">
             {pinned && <PinMark />}
             {setTags.map((t, i) => (
               <span key={i} className="inline-flex items-center gap-0.5" title={`${t.name} ·${t.count}pc`}>
-                <img src={`/img/ui/effect/${t.icon}.webp`} alt={t.name} className="h-3.5 w-3.5 object-contain" />
-                <span className="text-[9px] text-white/60">{t.count}</span>
+                <img src={`/img/ui/effect/${t.icon}.webp`} alt={t.name} className="h-4 w-4 max-w-none shrink-0 object-contain" />
+                <span className="text-[12px] text-white/60">{t.count}</span>
               </span>
             ))}
           </div>
         ) : (
           pinned
-            ? <span className="flex items-center gap-1"><PinMark /><span className="text-white/55">—</span></span>
-            : <span className="text-white/55">—</span>
+            ? <span className="flex items-center gap-1"><PinMark /><span className="text-white/65">—</span></span>
+            : <span className="text-white/65">—</span>
         )}
       </td>
       {showWpn && <EffectCell chip={effects?.weapon ?? null} />}
@@ -873,16 +873,16 @@ export const ResultRow = memo(function ResultRow({
           <Fragment key={s.key}>
           <td
             style={heatStyle(crit ? critRawOf(build.finalStats) : v, ranges.stat[s.key])}
-            className="px-1.5 py-1 text-right text-white"
+            className="px-1.5 py-0 text-right text-white"
             title={crit ? critCellTitle(build.finalStats) : counted ? countedPassivesTitle(counted) : undefined}
             onContextMenu={onCellMenu && v != null ? (e) => onCellMenu(e, index, { kind: "stat", key: s.key, value: v, unit: s.unit }) : undefined}
           >
             {fmt(v, s.unit)}
-            {crit && crit.over > 0 && <sup className="ml-px text-[8px] leading-none text-amber-300">+{crit.over}</sup>}
-            {counted && <sup className="ml-px text-[8px] leading-none text-cyan-300">+15</sup>}
+            {crit && crit.over > 0 && <span className="ml-1 text-[12px] text-amber-300">+{crit.over}</span>}
+            {counted && <span className="ml-1 text-[12px] text-cyan-300">+15</span>}
           </td>
           {halfHpKeys.has(s.key) && (
-            <td data-half-hp={s.key} className={cx("px-1.5 py-1 text-right", half != null ? "text-amber-200" : "text-white/35")}>
+            <td data-half-hp={s.key} className={cx("px-1.5 py-0 text-right", half != null ? "text-amber-200" : "text-white/65")}>
               {half != null ? fmt(half, "") : "—"}
             </td>
           )}
@@ -897,39 +897,36 @@ export const ResultRow = memo(function ResultRow({
             key={r.key}
             title={counted ? countedPassivesTitle(counted) : undefined}
             style={heatStyle(v, ranges.rating[r.key])}
-            className="px-1.5 py-1 text-right text-white"
+            className="px-1.5 py-0 text-right text-white"
             onContextMenu={onCellMenu && v != null ? (e) => onCellMenu(e, index, { kind: "rating", key: r.key, value: v, unit: "" }) : undefined}
           >
             {fmt(v, "")}
-            {counted && <sup className="ml-px text-[8px] leading-none text-cyan-300">+15</sup>}
+            {counted && <span className="ml-1 text-[12px] text-cyan-300">+15</span>}
           </td>
         );
       })}
       {showScore && (
-        <td style={heatStyle(build.score, ranges.score)} className="px-1.5 py-1 text-right font-semibold text-amber-200">
-          {Math.round(build.score)}
+        <td style={heatStyle(build.score, ranges.score)} className="px-1.5 py-0 text-right font-semibold text-amber-200">
+          {num(Math.round(build.score))}
         </td>
       )}
       {showUpg && (
-        <td className="px-1.5 py-1 text-right text-white/70" title={`${upg} slot(s) change vs the current loadout`}>
+        <td className="px-1.5 py-0 text-right text-white/70" title={`${upg} slot(s) change vs the current loadout`}>
           {upg}
         </td>
       )}
       {showTodo && (
-        <td className="px-1.5 py-1 text-right text-white/70" title={todo ? buildTodoTitle(todo) : undefined}>
+        <td className="px-1.5 py-0 text-right text-white/70" title={todo ? buildTodoTitle(todo) : undefined}>
           {todo?.pieces ?? 0}
         </td>
       )}
-      <td className="px-1.5 py-1 text-right text-white/70">
-        {selected && <span title="Selected">★</span>}
-      </td>
     </tr>
   );
 });
 
 /** The "pinned for compare" marker of a row's first cell. */
 function PinMark() {
-  return <span className="text-[10px] leading-none" title="Pinned for compare" data-pin><PinIcon className="h-3 w-3 text-violet-300" /></span>;
+  return <span className="text-[12px] leading-none" title="Pinned for compare" data-pin><PinIcon className="h-3 w-3 text-violet-300" /></span>;
 }
 
 /** The tag of a row whose gems follow a rating column (`SolveBuild.gemsFor`):
@@ -940,7 +937,7 @@ function GemsForMark({ column }: { column: NonNullable<SolveBuild["gemsFor"]> })
   return (
     <span
       data-gems-for={column}
-      className="absolute right-0 top-0 rounded-bl-sm bg-bg-app/85 px-0.5 text-[8px] leading-[9px] text-cyan-300"
+      className="absolute right-0 top-0 rounded-bl-sm bg-bg-app/85 px-0.5 text-[12px] leading-[9px] text-cyan-300"
       title={`Gems picked for the best ${label}. The same pieces can also be listed with the gems of your priority.`}
     >{`gems: ${label}`}</span>
   );
@@ -950,13 +947,13 @@ function GemsForMark({ column }: { column: NonNullable<SolveBuild["gemsFor"]> })
  *  effect has no curated icon), with the effect name as the hover tooltip. */
 function EffectCell({ chip }: { chip: EffectChip | null }) {
   return (
-    <td className="px-1.5 py-1 text-left">
+    <td className="px-1.5 py-0 text-left">
       {chip ? (
         <span className="inline-flex items-center" title={chip.name}>
           {chip.icon ? (
             <img src={`/img/ui/effect/${chip.icon}.webp`} alt={chip.name} className="h-4 w-4 object-contain" />
           ) : (
-            <span className="text-[9px] font-semibold uppercase text-white/60">{chip.name.slice(0, 2)}</span>
+            <span className="text-[12px] font-semibold text-white/60">{chip.name.slice(0, 2)}</span>
           )}
         </span>
       ) : (
@@ -989,25 +986,23 @@ export function cellThresholdBound(raw: number, bound: "min" | "max"): number {
 
 function fmt(v: number | null | undefined, unit: string): string {
   if (v == null) return "—";
-  return `${roundDisplay(v)}${unit}`;
+  return `${num(roundDisplay(v))}${unit}`;
 }
 
-/** Continuous heatmap from rose (worst column value) through a transparent
- *  midline to emerald (best). Returns an inline `backgroundColor` rather than
+/** Heatmap: the upper half of a column's values, greener as they go up; the
+ *  lower half stays plain (one meaning, said in the title bar). Returns an inline `backgroundColor` rather than
  *  discrete Tailwind bands so the shade interpolates smoothly (no visible
  *  steps between adjacent rows). No style when the column is flat (min === max)
  *  or the value is missing. Shades on the *displayed* (rounded) value so
  *  identically-printed cells never differ in tint. */
 const HEAT_EMERALD = [16, 185, 129] as const; // emerald-500
-const HEAT_ROSE = [244, 63, 94] as const;     // rose-500
 const HEAT_MAX_ALPHA = 0.22;                  // peak tint at the column extremes
 function heatStyle(v: number | null | undefined, range: { min: number; max: number } | undefined): CSSProperties | undefined {
   if (v == null || !range || !isFinite(range.min) || range.min === range.max) return undefined;
   const tRaw = (roundDisplay(v) - range.min) / (range.max - range.min);
   const t = tRaw < 0 ? 0 : tRaw > 1 ? 1 : tRaw;
-  const d = (t - 0.5) * 2; // -1 (worst) .. +1 (best); 0 at the midline
-  const alpha = Math.abs(d) * HEAT_MAX_ALPHA;
-  if (alpha < 0.01) return undefined; // mid-band → no tint (keeps the row clean)
-  const [r, g, b] = d >= 0 ? HEAT_EMERALD : HEAT_ROSE;
+  const alpha = (t - 0.5) * 2 * HEAT_MAX_ALPHA;
+  if (alpha < 0.01) return undefined; // lower half → no tint (keeps the row clean)
+  const [r, g, b] = HEAT_EMERALD;
   return { backgroundColor: `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})` };
 }

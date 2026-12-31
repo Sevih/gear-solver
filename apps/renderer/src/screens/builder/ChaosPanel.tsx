@@ -86,25 +86,25 @@ export function ChaosPanel({
               type="button"
               onClick={onLoadReco}
               title="Fill the Chaos picks from the hero's Outerpedia reco (its Chaos part only)."
-              className="rounded-md border border-white/12 px-1.5 py-0.5 text-[10.5px] text-white/85 hover:bg-white/8"
+              className="rounded-md border border-white/12 px-1.5 py-0.5 text-[12px] text-white/85 hover:bg-white/8"
             >
               Load reco
             </button>
           )}
-          <button type="button" onClick={() => dispatch({ type: "clearChaos" })} className="px-1 text-[10.5px] text-white/60 hover:text-white">
+          <button type="button" onClick={() => dispatch({ type: "clearChaos" })} className="px-1 text-[12px] text-white/60 hover:text-white">
             Clear
           </button>
         </span>
       )}
       width="w-[40rem]"
     >
-      <div className="grid max-h-[70vh] grid-cols-2 gap-3 overflow-y-auto pr-1 text-[11px]">
+      <div className="grid max-h-[70vh] grid-cols-2 gap-3 overflow-y-auto pr-1 text-[12px]">
         <div role="list" aria-label="Reactor lines" className="flex min-w-0 flex-col gap-1">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-white/80">Reactor lines</h3>
+          <h3 className="text-[12px] font-medium text-white/80">Reactor lines</h3>
           {list("line", lines)}
         </div>
         <div role="list" aria-label="Module effects" className="flex min-w-0 flex-col gap-1">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-white/80">Module effects</h3>
+          <h3 className="text-[12px] font-medium text-white/80">Module effects</h3>
           {modules.length === 0 ? <p className="text-white/60">No module effect in the game data.</p> : list("module", modules)}
         </div>
       </div>
@@ -171,11 +171,11 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
         tabIndex={row.pos != null ? 0 : -1}
         onKeyDown={onKey}
         aria-label={row.pos != null ? `Move ${plain} (place ${row.pos}): arrow up or down` : `${plain}: tick it to place it`}
-        className={cx("w-3 shrink-0 text-[12px] leading-none text-white/45", !draggable && "invisible")}
+        className={cx("w-3 shrink-0 text-[12.5px] leading-none text-white/65", !draggable && "invisible")}
       >
         ⠿
       </button>
-      <span className="w-4 shrink-0 text-right font-mono text-[10px] text-white/50">{row.pos ?? ""}</span>
+      <span className="w-4 shrink-0 text-right text-[12px] text-white/65">{row.pos ?? ""}</span>
       <input
         type="checkbox"
         checked={row.wanted}
@@ -187,13 +187,13 @@ function ChaosRowView({ kind, row, dropTarget, canDrop, onToggle, onDragStart, o
       <span className={cx(
         "min-w-0 flex-1",
         kind === "line" && "truncate",
-        row.orphan ? "text-amber-100" : !row.available ? "text-white/40" : row.wanted ? "text-cyan-50" : "text-white/90",
+        row.orphan ? "text-amber-100" : !row.available ? "text-white/65" : row.wanted ? "text-cyan-50" : "text-white/90",
       )}>
         {kind === "line" ? row.text : <GameText text={row.text} />}
-        {row.note && <span className="ml-1 text-[10px] italic text-white/50">({row.note})</span>}
+        {row.note && <span className="ml-1 text-[12px] text-white/65">({row.note})</span>}
       </span>
       <span
-        className="min-w-7 shrink-0 text-right font-mono text-[10.5px] font-semibold"
+        className="min-w-7 shrink-0 text-right text-[12px] font-semibold"
         style={{ color: row.rank ? row.rank.color : "#52525b" }}
       >
         {row.available ? row.rank?.letter ?? "?" : "—"}
