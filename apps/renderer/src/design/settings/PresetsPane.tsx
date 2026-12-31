@@ -1,5 +1,5 @@
 /**
- * Settings › Presets — the order « Re-optimize presets » goes in: the presets'
+ * Settings › Presets & heroes — the order « Re-optimize presets » goes in: the presets'
  * own (default), or the player's, set in the list (`ReoptimizeOrderPanel`) —
  * and the loss past which an associated hero is flagged.
  * Applied at once; App owns the ranks (`gs.presets.rank`, `.rankFollowsOrder`).

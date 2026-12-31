@@ -13,7 +13,7 @@ import { QUALITY_TIERS, QUALITY_LABEL, type QualityTier } from "../../lib/qualit
 import { Panel } from "./Panel.js";
 
 /** « ≤ Lower », said once: the ranks come from the presets (`heroRankFromPresets`). */
-const SCOPE_LOWER_HINT = "Also gear on heroes ranked below this one. The rank comes from the order of the presets (Settings › Presets): a hero with no ranked preset is last, and takes nothing from the others.";
+const SCOPE_LOWER_HINT = "Also gear on heroes ranked below this one. The rank comes from the order of the presets (Settings › Presets & heroes): a hero with no ranked preset is last, and takes nothing from the others.";
 
 /** UI metadata for the Options "Equipped items" scope (see `EquippedScope`). */
 const EQUIPPED_SCOPES: ReadonlyArray<{ value: EquippedScope; label: string; hint: string }> = [

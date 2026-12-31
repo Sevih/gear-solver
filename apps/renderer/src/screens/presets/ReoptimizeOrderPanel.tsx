@@ -1,5 +1,5 @@
 /**
- * « Re-optimize order » (sevih 16/12), in Settings › Presets since 30/12: the
+ * « Re-optimize order » (sevih 16/12), in Settings › Presets & heroes since 30/12: the
  * preset ranks in a list of their own, the cards staying in the game's order. Drag the ⠿ handle, or
  * arrow up / down on it, as in the Chaos panel; ✕ unranks. Rows and moves
  * from `lib/presets/reoptimizeOrder.ts`. While it follows the preset order

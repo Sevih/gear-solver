@@ -27,7 +27,7 @@
  * hand are view state: they survive a tab switch (sessionStorage,
  * `gs.presets.classFilter` / `.forced` / `.open`), not a relaunch.
  * The preset ranks — the order presets are processed in, not shown on the
- * cards — are edited in Settings › Presets (`PresetsPane`), unless they follow the order shown (default). App owns them (`gs.presets.rank`) and the
+ * cards — are edited in Settings › Presets & heroes (`PresetsPane`), unless they follow the order shown (default). App owns them (`gs.presets.rank`) and the
  * solver reads them through `presetHolds`: "Optimize preset →" never takes
  * the pieces of a better-ranked preset (no lock any more: sevih, 16/12 17:23). A
  * preset never offered a rank gets one in the in-game order, set by App on
@@ -303,7 +303,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
     () => reoptimizeOrderRows(rows, presetRank, presetHeroes, roster, classOf),
     [rows, presetRank, presetHeroes, roster, classOf],
   );
-  // Said in the window of the pass: the player's own order (Settings › Presets).
+  // Said in the window of the pass: the player's own order (Settings › Presets & heroes).
   const orderOff = !rankFollowsOrder && orderDiffers(orderRows, rows);
   // Local presets: same class filter, always in their own order (newest first).
   const localCards = useMemo(() => {
@@ -599,7 +599,7 @@ function PresetCard({
       className={cx("relative flex shrink-0 scroll-mt-2 flex-col gap-3 rounded-lg border bg-bg-elev-2 px-3", open ? "py-2.5" : "py-1.5", highlighted ? "border-cyan-400/60" : "border-white/7")}
     >
       <header className={LINE_GRID}>
-        {/* No rank on the card: it lives in Settings › Presets. */}
+        {/* No rank on the card: it lives in Settings › Presets & heroes. */}
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"

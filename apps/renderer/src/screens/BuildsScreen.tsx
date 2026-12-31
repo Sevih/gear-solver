@@ -343,7 +343,7 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
             role="radio"
             aria-checked={!!f.byRank}
             onClick={() => { if (!f.byRank) setF({ ...f, byRank: true }); }}
-            title="Sort by rank (rank 1 first, unranked last, CP as tiebreaker) — the default. The ranks come from the presets: set them in Settings › Presets"
+            title="Sort by rank (rank 1 first, unranked last, CP as tiebreaker) — the default. The ranks come from the presets: set them in Settings › Presets & heroes"
             className={cx(
               "inline-flex h-7 items-center gap-1 rounded px-2 text-[12px] transition-colors",
               f.byRank ? "bg-cyan-500/15 text-cyan-300" : "text-zinc-400 hover:text-zinc-200",
@@ -556,7 +556,7 @@ const CARD_OVERSCAN = 3;
 const NOTE_MAX = 200;
 
 /** Hover help of the rank field on a build card. */
-const HERO_RANK_TITLE = "Rank — taken from the presets: the heroes who are the reference of a ranked preset, in the order of their best such preset (1 = highest), so a hero's rank can be smaller than their preset's. Set it in Settings › Presets. Drives the Optimizer's '≤ Lower' equipped-items scope.";
+const HERO_RANK_TITLE = "Rank — taken from the presets: the heroes who are the reference of a ranked preset, in the order of their best such preset (1 = highest), so a hero's rank can be smaller than their preset's. Set it in Settings › Presets & heroes. Drives the Optimizer's '≤ Lower' equipped-items scope.";
 
 /** Free-form per-hero note. Capped at NOTE_MAX chars — the textarea hard-stops
  *  via maxLength but we also show a small counter that goes amber past 90%.

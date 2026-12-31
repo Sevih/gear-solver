@@ -491,7 +491,7 @@ export function ResultsTable({
           <span className="text-[12px] text-white/65">
             {solving ? "Solving…" : error ? "Solver error — see below." : heatmap && builds.length > 1 ? "The greener, the higher in its column" : builds.length > 0 ? "Click a row to see its gear" : ""}
           </span>
-          {gemsFor && <span className="flex items-center gap-1 text-[12px] text-cyan-300"><GemIcon />{`gems picked for ${ratingLabel(gemsFor)}`}</span>}
+          {gemsFor && <span className="text-[12px] text-cyan-300"><GemIcon className="mr-1 h-3 w-3 align-[-2px]" />{`gems picked for ${ratingLabel(gemsFor)}`}</span>}
           {against && <span className="text-[12px] text-cyan-200/90" data-results-target="">Damage against {against}</span>}
           {buffs.length > 0 && <span className="text-[12px] text-cyan-200/90" data-results-buffs="" title={`Counted for every build (Context): ${buffs.join(", ")}`}>{`${buffs.length} buff${buffs.length > 1 ? "s" : ""} in force`}</span>}
         </div>
