@@ -18,7 +18,7 @@
 - ✅ **Optimizer** : les réglages de chaque calcul en haut, le reste derrière « More » (`gs.builder.moreOpen`), avec « Also set: … » quand c'est replié ; colonnes nommées ; « N possible » à la place de P et S. Une ligne dont les gemmes suivent une colonne porte une petite gemme, expliquée au-dessus de la table : l'ancienne étiquette couvrait les sets.
 - ✅ **Presets** : une ligne par preset (`PresetSummaryLine`), carte repliée au départ ; « Optimize » grisé avec sa raison (`optimizeBlocker`) ; « Copy as local preset » dans la carte ouverte. Fenêtre de la passe : une phrase dit ce qui change, seules les stats qui bougent.
 - ✅ **Gear** : une petite carte par pièce (`GearTile`), stats visibles sans clic. **Teams** : les modes en cours d'abord. **Settings** : sept onglets, les héros suivis et le seuil de perte dans « Presets & heroes », « Copy debug info » dans « Advanced ».
-- ✅ **DEF du boss** : la baisse de DEF (buff déclaré, arme 4023) s'additionne aux taux du boss et de ses Geas, au lieu de multiplier (`DamageTarget.baseDef`, `targetRatings`).
+- ✅ **DEF du boss** : la baisse de DEF (buff déclaré, arme 4023) s'additionne aux taux du boss et de ses Geas, au lieu de multiplier (`DamageTarget.baseDef`, `targetRatings`). Celle de Tyrant Toddler ne s'y ajoute pas : la plus forte des deux compte (`BossTarget.defDownOnce`).
 - ✅ **Scrap value** : l'or des Astral Prisms d'une pièce Chaos compte, à la vente comme à la dissolution (`prismGold`).
 - ✅ **Capture sous Windows** : le remplacement d'un fichier en cours de lecture est retenté (`atomic-write.ts`), et l'appli lit d'un coup ce qu'elle sert.
 - ✅ **Teams** : le message dit aussi que l'écran du World Boss ferme les deux dernières semaines d'une saison à qui n'a pas combattu avant (R-597).

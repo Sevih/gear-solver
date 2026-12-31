@@ -28,7 +28,8 @@
 
 ### Fixes
 - **Damage against a boss was wrong when its DEF was changed twice**: by the boss itself or a Geas, and by Decreased Defense. The two now add up, as
-  in the game. When both lower the DEF (Tyrant Toddler, Gornolf), the Optimizer could also pick the wrong pieces.
+  in the game, except on Tyrant Toddler, whose own DEF loss doesn't stack with Decreased Defense. When the boss loses DEF both ways (Gornolf), the
+  Optimizer could also pick the wrong pieces.
 - **Scrap value** now counts the gold of the Astral Prisms on your Chaos pieces.
 - **On Windows, a new capture could fail to be saved** while the app was reading the previous one. It is now retried.
 - **Teams** now says when the World Boss screen can't be opened: outside a season, and in its last two weeks if you didn't fight in the first ones.

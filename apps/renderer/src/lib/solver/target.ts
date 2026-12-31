@@ -80,6 +80,9 @@ export interface DamageTarget {
   /** Its DEF before what the boss itself adds or takes, when it does: the game
    *  adds every rate up, so a build's Decreased Defense is off this one. */
   baseDef?: number;
+  /** Share of `baseDef` (0–1) its own passives take that Decreased Defense
+   *  doesn't add to (`BossTarget.defDownOnce`): the stronger one counts. */
+  defDownOnce?: number;
   /** The damage it takes off, in `rate` for a hit: a tick of a DoT reads it alone. */
   dmgRed?: number;
   /** Its own ATK, Effectiveness and Max HP; absent = unknown. */
@@ -466,7 +469,7 @@ export function resolveTarget(
   const sum = { dmg: 0, crit_dmg: 0, chc: 0, chc_rate: 0, def: 0 };
   const bonus: FightBonus = {}, attacks = bossCounts(boss, choice, hero, team);
   // What an attack that always has the advantage gains or loses of these.
-  let forcedDmg = 0, effShort = 0;
+  let forcedDmg = 0, effShort = 0, defDownOnce = 0;
   for (const p of list) {
     const value = p.value ?? 0;
     if (isOfBuild(p, tier)) { if (isOf(hero, p)) effShort += value; continue; }
@@ -479,6 +482,7 @@ export function resolveTarget(
     if (skills) attacks.push({ id: p.id, value: value * n, skills });
     else if (to) bonus[to[0]] = (bonus[to[0]] ?? 0) + (value * n) / to[1];
     else sum[p.effect as keyof typeof sum] += value * n;
+    if (p.effect === "def" && value < 0 && boss.defDownOnce?.includes(p.id)) defDownOnce = Math.max(defDownOnce, -value * n / 1000);
   }
   const element = given ? ADVANTAGE : elementRate(hero.element, boss.element);
   const ult = dmgShareOf(["S3"], hero);
@@ -491,6 +495,7 @@ export function resolveTarget(
     mode: choice.mode,
     def: Math.max(0, tier.def * (1 + sum.def / 1000)),
     ...(sum.def ? { baseDef: tier.def } : {}),
+    ...(defDownOnce ? { defDownOnce } : {}),
     ...(tier.dmgRed ? { dmgRed: tier.dmgRed / 1000 } : {}),
     ...(tier.atk != null ? { atk: tier.atk } : {}),
     ...(tier.eff != null ? { eff: tier.eff } : {}),

@@ -1000,6 +1000,9 @@ export interface BossTarget {
   /** The stats no debuff lowers on it (`ST_DEF`…); absent = none, or a table
    *  older than the field. */
   statImmune?: string[];
+  /** Its passives (ids) that lower its DEF and that the game doesn't add to
+   *  Decreased Defense: one of the two is kept. Absent = none, or an older table. */
+  defDownOnce?: string[];
 }
 
 export interface BossTargetMode {

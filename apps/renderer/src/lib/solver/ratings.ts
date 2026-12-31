@@ -228,7 +228,7 @@ export function computeCheapRatings(
 }
 
 /** What `targetRatings` reads of a target. */
-type Rated = Pick<DamageTarget, "def" | "baseDef" | "dmgRed" | "atk" | "eff" | "rate" | "effShort" | "critDmg" | "critRate" | "critFactor" | "final" | "ultHit" | "ultTurn">;
+type Rated = Pick<DamageTarget, "def" | "baseDef" | "defDownOnce" | "dmgRed" | "atk" | "eff" | "rate" | "effShort" | "critDmg" | "critRate" | "critFactor" | "final" | "ultHit" | "ultTurn">;
 
 /** The enemy scored against without a boss: `TARGET_DEF`, and nothing else. */
 const REFERENCE: Rated = { def: TARGET_DEF, rate: 0, critDmg: 0, critRate: 0, final: 1, ultHit: 0, ultTurn: 0 };
@@ -261,8 +261,9 @@ function targetRatings(
   const best = never ? normal : crit;
   const pen = s.pen + (s.vsPen ?? 0);
   // Marked: the game's ×1.15 on the final damage; Decreased Defense
-  // adds up with the boss's own DEF rates (base × (1 + rates − it)).
-  const def = Math.max(0, target.def - (target.baseDef ?? target.def) * (s.vsTargetDef ?? 0) / 100);
+  // adds up with the boss's own DEF rates (base × (1 + rates − it)),
+  // but for one it has already that the game doesn't add to it: the stronger stays.
+  const def = Math.max(0, target.def - (target.baseDef ?? target.def) * Math.max(0, (s.vsTargetDef ?? 0) / 100 - (target.defDownOnce ?? 0)));
   const marked = 1 + (s.vsMarked ?? 0) / 100;
   const mult = target.final * marked * (launch ? launch.mult : 1) * penMultOf(def, pen + (launch ? ownPen(launch, s.vsSharedPen ?? 0, s.vsEnhanced ?? 0) : 0));
   const stat = dmgStat === "def" ? f.def : dmgStat === "hp" ? f.hp : f.atk;
