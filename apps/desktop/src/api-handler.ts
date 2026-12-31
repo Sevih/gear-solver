@@ -111,6 +111,15 @@ export function serveStatic(
     }
     res.setHeader("ETag", etag);
     res.setHeader("Cache-Control", "no-cache");
+    // Read at once, never streamed: while a stream holds the file open, Windows
+    // refuses the write that replaces it (a snapshot folded mid-import).
+    try { res.end(readFileSync(file)); } catch (err) {
+      dwarn("server", `can't read ${file}:`, (err as Error).message);
+      res.removeHeader("ETag");
+      res.statusCode = 500;
+      res.end();
+    }
+    return;
   }
   // Guard the stream: an EBUSY / file-vanished mid-read (common on Windows
   // when another process touches the file) would otherwise emit an
