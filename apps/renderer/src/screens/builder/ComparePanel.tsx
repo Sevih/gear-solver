@@ -104,7 +104,7 @@ export function ComparePanel({
         </div>
       </header>
       <div className="mt-1.5 flex flex-wrap items-start gap-3">
-        <TileColumn title={`📌 ${pinned.title}`} swaps={pinned.swaps} side="a" bySlot={bySlot} game={game} size={tile} />
+        <TileColumn title={pinned.title} swaps={pinned.swaps} side="a" bySlot={bySlot} game={game} size={tile} />
         <div
           className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 gap-y-0.5 font-mono text-[10.5px] tabular-nums"
           data-compare-stats

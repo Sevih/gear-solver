@@ -359,7 +359,6 @@ describe("BottomGearBand — compact band", () => {
       expect(band(null, compact)).not.toContain("Click a tile");
       expect(band(null, compact)).not.toContain("No piece selected");
     }
-    expect(band(null, false)).toContain("Solve, then pick a build in the table.");
   });
 
   const rootClass = (html: string) => /^<div class="([^"]*)"/.exec(html)![1]!.split(" ");

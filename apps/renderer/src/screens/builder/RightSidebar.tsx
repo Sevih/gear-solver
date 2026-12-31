@@ -8,6 +8,7 @@ import type { SavedBuild } from "../../lib/storage/savedBuilds.js";
 import type { FilterPreset } from "../../lib/storage/filterPresets.js";
 import { LOCAL_PRESET_NAME_MAX, validLocalPresetName } from "../../lib/storage/localPresets.js";
 import { Panel } from "./Panel.js";
+import { CloseIcon } from "../../design/Icons.js";
 
 function ActionButton({
   children, tone = "neutral", onClick, disabled,
@@ -188,7 +189,7 @@ function SaveLocalPreset({ canSave, onSave }: { canSave: boolean; onSave: (name:
         onClick={() => setName(null)}
         title="Cancel"
         className="px-1 text-[12px] text-white/55 hover:text-white"
-      >✕</button>
+      ><CloseIcon /></button>
     </form>
   );
 }
@@ -221,7 +222,7 @@ export function LibraryRow({
         title={armed ? "Click again to delete" : "Delete"}
         aria-label={armed ? `Click again to delete ${title}` : `Delete ${title}`}
       >
-        {armed ? "Delete?" : "✕"}
+        {armed ? "Delete?" : <CloseIcon className="h-3 w-3" />}
       </button>
     </li>
   );

@@ -22,7 +22,9 @@ import type { ArmorSetEntry } from "./catalogs.js";
 import { critCellParts, critCellTitle, critRawOf } from "./critCell.js";
 import type { ReforgeContext } from "../../lib/solver/reforge.js";
 import { countedPassivesOfBuild, countedPassivesTitle, type CountedPassive } from "../../lib/singularityPassives.js";
+import { num } from "../../lib/format.js";
 import { buildTodoOf, buildTodoTitle, type BuildTodo } from "./buildTodo.js";
+import { CaretIcon, PinIcon } from "../../design/Icons.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Middle area — results table + right sidebar
@@ -71,7 +73,7 @@ function ColumnsMenu({
         title="Show / hide columns — also opens on right-click of any column header."
         className="flex items-center gap-1 rounded border border-white/10 bg-white/4 px-2 py-0.5 text-[9.5px] uppercase tracking-wider text-white/60 hover:text-white"
       >
-        columns <span className="text-[8px]">{open ? "▲" : "▼"}</span>
+        columns <CaretIcon open={open} />
       </button>
       {open && (
         <div className="absolute right-0 top-[calc(100%+6px)] z-30 w-44 rounded-lg border border-white/10 bg-bg-elev-1 p-2 shadow-2xl shadow-black/70">
@@ -189,7 +191,7 @@ export function CellMenu({
           title={pinned ? "Unpin this build (closes the comparison)" : "Pin this build, then select another row to compare them side by side. It stays through your next solves: each one keeps its pieces, but picks its gems and Chaos pieces again"}
           onClick={onTogglePin}
         >
-          {pinned ? "📌 Unpin compare" : "Pin for compare"}
+          {pinned ? "Unpin compare" : "Pin for compare"}
         </button>
       )}
       {onUseForTeam && (
@@ -487,7 +489,7 @@ export function ResultsTable({
         <div className="flex items-baseline gap-3">
           <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">Results</span>
           <span className="text-[10.5px] italic text-white/65">
-            {solving ? "Solving…" : error ? "Solver error — see below." : "Click a row to reveal the equipment that produced it. Click a column header to sort."}
+            {solving ? "Solving…" : error ? "Solver error — see below." : "Click a row to see its gear, a column to sort."}
           </span>
           {against && <span className="text-[10.5px] text-cyan-200/90" data-results-target="">Damage against {against}</span>}
           {buffs.length > 0 && <span className="text-[10.5px] text-cyan-200/90" data-results-buffs="" title={`Counted for every build (Context): ${buffs.join(", ")}`}>{`${buffs.length} buff${buffs.length > 1 ? "s" : ""} in force`}</span>}
@@ -513,7 +515,7 @@ export function ResultsTable({
             open={colsMenuOpen}
             onOpenChange={setColsMenuOpen}
           />
-          <Pill tone={error ? "rose" : "emerald"}>{builds.length} builds</Pill>
+          <Pill tone={error ? "rose" : "emerald"}>{num(builds.length)} builds</Pill>
         </div>
       </div>
       {error && (
@@ -607,7 +609,7 @@ export function ResultsTable({
                 ) : filteredOut ? (
                   <span className="text-white/65">No build passes the current filter.</span>
                 ) : (
-                  <span className="text-white/65">Pick a hero and click SOLVE to populate the results.</span>
+                  <span className="text-white/65">Click Solve to see the builds.</span>
                 )}
               </td></tr>
             )}
@@ -927,7 +929,7 @@ export const ResultRow = memo(function ResultRow({
 
 /** The "pinned for compare" marker of a row's first cell. */
 function PinMark() {
-  return <span className="text-[10px] leading-none" title="Pinned for compare" data-pin>📌</span>;
+  return <span className="text-[10px] leading-none" title="Pinned for compare" data-pin><PinIcon className="h-3 w-3 text-violet-300" /></span>;
 }
 
 /** The tag of a row whose gems follow a rating column (`SolveBuild.gemsFor`):

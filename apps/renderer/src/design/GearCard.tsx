@@ -523,10 +523,10 @@ function CompactBody({ piece, game, equippedChar = null, fromPresets, projection
   return (
     <div className="space-y-2 text-left">
       {/* header — lock + set / item name (vertical gradient when ascended) */}
-      <div className="flex items-start gap-1.5">
+      <div className="flex items-start gap-1.5 max-[1400px]:gap-1">
         {piece.locked && <img src="/img/ui/inven/CT_Slot_Lock.webp" alt="Locked" title="Locked in-game" className="mt-0.5 h-4 w-4 shrink-0" />}
         <span
-          className="block min-w-0 flex-1 font-display text-[15px] font-semibold leading-tight wrap-break-word"
+          className="block min-w-0 flex-1 font-display text-[15px] font-semibold leading-tight wrap-break-word max-[1400px]:text-[12px]"
           style={piece.singularity
             ? { background: SINGULARITY_GRADIENT_V, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }
             : { color: rarity?.fg ?? "#f4f4f5" }}

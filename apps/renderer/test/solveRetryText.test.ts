@@ -10,7 +10,7 @@ it("the footer tells the search running again, while it runs", () => {
   let ticks = 0;
   progress.subscribe(() => { ticks++; });
   const html = (solving: boolean) => renderToStaticMarkup(createElement(FilterFooter, {
-    progress, poolSizes: null, resultCount: 0, solving, workerCount: 1, durationMs: null, debugInfo: null,
+    progress, poolSizes: null, solving, workerCount: 1, durationMs: null, debugInfo: null,
   }));
   progress.set({ permutations: 5, searched: 0 });
   expect(html(true)).not.toContain(RETRY_TEXT);

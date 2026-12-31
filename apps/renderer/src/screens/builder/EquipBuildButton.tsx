@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { cx } from "../../design/cx.js";
 import { Modal } from "../../design/Modal.js";
 import { EQUIP_FAILURE, type EquipOutcome } from "../../equip.js";
+import { CloseIcon } from "../../design/Icons.js";
 
 /** "Apply to snapshot" action — applies the selected build's pieces to the
  *  hero in the captured snapshot (`equipPieces`), never in the game. The
@@ -69,7 +70,7 @@ function EquipConfirm({ moving, steal, heroName, onEquip, onClose }: {
       <div className="w-full max-w-sm rounded-xl border border-white/10 bg-zinc-950 p-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]" onClick={(e) => e.stopPropagation()}>
         <div className="mb-1.5 flex items-center justify-between">
           <h3 className="font-display text-[13px] font-semibold text-white">Apply this build to the snapshot?</h3>
-          <button type="button" onClick={onClose} disabled={busy} className="text-white/65 hover:text-white disabled:opacity-40" aria-label="Close">✕</button>
+          <button type="button" onClick={onClose} disabled={busy} className="-m-1.5 grid h-7 w-7 place-items-center rounded-md text-white/65 hover:bg-white/8 hover:text-white disabled:opacity-40" aria-label="Close"><CloseIcon /></button>
         </div>
         <p className="text-[11.5px] leading-snug text-white/80">
           Moves <span className="font-semibold text-white">{moving}</span> piece{moving > 1 ? "s" : ""} onto{" "}

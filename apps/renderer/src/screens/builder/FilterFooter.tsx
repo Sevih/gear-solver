@@ -16,13 +16,12 @@ import { num } from "../../lib/format.js";
  * just laid out left-to-right with `|` separators so it fits on one line.
  * ───────────────────────────────────────────────────────────────────────── */
 export function FilterFooter({
-  progress, poolSizes, resultCount, solving, workerCount, durationMs, debugInfo,
+  progress, poolSizes, solving, workerCount, durationMs, debugInfo,
 }: {
   /** Live P / S counts — subscribed here, not passed down, so a tick doesn't
    *  re-render the Builder screen. */
   progress: SolveCountsStore;
   poolSizes: PoolSizes | null;
-  resultCount: number;
   solving: boolean;
   /** Resolved solver worker-pool size — pinned at the far right so the user
    *  can confirm the search parallelism at a glance. */
@@ -39,7 +38,7 @@ export function FilterFooter({
   // eye-flow is identical across tabs.
   const slots: SlotId[] = ["weapon", "helmet", "armor", "gloves", "boots", "accessory", "exclusive", "talisman"];
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-30 flex flex-nowrap items-center gap-x-3 overflow-x-auto whitespace-nowrap border-t border-white/8 bg-bg-elev-2/95 px-3 py-1.5 font-mono text-[10.5px] tabular-nums backdrop-blur-sm">
+    <footer className="fixed bottom-0 left-0 right-0 z-30 flex flex-nowrap items-center gap-x-3 overflow-x-auto [scrollbar-width:none] whitespace-nowrap border-t border-white/8 bg-bg-elev-2/95 px-3 py-1.5 font-mono text-[10.5px] tabular-nums backdrop-blur-sm">
       <HoverHint
         className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70"
         name="Filter"
@@ -53,8 +52,6 @@ export function FilterFooter({
       <FilterBig label="P" value={permutations} title="Total permutations explored across the worker pool." />
       <span className="text-white/55">/</span>
       <FilterBig label="S" value={searched} title="Permutations that survived stat + rating filters and got scored." />
-      <span className="text-white/20">|</span>
-      <FilterBig label="Results" value={resultCount} title="Builds returned to the table (top-N by Score or CP)." />
       <span className="ml-auto inline-flex items-center gap-3">
         {debugInfo && !solving && <CopyDebugButton info={debugInfo} />}
         {solving && retry && <span role="status" className="text-[10.5px] text-amber-200">{RETRY_TEXT}</span>}
@@ -66,7 +63,6 @@ export function FilterFooter({
             className="inline-flex items-center gap-1 text-white/70"
             title="Full wall-clock of the last solve — main-thread precompute + worker search. Turn on Settings › Advanced › Solver fan-out logging for the precompute/search split via Copy Debug Info."
           >
-            <span aria-hidden>⏱</span>
             <span className="text-white/80">{durationMs < 1000 ? `${durationMs} ms` : `${(durationMs / 1000).toFixed(2)} s`}</span>
           </span>
         )}
@@ -74,7 +70,6 @@ export function FilterFooter({
           className="inline-flex items-center gap-1 text-white/70"
           title={`Solver worker pool — parallel search threads (one per processor thread but one, unless set in Settings › Solver › Worker threads). ${workerCount} worker${workerCount === 1 ? "" : "s"}.`}
         >
-          <span aria-hidden>⚙</span>
           <span className="text-white/80">{workerCount}</span>
           <span className="text-white/65">{workerCount === 1 ? "worker" : "workers"}</span>
         </span>

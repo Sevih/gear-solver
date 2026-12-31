@@ -9,6 +9,7 @@ import type { SolverAction } from "../../lib/solver/builderFilters.js";
 import type { ArmorSetEntry } from "./catalogs.js";
 import { SetIconChip, type SetChipState } from "./IconChips.js";
 import { Panel } from "./Panel.js";
+import { CloseIcon } from "../../design/Icons.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Sets panel — required / piece-count requirements + exclude lists
@@ -168,7 +169,7 @@ function PlanTab({
           title="Remove this group"
           aria-label={`Remove ${label}`}
         >
-          ✕
+          <CloseIcon className="h-3 w-3" />
         </button>
       )}
     </span>

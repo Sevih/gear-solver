@@ -5,6 +5,7 @@ import { useContext, useEffect, type ReactNode } from "react";
 import { cx } from "../../design/cx.js";
 import { HoverHint } from "../../design/HoverHint.js";
 import { SidePanelsContext } from "./sidePanels.js";
+import { ChevronIcon } from "../../design/Icons.js";
 
 export function Panel({ title, hint, hintWidth, action, children, width, foldId }: {
   title: string;
@@ -50,7 +51,7 @@ export function Panel({ title, hint, hintWidth, action, children, width, foldId 
               aria-label={folded ? `Unfold ${title}` : `Fold ${title}`}
               title={folded ? "Unfold" : "Fold onto its title"}
               className="grid h-4 w-4 shrink-0 place-items-center rounded text-[10px] text-white/55 hover:bg-white/8 hover:text-white"
-            >{folded ? "▸" : "▾"}</button>
+            ><ChevronIcon open={!folded} /></button>
             {heading}
           </span>
         ) : heading}

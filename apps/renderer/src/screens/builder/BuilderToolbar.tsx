@@ -36,6 +36,7 @@ import { REFORGE_MODES } from "../../lib/solver/reforge.js";
 import { PriorityBanner, type PriorityBannerState } from "./PriorityBanner.js";
 import { settingDefault } from "../../lib/settings.js";
 import { heroCannotCrit } from "../../lib/solver/noCrit.js";
+import { CaretIcon, CloseIcon } from "../../design/Icons.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Builder toolbar — Direction B (toolbar + popovers). A slim top bar carries
@@ -198,7 +199,7 @@ export function BuilderToolbar({
             title="Show all stored results again."
             className="h-9 shrink-0 rounded-lg px-1 text-[11px] text-white/65 hover:text-white/80"
           >
-            ✕
+            <CloseIcon className="h-3 w-3" />
           </button>
         )}
         {/* The seven filter popovers, on one line on the right in toolbar order
@@ -488,7 +489,7 @@ function PopoverButton({
         {count > 0 && (
           <span className={cx("rounded px-1.5 font-mono text-[9px] tabular-nums", badgeTone)}>{count}</span>
         )}
-        <span className="text-[8px] text-white/65">{open ? "▲" : "▼"}</span>
+        <CaretIcon open={open} className="h-2.5 w-2.5 text-white/65" />
       </button>
       {open && (
         <div ref={panelRef} style={fit ? held : undefined} data-popover={myKey} className={cx("absolute top-[calc(100%+8px)] z-40 rounded-lg bg-bg-elev-1 shadow-2xl shadow-black/70", align === "right" ? "right-0" : "left-0", fit && "overflow-y-auto overscroll-contain")}>

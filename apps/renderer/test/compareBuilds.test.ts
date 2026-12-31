@@ -127,8 +127,8 @@ describe("results table — pin for compare", () => {
         showScore: false, showUpg: false, showWpn: false, showAcc: false, effects: undefined, setTags: undefined,
         index: 0, onSelect: () => {},
       }))));
-    expect(row(true)).toMatch(/^<table><tbody><tr[^>]*><td[^>]*><span[^>]*><span[^>]*title="Pinned for compare"[^>]*>📌<\/span>/);
-    expect(row(false)).not.toContain("📌");
+    expect(row(true)).toMatch(/^<table><tbody><tr[^>]*><td[^>]*><span[^>]*><span[^>]*title="Pinned for compare"[^>]*><svg/);
+    expect(row(false)).not.toContain("data-pin");
   });
 });
 
@@ -149,7 +149,7 @@ describe("Compare panel", () => {
     const html = panel(false);
     expect(html).toContain('data-compare-side="a"');
     expect(html).toContain('data-compare-side="b"');
-    expect(html).toContain("📌 Pinned #1");
+    expect(html).toContain("Pinned #1");
     expect(html).toContain("Selected #2");
     // One weapon tile per side differs; the 9 other slots ×2 are dimmed.
     expect(html.match(/data-slot="weapon" data-differs="true"/g)).toHaveLength(2);

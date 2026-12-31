@@ -1215,7 +1215,6 @@ export function BuilderScreen({ inventory, game, userGeasLevels, userCodexLevel,
       <FilterFooter
         progress={progressStore}
         poolSizes={livePoolSizes}
-        resultCount={displayedResults.length}
         solving={solving}
         workerCount={resolvedWorkers}
         durationMs={lastSolveMs}

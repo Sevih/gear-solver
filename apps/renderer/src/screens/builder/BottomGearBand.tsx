@@ -160,7 +160,7 @@ export function BottomGearBand({
         gridAutoRows: "1fr",
       }}
     >
-      {HERO_GRID.map((slot) => <GearCard key={slot} slot={slot} game={game} onToggleExclude={onToggleExclude} compact={compact} emptyLabel={emptyLabelOf(slot, build)} emptyHint={emptyHintOf(build)} {...cardOf(slot)} />)}
+      {HERO_GRID.map((slot) => <GearCard key={slot} slot={slot} game={game} onToggleExclude={onToggleExclude} compact={compact} emptyLabel={emptyLabelOf(slot, build)} {...cardOf(slot)} />)}
     </div>
   );
 }
@@ -177,16 +177,13 @@ function whyWrap(why: ReactNode | undefined): ((card: ReactNode) => ReactNode) |
 }
 
 /** An empty result card's own state: "No weapon in this build" (EE for the
- *  exclusive), or "No weapon yet" before any build is selected — with
- *  `emptyHintOf` saying how to get one. */
+ *  exclusive), or "No weapon yet" before any build is selected. */
 function emptyLabelOf(slot: SlotId, build: SolveBuild | null): string {
   const noun = slot === "exclusive" ? "EE" : (SLOT_BY[slot]?.label ?? slot).toLowerCase();
   // A slot the solve was asked to leave empty (`options.emptySlots`).
   if (build?.emptySlots?.includes(toEngineSlot(slot))) return `${noun === "EE" ? "EE" : noun[0]!.toUpperCase() + noun.slice(1)} left empty`;
   return build ? `No ${noun} in this build` : `No ${noun} yet`;
 }
-const emptyHintOf = (build: SolveBuild | null): string | undefined =>
-  build ? undefined : "Solve, then pick a build in the table.";
 
 /** A SOLVE-results gear card: the Inventory's piece panel (`GearCardPanel`:
  *  same container, scroll wrapper, body, exclude footer, empty state), its
@@ -195,7 +192,7 @@ const emptyHintOf = (build: SolveBuild | null): string | undefined =>
  *  use, quality and the +15 effects on one line). The
  *  piece (already reforge-projected upstream in `BottomGearBand`) goes through
  *  the same `toUiPiece` adapter. */
-function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleExclude, addedTicks, transistoneTicks, why, alternatives, compact, emptyLabel, emptyHint }: {
+function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleExclude, addedTicks, transistoneTicks, why, alternatives, compact, emptyLabel }: {
   slot: SlotId;
   piece: GearPiece | null;
   game: GameData | null;
@@ -219,7 +216,6 @@ function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleEx
   compact?: boolean;
   /** The card's own empty state when the build has no piece there. */
   emptyLabel?: string;
-  emptyHint?: string;
 }) {
   // Adapt the (reforge-projected) engine piece through the same adapter the
   // Inventory tab uses, then render the shared piece panel.
@@ -238,7 +234,6 @@ function GearCard({ piece, game, equippedChar, fromPresets, excluded, onToggleEx
       fluid
       dense
       emptyLabel={emptyLabel}
-      emptyHint={emptyHint}
     />
   );
   const wrap = ui ? whyWrap(why) : undefined;

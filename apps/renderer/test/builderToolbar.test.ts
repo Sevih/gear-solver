@@ -57,8 +57,8 @@ describe("Optimizer toolbar — rows", () => {
 
   it("the ✕ of an active filter sits between Filter and the popovers", () => {
     const [row1] = rows(true);
-    expect(row1.indexOf(">Filter<")).toBeLessThan(row1.indexOf(">✕<"));
-    expect(row1.indexOf(">✕<")).toBeLessThan(row1.indexOf(">Stat filters<"));
+    expect(row1.indexOf(">Filter<")).toBeLessThan(row1.indexOf('<path d="M4 4l8 8M12 4l-8 8"></path>'));
+    expect(row1.indexOf('<path d="M4 4l8 8M12 4l-8 8"></path>')).toBeLessThan(row1.indexOf(">Stat filters<"));
   });
 
   it("row 2: Options first, then Reforge, Maxed only, Transistone potential, Empty slots, Context, reset filters", () => {
