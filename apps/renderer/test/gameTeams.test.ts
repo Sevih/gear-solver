@@ -171,7 +171,7 @@ describe("the hub's block", () => {
   });
 
   it("a content without lineups says which screen to open", () => {
-    expect(html([])).toContain("Open the World Boss screen in the game (it only exists during a World Boss season)");
+    expect(html([])).toContain("Open the World Boss screen in the game (it only exists during a World Boss season, and not in its last two weeks if you didn&#x27;t fight in the first)");
     expect(html([])).toContain("Open the Dimensional Singularity screen in the game, with");
   });
 });

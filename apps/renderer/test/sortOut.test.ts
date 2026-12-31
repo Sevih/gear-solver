@@ -186,7 +186,7 @@ describe("the tab", () => {
     expect(html.indexOf('role="alert"')).toBeLessThan(html.indexOf("Reactors"));
     const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(text).toContain("a piece you use there can be offered here");
-    expect(text).toContain("World Boss : the World Boss screen, which only exists during a World Boss season Guild Raid : the Guild Raid&#x27;s team screen, which only exists during a Guild Raid");
+    expect(text).toContain("World Boss : the World Boss screen, which only exists during a World Boss season, and not in its last two weeks if you didn&#x27;t fight in the first Guild Raid : the Guild Raid&#x27;s team screen, which only exists during a Guild Raid");
     expect(text).toContain("a locked piece is never offered here");
     const open = draw({ lineupsNeverRead: ["Pursuit Operation"] });
     expect(open).not.toContain("only exists during");

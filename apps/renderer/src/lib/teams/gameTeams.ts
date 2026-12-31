@@ -20,7 +20,7 @@ import type { TeamPlace } from "./teamModes.js";
 export const LINEUP_CONTENTS: ReadonlyArray<{ id: LineupContent; file: LineupFile; name: string; mode: string | null; open: string; during: string | null }> = [
   { id: "singularity", file: "lineups_singularity", name: "Dimensional Singularity", mode: "dimensional-singularity", open: "the Dimensional Singularity screen", during: null },
   { id: "pursuit", file: "lineups_pursuit", name: "Pursuit Operation", mode: "pursuit-operation", open: "a Pursuit Operation's team screen", during: null },
-  { id: "worldBoss", file: "lineups_world_boss", name: "World Boss", mode: "world-boss", open: "the World Boss screen", during: "a World Boss season" },
+  { id: "worldBoss", file: "lineups_world_boss", name: "World Boss", mode: "world-boss", open: "the World Boss screen", during: "a World Boss season, and not in its last two weeks if you didn't fight in the first" },
   { id: "guildRaid", file: "lineups_guild_raid", name: "Guild Raid", mode: "guild-raid", open: "the Guild Raid's team screen", during: "a Guild Raid" },
 ];
 /** The modes whose lineups the plugin never wrote: their screen wasn't opened in
