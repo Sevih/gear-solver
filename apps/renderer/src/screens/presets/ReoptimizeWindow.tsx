@@ -106,25 +106,25 @@ export function ReoptimizeWindow({ hook, game, ownOrder = false, hero }: {
     <Modal label="Re-optimize presets" tint="bg-black/70 backdrop-blur-sm">
       <section
         data-reoptimize-window={pass.phase}
-        className="flex max-h-[92vh] w-full max-w-6xl flex-col gap-4 overflow-y-auto rounded-xl border border-white/10 bg-bg-elev-2 p-5 text-[12px] shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-6xl flex-col rounded-xl border border-white/10 bg-bg-elev-2 text-[13px] shadow-2xl"
       >
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-zinc-400">Re-optimize presets</span>
-          <span className={cx("rounded-md border px-2 py-0.5 font-mono text-[11px]", stopped ? "border-amber-400/40 bg-amber-500/10 text-amber-200" : pass.phase === "done" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")}>
+        <div className="flex shrink-0 items-center gap-3 border-b border-white/7 px-5 py-3">
+          <span className="text-[13px] font-semibold text-white">Re-optimize presets</span>
+          <span className={cx("rounded-md border px-2 py-0.5 text-[12.5px] tabular-nums", stopped ? "border-amber-400/40 bg-amber-500/10 text-amber-200" : pass.phase === "done" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")}>
             {pass.phase === "done" ? `${stopped ? "Stopped" : "Done"} · ${pass.records.length} of ${total}` : `Preset ${pass.index + 1} of ${total}`}
           </span>
-          {ownOrder && <span data-own-order="" title="The presets come in the order you set, not the one of your presets. Change it in Settings › Presets" className="rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200">Your own order, not the presets'</span>}
+          {ownOrder && <span data-own-order="" title="The presets come in the order you set, not the one of your presets. Change it in Settings › Presets" className="rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[12px] text-amber-200">Your own order, not the presets'</span>}
           <div className="h-1 flex-1 overflow-hidden rounded bg-white/7" aria-hidden="true">
             <div className="h-full bg-cyan-400" style={{ width: `${Math.round((at / Math.max(1, total)) * 100)}%` }} />
           </div>
           {pass.phase !== "done" && (
-            <button type="button" onClick={hook.onStop} disabled={pass.stopping} className="inline-flex h-8 items-center rounded-md border border-white/14 px-3 text-[12px] text-zinc-200 hover:text-white disabled:opacity-40">
+            <button type="button" onClick={hook.onStop} disabled={pass.stopping} className="inline-flex h-8 items-center rounded-md border border-white/14 px-3 text-[13px] text-zinc-200 hover:text-white disabled:opacity-40">
               {pass.stopping ? "Stopping…" : "Stop"}
             </button>
           )}
         </div>
         {pass.phase === "solving" && target && (
-          <p className="py-10 text-center text-[13px] text-zinc-300" aria-live="polite">
+          <p className="px-5 py-10 text-center text-[14px] text-zinc-300" aria-live="polite">
             {pass.stopping ? "Stopping…" : <>Solving <strong className="text-white">{target.presetName || "Unnamed preset"}</strong> for {hero(target.heroUid)?.name ?? "Unknown hero"}…</>}
           </p>
         )}
@@ -174,40 +174,52 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
   const inWorklist = appliedFor == null || queued.includes(appliedFor.presetNum);
   const appliedName = appliedFor?.presetName || "an earlier preset";
   const notes = stepNotes(o, line, eeOf(o.heroUid, ctx), (uid) => hero(uid)?.name ?? "Unknown hero");
+  /** The reference keeps its outfit and its gems: one outfit to show, no stat moves. */
+  const still = o.build != null && !changesReference(line);
   const { talisman = [], ee = [] } = o.build?.gemAllocation ?? {};
   const gems = ([["Talisman", talisman], ["EE", ee]] as const).flatMap(([slot, ids]) => (ids.some((id) => id) ? [`${slot}: ${gemsText(ids, game)}`] : []));
 
   const skipLabel = !o.build || o.sameHero ? "Skip" : o.lost.length > 0 ? `Skip — keep it without its ${lostSlots}` : "Skip — keep it as it is";
   const skip = (
     <button key="skip" type="button" onClick={hook.onSkip} className={cx(
-      "inline-flex h-10 items-center rounded-lg px-4 text-[12.5px] font-medium",
+      "inline-flex h-10 items-center rounded-lg px-4 text-[13px] font-medium",
       recommendApply ? "border border-white/14 bg-white/4 text-zinc-200 hover:text-white" : "bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300",
     )}>{skipLabel}</button>
   );
   const apply = (
     <button key="apply" type="button" onClick={hook.onApply} disabled={!appliable} className={cx(
-      "inline-flex h-10 items-center rounded-lg px-4 text-[12.5px]",
+      "inline-flex h-10 items-center rounded-lg px-4 text-[13px]",
       recommendApply ? "bg-cyan-400 font-semibold text-zinc-950 hover:bg-cyan-300" : "border border-white/14 bg-white/4 font-medium text-zinc-200 hover:text-white",
       "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-zinc-500",
     )}>{o.sameHero ? `Apply — ${heroName} already ${inWorklist ? "queued" : "applied"}` : line.associated > 0 && !changesReference(line) ? "Apply — keep these gems" : "Apply — to the Worklist"}</button>
   );
 
   return (
-    <div className="flex flex-col gap-4" data-reoptimize-preset={o.presetNum}>
+    <div className="flex min-h-0 flex-col" data-reoptimize-preset={o.presetNum}>
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4" key={o.presetNum}>
       <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <PresetNumber num={presetIdNum(o.presetNum)} shown={numbered} className="text-[12px]" />
-          <h2 className="font-display text-[19px] font-bold text-white" title={presetNumberTitle(presetIdNum(o.presetNum))}>{o.presetName.trim() || "Unnamed preset"}</h2>
-          <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
-          <span className="rounded-md border border-white/12 px-2 py-0.5 text-[11px] text-zinc-300">Rule: {pickRuleLabel(o.rule)}</span>
-          {o.edited ? <EditedTag /> : solvedOnKept(o) && <KeptTag />}
-          <span className="self-center"><RuleHelp {...reoptimizeRuleNote(solvedOnKept(o))} /></span>
-        </div>
         {h && (
           <div className="shrink-0" data-reoptimize-portrait="">
             <CharacterPortrait charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={56} />
           </div>
         )}
+        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <PresetNumber num={presetIdNum(o.presetNum)} shown={numbered} className="text-[12px]" />
+          <h2 className="font-display text-[19px] font-bold text-white" title={presetNumberTitle(presetIdNum(o.presetNum))}>{o.presetName.trim() || "Unnamed preset"}</h2>
+          <span className="text-[13px] text-zinc-300">for <strong className="text-white">{heroName}</strong></span>
+          <span className="rounded-md border border-white/12 px-2 py-0.5 text-[12px] text-zinc-300">Best by {pickRuleLabel(o.rule)}</span>
+          {o.edited ? <EditedTag /> : solvedOnKept(o) && <KeptTag />}
+          <span className="self-center"><RuleHelp {...reoptimizeRuleNote(solvedOnKept(o))} /></span>
+        </div>
+        {/* The verdict, before anything to read. */}
+        {o.build && (
+          <p className="mt-0.5 text-[15px] text-white" data-reoptimize-verdict="">
+            {!still && <strong className={cx("font-semibold", (line.after ?? 0) >= (line.before ?? 0) ? "text-emerald-300" : "text-rose-300")}>{gainText(o.rule, line)}</strong>}
+            {!still && " · "}{changeText(line)}
+          </p>
+        )}
+        </div>
       </div>
       {lost && (
         <Banner tone="rose"><strong className="text-rose-50">{lost}.</strong> Skip leaves this preset without its {lostSlots}.</Banner>
@@ -222,16 +234,16 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
         <Banner tone="amber"><strong className="text-amber-50">{o.edited ? "No outfit within these minimums." : "No better outfit within this preset's minimums."}</strong> Without them: {gainText(o.rule, line)}, but {missedText(o.missed)}.</Banner>
       )}
       <div className="flex flex-wrap justify-center gap-4">
-        <Outfit title="Before · today" tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
-        {view.after && <Outfit title="After · new outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />}
+        <Outfit title={still ? "Its outfit, kept" : "Today"} tone="before" pieces={view.before} other={view.after} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />
+        {view.after && !still && <Outfit title="New outfit" tone="after" pieces={view.after} other={view.before} lostUids={new Set(o.lost.map((l) => l.uid))} game={game} />}
       </div>
       {gems.length > 0 && (
-        <p className="text-[12px] leading-relaxed text-zinc-300" data-reoptimize-gems="" title="The game keeps no gems in a preset: on Apply the app remembers these for this one, shows them on its card and counts them">
-          <span className="font-mono text-[10.5px] uppercase tracking-widest text-cyan-300">Gems</span> {gems.join(" · ")}
+        <p className="text-[13px] leading-relaxed text-zinc-200" data-reoptimize-gems="" title="The game keeps no gems in a preset: on Apply the app remembers these for this one, shows them on its card and counts them">
+          <span className="text-cyan-300">Gems:</span> {gems.join(" · ")}
         </p>
       )}
       <StatTable rule={o.rule} before={view.beforeEval} after={view.afterEval} />
-      {notes.length > 0 && <p className="text-[12px] leading-relaxed text-zinc-400">{notes.join(" · ")}</p>}
+      {notes.length > 0 && <ul className="flex flex-col gap-0.5 text-[12.5px] leading-relaxed text-zinc-300">{notes.map((n) => <li key={n}>{n}.</li>)}</ul>}
       {editing && o.asked && hook.onRetry && (
         <ReoptimizeEdit base={o.asked} heroUid={o.heroUid} leftOut={o.leftOut} inventory={ctx.inventory} game={game} onSolve={hook.onRetry} onCancel={() => setEditing(false)} />
       )}
@@ -241,15 +253,18 @@ function PresetStep({ hook, o, numbered, row, ctx, game, hero, records, queued }
           On Apply, keep these filters for this preset&apos;s next solves
         </label>
       )}
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/7 pt-3">
+      </div>
+      <div className="shrink-0 border-t border-white/7 px-5 py-3">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {o.asked && hook.onRetry && !editing && (
           <span className="mr-auto flex items-center gap-3">
-            <button type="button" onClick={() => setEditing(true)} title="Another weapon, accessory, Talisman, set or Chaos effect for this preset, then solve it again" className="inline-flex h-10 items-center rounded-lg border border-white/14 bg-white/4 px-4 text-[12.5px] font-medium text-zinc-200 hover:text-white">Change what it requires…</button>
+            <button type="button" onClick={() => setEditing(true)} title="Another weapon, accessory, Talisman, set or Chaos effect for this preset, then solve it again" className="inline-flex h-10 items-center rounded-lg border border-white/14 bg-white/4 px-4 text-[13px] font-medium text-zinc-200 hover:text-white">Change what it requires…</button>
             {o.edited && <button type="button" onClick={() => hook.onRetry?.(null)} className="text-[12px] text-cyan-300 hover:text-cyan-200">Back to its own filters</button>}
           </span>
         )}
         {skip}
         {apply}
+      </div>
       </div>
     </div>
   );
@@ -314,11 +329,17 @@ function gainText(rule: PickRule, { before, after }: ReoptimizeLine): string {
   return `${pct >= 0 ? "+" : "−"}${Math.abs(pct)}% ${pickRuleLabel(rule)}`;
 }
 
-/** The notes under the stats: what changes, the CHC kept or not. */
+/** What moves, in a few words. */
+function changeText(line: ReoptimizeLine): string {
+  return line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? " on the Talisman or the EE does" : "s on the Talisman and the EE do"}`
+    : line.changed > 0 ? `${line.changed} piece${line.changed === 1 ? " changes" : "s change"}`
+    : line.associated > 0 ? "The outfit doesn't change: it is already the best for its rule" : "Nothing changes: it is already the best outfit for its rule";
+}
+
+/** The notes under the stats: the CHC kept or not, what Apply does. */
 function stepNotes(o: ReoptimizeOutcome, line: ReoptimizeLine, ee: GearPiece | null, nameOf: (heroUid: string) => string): string[] {
   const out: string[] = [];
   if (ee && !ee.equippedBy) out.push(EE_NOT_WORN);
-  if (o.build) out.push(line.gems > 0 ? `No piece changes, ${line.gems} gem${line.gems === 1 ? "" : "s"} on the Talisman and the EE do` : line.changed === 0 ? line.associated > 0 ? "The outfit doesn't change: it is already the best for its rule" : "Nothing changes: it is already the best outfit for its rule" : `${line.changed} piece${line.changed === 1 ? "" : "s"} change`);
   if (o.recoFailed) out.push("Outerpedia's reco couldn't be loaded: solved from its current pieces alone");
   if (o.rogueCharm === "missed") out.push(`No outfit reaches ${CHC_FLOOR}% CHC for its talisman's Chain Points: ${o.build ? "the best one without it is shown" : "and none comes out without it either"}`);
   else if (line.chcDropped) out.push(`No outfit keeps CHC at ${CHC_FLOOR}% ${o.edited ? "with these filters" : "without its lost piece"}: solved without the floor`);
@@ -362,7 +383,7 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
   const otherBySlot = new Map((other ?? pieces).map((g) => [g.slot, g] as const));
   return (
     <div className="flex min-w-72 flex-1 flex-col gap-2 rounded-lg border border-white/6 bg-black/20 p-3" data-reoptimize-side={tone}>
-      <span className={cx("font-mono text-[10.5px] uppercase tracking-widest", tone === "after" ? "text-cyan-300" : "text-zinc-400")}>{title}</span>
+      <span className={cx("text-[13px] font-semibold", tone === "after" ? "text-cyan-200" : "text-zinc-200")}>{title}</span>
       <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
       <GearGrid gap="gap-1.5" label={title} cell={(slot) => {
         const piece = bySlot.get(toEngineSlot(slot)) ?? null;
@@ -393,9 +414,9 @@ function Outfit({ title, tone, pieces, other, lostUids, game }: {
           const toMove = tone === "after" && differs && piece != null && held > (piece.prisms?.length ?? 0);
           return (
             <div key={slot} data-chaos={slot} data-differs={differs ? "true" : undefined}>
-              <dt className={cx("text-[11px] font-semibold", !differs ? "text-zinc-400" : tone === "after" ? "text-cyan-300" : "text-amber-300")}>{label}</dt>
-              <dd>{piece ? <ChaosLines lines={toUiPiece(piece, game).chaosLines ?? []} compact /> : <span className="text-[11px] text-zinc-400">None</span>}</dd>
-              {toMove && <dd data-prisms-to-move="" className="mt-0.5 text-[11px] text-zinc-400">Today&apos;s {label} holds {held} Astral Prism{held === 1 ? "" : "s"}: move {held === 1 ? "it" : "them"} to this one in the game.</dd>}
+              <dt className={cx("text-[12.5px] font-semibold", !differs ? "text-zinc-400" : tone === "after" ? "text-cyan-300" : "text-amber-300")}>{label}</dt>
+              <dd>{tone === "after" && !differs && piece ? <span className="text-[12.5px] text-zinc-400">Same as today</span> : piece ? <ChaosLines lines={toUiPiece(piece, game).chaosLines ?? []} compact /> : <span className="text-[12.5px] text-zinc-400">None</span>}</dd>
+              {toMove && <dd data-prisms-to-move="" className="mt-0.5 text-[12.5px] text-zinc-300">Today&apos;s {label} holds {held} Astral Prism{held === 1 ? "" : "s"}: move {held === 1 ? "it" : "them"} to this one in the game.</dd>}
             </div>
           );
         })}
@@ -415,10 +436,13 @@ function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval
     // Each stat with its icon, as in Compare (sevih, 16/12 16:35).
     ...SOLVER_STATS.map((s) => ({ key: s.key, label: s.label, icon: s.iconKey as string | null, unit: s.unit, b: stat(before, s.key), a: stat(after, s.key), main: false })),
   ];
-  return (
-    <table className="w-full text-[12.5px]" data-reoptimize-stats="">
+  const moves = (r: (typeof rows)[number]) => r.main || !after || delta(r.b, r.a, r.unit).text !== "=";
+  const moving = rows.filter(moves);
+  const same = rows.filter((r) => !moves(r));
+  const table = (list: typeof rows) => (
+    <table className="w-full text-[13px]" data-reoptimize-stats="">
       <thead>
-        <tr className="text-left font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+        <tr className="text-left text-[12px] text-zinc-400">
           <th className="px-2 py-1 font-normal">Stat</th>
           <th className="px-2 py-1 text-right font-normal">Before</th>
           <th className="px-2 py-1 text-right font-normal">{after ? "After" : ""}</th>
@@ -426,7 +450,7 @@ function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => {
+        {list.map((r) => {
           const d = delta(r.b, r.a, r.unit);
           return (
             <tr key={r.key} data-stat={r.key} className={r.main ? "bg-cyan-500/8 font-semibold text-white" : "text-zinc-200"}>
@@ -444,6 +468,18 @@ function StatTable({ rule, before, after }: { rule: PickRule; before: PresetEval
         })}
       </tbody>
     </table>
+  );
+  return (
+    <div className="flex flex-col gap-1">
+      {/* Nothing but the rule's value, and it stands still: the verdict said it. */}
+      {(moving.length > 1 || same.length === 0 || delta(rows[0]!.b, rows[0]!.a).text !== "=") && table(moving)}
+      {same.length > 0 && (
+        <details>
+          <summary className="w-max cursor-pointer rounded px-2 py-1 text-[12.5px] text-zinc-300 hover:text-white">{moving.length > 1 ? `${same.length} stats don't move` : "Its stats"}</summary>
+          {table(moving.length > 1 ? same : rows)}
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -482,26 +518,28 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
   }, [pass, rows, ctx, hero]);
   const applied = lines.filter((l) => l.status === "Applied").length;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-col">
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4">
       <h2 className="font-display text-[19px] font-bold text-white">
         {applied === 0 ? "No preset applied" : `${applied} preset${applied === 1 ? "" : "s"} applied`}
       </h2>
       <ul className="flex flex-col gap-1.5" data-reoptimize-summary="">
         {lines.map((l) => (
-          <li key={l.t.presetNum} className="grid grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)] items-center gap-3 rounded-lg border border-white/6 bg-black/20 px-3 py-2">
-            <span className={cx("font-mono text-[10.5px] font-semibold uppercase tracking-wide", l.tone)}>{l.status}</span>
+          <li key={l.t.presetNum} className="grid grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)] items-center gap-3 rounded-lg border border-white/6 bg-black/20 px-3 py-1.5">
+            <span className={cx("text-[12.5px] font-medium", l.tone)}>{l.status}</span>
             <span className="flex min-w-0 items-center gap-2 font-semibold text-white">
               <span className="truncate">{l.t.presetName || "Unnamed preset"}</span>
               {l.onKept && <KeptTag />}
             </span>
             <span className="truncate text-zinc-300">{l.name}</span>
-            <span className="truncate font-mono text-[11px] text-zinc-400">{l.detail}</span>
+            <span className="truncate text-[12.5px] tabular-nums text-zinc-300">{l.detail}</span>
           </li>
         ))}
       </ul>
-      <p className="text-[12px] leading-relaxed text-zinc-400">The applied outfits are in the Worklist, one entry per hero. Nothing is written to the game: once a hero wears the new outfit, save the preset again in-game, or the next pass starts from the old one.</p>
-      <div className="flex justify-end border-t border-white/7 pt-3">
-        <CyanButton size="sm" onClick={onClose}>Close</CyanButton>
+      <p className="text-[12.5px] leading-relaxed text-zinc-300">The applied outfits are in the Worklist, one entry per hero. Nothing is written to the game: once a hero wears the new outfit, save the preset again in-game, or the next pass starts from the old one.</p>
+      </div>
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-white/7 px-5 py-3">
+        <CyanButton onClick={onClose}>Close</CyanButton>
       </div>
     </div>
   );
