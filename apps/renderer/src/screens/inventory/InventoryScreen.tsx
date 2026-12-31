@@ -581,11 +581,14 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // scrap fields: no card (Scrap says why above the grid).
   const scrapCard = useMemo(() => {
     if (!showScrap || !game) return null;
-    const scrap = scrapValue(scope.pieces, game.equipment, game.items, game.chaosEquipment);
+    // With the gold of their Astral Prisms, which leave with them.
+    const prismsOf = new Map((inventory?.gear ?? []).flatMap((g) => (g.prisms ? [[g.uid, g.prisms] as const] : [])));
+    const withPrisms = scope.pieces.map((p) => ({ ...p, prisms: prismsOf.get(p.id) }));
+    const scrap = scrapValue(withPrisms, game.equipment, game.items, game.chaosEquipment);
     return { scrap,
       // Sort out shows one group, the card prices every offered one of the list open (Reactors or Modules).
       label: sorting && scope.selected === 0 ? `${scope.pieces.length} offered` : scope.label, materials: materialRows(scrap, game.items) };
-  }, [showScrap, game, scope, sorting]);
+  }, [showScrap, game, inventory, scope, sorting]);
 
   // Stable handlers — referentially stable across selection changes (the
   // click handler changes with the mode only) so memoized `GearTile`s skip

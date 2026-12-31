@@ -43,6 +43,22 @@ describe("scrapValue", () => {
     expect(v.dissolve.count).toBe(2);
   });
 
+  it("a Chaos piece's Astral Prisms: their gold is added once to the sale and to the dissolve, never for a piece kept", () => {
+    const items: ItemsTable = {
+      ...ITEMS,
+      "16101": { ...ITEMS["500"]!, name: "Crimson Dimension: Smite", canSell: true, sellPrice: 10_000 },
+      "61006": { ...ITEMS["500"]!, name: "Not for sale", canSell: false, sellPrice: 500 },
+    };
+    const prisms = [{ itemId: 16101 }, { itemId: 16101 }, { itemId: 61006 }, { itemId: 999 }];
+    const v = scrapValue([piece(1, { prisms }), piece(2)], EQUIPMENT, items);
+    expect(v.sell).toEqual({ count: 2, gold: 21_300 });
+    expect(v.dissolve.gold).toEqual({ min: 20_150, max: 20_250 });
+    // Enhanced: dissolved only. Worn: neither.
+    const w = scrapValue([piece(1, { prisms, enhance: 3 }), piece(1, { prisms, equippedBy: "42" })], EQUIPMENT, items);
+    expect(w.sell.gold).toBe(0);
+    expect(w.dissolve.gold).toEqual({ min: 20_100, max: 20_200 });
+  });
+
   it("equipped or locked: neither sold nor dissolved", () => {
     const v = scrapValue([piece(1, { equippedBy: "42" }), piece(1, { locked: true })], EQUIPMENT, ITEMS);
     expect(v.sell).toEqual({ count: 0, gold: 0 });

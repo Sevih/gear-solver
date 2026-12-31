@@ -22,7 +22,10 @@ import { num } from "../format.js";
 
 /** The slice of a piece the scrap rules read. `enhance` and
  *  `fed` (some experience at +0) stand in for `EnchantExp`. */
-export type ScrapPiece = Pick<UiPiece, "itemId" | "locked" | "equippedBy" | "enhance" | "fed">;
+export type ScrapPiece = Pick<UiPiece, "itemId" | "locked" | "equippedBy" | "enhance" | "fed"> & {
+  /** A Chaos piece's Astral Prisms (`GearPiece.prisms`): their gold goes with it. */
+  prisms?: readonly { itemId: number }[];
+};
 
 export interface ScrapRange {
   min: number;
@@ -71,6 +74,15 @@ export function scrapDef(
   return equipment[id] ?? chaos?.reactors[id] ?? chaos?.modules[id];
 }
 
+/** The gold of the Astral Prisms leaving with a Chaos piece, sold or dissolved
+ *  (`CUIItemClear.GetPrismSellPrice`). */
+export function prismGold(prisms: ScrapPiece["prisms"], items: ItemsTable | null | undefined): number {
+  return (prisms ?? []).reduce((sum, p) => {
+    const item = items?.[String(p.itemId)];
+    return sum + (item?.canSell ? item.sellPrice ?? 0 : 0);
+  }, 0);
+}
+
 export function scrapValue(
   pieces: readonly ScrapPiece[],
   equipment: EquipmentTable,
@@ -98,13 +110,16 @@ export function scrapValue(
     }
     const free = !p.equippedBy && !p.locked;
     if (!free) continue;
+    const prisms = prismGold(p.prisms, items);
     if (def.canSell && p.enhance === 0 && !p.fed) {
       sell.count++;
-      sell.gold += def.sellPrice ?? 0;
+      sell.gold += (def.sellPrice ?? 0) + prisms;
     }
     if (def.canDissolve) {
       dissolveCount++;
       if (p.enhance > 0) enhancedCount++;
+      gold.min += prisms;
+      gold.max += prisms;
       for (const a of def.dissolve?.assets ?? []) {
         if (a.type === AT_GOLD) { gold.min += a.min; gold.max += a.max; }
         else addMat(a.type, a.type, a.min, a.max);
