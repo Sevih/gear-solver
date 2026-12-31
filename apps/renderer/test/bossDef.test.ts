@@ -18,7 +18,6 @@ const derived = (f: string): unknown => JSON.parse(readFileSync(new URL(`../../.
 const GAME = { ...BASE, bossTargets: derived("boss-targets.json"), gearEffects: derived("gear-effects.json") as Record<string, GearEffect[]> } as GameData;
 const raid = (fight: string) => ({ mode: "guild-raid", boss: GAME.bossTargets!.modes["guild-raid"]!.bosses[fight]!.place!, fight, tier: "10" }) as const;
 const TOD = GAME.bossTargets!.modes["dimensional-singularity"]!.bosses["60000004"]!;
-TOD.defDownOnce ??= ["singularity_passive_td_b_1"]; // not in the table yet
 const EPSILON: TargetChoice = { ...raid("SEASON3_MAIN"), on: { guild_raid_03_1_5_3: 1 } };
 const TODDLER: TargetChoice = { mode: "dimensional-singularity", boss: "60000004", ex: null, on: { singularity_passive_td_b_1: 1 } };
 const DARK = GAME.bossTargets!.modes["guild-raid"]!.bosses.SEASON4_MAIN!.geas!.find((g) => g.passives.some((p) => p.id === "geis_def_down_per_dark"))!.id;
