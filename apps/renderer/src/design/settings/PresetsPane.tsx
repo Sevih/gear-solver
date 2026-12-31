@@ -36,7 +36,11 @@ export interface PresetsSettings {
   gameOrder?: ReactNode;
 }
 
-export function PresetsPane({ presets: { inventory, game, presetHeroes, follows, setFollows, rank, setRank, lossWarn, setLossWarn, gameOrder } }: { presets: PresetsSettings }) {
+export function PresetsPane({ presets: { inventory, game, presetHeroes, follows, setFollows, rank, setRank, lossWarn, setLossWarn, gameOrder }, children }: {
+  presets: PresetsSettings;
+  /** The heroes followed, under the presets. */
+  children?: ReactNode;
+}) {
   const { rows, numbered, order, nameOf } = useMemo(() => {
     const all = inventory ? presetRows(inventory) : [];
     const look = heroLookups(inventory ?? { characters: [] }, game);
@@ -49,7 +53,7 @@ export function PresetsPane({ presets: { inventory, game, presetHeroes, follows,
   return (
     <div className="flex flex-col gap-3.5">
       <SectionStrip title="Presets" note="applied at once" />
-      {!inventory ? <p className="text-[12px] text-zinc-400">No presets captured yet.</p> : (
+      {!inventory ? <p className="text-[12.5px] text-zinc-400">No presets captured yet.</p> : (
         <>
           {gameOrder}
           <ReoptimizeOrderPanel
@@ -68,10 +72,11 @@ export function PresetsPane({ presets: { inventory, game, presetHeroes, follows,
       <div className="flex items-start justify-between gap-6">
         <div className="max-w-95" title={LOSS_SCORE_TITLE}>
           <div className="text-[13px] font-medium text-zinc-100">Orange past a loss of (%)</div>
-          <div className="text-[11.5px] leading-snug text-zinc-400"><HelpText name="presetLossWarn" range /></div>
+          <div className="text-[12.5px] leading-snug text-zinc-400"><HelpText name="presetLossWarn" range /></div>
         </div>
         <Stepper value={lossWarn} onDec={() => setLossWarn(stepBy("presetLossWarn", -1))} onInc={() => setLossWarn(stepBy("presetLossWarn", 1))} />
       </div>
+      {children}
     </div>
   );
 }

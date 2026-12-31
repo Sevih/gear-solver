@@ -56,8 +56,8 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
   const end = () => { setDrag(null); setOver(null); };
 
   return (
-    <section aria-label="Re-optimize order" className="flex flex-col gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/5 p-3 text-[11.5px]">
-      <div className="font-mono uppercase tracking-wider text-zinc-400">Re-optimize order</div>
+    <section aria-label="Re-optimize order" className="flex flex-col gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/5 p-3 text-[12.5px]">
+      <div className="text-zinc-400">Re-optimize order</div>
       <div className="flex items-center gap-2 text-white">
         <Switch checked={follows} onToggle={() => onFollowsChange(!follows)} label="Same order as the presets" />
         <span aria-hidden="true">Same order as the presets</span>
@@ -67,6 +67,9 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
       {rows.length === 0 ? (
         <span className="italic text-zinc-400">No in-game preset.</span>
       ) : (
+        // Following the presets, the list only repeats the Presets tab: folded.
+        <details key={String(follows)} open={!follows}>
+        <summary className="mb-1 w-fit cursor-pointer text-zinc-300 hover:text-white">{`${rows.length} preset${rows.length === 1 ? "" : "s"} in order`}</summary>
         <div role="list" className="flex flex-col gap-1">
           {rows.map((r) => {
             const target = markerOf(r.key);
@@ -107,16 +110,16 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
                     type="button"
                     onKeyDown={onKey}
                     aria-label={r.rank != null ? `Move ${label} (place ${r.rank}): arrow up or down` : `${label}, unranked: arrow up to rank it`}
-                    className="w-3 shrink-0 text-[12px] leading-none text-white/45"
+                    className="w-3 shrink-0 text-[12.5px] leading-none text-white/65"
                   >
                     ⠿
                   </button>
                 )}
-                <span className="w-5 shrink-0 text-right font-mono text-[10px] text-white/50">{r.rank ?? "—"}</span>
-                <span className={cx("min-w-0 flex-1 truncate", r.rank == null ? "text-white/55" : "text-white/90")} title={presetNumberTitle(presetIdNum(r.num))}>
+                <span className="w-5 shrink-0 text-right text-[12px] text-white/65">{r.rank ?? "—"}</span>
+                <span className={cx("min-w-0 flex-1 truncate", r.rank == null ? "text-white/65" : "text-white/90")} title={presetNumberTitle(presetIdNum(r.num))}>
                   <PresetNumber num={presetIdNum(r.num)} shown={numbered.has(r.num)} /> {name}
                 </span>
-                <span className={cx("shrink-0 truncate text-[10.5px]", r.heroUid ? "text-zinc-400" : "italic text-zinc-500")}>
+                <span className={cx("shrink-0 truncate text-[12px]", r.heroUid ? "text-zinc-400" : "italic text-zinc-400")}>
                   {r.heroUid ? heroName(r.heroUid) : "no reference — not re-optimized"}
                 </span>
                 {!follows && r.rank != null && (
@@ -125,7 +128,7 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
                     onClick={() => onRankChange(reorderRank(rank, r.key, null))}
                     aria-label={`Unrank ${label}`}
                     title="Unrank — last, with the lowest priority"
-                    className="shrink-0 px-0.5 text-[11px] text-white/40 hover:text-white/80"
+                    className="shrink-0 px-0.5 text-[12px] text-white/65 hover:text-white/80"
                   >
                     <CloseIcon className="h-3 w-3" />
                   </button>
@@ -134,6 +137,7 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
             );
           })}
         </div>
+        </details>
       )}
     </section>
   );

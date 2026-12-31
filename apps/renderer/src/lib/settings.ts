@@ -18,7 +18,7 @@
 import type { ReforgeMode } from "./solver/engine.js";
 
 /** Settings modal panes, rail order. */
-export const SETTINGS_PANES = ["setup", "data", "solver", "display", "presets", "heroes", "backup", "advanced"] as const;
+export const SETTINGS_PANES = ["setup", "data", "solver", "display", "presets", "backup", "advanced"] as const;
 export type SettingsPane = (typeof SETTINGS_PANES)[number];
 
 /** Hard ceiling so a pathological override or an absurd core count can't spawn
@@ -224,8 +224,8 @@ export const SETTINGS: { readonly [N in SettingName]: SettingSpec<SettingValues[
     default: "setup",
     kind: "choice",
     choices: SETTINGS_PANES,
-    // The panes Debug and Logs merged into Advanced.
-    legacy: { debug: "advanced", logs: "advanced" },
+    // The panes Debug and Logs merged into Advanced, Heroes into Presets.
+    legacy: { debug: "advanced", logs: "advanced", heroes: "presets" },
     label: "Last Settings pane",
     help: "The pane Settings reopens on (Setup until onboarding is done).",
   },

@@ -57,7 +57,7 @@ function ToggleAction({ label, description, checked, onToggle }: ToggleActionPro
     <div className="flex items-center justify-between gap-4 rounded-lg border border-white/7 bg-zinc-900/40 px-3 py-2.5">
       <div className="min-w-0 max-w-95">
         <div className="text-[13px] font-medium text-white">{label}</div>
-        <div className="text-[11.5px] leading-snug text-zinc-400">{description}</div>
+        <div className="text-[12.5px] leading-snug text-zinc-400">{description}</div>
       </div>
       <Switch checked={checked} onToggle={onToggle} />
     </div>

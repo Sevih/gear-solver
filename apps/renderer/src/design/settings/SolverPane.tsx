@@ -85,14 +85,14 @@ function ProcessorCores({ status, choose }: { status: CpuCoresStatus; choose: Cp
       <div className="flex items-start justify-between gap-4.5">
         <div className="flex max-w-82.5 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">Processor cores</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
+          <span className="text-[12.5px] leading-snug text-zinc-400">
             {hasEfficiency && "Efficiency cores only: solves take longer, but the processor runs cooler and quieter. "}
             All but one: leaves out a core that makes mistakes. Try {hasEfficiency ? "either" : "it"} if the app crashes during long solves.
           </span>
           {status.error !== null ? (
-            <span role="alert" className="mt-0.5 text-[11.5px] leading-snug text-amber-300">Not applied: {status.error}</span>
+            <span role="alert" className="mt-0.5 text-[12.5px] leading-snug text-amber-300">Not applied: {status.error}</span>
           ) : (
-            <span className="mt-0.5 font-mono text-[11px] text-cyan-300">
+            <span className="mt-0.5 text-[12px] text-cyan-300">
               {choice === "all" ? `All · ${total} threads` : `${choice === "efficiency" ? "Efficiency" : `Without core ${status.core}`} · ${status.allowed} of ${total} threads`}
             </span>
           )}
@@ -104,12 +104,12 @@ function ProcessorCores({ status, choose }: { status: CpuCoresStatus; choose: Cp
         </div>
       </div>
       {avoid && (
-        <label className="flex items-center justify-end gap-2 text-[11.5px] text-zinc-400">
+        <label className="flex items-center justify-end gap-2 text-[12.5px] text-zinc-400">
           Core to leave out
           <select
             value={picked ?? status.core ?? ""}
             onChange={(e) => { const n = Number(e.target.value); setPicked(n); choose("avoid", n); }}
-            className="h-7 rounded-md border border-white/12 bg-bg-elev-2 px-1.5 text-[11.5px] text-white"
+            className="h-7 rounded-md border border-white/12 bg-bg-elev-2 px-1.5 text-[12.5px] text-white"
           >
             {picked == null && status.core === null && <option value="" disabled>Choose a core</option>}
             {listed.map((n) => <option key={n} value={n}>{coreLabel(cores, n)}</option>)}
@@ -154,10 +154,10 @@ export function SolverPane({
       <div className="flex items-start justify-between gap-4.5">
         <div className="flex max-w-82.5 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.workerCount.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
+          <span className="text-[12.5px] leading-snug text-zinc-400">
             <HelpText name="workerCount" />
           </span>
-          <span className="mt-0.5 font-mono text-[11px] text-cyan-300">
+          <span className="mt-0.5 text-[12px] text-cyan-300">
             {isAuto ? `Auto · ${autoEffective} of ${cores} cores` : `Manual · ${manualVal} of ${cores} cores`}
           </span>
         </div>
@@ -189,7 +189,7 @@ export function SolverPane({
       <div className="flex items-start justify-between gap-4.5">
         <div className="flex max-w-82.5 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.topN.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
+          <span className="text-[12.5px] leading-snug text-zinc-400">
             <HelpText name="topN" range />
           </span>
         </div>
@@ -208,7 +208,7 @@ export function SolverPane({
         <button
           type="button"
           onClick={onToggleAdvanced}
-          className="flex w-fit items-center gap-1.5 text-[11px] font-semibold text-zinc-400 hover:text-zinc-200"
+          className="flex w-fit items-center gap-1.5 text-[12px] font-semibold text-zinc-400 hover:text-zinc-200"
         >
           <ChevronIcon open={showAdvanced} />
           <span className="tracking-[0.04em]">{showAdvanced ? "Hide advanced" : "Show advanced"}</span>
@@ -218,9 +218,9 @@ export function SolverPane({
             <div className="flex max-w-82.5 flex-col gap-1">
               <div className="flex items-center gap-1.5">
                 <span className="text-[13px] font-medium text-white">{SETTINGS.topK.label}</span>
-                <span className="rounded bg-amber-500/16 px-1.5 py-px text-[9px] font-bold uppercase tracking-[0.08em] text-amber-300">advanced</span>
+                <span className="rounded bg-amber-500/16 px-1.5 py-px text-[12px] font-bold text-amber-300">advanced</span>
               </div>
-              <span className="text-[11.5px] leading-snug text-zinc-400">
+              <span className="text-[12.5px] leading-snug text-zinc-400">
                 <HelpText name="topK" range />
               </span>
             </div>
@@ -240,7 +240,7 @@ export function SolverPane({
       <div className="flex items-start justify-between gap-4.5">
         <div className="flex max-w-82.5 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.reforgeMode.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
+          <span className="text-[12.5px] leading-snug text-zinc-400">
             <HelpText name="reforgeMode" />
           </span>
         </div>
@@ -257,7 +257,7 @@ export function SolverPane({
       <div className="flex items-start justify-between gap-4.5">
         <div className="flex max-w-82.5 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.rerollPotential.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
+          <span className="text-[12.5px] leading-snug text-zinc-400">
             <HelpText name="rerollPotential" />
           </span>
         </div>
@@ -269,7 +269,7 @@ export function SolverPane({
       <div className="flex items-start justify-between gap-4.5">
         <div className="flex max-w-82.5 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.level6Gems.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
+          <span className="text-[12.5px] leading-snug text-zinc-400">
             <HelpText name="level6Gems" />
           </span>
         </div>
@@ -283,7 +283,7 @@ export function SolverPane({
             resetSolverSettings(solver);
             setManualBuf(autoEffective);
           }}
-          className="text-[11px] text-zinc-400 underline underline-offset-2 hover:text-zinc-300"
+          className="text-[12px] text-zinc-400 underline underline-offset-2 hover:text-zinc-300"
         >Reset solver settings to defaults</button>
       </div>
     </div>

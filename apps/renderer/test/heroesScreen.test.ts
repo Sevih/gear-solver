@@ -1,5 +1,5 @@
 // Heroes tab: two sub-tabs, Progress first; Progress shows the followed heroes
-// only. Settings › Heroes: the rarity switches and the heroes. Rendered
+// only. Settings › Presets & heroes: the rarity switches and the heroes. Rendered
 // server-side.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
@@ -58,7 +58,7 @@ describe("HeroesScreen", () => {
 
   it("says where to choose them when none is followed", () => {
     const none = setStarTracked(setStarTracked(ALL_TRACKED, 2, false, roster), 3, false, roster);
-    expect(screen(none)).toContain("No hero followed. Choose them in Settings › Heroes.");
+    expect(screen(none)).toContain("No hero followed. Choose them in Settings › Presets &amp; heroes.");
   });
 
   it("tells no hero read and no game data from none followed", () => {

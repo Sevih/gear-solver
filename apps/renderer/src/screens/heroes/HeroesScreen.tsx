@@ -28,7 +28,7 @@ export interface HeroesScreenProps extends BuildsScreenProps {
   presetHeroes: PresetHeroesMap;
   /** Item stacks and gold of the capture, for the costs. */
   stock: AccountStock | null;
-  /** The heroes followed in Progress (Settings › Heroes). */
+  /** The heroes followed in Progress (Settings › Presets & heroes). */
   tracked: TrackedHeroes;
   /** What each hero's maximum leaves out, and its setter. */
   goals: HeroGoals;

@@ -1,8 +1,8 @@
 /**
- * Settings › Heroes — the heroes followed in Heroes › Progress: a switch per
+ * Settings › Presets & heroes, second part — the heroes followed in Heroes › Progress: a switch per
  * base rarity for all of them at once, then hero by hero.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { effectiveCharacter, type GameData, type Inventory } from "@gear-solver/core";
 import { displayNameOf, heroMatches } from "../../lib/heroes/heroName.js";
 import {
@@ -19,7 +19,13 @@ export interface HeroesSettings {
   setTracked: (next: TrackedHeroes) => void;
 }
 
-export function HeroesPane({ heroes: { inventory, game, tracked, setTracked } }: { heroes: HeroesSettings }) {
+export function HeroesPane({ heroes: { inventory, game, tracked, setTracked }, scrollTo = false }: {
+  heroes: HeroesSettings;
+  /** Opened from the Heroes tab: bring this part of the pane into view. */
+  scrollTo?: boolean;
+}) {
+  const top = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { if (scrollTo) top.current?.scrollIntoView({ block: "start" }); }, [scrollTo]);
   const [query, setQuery] = useState("");
   const roster = useMemo(() => (inventory?.characters ?? []).map((char) => {
     const { charId: displayCharId, def } = effectiveCharacter(char, game?.characters);
@@ -31,9 +37,9 @@ export function HeroesPane({ heroes: { inventory, game, tracked, setTracked } }:
   const followed = roster.filter((h) => isTracked(tracked, h)).length;
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div ref={top} className="flex flex-col gap-3.5">
       <SectionStrip title="Heroes followed in Progress" note={inventory ? `${followed} of ${roster.length}` : null} />
-      <p className="text-[11.5px] leading-snug text-zinc-400">
+      <p className="text-[12.5px] leading-snug text-zinc-400">
         The preset heroes come first and get your stock first. A switch sets every hero of that rarity, then click a hero to set it apart.
       </p>
       {BASE_STARS.map((star) => {
@@ -41,7 +47,7 @@ export function HeroesPane({ heroes: { inventory, game, tracked, setTracked } }:
         return (
           <div key={star} className="flex items-center justify-between gap-4.5">
             <span className="text-[13px] font-medium text-white">
-              {star}★ heroes <span className="text-[11.5px] font-normal text-zinc-400">{ofStar.filter((h) => isTracked(tracked, h)).length} of {ofStar.length}</span>
+              {star}★ heroes <span className="text-[12.5px] font-normal text-zinc-400">{ofStar.filter((h) => isTracked(tracked, h)).length} of {ofStar.length}</span>
             </span>
             <Switch checked={!tracked.hiddenStars.includes(star)} onToggle={() => setTracked(setStarTracked(tracked, star, tracked.hiddenStars.includes(star), roster))} />
           </div>
@@ -52,10 +58,10 @@ export function HeroesPane({ heroes: { inventory, game, tracked, setTracked } }:
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search hero…"
         aria-label="Search hero"
-        className="h-8 rounded-md border border-white/10 bg-zinc-900 px-2.5 text-[12px] text-zinc-200 outline-none placeholder:text-zinc-400 focus:border-cyan-400/40"
+        className="h-8 rounded-md border border-white/10 bg-zinc-900 px-2.5 text-[12.5px] text-zinc-200 outline-none placeholder:text-zinc-400 focus:border-cyan-400/40"
       />
-      {!inventory && <p className="text-[12px] text-zinc-400">No heroes captured yet.</p>}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">
+      {!inventory && <p className="text-[12.5px] text-zinc-400">No heroes captured yet.</p>}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2">
         {roster.filter((h) => heroMatches(h.char, game, query)).map((h) => {
           const on = isTracked(tracked, h);
           return (
@@ -74,13 +80,13 @@ export function HeroesPane({ heroes: { inventory, game, tracked, setTracked } }:
                 charId={h.displayCharId} name={h.name} cls={h.def?.cls ?? null} element={h.def?.element ?? null}
                 size={48} className={cx(!on && "opacity-35 grayscale")}
               />
-              <span className={cx("w-full truncate text-center text-[10.5px]", on ? "text-white" : "text-zinc-400")}>{h.name}</span>
+              <span className={cx("w-full text-center leading-tight text-[12px]", on ? "text-white" : "text-zinc-400")}>{h.name}</span>
             </button>
           );
         })}
       </div>
       <div className="flex justify-end">
-        <button type="button" onClick={() => setTracked(ALL_TRACKED)} className="text-[11px] text-zinc-400 underline underline-offset-2 hover:text-zinc-300">
+        <button type="button" onClick={() => setTracked(ALL_TRACKED)} className="text-[12px] text-zinc-400 underline underline-offset-2 hover:text-zinc-300">
           Follow every hero
         </button>
       </div>

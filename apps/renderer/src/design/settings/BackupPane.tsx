@@ -23,7 +23,7 @@ export function BackupPane({ importInputRef, onStatus, bosses = null }: { import
           actionLabel="Export"
           onClick={() => exportBackupFile(onStatus)}
         />
-        <div className="px-3 text-[11px] leading-snug text-zinc-400">
+        <div className="px-3 text-[12px] leading-snug text-zinc-400">
           <div className="text-zinc-400">{backupLabels().join(" · ")}</div>
           <div>Never the captured gear: that comes from the game.</div>
         </div>
@@ -70,18 +70,18 @@ function SyncBetweenPcs({ onStatus }: { onStatus: (message: string) => void }) {
   const usable = listing?.folder != null;
   const turnOn = (waiting: boolean) => writeSyncConfig({ ...config, folder: folder.trim(), enabled: true, waiting });
   const restore = (id: string) => restoreCopy(config.folder, id, lastWritten.current, onStatus).then(() => setTick((t) => t + 1));
-  const BTN = "inline-flex h-7 items-center rounded-md border px-2.5 text-[11.5px] disabled:opacity-40";
+  const BTN = "inline-flex h-7 items-center rounded-md border px-2.5 text-[12.5px] disabled:opacity-40";
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-sync="">
       <div className="flex flex-col gap-0.5">
         <span className="text-[13px] font-medium text-white">Sync between PCs</span>
-        <span className="text-[11.5px] leading-snug text-zinc-400">
+        <span className="text-[12.5px] leading-snug text-zinc-400">
           Writes this PC's settings to a folder your file sync (Syncthing…) shares, and offers another PC's when they
           differ, with what importing them changes. Nothing is imported without your yes; this PC's settings are kept
           first and can be restored. The worker count stays per PC.
         </span>
       </div>
-      <label className="flex items-center gap-2 text-[11.5px] text-zinc-300">
+      <label className="flex items-center gap-2 text-[12.5px] text-zinc-300">
         <span className="shrink-0">Folder</span>
         <input
           value={folder}
@@ -89,15 +89,15 @@ function SyncBetweenPcs({ onStatus }: { onStatus: (message: string) => void }) {
           placeholder="Full path of a synced folder, e.g. ~/Sync/gear-solver"
           onChange={(e) => setFolder(e.target.value)}
           onBlur={() => { if (folder.trim() !== config.folder) writeSyncConfig({ ...config, folder: folder.trim() }); }}
-          className="h-7 min-w-0 flex-1 rounded-md border border-white/12 bg-black/20 px-2 font-mono text-[11px] text-white placeholder:text-zinc-500 disabled:opacity-60"
+          className="h-7 min-w-0 flex-1 rounded-md border border-white/12 bg-black/20 px-2 text-[12px] text-white placeholder:text-zinc-400 disabled:opacity-60"
         />
       </label>
-      <div className="text-[11px] leading-snug text-zinc-400" data-settings-sync-status="">
+      <div className="text-[12px] leading-snug text-zinc-400" data-settings-sync-status="">
         {error ? <span className="text-rose-300/80">{error}</span> : listing && (
           listing.folder == null
             ? <span className={config.folder ? "text-rose-300/80" : undefined}>{listing.error}</span>
             : <>
-                Folder used: <span className="font-mono text-zinc-300">{listing.folder}</span>
+                Folder used: <span className="text-zinc-300">{listing.folder}</span>
                 {" · "}This PC: <span className="text-zinc-300">{listing.pc}</span>
                 {" · "}{others.length === 0 ? "no other PC in the folder yet" : `other PCs: ${others.map((f) => `${f.pc}${f.exportedAt ? ` (${new Date(f.exportedAt).toLocaleString()})` : ""}`).join(", ")}`}
                 {config.enabled && config.waiting && <span className="text-amber-200/80"> · waiting for another PC's settings: this PC writes nothing until you choose</span>}
@@ -119,12 +119,12 @@ function SyncBetweenPcs({ onStatus }: { onStatus: (message: string) => void }) {
         )}
       </div>
       {listing && listing.previous.length > 0 && (
-        <div className="flex flex-col gap-1 text-[11px] text-zinc-400" data-sync-previous="">
+        <div className="flex flex-col gap-1 text-[12px] text-zinc-400" data-sync-previous="">
           <span>This PC's settings before an import (the last {listing.previous.length}):</span>
           {listing.previous.map((p) => (
             <span key={p.id} className="flex items-center gap-2">
-              <span className="font-mono text-zinc-300">{p.exportedAt ? new Date(p.exportedAt).toLocaleString() : p.id}</span>
-              <button type="button" onClick={() => void restore(p.id)} className="rounded border border-white/15 px-1.5 text-[10.5px] text-zinc-200 hover:text-white"
+              <span className="text-zinc-300">{p.exportedAt ? new Date(p.exportedAt).toLocaleString() : p.id}</span>
+              <button type="button" onClick={() => void restore(p.id)} className="rounded border border-white/15 px-1.5 text-[12px] text-zinc-200 hover:text-white"
                 title="Replace this PC's settings with this copy (the current ones are kept as a copy first)">Restore</button>
             </span>
           ))}

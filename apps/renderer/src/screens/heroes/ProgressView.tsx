@@ -125,7 +125,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
             <p className="py-16 text-center text-[12.5px] text-white/65">
               {inventory.characters.length === 0 ? "No hero in the last capture."
                 : !game ? "The game data is missing. Sync it in Settings › Data & updates."
-                : followed.length === 0 ? "No hero followed. Choose them in Settings › Heroes."
+                : followed.length === 0 ? "No hero followed. Choose them in Settings › Presets & heroes."
                 : "No hero matches the current filters."}
             </p>
           )}

@@ -85,12 +85,12 @@ describe("gs.settings.pane migration", () => {
   });
 });
 
-describe("SettingsModal — eight panes", () => {
-  it("lists the eight panes in the rail, in order", () => {
+describe("SettingsModal — seven panes", () => {
+  it("lists the seven panes in the rail, in order", () => {
     const h = modal("setup");
     const rail = h.slice(h.indexOf("<nav"), h.indexOf("</nav>"));
     const labels = [...rail.matchAll(/<span class="flex-1">([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(labels).toEqual(["Setup", "Data &amp; updates", "Solver", "Display", "Presets", "Heroes", "Backup", "Advanced"]);
+    expect(labels).toEqual(["Setup", "Data &amp; updates", "Solver", "Display", "Presets &amp; heroes", "Backup", "Advanced"]);
   });
 
   it("Solver: worker threads and result count, no display setting nor the loss threshold", () => {

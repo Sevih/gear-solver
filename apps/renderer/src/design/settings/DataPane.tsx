@@ -36,9 +36,9 @@ export function DataPane({
       <SectionStrip title="App version" />
       <UpdateCard status={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} />
       <SectionStrip title="Game data" />
-      <div className="rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-[11px]">
-        <span className="text-white/50">Game data version</span>{" "}
-        <span className={version ? "font-mono text-white/85" : "text-white/40"}>{dataVersionLabel(version)}</span>
+      <div className="rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-[12px]">
+        <span className="text-white/65">Game data version</span>{" "}
+        <span className={version ? "text-white/85" : "text-white/65"}>{dataVersionLabel(version)}</span>
       </div>
       <DataAction
         label="Sync game data"

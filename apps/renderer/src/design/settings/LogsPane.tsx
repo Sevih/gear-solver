@@ -27,17 +27,17 @@ export function LogsPane({ lines, onClear }: { lines: string[]; onClear: () => v
           type="button"
           onClick={copy}
           disabled={empty}
-          className="rounded-md border border-white/12 bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-white/6 hover:text-white disabled:opacity-40"
+          className="rounded-md border border-white/12 bg-zinc-900 px-3 py-1.5 text-[12px] font-semibold text-zinc-300 hover:bg-white/6 hover:text-white disabled:opacity-40"
         >{copied ? "Copied" : "Copy"}</button>
         <button
           type="button"
           onClick={onClear}
           disabled={empty}
-          className="rounded-md border border-white/12 bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-white/6 hover:text-white disabled:opacity-40"
+          className="rounded-md border border-white/12 bg-zinc-900 px-3 py-1.5 text-[12px] font-semibold text-zinc-300 hover:bg-white/6 hover:text-white disabled:opacity-40"
         >Clear</button>
       </div>
       {empty
-        ? <div className="text-[11.5px] text-zinc-400">No log lines yet.</div>
+        ? <div className="text-[12.5px] text-zinc-400">No log lines yet.</div>
         : <LogView lines={lines} />}
     </div>
   );

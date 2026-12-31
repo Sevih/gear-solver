@@ -48,7 +48,7 @@ export function DisplayPane({ display }: { display: DisplaySettings }) {
       <div className="flex items-center justify-between gap-4.5">
         <div className="flex max-w-90 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.heatmap.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400"><HelpText name="heatmap" /></span>
+          <span className="text-[12.5px] leading-snug text-zinc-400"><HelpText name="heatmap" /></span>
         </div>
         <Switch checked={display.heatmap} onToggle={() => display.setHeatmap((v) => !v)} />
       </div>
@@ -59,7 +59,7 @@ export function DisplayPane({ display }: { display: DisplaySettings }) {
       <div className="flex items-center justify-between gap-4.5">
         <div className="flex max-w-90 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.compactCards.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400"><HelpText name="compactCards" /></span>
+          <span className="text-[12.5px] leading-snug text-zinc-400"><HelpText name="compactCards" /></span>
         </div>
         <Switch checked={display.compactCards} onToggle={() => display.setCompactCards((v) => !v)} />
       </div>
@@ -70,7 +70,7 @@ export function DisplayPane({ display }: { display: DisplaySettings }) {
       <div className="flex items-start justify-between gap-4.5">
         <div className="flex max-w-82.5 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.resultRows.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400">
+          <span className="text-[12.5px] leading-snug text-zinc-400">
             <HelpText name="resultRows" range />
           </span>
         </div>
@@ -87,7 +87,7 @@ export function DisplayPane({ display }: { display: DisplaySettings }) {
       <div className="flex items-center justify-between gap-4.5">
         <div className="flex max-w-90 flex-col gap-0.5">
           <span className="text-[13px] font-medium text-white">{SETTINGS.keepRiftTeams.label}</span>
-          <span className="text-[11.5px] leading-snug text-zinc-400"><HelpText name="keepRiftTeams" /></span>
+          <span className="text-[12.5px] leading-snug text-zinc-400"><HelpText name="keepRiftTeams" /></span>
         </div>
         <Switch checked={display.keepRiftTeams} onToggle={() => display.setKeepRiftTeams((v) => !v)} />
       </div>
@@ -96,7 +96,7 @@ export function DisplayPane({ display }: { display: DisplaySettings }) {
         <button
           type="button"
           onClick={() => resetDisplaySettings(display)}
-          className="text-[11px] text-zinc-400 underline underline-offset-2 hover:text-zinc-300"
+          className="text-[12px] text-zinc-400 underline underline-offset-2 hover:text-zinc-300"
         >Reset display settings to defaults</button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 /**
- * Heroes followed in Heroes › Progress (Settings › Heroes): a switch per base
+ * Heroes followed in Heroes › Progress (Settings › Presets & heroes): a switch per base
  * rarity (1★, 2★, 3★), and a choice of its own for the heroes set apart. All
  * followed by default, a hero recruited later included.
  *

@@ -1,6 +1,6 @@
 /**
  * Settings modal — left-rail tabbed panel (ported from the Claude Design
- * "Settings Redesign" brief). Eight sections reachable from a vertical nav:
+ * "Settings Redesign" brief). Seven sections reachable from a vertical nav:
  *
  *  - Setup          — the Steam capture plugin checklist: game found / plugin
  *                     installed / plugin live. Doubles as the first-launch
@@ -15,9 +15,9 @@
  *                     hero's first solve.
  *  - Display        — results heatmap, compact result cards, result rows:
  *                     applied at once.
- *  - Presets        — the order Re-optimize presets goes in, the loss warning.
- *  - Heroes         — the heroes followed in Heroes › Progress, by rarity
- *                     then hero by hero.
+ *  - Presets & heroes — the order Re-optimize presets goes in, the loss
+ *                     warning · the heroes followed in Heroes › Progress, by
+ *                     rarity then hero by hero.
  *  - Backup         — Export / Import backup (JSON).
  *  - Advanced       — developer toggles (stat-lock tooling, solver fan-out
  *                     logging) · Reset onboarding · the app journal (install
@@ -61,8 +61,9 @@ interface Props {
    *  wizard) instead of the last pane visited. */
   onboardingDone: boolean;
   /** Pane to open on, overriding the last pane visited (the first-capture
-   *  steps' Setup link, the header's update badge). */
-  openOn?: SettingsPane | null;
+   *  steps' Setup link, the header's update badge); "heroes": the followed
+   *  heroes of Presets & heroes. */
+  openOn?: SettingsPane | "heroes" | null;
   /** Fired the first time the wizard observes a ready=true result so App.tsx
    *  can flip the onboarding-done flag and skip future auto-pop-ups. */
   onReady?: () => void;
@@ -95,7 +96,7 @@ interface Props {
   display: DisplaySettings;
   /** The Re-optimize order (Presets tab). */
   presets: PresetsSettings;
-  /** The heroes followed in Heroes › Progress (Heroes tab). */
+  /** The heroes followed in Heroes › Progress (Presets & heroes tab). */
   heroes: HeroesSettings;
   /** App update status (Data & updates tab), its check and its install. */
   update: UpdateStatus;
@@ -120,7 +121,6 @@ const FOOTER_NOTE: Record<SettingsTab, string> = {
   solver: "Tuning applies on the next solve; the hero defaults only to heroes without filters of their own.",
   display: "Applied at once.",
   presets: "Applied at once.",
-  heroes: "Applied at once.",
   backup: "One JSON file holds everything you set up here — builds, filter sets, ranks, worklist, notes, settings — never the captured gear.",
   advanced: "Developer toggles and the app journal (kept for this session only).",
 };
@@ -130,8 +130,7 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; icon: ReactNode }> =
   { id: "data",     label: "Data & updates", icon: <IconDatabase /> },
   { id: "solver",   label: "Solver",         icon: <IconSliders /> },
   { id: "display",  label: "Display",        icon: <IconMonitor /> },
-  { id: "presets",  label: "Presets",        icon: <IconList /> },
-  { id: "heroes",   label: "Heroes",         icon: <IconUser /> },
+  { id: "presets",  label: "Presets & heroes", icon: <IconList /> },
   { id: "backup",   label: "Backup",         icon: <IconBackup /> },
   { id: "advanced", label: "Advanced",       icon: <IconCode /> },
 ];
@@ -144,6 +143,7 @@ export function SettingsModal({
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [tab, setTab] = useSetting("settingsPane");
+  const [atHeroes, setAtHeroes] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const mounted = useMountedRef();
@@ -182,7 +182,8 @@ export function SettingsModal({
   if (open !== seenOpen) {
     setSeenOpen(open);
     if (open && !onboardingDone) setTab("setup");
-    else if (open && openOn) setTab(openOn);
+    else if (open && openOn) setTab(openOn === "heroes" ? "presets" : openOn);
+    setAtHeroes(open && onboardingDone && openOn === "heroes");
   }
 
   // Escape closes the modal. A nested dialog that handles its own Escape
@@ -220,17 +221,17 @@ export function SettingsModal({
         {/* MAIN: nav rail + content column */}
         <div className="flex min-h-0 flex-1">
           {/* NAV RAIL */}
-          <nav className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-white/7 bg-zinc-950/80 px-2.5 py-3">
+          <nav className="flex w-48 shrink-0 flex-col gap-0.5 border-r border-white/7 bg-zinc-950/80 px-2.5 py-3">
             {TABS.map((t) => {
               const active = tab === t.id;
               return (
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
+                  onClick={() => { setAtHeroes(false); setTab(t.id); }}
                   aria-current={active}
                   className={cx(
-                    "relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors",
+                    "relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors",
                     active
                       ? "bg-cyan-400/14 font-semibold text-cyan-300"
                       : "font-medium text-zinc-400 hover:bg-white/4 hover:text-zinc-200",
@@ -255,26 +256,25 @@ export function SettingsModal({
               {tab === "data"   && <DataPane update={update} onCheckUpdate={onCheckUpdate} onInstallUpdate={onInstallUpdate} syncing={syncing} onSync={() => void runDataSync()} onImportFiles={onImportFiles} onAfterWipe={onAfterWipe} onStatus={onStatus} />}
               {tab === "solver" && <SolverPane solver={solver} showAdvanced={showAdvanced} onToggleAdvanced={() => setShowAdvanced((v) => !v)} />}
               {tab === "display" && <DisplayPane display={display} />}
-              {tab === "presets" && <PresetsPane presets={presets} />}
-              {tab === "heroes" && <HeroesPane heroes={heroes} />}
+              {tab === "presets" && <PresetsPane presets={presets}><HeroesPane heroes={heroes} scrollTo={atHeroes} /></PresetsPane>}
               {tab === "backup" && <BackupPane importInputRef={importInputRef} onStatus={onStatus} bosses={heroes.game?.teamBosses ?? null} />}
               {tab === "advanced" && <AdvancedPane debugStatLocks={debugStatLocks} onToggleDebugStatLocks={onToggleDebugStatLocks} debugSolver={debugSolver} onToggleDebugSolver={onToggleDebugSolver} onResetOnboarding={() => { onResetOnboarding(); onClose(); }} log={log} onClearLog={onClearLog} />}
             </div>
 
             {/* CONTEXTUAL FOOTER */}
             <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-white/8 bg-zinc-950/80 px-4 py-2.5">
-              <span className="text-[11px] text-zinc-400">{status || FOOTER_NOTE[tab]}</span>
+              <span className="text-[12px] text-zinc-400">{status || FOOTER_NOTE[tab]}</span>
               <div className="flex items-center gap-2.5">
                 <button
                   onClick={onClose}
-                  className="rounded-md border border-white/10 bg-zinc-900 px-3.5 py-1.5 text-[12px] font-semibold text-zinc-400 hover:bg-white/6 hover:text-zinc-200"
+                  className="rounded-md border border-white/10 bg-zinc-900 px-3.5 py-1.5 text-[12.5px] font-semibold text-zinc-400 hover:bg-white/6 hover:text-zinc-200"
                 >Close</button>
                 {tab === "setup" && (
                   <button
                     onClick={() => void probe()}
                     disabled={loading}
                     className={cx(
-                      "inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-[12px] font-bold tracking-[0.02em]",
+                      "inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-[12.5px] font-bold",
                       loading
                         ? "cursor-wait bg-zinc-800 text-zinc-400"
                         : "bg-linear-to-b from-cyan-400 to-cyan-500 text-cyan-950 shadow-[0_0_0_1px_rgba(34,211,238,0.4),0_6px_16px_-8px_rgba(34,211,238,0.6)]",
@@ -337,13 +337,6 @@ function IconList() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" />
-    </svg>
-  );
-}
-function IconUser() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
     </svg>
   );
 }

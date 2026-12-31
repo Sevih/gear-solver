@@ -17,7 +17,7 @@ const IC_UPDATE = (
   </svg>
 );
 function Num({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={cx("font-mono tabular-nums leading-none", className)}>{children}</span>;
+  return <span className={cx("tabular-nums leading-none", className)}>{children}</span>;
 }
 
 // ── update card (compact column — all six states) ───────────────────────
@@ -63,10 +63,10 @@ export function UpdateCard({ status, onCheck, onInstall }: {
       style={{ background: "#101012", border: `1px solid ${cfg.border}`, boxShadow: cfg.glow }}
     >
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.11em] text-white/70">
+        <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/70">
           <span className="text-white/65">{IC_UPDATE}</span>Updates
         </span>
-        <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: cfg.tagColor }}>{cfg.tag}</span>
+        <span className="text-[12px] font-bold" style={{ color: cfg.tagColor }}>{cfg.tag}</span>
       </div>
 
       <div className="flex items-center gap-3">
@@ -74,10 +74,10 @@ export function UpdateCard({ status, onCheck, onInstall }: {
         <div className="flex min-w-0 flex-col gap-0.5">
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[13.5px] font-semibold leading-tight" style={{ color: cfg.titleColor }}>{cfg.title}</span>
-            {showNew && <span className="rounded-[5px] bg-cyan-400/15 px-1.5 py-px font-mono text-[8.5px] font-bold tracking-wider text-cyan-300">NEW</span>}
+            {showNew && <span className="rounded-[5px] bg-cyan-400/15 px-1.5 py-px text-[12px] font-bold text-cyan-300">NEW</span>}
           </div>
           {/* the manual reason is a sentence to read in full, not a status line */}
-          <span className={`${status.state === "manual" ? "" : "truncate "}text-[11px] text-zinc-400`}>{cfg.sub}</span>
+          <span className={`${status.state === "manual" ? "" : "truncate "}text-[12px] text-zinc-400`}>{cfg.sub}</span>
         </div>
       </div>
 
@@ -86,7 +86,7 @@ export function UpdateCard({ status, onCheck, onInstall }: {
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/8">
             <div className="h-full rounded-full bg-linear-to-r from-cyan-400 to-cyan-500 transition-[width] duration-200" style={{ width: `${status.progress}%` }} />
           </div>
-          <Num className="min-w-9 text-right text-[11px] font-semibold text-cyan-300">{status.progress}%</Num>
+          <Num className="min-w-9 text-right text-[12px] font-semibold text-cyan-300">{status.progress}%</Num>
         </div>
       )}
 
@@ -98,19 +98,19 @@ export function UpdateCard({ status, onCheck, onInstall }: {
           Install new version
         </button>
       ) : status.state === "error" ? (
-        <button onClick={onCheck} className="w-full rounded-lg border border-rose-400/40 bg-rose-500/10 py-2 text-[12px] font-semibold text-rose-300 hover:bg-rose-500/20">Retry</button>
+        <button onClick={onCheck} className="w-full rounded-lg border border-rose-400/40 bg-rose-500/10 py-2 text-[12.5px] font-semibold text-rose-300 hover:bg-rose-500/20">Retry</button>
       ) : status.state === "uptodate" || status.state === "manual" ? (
-        <button onClick={onCheck} className="w-full rounded-lg border border-white/10 bg-zinc-900 py-2 text-[12px] font-semibold text-zinc-400 hover:bg-zinc-800">Check again</button>
+        <button onClick={onCheck} className="w-full rounded-lg border border-white/10 bg-zinc-900 py-2 text-[12.5px] font-semibold text-zinc-400 hover:bg-zinc-800">Check again</button>
       ) : null}
 
       {/* app version (always) — the game data version is Settings › Data & updates' own line */}
       <div className="flex items-center justify-between border-t border-white/7 pt-2.5">
         <div className="flex flex-col gap-px">
-          <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/65">App</span>
-          <Num className="text-[11.5px] font-semibold text-zinc-300">v{status.appVersion}</Num>
+          <span className="text-[12px] font-bold text-white/65">App</span>
+          <Num className="text-[12.5px] font-semibold text-zinc-300">v{status.appVersion}</Num>
         </div>
       </div>
-      {status.state === "downloaded" && <span className="-mt-1 text-center text-[9.5px] text-zinc-400">Installing restarts the app</span>}
+      {status.state === "downloaded" && <span className="-mt-1 text-center text-[12px] text-zinc-400">Installing restarts the app</span>}
     </div>
   );
 }

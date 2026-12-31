@@ -1,4 +1,4 @@
-// Followed heroes (Settings › Heroes): a switch per base rarity, choices of
+// Followed heroes (Settings › Presets & heroes): a switch per base rarity, choices of
 // their own for the heroes set apart.
 import { describe, expect, it } from "vitest";
 import {

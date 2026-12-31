@@ -482,7 +482,7 @@ export function MemberRow({
           )}
         </div>
       ) : noBuildReason ? (
-        <span className="min-w-0 flex-1 text-[11.5px] text-amber-200/85"><b className="font-semibold">No build</b>{` — ${noBuildReason}`}{idle && <span className="block text-zinc-400">{idle}</span>}</span>
+        <span className="min-w-0 flex-1 text-[12.5px] text-amber-200/85"><b className="font-semibold">No build</b>{` — ${noBuildReason}`}{idle && <span className="block text-zinc-400">{idle}</span>}</span>
       ) : (
         <span className="min-w-0 flex-1 text-[12.5px] text-zinc-400">{idle ?? "No build yet — Optimize →, then Use for team on a result."}</span>
       )}

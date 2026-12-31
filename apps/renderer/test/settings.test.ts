@@ -99,6 +99,7 @@ describe("clampSetting", () => {
     expect(clampSetting("settingsPane", "nope" as never)).toBe("setup");
     expect(clampSetting("settingsPane", "data")).toBe("data");
     expect(clampSetting("settingsPane", "debug" as never)).toBe("advanced");
+    expect(clampSetting("settingsPane", "heroes" as never)).toBe("presets");
     expect(clampSetting("heatmap", false)).toBe(false);
   });
 });

@@ -218,8 +218,8 @@ export function App() {
   const [wizardOpen, setWizardOpen] = useState(!onboardingDone);
   // The pane a given opener asks for (the first-capture steps' Setup link, the
   // header's update badge); null = the last pane visited.
-  const [settingsOpenOn, setSettingsOpenOn] = useState<SettingsPane | null>(null);
-  const openSettings = (pane: SettingsPane | null) => { setSettingsOpenOn(pane); setWizardOpen(true); };
+  const [settingsOpenOn, setSettingsOpenOn] = useState<SettingsPane | "heroes" | null>(null);
+  const openSettings = (pane: SettingsPane | "heroes" | null) => { setSettingsOpenOn(pane); setWizardOpen(true); };
   // App update status, polled whatever the tab: the header badge and the
   // update center of Settings › Data & updates both read it.
   const appUpdate = useAppUpdate(APP_VERSION);
@@ -258,7 +258,7 @@ export function App() {
   const [resultRows, setResultRows] = useSetting("resultRows");
   // Teams: the teams sent into the Chaos Rift kept under their boss.
   const [keepRiftTeams, setKeepRiftTeams] = useSetting("keepRiftTeams");
-  // Heroes followed in Heroes › Progress — edited in Settings › Heroes.
+  // Heroes followed in Heroes › Progress — edited in Settings › Presets & heroes.
   const [trackedHeroes, setTrackedHeroes] = usePersistedState<TrackedHeroes>(TRACKED_HEROES_KEY, ALL_TRACKED, TRACKED_HEROES_CODEC);
   const [heroGoals, setHeroGoals] = usePersistedState<HeroGoals>(HERO_GOALS_KEY, NO_GOALS, HERO_GOALS_CODEC);
   // Presets screen: loss (percent) past which an associated hero's line turns
