@@ -62,7 +62,7 @@ export function RiftPlan({ table, state, uses: runUses = null, mode, game, heroe
   const tabs = depths && (
     <div role="group" aria-label="Rift or Depths" className="flex h-7 items-center gap-0.5 rounded-lg border border-white/10 bg-white/4 p-0.5">
       {(["rift", "depths"] as const).map((k) => (
-        <button key={k} type="button" aria-pressed={k === kind} onClick={() => setTab(k)} className={cx("h-full rounded px-3 text-[11.5px]", k === kind ? "bg-cyan-400/18 text-cyan-100" : "text-zinc-400 hover:text-zinc-200")}>{KIND_NAME[k]}</button>
+        <button key={k} type="button" aria-pressed={k === kind} onClick={() => setTab(k)} className={cx("h-full rounded px-3 text-[12.5px]", k === kind ? "bg-cyan-400/18 text-cyan-100" : "text-zinc-400 hover:text-zinc-200")}>{KIND_NAME[k]}</button>
       ))}
     </div>
   );
@@ -71,7 +71,7 @@ export function RiftPlan({ table, state, uses: runUses = null, mode, game, heroe
       <>
         <Frame>
           {tabs && <div className="flex">{tabs}</div>}
-          <p className="text-[11.5px] text-zinc-400">
+          <p className="text-[12.5px] text-zinc-400">
             {!draw
               ? "The bosses of your current Rift show here once the capture plugin is up to date (Settings › Setup) and the game has reached the lobby."
               : "The game data doesn't have this Rift's bosses yet: update it in Settings › Data."}
@@ -118,25 +118,25 @@ export function RiftPlan({ table, state, uses: runUses = null, mode, game, heroe
         <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="font-display text-[14px] font-semibold text-white">Rift plan</h3>
           {tabs}
-          <span className="text-[11.5px] text-zinc-400">
+          <span className="text-[12.5px] text-zinc-400">
             {run
               ? run.wave > lastWave ? "Every wave cleared" : `In progress: tier ${run.tier}, wave ${run.wave}`
               : kind === "depths" ? "Open"
               : `${entries.left > 0 ? `${entries.left} entr${entries.left === 1 ? "y" : "ies"} left today` : "No entry left today"}${entries.buy > 0 ? ` · ${entries.buy} more for ${table.entries.price} Ether` : ""}`}
             {!depths && ` · Depths ${Math.min(state.gauge, table.depthsGauge)}/${table.depthsGauge} (1 per wave cleared)`}
           </span>
-          <label className="ml-auto flex items-center gap-1.5 text-[11.5px] text-zinc-400">
+          <label className="ml-auto flex items-center gap-1.5 text-[12.5px] text-zinc-400">
             Rewards at
-            <select value={tier} onChange={(e) => setOther({ at, tier: Number(e.target.value) })} aria-label="Tier" className="h-7 rounded-md border border-white/8 bg-bg-elev-2 px-1.5 text-[11.5px] text-white">
+            <select value={tier} onChange={(e) => setOther({ at, tier: Number(e.target.value) })} aria-label="Tier" className="h-7 rounded-md border border-white/8 bg-bg-elev-2 px-1.5 text-[12.5px] text-white">
               {Object.entries(table.tiers).map(([t, rate]) => <option key={t} value={t}>{`Tier ${t} · ${rate / 10}%${run && Number(t) === current ? " (current)" : ""}`}</option>)}
             </select>
           </label>
           <CyanButton size="sm" onClick={suggest} disabled={ahead.length === 0}>Suggest</CyanButton>
           <GhostButton onClick={() => save({ picks: {} })} disabled={Object.keys(plan.picks).length === 0}>Clear</GhostButton>
         </div>
-        {nothing && <p className="text-[11.5px] text-amber-200/90">No team can enter one of these fights yet: place teams at these bosses, with the elements they ask for{uses && " and heroes who can still enter"}.</p>}
+        {nothing && <p className="text-[12.5px] text-amber-200/90">No team can enter one of these fights yet: place teams at these bosses, with the elements they ask for{uses && " and heroes who can still enter"}.</p>}
         {uses && !uses.complete && (
-          <p role="status" className="text-[11.5px] text-amber-200/90">
+          <p role="status" className="text-[12.5px] text-amber-200/90">
             {`The hero counts are incomplete: ${usesDoubt(uses)}. A hero marked « ?/${uses.max} » or « 1+/${uses.max} » may have played more.${uses.unseen ? " Every team is seen with the capture plugin up to date (Settings › Setup)." : ""}`}
           </p>
         )}
@@ -149,9 +149,9 @@ export function RiftPlan({ table, state, uses: runUses = null, mode, game, heroe
               key={wave} aria-label={`Wave ${wave}`} aria-current={at === "now" ? "step" : undefined}
               className={cx("flex min-w-0 flex-col gap-2 rounded-lg border p-2", at === "now" ? "border-violet-400/60 bg-violet-500/10" : "border-transparent", at === "cleared" && "opacity-55")}
             >
-              <h4 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-zinc-300">
+              <h4 className="flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-300">
                 {`Wave ${wave}`}{fights.length > 1 && <span className="font-normal normal-case tracking-normal text-zinc-400"> · one of {fights.length}</span>}
-                {at && <span className={cx("ml-auto rounded-full border px-2 py-px text-[10px] normal-case tracking-normal", STATUS_TONE[at])}>{STATUS_NAME[at]}</span>}
+                {at && <span className={cx("ml-auto rounded-full border px-2 py-px text-[12px] normal-case tracking-normal", STATUS_TONE[at])}>{STATUS_NAME[at]}</span>}
               </h4>
               {fights.map((f) => (
                 <Fight
@@ -185,8 +185,8 @@ export function RiftPlan({ table, state, uses: runUses = null, mode, game, heroe
                 <li key={uid} title={`${nameOf(uid)}: ${plan}`} className={cx("flex items-center gap-2 rounded-lg border px-2 py-1", over ? "border-rose-400/50 bg-rose-500/12" : "border-white/8 bg-black/20")}>
                   {h && <RiftHero uid={uid} uses={uses} tag={false} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={28} />}
                   <span className="flex flex-col">
-                    <span className="text-[11.5px] text-white">{nameOf(uid)} <span className={cx("font-mono tabular-nums", over ? "text-rose-200" : "text-zinc-400")}>{`${total}${uses && !uses.complete && total < table.heroUses ? "+" : ""}/${table.heroUses}`}</span></span>
-                    {over ? <span className="text-[10.5px] text-rose-200">too many waves</span> : uses && won(uid) > 0 ? <span className="text-[10.5px] text-zinc-400">{plan}</span> : at.includes(lastWave) && total < table.heroUses && <span className="text-[10.5px] text-zinc-400">{`kept for wave ${lastWave}`}</span>}
+                    <span className="text-[12.5px] text-white">{nameOf(uid)} <span className={cx("tabular-nums", over ? "text-rose-200" : "text-zinc-400")}>{`${total}${uses && !uses.complete && total < table.heroUses ? "+" : ""}/${table.heroUses}`}</span></span>
+                    {over ? <span className="text-[12px] text-rose-200">too many waves</span> : uses && won(uid) > 0 ? <span className="text-[12px] text-zinc-400">{plan}</span> : at.includes(lastWave) && total < table.heroUses && <span className="text-[12px] text-zinc-400">{`kept for wave ${lastWave}`}</span>}
                   </span>
                 </li>
               );
@@ -232,17 +232,17 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, use
     <div className={cx("flex flex-col gap-2 rounded-lg border bg-black/20 p-2.5", pick ? "border-cyan-400/45" : "border-white/8")}>
       <div className="flex items-start gap-2.5">
         <PlaceArt path={boss?.image ?? null} name={name} size={48} />
-        <div className="flex min-w-0 flex-col gap-0.5 text-[11px] text-zinc-400">
+        <div className="flex min-w-0 flex-col gap-0.5 text-[12px] text-zinc-400">
           <span className="flex min-w-0 items-center gap-1.5">
             {boss?.element && <ElementIcon element={boss.element} label={`${elementName(boss.element)} boss`} />}
-            <button type="button" onClick={onOpen} title="Open this boss's teams" className="truncate text-left text-[12.5px] font-semibold text-white hover:underline">{name}</button>
+            <button type="button" onClick={onOpen} title="Open this boss's teams" className="text-left leading-tight text-[12.5px] font-semibold text-white hover:underline">{name}</button>
           </span>
           {needs.length > 0 && (
             <span className="flex gap-1.5">
               {needs.map((n) => {
                 const what = `Needs ${n.count} ${elementName(n.element)} hero${n.count === 1 ? "" : "es"} in the team`;
                 return (
-                  <span key={n.element} role="img" aria-label={what} title={what} className="inline-flex items-center gap-1 rounded-md border border-white/12 bg-white/5 py-0.5 pl-1 pr-1.5 text-[12px] font-semibold tabular-nums text-white">
+                  <span key={n.element} role="img" aria-label={what} title={what} className="inline-flex items-center gap-1 rounded-md border border-white/12 bg-white/5 py-0.5 pl-1 pr-1.5 text-[12.5px] font-semibold tabular-nums text-white">
                     <ElementIcon element={n.element} />{n.count}
                   </span>
                 );
@@ -251,10 +251,10 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, use
           )}
         </div>
       </div>
-      <ul className="flex flex-col gap-0.5 text-[11px] leading-snug text-zinc-300">
-        {fight.effects === 0 ? <li className="text-zinc-500">No effect</li>
+      <ul className="flex flex-col gap-0.5 text-[12px] leading-snug text-zinc-300">
+        {fight.effects === 0 ? <li className="text-zinc-400">No effect</li>
           : drawn && drawn.length > 0 ? drawn.map((id) => <li key={id}>{table.effects[id]?.desc.en ?? `Effect ${id}`}</li>)
-          : <li className="text-zinc-500">{`${fight.effects} effect${fight.effects === 1 ? "" : "s"}, not drawn yet`}</li>}
+          : <li className="text-zinc-400">{`${fight.effects} effect${fight.effects === 1 ? "" : "s"}, not drawn yet`}</li>}
       </ul>
       <ul aria-label="Rewards" className="flex flex-wrap gap-1.5">
         <Reward icon="CM_Goods_Gold" count={atTier(table, tier, fight.gold)} name="gold" note="before your account's gold bonuses" />
@@ -266,7 +266,7 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, use
       </ul>
       <div role="group" aria-label={`Teams for ${name}`} className="flex flex-col gap-1">
         {teams.length === 0 ? (
-          <button type="button" onClick={onOpen} className="self-start text-[11px] text-cyan-200 hover:underline">No team yet: make one</button>
+          <button type="button" onClick={onOpen} className="self-start text-[12px] text-cyan-200 hover:underline">No team yet: make one</button>
         ) : teams.map((t) => {
           const on = t.id === pick;
           const missing = missingOf(t);
@@ -298,13 +298,13 @@ function Fight({ fight, table, tier, drawn, mode, game, heroes, teams, pick, use
                   {Array.from({ length: Math.max(0, free) }, (_, i) => <EmptyPlace key={i}>+</EmptyPlace>)}
                 </span>
                 {missing.map((n) => (
-                  <span key={n.element} className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-semibold tabular-nums text-rose-200">
+                  <span key={n.element} className="ml-auto inline-flex items-center gap-1 text-[12.5px] font-semibold tabular-nums text-rose-200">
                     <ElementIcon element={n.element} />{`${n.count} missing`}
                   </span>
                 ))}
               </span>
-              {spent.length > 0 && <span className="pt-0.5 text-[10.5px] font-semibold text-rose-200">Can't enter again in this Rift</span>}
-              {issues.map((i) => <span key={i} className="text-[10.5px] text-amber-200/90">{i}</span>)}
+              {spent.length > 0 && <span className="pt-0.5 text-[12px] font-semibold text-rose-200">Can't enter again in this Rift</span>}
+              {issues.map((i) => <span key={i} className="text-[12px] text-amber-200/90">{i}</span>)}
             </button>
           );
         })}
@@ -327,7 +327,7 @@ const TILE = "relative grid h-10 w-10 shrink-0 place-items-center rounded-md bg-
 function Reward({ icon, plate, count, name, note }: { icon: string | null; plate?: DesignRarity; count: number; name: string; note?: string }) {
   const what = `${num(count)} ${name === "gold" ? name : `× ${name}`}`;
   return (
-    <li title={`${what} (always given${note ? `, ${note}` : ""})`} aria-label={what} className="flex items-center gap-1 text-[12px] font-semibold tabular-nums text-white">
+    <li title={`${what} (always given${note ? `, ${note}` : ""})`} aria-label={what} className="flex items-center gap-1 text-[12.5px] font-semibold tabular-nums text-white">
       {icon ? (
         <>
           <span className={cx(TILE, !plate && "bg-white/5")} style={plate ? { backgroundImage: `url(/img/ui/bg/${raritySlotBg(plate)}.webp)` } : undefined}>
@@ -347,7 +347,7 @@ function GearDrops({ up }: { up: boolean }) {
     <li title={what} aria-label={what} className="flex items-center">
       <span className={cx(TILE, "bg-white/5", up && "ring-1 ring-emerald-400/60")}>
         <SlotIcon slot="reactor" size={28} />
-        {up && <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid h-4.5 w-4.5 place-items-center rounded-full bg-emerald-500 text-[10px] font-bold leading-none text-black">▲</span>}
+        {up && <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid h-4.5 w-4.5 place-items-center rounded-full bg-emerald-500 text-[12px] font-bold leading-none text-black">▲</span>}
       </span>
     </li>
   );
@@ -355,5 +355,5 @@ function GearDrops({ up }: { up: boolean }) {
 
 /** A place of a team no hero holds. */
 function EmptyPlace({ children }: { children: ReactNode }) {
-  return <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-dashed border-white/25 text-[14px] text-white/35">{children}</span>;
+  return <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-dashed border-white/25 text-[14px] text-white/65">{children}</span>;
 }

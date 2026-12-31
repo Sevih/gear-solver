@@ -121,12 +121,12 @@ describe("TeamsScreen — an imported lineup the game saved in part (R-242)", ()
 const ARENA = { id: "arena", name: "Arena", bosses: [], createdAt: 1 };
 
 describe("TeamsScreen — mode › boss › teams", () => {
-  it("the hub: the game modes with their art and live boss, the custom ones, + Custom mode", () => {
+  it("the hub: the game modes with their art and live boss, the custom ones, Custom mode", () => {
     stubStorage({}, [ARENA]);
     const wb = createTeam("WB 1", "a", 0, { mode: "world-boss", boss: "4086031" })!;
     const html = render([wb], GAME);
     expect(html).toContain('aria-label="Breadcrumb"');
-    const order = [">World Boss<", ">Dimensional Singularity<", ">Arena<", "+ Custom mode"].map((t) => html.indexOf(t));
+    const order = [">World Boss<", ">Dimensional Singularity<", ">Arena<", ">Custom mode<"].map((t) => html.indexOf(t));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain('src="/img/ui/guides/CM_Adventure_WorldBoss.webp"');
@@ -140,7 +140,7 @@ describe("TeamsScreen — mode › boss › teams", () => {
     stubStorage({});
     const html = render([], null);
     expect(html).toContain("arrive with a game data update");
-    expect(html).toContain("+ Custom mode");
+    expect(html).toContain(">Custom mode<");
   });
 
   it("a team without a place, or whose boss is gone, sits under Unsorted", () => {

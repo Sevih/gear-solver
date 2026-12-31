@@ -304,7 +304,7 @@ export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, hero
           <div className="flex flex-wrap items-center gap-3">
             <PlaceArt path={mode.icon} name={mode.name} size={40} />
             <h2 className="font-display text-[16px] font-semibold text-white">{mode.name}</h2>
-            <span className="text-[11.5px] text-zinc-400">
+            <span className="text-[12.5px] text-zinc-400">
               {`${teamCount(mode.id)} team${teamCount(mode.id) === 1 ? "" : "s"}`}
               {mode.bosses.length > 0 && ` · ${mode.bosses.filter((b) => teamCount(mode.id, b.id) > 0).length} of ${mode.bosses.length} boss${mode.bosses.length === 1 ? "" : "es"} with a team`}
             </span>
@@ -342,7 +342,7 @@ export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, hero
             {level === "teams" && <PlaceArt path={boss!.image} name={boss!.name} size={44} />}
             <div className="flex flex-col">
               <h2 className="font-display text-[15px] font-semibold text-white">{level === "mode" ? `Teams in ${mode!.name}` : headName}</h2>
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-[12px] text-zinc-400">
                 {level === "unsorted"
                   ? "Teams without a boss: imported from the game, made before game modes, or whose mode or boss is gone — open one and use Move to… in its header."
                   : `${listed.length} team${listed.length === 1 ? "" : "s"}${level === "teams" ? ` · ${mode!.name}` : ""}`}
@@ -356,7 +356,7 @@ export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, hero
                     type="button"
                     aria-pressed={view.compact === c}
                     onClick={() => { setUnfolded(new Set()); setView((v) => ({ ...v, compact: c })); }}
-                    className={cx("h-full rounded px-3 text-[11.5px]", view.compact === c ? "bg-cyan-400/18 text-cyan-100" : "text-zinc-400 hover:text-zinc-200")}
+                    className={cx("h-full rounded px-3 text-[12.5px]", view.compact === c ? "bg-cyan-400/18 text-cyan-100" : "text-zinc-400 hover:text-zinc-200")}
                   >{c ? "Compact" : "Normal"}</button>
                 ))}
               </div>
@@ -368,7 +368,7 @@ export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, hero
                     onChange={(e) => setDraftName(e.target.value)}
                     placeholder={newTeamName}
                     aria-label="New team name"
-                    className="h-8 w-56 rounded-md border border-white/8 bg-black/30 px-2 text-[11.5px] text-white placeholder:text-white/45 focus:border-cyan-400/40 focus:outline-none"
+                    className="h-8 w-56 rounded-md border border-white/8 bg-black/30 px-2 text-[12.5px] text-white placeholder:text-white/65 focus:border-cyan-400/40 focus:outline-none"
                   />
                   <CyanButton type="submit">+ New team</CyanButton>
                 </form>
@@ -378,7 +378,7 @@ export function TeamsScreen({ loose, inventory, game, teams, onTeamsChange, hero
 
           {level === "teams" && worldBossPlan}
           {listed.length === 0 ? (
-            <p className="text-[11.5px] italic text-zinc-400">{level === "mode" ? "No team kept in the mode itself — name one above, or open a boss." : "No team for this boss yet — name one above."}</p>
+            <p className="text-[12.5px] text-zinc-400">{level === "mode" ? "No team kept in the mode itself — name one above, or open a boss." : "No team for this boss yet — name one above."}</p>
           ) : listed.map((team) => {
             const lacks = missing(team), isDraft = drafts.isDraft(team.id);
             const blocked = draftBlock(isDraft, lacks);
@@ -443,7 +443,7 @@ function DeleteButton({ label, confirmLabel, title, onConfirm, className }: { la
       onBlur={() => setArmed(false)}
       title={armed ? `Click again: ${title.charAt(0).toLowerCase()}${title.slice(1)}` : title}
       className={cx(
-        "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
+        "inline-flex h-7 items-center rounded-md border px-2 text-[12px] transition-colors",
         armed ? "border-rose-400/50 bg-rose-500/15 text-rose-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-rose-300",
         className,
       )}

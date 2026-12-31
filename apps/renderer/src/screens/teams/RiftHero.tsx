@@ -25,7 +25,7 @@ export function UsesTag({ uid, uses, className }: { uid: string; uses: HeroUses;
     <span
       title={`${usesText(uses, uid)} waves won in this Rift${n >= uses.max ? ": can't enter again before the next one" : uses.complete ? "" : `, maybe more: ${usesDoubt(uses)}`}`}
       className={cx(
-        "rounded border px-1 font-mono text-[10.5px] font-semibold leading-[14px] tabular-nums",
+        "rounded border px-1 text-[12px] font-semibold leading-[14px] tabular-nums",
         n >= uses.max ? "border-rose-300/60 bg-rose-950 text-rose-100" : n > 0 || !uses.complete ? "border-amber-300/60 bg-amber-950 text-amber-100" : "border-white/20 bg-zinc-900 text-zinc-300",
         className,
       )}

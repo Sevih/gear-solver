@@ -63,8 +63,8 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, harde
     const use = () => { if (r.team) { setConfirm(null); onUse(r.team); } };
     return (
       <li key={r.player} className={cx("flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/6 bg-black/20 px-2 py-1", (isHidden || r.unusual) && "opacity-60 hover:opacity-100")}>
-        <span className="w-8 text-right font-mono text-[12px] tabular-nums text-zinc-300">{r.rank != null ? `#${r.rank}` : "–"}</span>
-        <span className="w-24 text-right font-mono text-[12.5px] tabular-nums text-white">{num(r.damage)}</span>
+        <span className="w-8 text-right text-[12.5px] tabular-nums text-zinc-300">{r.rank != null ? `#${r.rank}` : "–"}</span>
+        <span className="w-24 text-right text-[12.5px] tabular-nums text-white">{num(r.damage)}</span>
         <span className="grid place-items-center" style={{ width: FACE, height: FACE }} title={r.favorite ? `Profile hero: ${nameOf(r.favorite)}` : undefined}>
           {r.favorite > 0 && <CharacterPortrait charId={r.favorite} name={nameOf(r.favorite)} size={FACE} />}
         </span>
@@ -79,13 +79,13 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, harde
                 ))}
               </span>
             ))}
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[12px] text-zinc-400">
               {`opened ${when(r.team.at)}`}{r.team.damage !== r.damage && ` at ${num(r.team.damage)}`}
             </span>
           </span>
-        ) : <span className="border-l border-white/10 pl-3 text-[11.5px] text-zinc-500">open this player in the game</span>}
-        {r.unusual && <span className="text-[11.5px] text-amber-200">{`${r.team ? "Unusual team" : "Unusual"}: ${r.unusual}`}</span>}
-        <span className="ml-auto flex items-center gap-1.5 text-[11.5px] text-amber-100">
+        ) : <span className="border-l border-white/10 pl-3 text-[12.5px] text-zinc-400">open this player in the game</span>}
+        {r.unusual && <span className="text-[12.5px] text-amber-200">{`${r.team ? "Unusual team" : "Unusual"}: ${r.unusual}`}</span>}
+        <span className="ml-auto flex items-center gap-1.5 text-[12.5px] text-amber-100">
           {warning ? (
             <>
               {warning}
@@ -123,12 +123,12 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, harde
 
   return (
     <div role="region" aria-label="Ranked team" className="flex w-0 min-w-full flex-col gap-1.5 rounded-lg border border-cyan-400/25 bg-black/25 p-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-zinc-400">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-zinc-400">
         <span className="font-display text-[13px] font-semibold text-white">Ranked team</span>
         <span role="group" aria-label="Ranking" className="flex gap-1">
           {(["global", "server"] as const).map((s) => (
             <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)}
-              className={cx("h-6 rounded-md border px-2 text-[11.5px]", scope === s ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-100" : "border-white/8 text-zinc-300 hover:text-white")}>
+              className={cx("h-6 rounded-md border px-2 text-[12.5px]", scope === s ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-100" : "border-white/8 text-zinc-300 hover:text-white")}>
               {s === "global" ? "Global" : "Server"}
             </button>
           ))}
@@ -139,25 +139,25 @@ export function RankedPanel({ ranking, teams, roster, parts, nameOf, game, harde
       {rows.top.length > 0 && <ol className="flex flex-col gap-1">{rows.top.map((r) => line(r))}</ol>}
       {rows.opened.length > 0 && (
         <>
-          <span className="text-[11.5px] text-zinc-400">Also opened in the game</span>
+          <span className="text-[12.5px] text-zinc-400">Also opened in the game</span>
           <ul className="flex flex-col gap-1">{rows.opened.map((r) => line(r))}</ul>
         </>
       )}
       {rows.unusual.length > 0 && (
         <>
-          <span className="text-[11.5px] text-zinc-400">Worth a second look</span>
+          <span className="text-[12.5px] text-zinc-400">Worth a second look</span>
           <ul className="flex flex-col gap-1">{rows.unusual.map((r) => line(r))}</ul>
         </>
       )}
       {hidden.length > 0 && (
-        <button type="button" aria-expanded={showHidden} onClick={() => setShowHidden(!showHidden)} className="self-start text-[11.5px] text-zinc-400 underline-offset-2 hover:text-white hover:underline">
+        <button type="button" aria-expanded={showHidden} onClick={() => setShowHidden(!showHidden)} className="self-start text-[12.5px] text-zinc-400 underline-offset-2 hover:text-white hover:underline">
           {`${hidden.length} hidden`}
         </button>
       )}
       {showHidden && hidden.length > 0 && (
         <>
           {rows.hidden.length > 0 && <ul className="flex flex-col gap-1">{rows.hidden.map((r) => line(r, true))}</ul>}
-          <span className="flex items-center gap-2 text-[11.5px] text-zinc-400">
+          <span className="flex items-center gap-2 text-[12.5px] text-zinc-400">
             {hidden.length > rows.hidden.length && `${hidden.length - rows.hidden.length} not in this ranking`}
             <GhostButton className={SMALL} onClick={() => { setHidden([]); setShowHidden(false); }}>Show all again</GhostButton>
           </span>

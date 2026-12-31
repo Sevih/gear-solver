@@ -59,7 +59,7 @@ function PlayedBadge({ team }: { team: Team }) {
   return (
     <span
       title={`${played.won ? "Won" : "Played"} in the Chaos Rift, last on ${new Date(played.at).toLocaleString()}. Kept with the gear its heroes wore when Gear Solver read the fight.`}
-      className={cx("rounded-full border px-1.5 text-[10.5px]", played.won ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200" : "border-white/12 bg-white/5 text-zinc-300")}
+      className={cx("rounded-full border px-1.5 text-[12px]", played.won ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200" : "border-white/12 bg-white/5 text-zinc-300")}
     >{played.won ? "Won" : "Played"}</span>
   );
 }
@@ -98,7 +98,7 @@ function TeamActions({ loose, team, inventory, game, nameOf, building, buildBloc
           onClick={onCancelBuild}
           disabled={building.stopping || !onCancelBuild}
           title="Stop now — the builds retained so far stay, the member being solved and those not reached keep their previous build"
-          className="inline-flex h-7 items-center rounded-md border border-rose-400/40 bg-rose-500/12 px-2.5 text-[11.5px] text-rose-100 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-7 items-center rounded-md border border-rose-400/40 bg-rose-500/12 px-2.5 text-[12.5px] text-rose-100 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
         >{building.stopping ? "Stopping…" : "Cancel"}</button>
       ) : onBuild && (
         <button
@@ -106,16 +106,16 @@ function TeamActions({ loose, team, inventory, game, nameOf, building, buildBloc
           onClick={onBuild}
           disabled={buildBlocked != null}
           title={buildBlocked ?? "Rebuild every member in team order — each one solved with their own filters and mode, on everything but the never-use pieces and the builds just retained by the members before; the best result becomes their build"}
-          className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[11.5px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[12.5px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
         >Build team</button>
       )}
-      {showSkipped && skipped.length > 0 && <span className="text-[11px] text-zinc-400">{`Leaves out ${skipped.join(" · ")}`}</span>}
+      {showSkipped && skipped.length > 0 && <span className="text-[12px] text-zinc-400">{`Leaves out ${skipped.join(" · ")}`}</span>}
       <button
         type="button"
         onClick={queue}
         disabled={plan.entries.length === 0 || !onAddToWorklist || blocked != null}
         title={blocked ?? `Queue one Worklist entry per member with a build that isn't stale — each replaces the entry its hero already has.${skipped.length > 0 ? ` Left out: ${skipped.join(" · ")}.` : ""}`}
-        className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2.5 text-[11.5px] font-medium text-white transition-colors hover:bg-white/6 disabled:cursor-not-allowed disabled:text-white/45 disabled:hover:bg-white/3"
+        className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2.5 text-[12.5px] font-medium text-white transition-colors hover:bg-white/6 disabled:cursor-not-allowed disabled:text-white/65 disabled:hover:bg-white/3"
       >{`+ Worklist${plan.entries.length > 0 ? ` (${plan.entries.length})` : ""}`}</button>
     </>
   );
@@ -157,7 +157,7 @@ export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, 
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0 text-zinc-400"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
         <span className="truncate font-display text-[13px] font-semibold text-white">{team.name}</span>
         <PlayedBadge team={team} />
-        <span className="font-mono text-[11px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
+        <span className="text-[12px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
       </button>
       <div className="flex items-center gap-1">
         {team.members.map((m) => {
@@ -167,7 +167,7 @@ export function TeamLine({ team, game, inventory, heroes, pieceByUid, building, 
             : <div key={m.heroUid} className="h-[26px] w-[26px] rounded-md border border-dashed border-white/12" />;
         })}
       </div>
-      <span className={cx("text-[11px]", stale > 0 ? "text-amber-200" : solving >= 0 ? "text-cyan-200" : "text-zinc-400")}>{summary}</span>
+      <span className={cx("text-[12px]", stale > 0 ? "text-amber-200" : solving >= 0 ? "text-cyan-200" : "text-zinc-400")}>{summary}</span>
       <div className="ml-auto flex items-center gap-1.5">
         <TeamActions loose={loose} team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped={false} />
       </div>
@@ -180,7 +180,7 @@ function MoveToPicker({ team, targets, refusal, onMoveTo }: { team: Team; target
   const groups = [...new Set(targets.map((t) => t.group))];
   const current = targets.findIndex((t) => samePlace(t.place, team.place));
   return (
-    <label className="relative inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[11px] text-zinc-300 hover:bg-white/6" title="Move this team to another mode or boss">
+    <label className="relative inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[12px] text-zinc-300 hover:bg-white/6" title="Move this team to another mode or boss">
       Move to…
       <select
         aria-label="Move this team to"
@@ -277,19 +277,19 @@ export function TeamCard({
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") setDraft(null); }}
               aria-label="Team name"
-              className="h-7 w-64 rounded-md border border-white/8 bg-black/30 px-1.5 text-[12px] text-white focus:border-cyan-400/40 focus:outline-none"
+              className="h-7 w-64 rounded-md border border-white/8 bg-black/30 px-1.5 text-[12.5px] text-white focus:border-cyan-400/40 focus:outline-none"
             />
-            <button type="submit" disabled={!valid} className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40">Save</button>
-            <button type="button" onClick={() => setDraft(null)} className="px-1 text-[11px] text-zinc-400 hover:text-zinc-200">Cancel</button>
+            <button type="submit" disabled={!valid} className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[12px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40">Save</button>
+            <button type="button" onClick={() => setDraft(null)} className="px-1 text-[12px] text-zinc-400 hover:text-zinc-200">Cancel</button>
           </form>
         ) : (
           <>
             <span className="font-display text-[13px] font-semibold text-white">{team.name}</span>
             <PlayedBadge team={team} />
-            <button type="button" onClick={() => setDraft(team.name)} title={`Rename (${TEAM_NAME_MAX} characters max)`} className="text-[11px] text-zinc-400 hover:text-zinc-200">Rename</button>
+            <button type="button" onClick={() => setDraft(team.name)} title={`Rename (${TEAM_NAME_MAX} characters max)`} className="text-[12px] text-zinc-400 hover:text-zinc-200">Rename</button>
           </>
         )}
-        <span className="font-mono text-[11px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
+        <span className="text-[12px] tabular-nums text-zinc-400">{`${team.members.length}/${TEAM_MAX_MEMBERS}`}</span>
         {onMoveTo && <MoveToPicker team={team} targets={targets} refusal={moveRefusal} onMoveTo={onMoveTo} />}
         <div className="ml-auto flex items-center gap-1.5">
           <TeamActions loose={loose} team={team} inventory={inventory} game={game} nameOf={nameOf} building={building} buildBlocked={buildBlocked} blocked={blocked} onAddToWorklist={onAddToWorklist} onBuild={onBuild} onCancelBuild={onCancelBuild} showSkipped />
@@ -299,7 +299,7 @@ export function TeamCard({
             onBlur={() => setConfirmDelete(false)}
             title={confirmDelete ? "Click again to delete this team" : "Delete this team (its members' filters and builds go with it)"}
             className={cx(
-              "inline-flex h-7 items-center rounded-md border px-2 text-[11px] transition-colors",
+              "inline-flex h-7 items-center rounded-md border px-2 text-[12px] transition-colors",
               confirmDelete ? "border-rose-400/50 bg-rose-500/15 text-rose-200" : "border-white/8 bg-white/3 text-zinc-400 hover:text-rose-300",
             )}
           >{confirmDelete ? "Delete team?" : "Delete team"}</button>
@@ -308,7 +308,7 @@ export function TeamCard({
       {banner}
 
       <div className="flex flex-col gap-1.5">
-        {team.members.length === 0 && <span className="text-[11.5px] italic text-zinc-400">No hero yet — add the heroes of this fight, in the order you want them built.</span>}
+        {team.members.length === 0 && <span className="text-[12.5px] text-zinc-400">No hero yet — add the heroes of this fight, in the order you want them built.</span>}
         {team.members.map((m, i) => (
           <MemberRow
             key={m.heroUid}
@@ -344,10 +344,10 @@ export function TeamCard({
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-[11px] uppercase tracking-wider text-zinc-400">+ Add hero</span>
+        <span className="text-[12px] text-zinc-400">+ Add hero</span>
         <div className="w-56" title={full ? `A team holds ${TEAM_MAX_MEMBERS} heroes at most` : undefined}>
           {full ? (
-            <div className="rounded-md border border-white/6 bg-black/20 px-2 py-1 text-[11.5px] italic text-white/45">{`Team full (${TEAM_MAX_MEMBERS} heroes)`}</div>
+            <div className="rounded-md border border-white/6 bg-black/20 px-2 py-1 text-[12.5px] text-white/65">{`Team full (${TEAM_MAX_MEMBERS} heroes)`}</div>
           ) : (
             <HeroPicker mode="single" heroes={roster} game={game} value={null} onChange={(uid) => { if (uid) onAddMember(uid); }} disabledUids={memberUids} disabledTitle="Already in this team" noteOf={uses ? (uid) => ({ text: usesText(uses, uid), crossed: uses.of(uid) >= uses.max }) : undefined} />
           )}
@@ -411,7 +411,7 @@ export function MemberRow({
   ].filter((s): s is string => !!s) : [];
   // The Talisman whose main stat an earlier member's Talisman carries.
   const mainTakenBy = staleness?.talismanMainTaken[0]?.byHeroUid ?? null;
-  const arrow = "grid h-5 w-5 place-items-center rounded border border-white/8 bg-white/3 text-[9px] text-zinc-300 hover:bg-white/6 disabled:cursor-not-allowed disabled:opacity-30";
+  const arrow = "grid h-5 w-5 place-items-center rounded border border-white/8 bg-white/3 text-[12px] text-zinc-300 hover:bg-white/6 disabled:cursor-not-allowed disabled:opacity-30";
 
   return (
     <div
@@ -431,7 +431,7 @@ export function MemberRow({
           title="Drag to reorder — the members are built in this order"
           aria-hidden
         >⠿</span>
-        <span className="w-4 text-center font-mono text-[12px] tabular-nums text-zinc-300">{index + 1}</span>
+        <span className="w-4 text-center text-[12.5px] tabular-nums text-zinc-300">{index + 1}</span>
         <div className="flex flex-col gap-0.5">
           <button type="button" className={arrow} disabled={index === 0} onClick={() => onMove(index - 1)} aria-label="Move up" title="Move up">▲</button>
           <button type="button" className={arrow} disabled={index === count - 1} onClick={() => onMove(index + 1)} aria-label="Move down" title="Move down">▼</button>
@@ -440,9 +440,9 @@ export function MemberRow({
       {tag}
       <div className="flex w-44 shrink-0 items-center gap-2">
         {hero ? <RiftHero uid={member.heroUid} uses={uses} charId={hero.displayCharId} name={hero.name} cls={hero.cls} element={hero.element} size={32} /> : <div className="h-8 w-8 rounded-md border border-dashed border-white/12" />}
-        <span className="truncate text-[12px] font-medium text-white">{hero?.name ?? "Not in the roster"}</span>
+        <span className="truncate text-[12.5px] font-medium text-white">{hero?.name ?? "Not in the roster"}</span>
       </div>
-      {solving && <span className="shrink-0 animate-pulse text-[10.5px] uppercase tracking-wider text-cyan-300/80">Solving…</span>}
+      {solving && <span className="shrink-0 animate-pulse text-[12px] text-cyan-300/80">Solving…</span>}
 
       {build ? (
         <div className="flex min-w-70 flex-1 flex-wrap items-center gap-3">
@@ -466,25 +466,25 @@ export function MemberRow({
                 </div>
               );
           }} />
-          <div className="flex flex-col text-[11px] leading-tight">
-            <span className="font-mono tabular-nums text-white">{build.cp != null ? `${num(Math.round(build.cp))} CP` : "CP —"}</span>
+          <div className="flex flex-col text-[12px] leading-tight">
+            <span className="tabular-nums text-white">{build.cp != null ? `${num(Math.round(build.cp))} CP` : "CP —"}</span>
             <span className="text-zinc-400">{build.fromLineup ? "Saved lineup" : build.worn ? "Worn at import" : build.mode === "cp" ? "Solve CP" : "Solve Score"}{build.noGems && ", no gems"}</span>
           </div>
           {slotsMissing > 0 && (
-            <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[10.5px] text-amber-100" title="The game's save has no piece for these slots: the Worklist leaves what the hero wears there">
+            <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[12px] text-amber-100" title="The game's save has no piece for these slots: the Worklist leaves what the hero wears there">
               {`${slotsMissing} slot${slotsMissing === 1 ? "" : "s"} missing`}
             </span>
           )}
           {stale && (
-            <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[10.5px] text-amber-100" title="A stale build stays shown but isn't sent to the Worklist — Optimize → again to rebuild it">
-              <b className="font-semibold uppercase tracking-wider">Stale</b>{` — ${reasons.join(" · ")}`}
+            <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-[12px] text-amber-100" title="A stale build stays shown but isn't sent to the Worklist — Optimize → again to rebuild it">
+              <b className="font-semibold">Stale</b>{` — ${reasons.join(" · ")}`}
             </span>
           )}
         </div>
       ) : noBuildReason ? (
         <span className="min-w-0 flex-1 text-[11.5px] text-amber-200/85"><b className="font-semibold">No build</b>{` — ${noBuildReason}`}{idle && <span className="block text-zinc-400">{idle}</span>}</span>
       ) : (
-        <span className="min-w-0 flex-1 text-[11.5px] italic text-zinc-400">{idle ?? "No build yet — Optimize →, then Use for team on a result."}</span>
+        <span className="min-w-0 flex-1 text-[12.5px] text-zinc-400">{idle ?? "No build yet — Optimize →, then Use for team on a result."}</span>
       )}
 
       <div className="flex shrink-0 items-center gap-1.5">
@@ -500,13 +500,13 @@ export function MemberRow({
           onClick={onOptimize}
           disabled={!hero || blocked != null}
           title={blocked ?? "Open the Optimizer on this member, with their filters for this team"}
-          className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[11.5px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[12.5px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
         >Optimize →</button>
         <button
           type="button"
           onClick={onRemove}
           title="Remove from this team (their filters and build for it go with them)"
-          className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[11px] text-zinc-400 transition-colors hover:text-rose-300"
+          className="inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[12px] text-zinc-400 transition-colors hover:text-rose-300"
         >Remove</button>
       </div>
     </div>

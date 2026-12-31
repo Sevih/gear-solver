@@ -154,7 +154,7 @@ describe("on screen", () => {
     heroes: new Map(["a", "b", "c", "d", "e", "s1"].map((u) => [u, { name: `Hero ${u}`, displayCharId: 1, cls: null, element: null }])), roster: [], pieceByUid: new Map(), blankFilters: filters,
     now: Date.parse("2026-12-23T12:00:00Z"), teamBuild: null, reasons: {}, blockedOf: () => null, onOptimize: () => {},
   } as unknown as WorldBossPlanProps));
-  const rows = (h: string) => { const list = h.slice(h.indexOf('aria-label="Build order"')); return [...list.matchAll(/truncate text-\[12px\][^>]*>([^<]*)/g)].map((m) => m[1]); };
+  const rows = (h: string) => { const list = h.slice(h.indexOf('aria-label="Build order"')); return [...list.matchAll(/truncate text-\[12.5px\][^>]*>([^<]*)/g)].map((m) => m[1]); };
   it("one list, each hero with their team; no supporter in it", () => {
     const h = html(moveInOrder(imported(), "V", "e", 0));
     expect(rows(h)).toEqual(["Hero e", "Hero a", "Hero b", "Hero c", "Hero d"]);

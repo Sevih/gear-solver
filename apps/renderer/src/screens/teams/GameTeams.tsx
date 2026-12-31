@@ -30,7 +30,7 @@ interface GameTeamsProps {
   onImportLineup: (lineup: Lineup) => void;
 }
 
-const importButton = "inline-flex h-7 shrink-0 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[11.5px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40";
+const importButton = "inline-flex h-7 shrink-0 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[12.5px] text-cyan-100 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40";
 
 export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImportTeam, onImportLineup }: GameTeamsProps) {
   const inRoster = (uids: ReadonlyArray<string | null | undefined>) => uids.some((u) => u && heroes.has(u));
@@ -39,20 +39,22 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
     <>
       <section aria-label="In-game teams" className="flex flex-col gap-2 border-t border-white/7 pt-3">
         <h2 className="font-display text-[14px] font-semibold text-white">In-game teams</h2>
-        <p className="max-w-3xl text-[11.5px] text-zinc-400">
-          The teams of the game's preparation screen, each hero at their position. Import one to build it here: what each hero wears now comes as their build, Chaos pieces included. Nothing changes in the game.
+        <p className="text-[12.5px] text-zinc-400">
+          The teams of the game's preparation screen. Import makes one here, with what each hero wears now; nothing changes in the game.
         </p>
         {shown.length === 0 ? (
-          <p className="text-[11.5px] italic text-zinc-400">No team read yet. They come with the game's login.</p>
+          <p className="text-[12.5px] text-zinc-400">No team read yet. They come with the game's login.</p>
         ) : (
-          <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))" }}>
+          <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))" }}>
             {shown.map((t) => (
               <div key={t.num} className="flex items-center gap-3 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5">
                 <Diamond uids={t.heroes} heroes={heroes} chain={null} />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <span className="max-w-full truncate text-[13px] font-semibold text-white" title={gameTeamName(t)}>{gameTeamName(t)}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-zinc-300">{t.cp > 0 ? `${num(t.cp)} CP` : "CP —"}</span>
+                  <span className="text-[12px] tabular-nums text-zinc-300">{t.cp > 0 ? `${num(t.cp)} CP` : "CP —"}</span>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
                   <button type="button" className={importButton} disabled={!inRoster(t.heroes)} onClick={() => onImportTeam(t)} title="Make a Gear Solver team of these heroes, with what they wear now">Import</button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -62,8 +64,8 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
 
       <section aria-label="Saved lineups" className="flex flex-col gap-2 border-t border-white/7 pt-3">
         <h2 className="font-display text-[14px] font-semibold text-white">Saved lineups</h2>
-        <p className="max-w-3xl text-[11.5px] text-zinc-400">
-          The lineups you saved in the game after a fight, with the pieces each hero wore. Import one to keep it under its boss, its pieces as the builds.
+        <p className="text-[12.5px] text-zinc-400">
+          Saved in the game after a fight, with the pieces each hero wore. Import keeps one under its boss.
         </p>
         {LINEUP_CONTENTS.map((c) => (
           <ContentLineups
@@ -102,11 +104,11 @@ function ContentLineups({ name, open, during, icon, lineups, inRoster, ...rest }
       <summary className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[12.5px] text-white">
         <PlaceArt path={icon} name={name} size={26} />
         <span className="font-semibold">{name}</span>
-        <span className="text-[11px] text-zinc-400">{rows.length > 0 ? `${rows.length} lineup${rows.length === 1 ? "" : "s"}` : "None read yet"}</span>
+        <span className="text-[12px] text-zinc-400">{rows.length > 0 ? `${rows.length} lineup${rows.length === 1 ? "" : "s"}` : "None read yet"}</span>
       </summary>
       <div className="flex flex-col gap-2 border-t border-white/7 px-3 py-2.5">
         {rows.length === 0 ? (
-          <p className="text-[11.5px] text-zinc-400">{`Open ${open} in the game${during ? ` (it only exists during ${during})` : ""}, with the capture plugin up to date (Settings › Setup): the lineups you saved there show here.`}</p>
+          <p className="text-[12.5px] text-zinc-400">{`Open ${open} in the game${during ? ` (it only exists during ${during})` : ""}, with the capture plugin up to date (Settings › Setup): the lineups you saved there show here.`}</p>
         ) : rows.map(({ lineup, boss }) => (
           <LineupRow key={lineup.id} lineup={lineup} boss={boss} canImport={inRoster(lineup.teams.flatMap((t) => t.heroes.map((h) => h?.uid)))} {...rest} />
         ))}
@@ -128,20 +130,20 @@ function LineupRow({ lineup, boss, canImport, game, heroes, pieceByUid, onImport
       <div className="flex flex-wrap items-center gap-3">
         <PlaceArt path={boss.image} name={boss.name} size={40} />
         <div className="flex w-56 min-w-0 flex-col">
-          <span className="truncate text-[12.5px] font-semibold text-white" title={boss.name}>{boss.name}</span>
-          <span className="text-[11px] text-zinc-400">
-            <span className="font-mono tabular-nums text-zinc-200">{num(lineup.damage)}</span> damage
+          <span className="text-[12.5px] font-semibold leading-tight text-white">{boss.name}</span>
+          <span className="text-[12px] text-zinc-400">
+            <span className="tabular-nums text-zinc-200">{num(lineup.damage)}</span> damage
             {lineup.savedAt && ` · ${lineup.savedAt.slice(0, 10)}`}
           </span>
         </div>
         {lineup.teams.map((t, i) => <Diamond key={i} uids={t.heroes.map((h) => h?.uid ?? null)} heroes={heroes} chain={t.chain} />)}
-        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5 text-[10.5px]">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5 text-[12px]">
           {counts.gone > 0 && <span className="rounded border border-rose-400/40 bg-rose-500/12 px-1.5 py-0.5 text-rose-100">{`${pieces(counts.gone)} no longer in your inventory`}</span>}
           {counts.other > 0 && <span className="rounded border border-amber-400/40 bg-amber-500/12 px-1.5 py-0.5 text-amber-100">{`${pieces(counts.other)} on another hero`}</span>}
           {counts.gone + counts.other === 0 && <span className="text-zinc-400">No piece gone or on another hero</span>}
           {missing > 0 && <span className="rounded border border-white/10 bg-white/4 px-1.5 py-0.5 text-zinc-300" title="The game's save has no piece for these slots">{`${missing} slot${missing === 1 ? "" : "s"} not in the save`}</span>}
         </div>
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex h-7 shrink-0 items-center rounded-md border border-white/8 bg-white/3 px-2.5 text-[11.5px] text-zinc-200 hover:bg-white/6">{open ? "Hide pieces" : "Show pieces"}</button>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex h-7 shrink-0 items-center rounded-md border border-white/8 bg-white/3 px-2.5 text-[12.5px] text-zinc-200 hover:bg-white/6">{open ? "Hide pieces" : "Show pieces"}</button>
         <button
           type="button"
           className={importButton}
@@ -174,7 +176,7 @@ function LineupRow({ lineup, boss, canImport, game, heroes, pieceByUid, onImport
               </div>
             );
           }} />
-          <span className="text-[11px] text-zinc-400">{ownersLine(h.gear.map((g) => lineupPieceState(g.uid, h.uid, pieceByUid)), heroes)}</span>
+          <span className="text-[12px] text-zinc-400">{ownersLine(h.gear.map((g) => lineupPieceState(g.uid, h.uid, pieceByUid)), heroes)}</span>
         </div>
       ))}
     </div>
@@ -200,7 +202,7 @@ function HeroName({ uid, heroes }: { uid: string; heroes: ReadonlyMap<string, Ga
   return (
     <div className="flex w-44 shrink-0 items-center gap-2">
       {h ? <CharacterPortrait charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={32} /> : <div className="h-8 w-8 rounded-md border border-dashed border-white/12" />}
-      <span className="truncate text-[12px] font-medium text-white">{h?.name ?? "Not in the roster"}</span>
+      <span className="text-[12.5px] font-medium leading-tight text-white">{h?.name ?? "Not in the roster"}</span>
     </div>
   );
 }
@@ -234,7 +236,7 @@ function Diamond({ uids, heroes, chain }: { uids: ReadonlyArray<string | null>; 
         return (
           <div key={i} data-position={i} style={AREA[i]} className="relative h-[30px] w-[30px] self-center" title={label}>
             {h ? <CharacterPortrait charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={30} /> : <div className={cx("h-[30px] w-[30px] rounded-md border border-dashed", uid ? "border-amber-400/40" : "border-white/12")} />}
-            {rank > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-3 w-3 place-items-center rounded-full bg-bg-app font-mono text-[8.5px] leading-none text-cyan-200">{rank}</span>}
+            {rank > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-bg-app text-[12px] leading-none text-cyan-200">{rank}</span>}
           </div>
         );
       })}
