@@ -20,7 +20,7 @@ export function SearchField({ value, onChange, autoFocus, className }: {
         onChange={(e) => onChange(e.target.value)}
         aria-label="Search the pieces"
         placeholder="Search: name, slot, rarity, stat…"
-        className="w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 pr-7 text-[12px] text-white placeholder:text-white/55 focus:border-cyan-400/40 focus:outline-none"
+        className="w-full rounded-md border border-white/10 bg-black/30 px-2.5 py-1.5 pr-7 text-[12.5px] text-white placeholder:text-white/65 focus:border-cyan-400/40 focus:outline-none"
       />
       {value && (
         <button

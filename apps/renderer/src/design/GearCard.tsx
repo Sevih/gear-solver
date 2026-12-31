@@ -68,10 +68,10 @@ function SubstatRow({ s, added = 0, transistone = 0 }: { s: UiPiece["subs"][numb
   // Ticks the Transistone potential added to the line's base (its own marker,
   // apart from the reforge split: the base above already includes them).
   const transistoneMark = transistone > 0 && (
-    <span className="shrink-0 text-[10px] text-violet-300" title={`Transistone: base tier ${base - transistone} → ${base}`}>T+{transistone}</span>
+    <span className="shrink-0 text-[12px] text-violet-300" title={`Transistone: base tier ${base - transistone} → ${base}`}>T+{transistone}</span>
   );
   return (
-    <div className={cx("flex items-center gap-2 font-mono text-[12px] tabular-nums", isMax ? "text-amber-300" : "text-white")}>
+    <div className={cx("flex items-center gap-2 text-[12.5px] tabular-nums", isMax ? "text-amber-300" : "text-white")}>
       <span className={cx("w-30 shrink-0", isMax ? "text-amber-300" : "text-white")}>
         LV {s.lv}
         {s.reforges > 0 && (
@@ -100,7 +100,7 @@ function GemPanel({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
           const sign = s.gem.value < 0 ? "-" : "+";
           const valueLabel = `${sign}${Math.abs(s.gem.value)}${s.gem.percent ? "%" : ""}`;
           return (
-            <div key={i} className="flex items-center gap-2 font-mono text-[12px] tabular-nums" title={`Gem Lv ${s.gem.level} · ${statLong(s.gem.stat)} ${valueLabel}`}>
+            <div key={i} className="flex items-center gap-2 text-[12.5px] tabular-nums" title={`Gem Lv ${s.gem.level} · ${statLong(s.gem.stat)} ${valueLabel}`}>
               <img src={`/img/items/TI_GEM_${s.gem.type}_${s.gem.level}.webp`} alt="" className="h-6.5 w-6.5 shrink-0 object-contain" />
               <span className="shrink-0 text-white/75">Lv {s.gem.level}</span>
               <span className="flex-1 text-white">{statLong(s.gem.stat)}</span>
@@ -109,7 +109,7 @@ function GemPanel({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
           );
         }
         return (
-          <div key={i} className="flex items-center gap-2 text-[12px] text-white/65" title={s.unlocked ? "Empty gem slot" : "Locked — unlocks at enhance +5"}>
+          <div key={i} className="flex items-center gap-2 text-[12.5px] text-white/65" title={s.unlocked ? "Empty gem slot" : "Locked — unlocks at enhance +5"}>
             <div className="grid h-6.5 w-6.5 shrink-0 place-items-center rounded-sm border border-dashed border-white/10 bg-white/2">
               {!s.unlocked && (
                 <svg viewBox="0 0 14 14" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.4}>
@@ -118,7 +118,7 @@ function GemPanel({ slots }: { slots: NonNullable<UiPiece["gemSlots"]> }) {
                 </svg>
               )}
             </div>
-            <span className="flex-1 italic">{s.unlocked ? "Empty" : "Locked"}</span>
+            <span className="flex-1">{s.unlocked ? "Empty" : "Locked"}</span>
           </div>
         );
       })}
@@ -137,8 +137,8 @@ function SetEffectRow({ tag, desc, combat, inTooltip = false }: {
   inTooltip?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-2 text-[11px]">
-      <span className="w-12 shrink-0 font-mono text-white/70">{tag}</span>
+    <div className="flex items-start gap-2 text-[12px]">
+      <span className="w-12 shrink-0 text-white/70">{tag}</span>
       {desc
         ? <span className="flex-1 text-white"><GameText text={desc} /><SetCombatBadge effects={combat} expanded={inTooltip} /></span>
         : combat?.length
@@ -155,7 +155,7 @@ const SUB_TONE_CLASS = { cyan: "text-cyan-300", violet: "text-violet-300", amber
 function CompactSubCell({ s, added = 0, transistone = 0 }: { s: UiPiece["subs"][number]; added?: number; transistone?: number }) {
   const sign = s.value.startsWith("-") ? "" : "+";
   return (
-    <div className="flex items-center gap-1.5 font-mono text-[12px] tabular-nums" title={compactSubTitle(s, added, transistone)}>
+    <div className="flex items-center gap-1.5 text-[12.5px] tabular-nums" title={compactSubTitle(s, added, transistone)}>
       <StatIcon stat={s.stat} size={16} className="shrink-0" title={null} />
       <span className={cx("font-semibold", SUB_TONE_CLASS[compactSubTone(s.lv, added, transistone)])}>{sign}{s.value}</span>
     </div>
@@ -210,7 +210,7 @@ function FromPresetsLine({ fromPresets, compact, dense = false, className }: { f
       className={cx(
         "truncate text-amber-200/85",
         dense ? "text-right" : compact ? "-mt-1" : "-mt-2",
-        compact ? "text-[10px]" : "text-[11px]",
+        compact ? "text-[12px]" : "text-[12px]",
         className,
       )}
       title={`Held by the in-game preset${fromPresets.length === 1 ? "" : "s"} ${names} — taking it changes ${fromPresets.length === 1 ? "that preset" : "those presets"}`}
@@ -226,7 +226,7 @@ function CompactQuality({ q, className }: { q: NonNullable<UiPiece["quality"]>; 
   const tone = QUALITY_TONE[q.tier];
   const title = `${tone.label} — ${QUALITY_HELP}${q.reachable != null ? `\n\n${QUALITY_REACHABLE_HELP}` : ""}`;
   return (
-    <div className={cx("font-mono text-[12px] tabular-nums", className)} title={title}>
+    <div className={cx("text-[12.5px] tabular-nums", className)} title={title}>
       <span className={cx("font-bold", tone.text)}>{q.current}/{q.max}</span>
       {q.reachable != null && <span className="ml-1.5 text-violet-300">→{q.reachable}</span>}
       <span className={cx("ml-1.5 font-semibold", tone.text)}>{qualityShortLabel(q.tier)}</span>
@@ -239,7 +239,7 @@ function CompactQuality({ q, className }: { q: NonNullable<UiPiece["quality"]>; 
  *  full wording in each title (the compact card, the dense one). */
 function CompactEffects({ effects, className }: { effects: UiPiece["effects"]; className?: string }) {
   return (
-    <div className={cx("flex items-center gap-2 overflow-hidden whitespace-nowrap font-mono text-[11px] leading-snug tabular-nums text-white", className)}>
+    <div className={cx("flex items-center gap-2 overflow-hidden whitespace-nowrap text-[12px] leading-snug tabular-nums text-white", className)}>
       {effects.map((e, i) => {
         const c = compactEffect(e);
         if (c.kind === "short") return (
@@ -342,7 +342,7 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
         <EquipmentIcon piece={piece.iconPiece} size={80} />
         <div className="min-w-0 flex-1">
           {showLabels && (
-            <div className="flex flex-col text-[11px] leading-tight">
+            <div className="flex flex-col text-[12px] leading-tight">
               <span style={{ color: rarity?.fg ?? "#e4e4e7" }} className="font-semibold">{rarity?.label ?? piece.rarity}</span>
               {/* slot and class on two spans: they wrap under each other
                *  rather than run into the wearer's portrait */}
@@ -359,7 +359,7 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
               {piece.main.map((m, i) => {
                 const label = m.name ?? statLong(m.stat);
                 return (
-                  <div key={i} className="flex items-center gap-1.5 font-mono text-[12px] tabular-nums">
+                  <div key={i} className="flex items-center gap-1.5 text-[12.5px] tabular-nums">
                     <StatIcon stat={m.stat} size={16} className="shrink-0" />
                     <span className="min-w-0 flex-1 truncate text-white" title={label}>{label}</span>
                     <span className="shrink-0 font-semibold text-white">{m.value}</span>
@@ -411,9 +411,9 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
         const tone = QUALITY_TONE[q.tier];
         return (
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <HoverHint className="font-semibold uppercase tracking-wider text-white" name="Quality" text={QUALITY_HELP} />
-              <span className="font-mono tabular-nums">
+            <div className="flex items-center justify-between text-[12px]">
+              <HoverHint className="font-semibold text-white" name="Quality" text={QUALITY_HELP} />
+              <span className="tabular-nums">
                 <span className={cx("font-bold", tone.text)}>{q.current}</span>
                 <span className="text-white/60"> / {q.max}</span>
                 {q.reachable != null && <span className="text-violet-300" title={QUALITY_REACHABLE_HELP}> → {q.reachable} reachable</span>}
@@ -433,15 +433,15 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
         <div className="pt-1">
           <div className="mb-2 flex items-center gap-2">
             {piece.effectIcon && <img src={`/img/ui/effect/${piece.effectIcon}.webp`} alt="" className="h-5 w-5 shrink-0" />}
-            <span className="font-mono text-[12px] font-semibold text-white">{piece.multiTierPassive.name ?? "Passive"}</span>
+            <span className="text-[12.5px] font-semibold text-white">{piece.multiTierPassive.name ?? "Passive"}</span>
           </div>
           <div className="space-y-2">
             {visiblePassiveTiers(piece.multiTierPassive.tiers).map((t, i) => {
               const eyebrow = t.unlockLevel <= 1 ? "Base" : `+${t.unlockLevel} · ${t.isAdd ? "additional" : "upgraded"}`;
               return (
                 <div key={i} className={cx("rounded-md border border-white/6 bg-black/25 px-3 py-2 transition-opacity", !t.active && "opacity-40")}>
-                  <div className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-white/70">{eyebrow}</div>
-                  <GameText text={t.desc} className="text-[11px] leading-snug text-white" />
+                  <div className="mb-1 text-[12px] font-semibold text-white/70">{eyebrow}</div>
+                  <GameText text={t.desc} className="text-[12px] leading-snug text-white" />
                 </div>
               );
             })}
@@ -450,7 +450,7 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
       ) : (
         <div className="space-y-1.5">
           {visiblePassiveTiers(piece.multiTierPassive.tiers).map((t, i) => (
-            <GameText key={i} text={t.desc} className={cx("block text-[11px] leading-snug text-white", !t.active && "opacity-40")} />
+            <GameText key={i} text={t.desc} className={cx("block text-[12px] leading-snug text-white", !t.active && "opacity-40")} />
           ))}
         </div>
       ))}
@@ -460,10 +460,10 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
         <div className="pt-1">
           <div className="mb-2 flex items-center gap-2">
             {piece.effectIcon && <img src={`/img/ui/effect/${piece.effectIcon}.webp`} alt="" className="h-5 w-5 shrink-0" />}
-            <span className="font-mono text-[12px] font-semibold text-white">{piece.passive.name ?? "Passive"}</span>
-            <span className="ml-auto rounded-sm border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">T{piece.bt}</span>
+            <span className="text-[12.5px] font-semibold text-white">{piece.passive.name ?? "Passive"}</span>
+            <span className="ml-auto rounded-sm border border-white/10 px-1.5 py-0.5 text-[12px] text-white">T{piece.bt}</span>
           </div>
-          <p className="rounded-md border border-white/6 bg-black/25 px-3 py-2 text-[11px] leading-snug text-white">
+          <p className="rounded-md border border-white/6 bg-black/25 px-3 py-2 text-[12px] leading-snug text-white">
             <GameText text={piece.passive.text} />
           </p>
         </div>
@@ -478,7 +478,7 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
               : piece.effectIcon
                 ? <img src={`/img/ui/effect/${piece.effectIcon}.webp`} alt="" className="h-5 w-5 shrink-0" />
                 : null}
-            <span className="font-mono text-[12px] font-semibold text-white">{setEntry.name ?? "Set"}</span>
+            <span className="text-[12.5px] font-semibold text-white">{setEntry.name ?? "Set"}</span>
           </div>
           <div className="space-y-1 rounded-md border border-white/6 bg-black/25 px-3 py-2">
             <SetEffectRow tag="2-pc" desc={setEntry.level.p2_desc} combat={setEntry.level.combatEffects?.p2} inTooltip={inTooltip} />
@@ -490,8 +490,8 @@ function FullBody({ piece, game, equippedChar = null, onOptimizeWearer, fromPres
       {/* Singularity active effect (ascended pieces) */}
       {!dense && showEffects && (
         <div className="pt-1">
-          <div className="mb-2 text-[11px] font-semibold text-amber-200">Active Effect at +15 Enhancement</div>
-          <div className="space-y-1.5 text-[11px] leading-snug text-white">
+          <div className="mb-2 text-[12px] font-semibold text-amber-200">Active Effect at +15 Enhancement</div>
+          <div className="space-y-1.5 text-[12px] leading-snug text-white">
             {piece.effects.map((e, i) => {
               if (e.desc) return <GameText key={i} text={e.desc} className="block wrap-break-word" />;
               const sign = e.value.startsWith("-") ? "" : "+";
@@ -526,7 +526,7 @@ function CompactBody({ piece, game, equippedChar = null, fromPresets, projection
       <div className="flex items-start gap-1.5 max-[1400px]:gap-1">
         {piece.locked && <img src="/img/ui/inven/CT_Slot_Lock.webp" alt="Locked" title="Locked in-game" className="mt-0.5 h-4 w-4 shrink-0" />}
         <span
-          className="block min-w-0 flex-1 font-display text-[15px] font-semibold leading-tight wrap-break-word max-[1400px]:text-[12px]"
+          className="block min-w-0 flex-1 font-display text-[15px] font-semibold leading-tight wrap-break-word max-[1400px]:text-[12.5px]"
           style={piece.singularity
             ? { background: SINGULARITY_GRADIENT_V, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }
             : { color: rarity?.fg ?? "#f4f4f5" }}
@@ -537,7 +537,7 @@ function CompactBody({ piece, game, equippedChar = null, fromPresets, projection
         {/* What the dropped equipment icon carried, on two right-aligned
          *  lines: the star count and the breakthrough (when any), then the
          *  enhance level (always). */}
-        {!piece.chaosLines && <span className="mt-0.5 flex shrink-0 flex-col items-end font-mono text-[11px] leading-4 tabular-nums text-white/75">
+        {!piece.chaosLines && <span className="mt-0.5 flex shrink-0 flex-col items-end text-[12px] leading-4 tabular-nums text-white/75">
           <span className="flex items-center gap-1">
             <span title="Stars">{piece.stars}★</span>
             {piece.bt > 0 && (
@@ -562,7 +562,7 @@ function CompactBody({ piece, game, equippedChar = null, fromPresets, projection
       {!isEE && piece.main.length > 0 && (
         <div className="flex items-center gap-3">
           {piece.main.map((m, i) => (
-            <div key={i} className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[13px] tabular-nums" title={m.name ?? statLong(m.stat)}>
+            <div key={i} className="flex min-w-0 flex-1 items-center gap-2 text-[13px] tabular-nums" title={m.name ?? statLong(m.stat)}>
               <StatIcon stat={m.stat} size={18} className="shrink-0" />
               <span className="ml-auto font-semibold text-white">{m.value}</span>
             </div>
@@ -684,8 +684,8 @@ export function GearCardPanel({
             <path d="M5 7 H9 M7 5 V9" strokeLinecap="round" />
           </svg>
         </div>
-        <div className="mt-3 text-[12px] font-medium text-white">{emptyLabel}</div>
-        {emptyHint && <div className="mt-1 text-[11px] leading-snug text-white/70">{emptyHint}</div>}
+        <div className="mt-3 text-[12.5px] font-medium text-white">{emptyLabel}</div>
+        {emptyHint && <div className="mt-1 text-[12px] leading-snug text-white/70">{emptyHint}</div>}
       </aside>
     );
   }
@@ -702,7 +702,7 @@ export function GearCardPanel({
       title={excludeHint}
       aria-pressed={excluded ?? false}
       className={cx(
-        "flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+        "flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-1 text-[12px] font-medium transition-colors",
         excluded
           ? "border-rose-400/50 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
           : "border-white/10 bg-white/3 text-white/80 hover:bg-white/6",
@@ -729,10 +729,10 @@ export function GearCardPanel({
               ? `Open the Optimizer on ${equippedChar.name ?? `#${equippedChar.charId}`}, who wears this piece.`
               : "Nobody wears this piece."}
             className={cx(
-              "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
+              "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12.5px] font-medium transition-colors",
               equippedChar
                 ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25"
-                : "cursor-not-allowed border-white/6 bg-white/2 text-white/45",
+                : "cursor-not-allowed border-white/6 bg-white/2 text-white/65",
             )}
           >
             Optimize wearer →

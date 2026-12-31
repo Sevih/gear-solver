@@ -79,7 +79,7 @@ describe("GearScreen", () => {
   it("Scrap: the link naming the built-ins, and why no card when the tables lack scrap prices", () => {
     const html = render(inventory, "scrap");
     expect(html).toContain(`>${SCRAP_5.name} + ${SCRAP_6.name} + ${SCRAP_NON_LEGENDARY.name} + ${SCRAP_TALISMAN_5.name} + ${SCRAP_TALISMAN_COPIES.name} + ${SCRAP_REACTOR_USELESS.name} + ${SCRAP_REACTOR_BETTER.name} + ${SCRAP_MODULE_COPIES.name}</button>`);
-    expect(html).toContain("The loaded game tables carry no scrap prices");
+    expect(html).toContain("The loaded game data has no scrap prices");
     for (const label of [">All<", ">Gear<", ">Special Gear<"]) expect(html).toContain(label);
   });
 });
@@ -159,9 +159,9 @@ describe("Scrap filters", () => {
     const html = render(inventory, "scrap", { "gs.inv.tab": JSON.stringify("special") });
     expect(html).toContain(`>1 · ${ruleLabel(SCRAP_TALISMAN_5.filters())}<span`);
     expect(html).not.toContain("3/3/3/X");
-    expect(html).toContain("TAL</button>");
-    expect(html).not.toContain("EE</button>");
-    expect(render(inventory, "pieces", { "gs.inv.tab": JSON.stringify("special") })).toContain("EE</button>");
+    expect(html).toContain("Talisman</button>");
+    expect(html).not.toContain("Exclusive</button>");
+    expect(render(inventory, "pieces", { "gs.inv.tab": JSON.stringify("special") })).toContain("Exclusive</button>");
   });
 
   it("an empty list says so and offers nothing", () => {

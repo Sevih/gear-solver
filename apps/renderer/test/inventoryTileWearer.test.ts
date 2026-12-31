@@ -17,14 +17,15 @@ const { GearTile } = await import("../src/screens/inventory/VirtualGearGrid.js")
 const { CharFace, markFaceMissing } = await import("../src/design/EquipmentIcon.js");
 
 const pieceOf = (slot: string, equippedBy: string | null) => ({
-  id: `p-${slot}`, slot, name: "Piece", locked: false, equippedBy,
+  id: `p-${slot}`, slot, name: "Piece", locked: false, equippedBy, stars: 6, enhance: 0, bt: 0, singularity: false, reforge: { n: 0, max: 9 },
+  main: [], subs: [], gemSlots: null, chaosLines: slot.startsWith("chaos") ? [] : null, chaos: null,
   iconPiece: { slot, rarity: "legendary", stars: 6, enhance: 0, bt: 0, singularity: false },
 }) as unknown as UiPiece;
 const ame = { uid: "h9", charId: 2000093, name: "Holy Night's Blessing Dianne" } as unknown as Character;
 
 const tile = (piece: UiPiece, equippedChar: Character | null, flags: { selected?: boolean; excluded?: boolean } = {}) =>
   renderToStaticMarkup(createElement(GearTile, { piece, equippedChar, active: false, onSelect: () => {}, ...flags })).replace(/&#x27;/g, "'");
-const E_BADGE = />E<\/span>/;
+const E_BADGE = />\s*E\s*<\/span>/;
 
 describe("Inventory tile — wearer", () => {
   it.each(["weapon", "boots", "exclusive", "talisman", "chaosReactor", "chaosModule"])(
@@ -83,33 +84,31 @@ describe("Wearer face — shape and missing image", () => {
   });
 });
 
-// Classes only (no layout engine): the 35 px face on the left, the tick and the
-// "never used" mark between it and the set icon, the lock lowered to clear the
-// face.
-describe("Tile layout — 35 px face on the left, tick beside it", () => {
-  const classesOf = (html: string, marker: string) => {
-    const at = html.indexOf(marker);
-    const open = html.lastIndexOf("<", at);
-    return /class="([^"]*)"/.exec(html.slice(open))?.[1]?.split(" ") ?? [];
-  };
-  const worn = () => pieceOf("weapon", "h9");
+describe("Tile: what tells the piece apart, written on it", () => {
+  const sword = { ...pieceOf("weapon", "h9"), enhance: 15, bt: 4, singularity: true, locked: true, classLimit: "Striker", setIcon: "Set_1", reforge: { n: 9, max: 9 },
+    main: [{ stat: "atk", label: "", value: "1380", percent: false, name: null }],
+    subs: [{ stat: "spd", value: "12", lv: 4, reforges: 2 }, { stat: "critRate", value: "9%", lv: 3, reforges: 0 }] } as unknown as UiPiece;
+  const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-  it("the face is 35 px, in the top-left corner", () => {
-    const html = tile(worn(), ame, { selected: true, excluded: true });
+  it("level, mains and substats read without a click", () => {
+    expect(text(tile(sword, ame))).toBe("+15 R9 T4 6★ 1380 12 9%");
+    expect(tile(sword, ame)).toContain('title="Speed 12, 2 from reforges"');
+  });
+
+  it("the face is 35 px; set, class, lock, tick and never-used mark share one line, none over the art", () => {
+    const html = tile(sword, ame, { selected: true, excluded: true });
     expect(html).toMatch(/faceicon\/FI_2000093\.webp"[^>]*style="width:35px;height:35px/);
-    expect(classesOf(html, "faceicon")).toEqual(expect.arrayContaining(["left-1", "top-0.5"]));
+    expect(html).toMatch(/Set_1[^]*IG_Turn_Class_Striker[^]*alt="Locked"[^]*title="Selected"[^]*title="Never used \(right-click to allow\)"/);
+    expect(html).not.toContain("absolute");
   });
 
-  it("the tick and the \"never used\" mark sit at the top between the face and the set icon, one box for both", () => {
-    const html = tile(worn(), ame, { excluded: true, selected: true });
-    const box = /<span class="([^"]*)"><span title="Selected"[^>]*>✓<\/span><span title="Never used \(right-click to allow\)"/.exec(html)?.[1]?.split(" ");
-    expect(box).toEqual(expect.arrayContaining(["absolute", "left-10", "w-7", "pointer-events-none"]));
-    expect(tile(worn(), ame, { selected: true })).not.toContain("Never used");
-    expect(tile(worn(), ame, { excluded: true })).not.toContain('title="Selected"');
-  });
-
-  it("the lock sits below the face (bottom-10)", () => {
-    const cls = classesOf(tile({ ...worn(), locked: true } as UiPiece, ame), 'alt="Locked"');
-    expect(cls).toContain("bottom-10");
+  it("a talisman: its main, its gems, and the slots still empty", () => {
+    const gem = { type: "ATK", level: 6, stat: "atk", percent: true, value: 3 };
+    const html = tile({ ...pieceOf("talisman", null), main: [{ stat: "atk", label: "", value: "15%", percent: true, name: null }],
+      gemSlots: [{ unlocked: true, gem }, { unlocked: true, gem: null }, { unlocked: false, gem: null }] } as unknown as UiPiece, null);
+    expect(html).toContain("TI_GEM_ATK_6.webp");
+    expect(html).toContain("Lv 6 · ");
+    expect(html).toContain('title="Empty gem slot"');
+    expect(html).toContain('title="Locked: opens at +5"');
   });
 });

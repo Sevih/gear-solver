@@ -129,7 +129,7 @@ describe("non-dense card (Gear › Pieces) unchanged", () => {
     expect(t).toContain("from preset Arena");
     expect(t).toContain("Active Effect at +15 Enhancement");
     expect(html).toMatch(BAR);
-    expect(html).toMatch(/<div class="truncate text-amber-200\/85 -mt-2 text-\[11px\]" title="Held by/);
+    expect(html).toMatch(/<div class="truncate text-amber-200\/85 -mt-2 text-\[12px\]" title="Held by/);
     expect(html).not.toContain("flex-col items-end");
   });
 

@@ -902,7 +902,7 @@ function Badge({ tone, title, children }: { tone: "rose" | "amber"; title: strin
 /** Hover help of a hero line's metrics. */
 const SCORE_TITLE = "Sum of the final stats weighted by this hero's Optimizer priority (the Optimizer's own score). \"—\" when no priority is set.";
 const DMG_TITLE = "Expected damage of the strongest skill hit vs a DEF 2000 target, crit-weighted, PEN included.";
-const DMGS_TITLE = "Dmg × SPD at the rotation's average factor per turn.";
+const DMGS_TITLE = "Damage × SPD at the rotation's average factor per turn.";
 
 /** One hero of the preset — the EE gems proposed for them, the preset's score
  *  (with those gems) and offensive ratings on them; for an associated hero,

@@ -177,7 +177,7 @@ describe("the tab", () => {
   });
 
   it("says why when nothing can be sorted", () => {
-    expect(draw({ sorted: null })).toBe('<p role="alert" class="py-3 text-[12px] text-amber-200">not read</p>');
+    expect(draw({ sorted: null })).toBe('<p role="alert" class="py-3 text-[12.5px] text-amber-200">not read</p>');
   });
 
   it("lineups never read: an alert first, with the modes and the screens to open; the sort goes on", () => {

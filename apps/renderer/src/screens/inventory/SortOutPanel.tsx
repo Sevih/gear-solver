@@ -17,8 +17,8 @@ export function SortOutPanel({ row, selected, onToggleSelect }: { row: SortedPie
   if (!row) {
     return (
       <aside className="flex h-full w-80 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-white/6 bg-white/[0.012] px-6 py-8 text-center">
-        <div className="text-[12px] font-medium text-white">No piece selected</div>
-        <div className="mt-1 text-[11px] leading-snug text-white/70">Click a piece to see why it is here and compare it with the better ones.</div>
+        <div className="text-[12.5px] font-medium text-white">No piece selected</div>
+        <div className="mt-1 text-[12px] leading-snug text-white/70">Click a piece to see why it is here and compare it with the better ones.</div>
       </aside>
     );
   }
@@ -33,18 +33,18 @@ export function SortOutPanel({ row, selected, onToggleSelect }: { row: SortedPie
           <EquipmentIcon piece={piece.iconPiece} size={48} lock />
           <div className="min-w-0">
             <div className="text-[13px] font-semibold leading-snug" style={{ color: RARITY[piece.rarity].fg }}>{piece.name}</div>
-            <div className="text-[11px] text-zinc-300">{RARITY[piece.rarity].label}{piece.classLimit && ` · ${piece.classLimit}`}</div>
+            <div className="text-[12px] text-zinc-300">{RARITY[piece.rarity].label}{piece.classLimit && ` · ${piece.classLimit}`}</div>
           </div>
         </div>
         <ChaosLines lines={piece.chaosLines ?? []} />
-        <p className="text-[11.5px] leading-snug text-zinc-300">{reason}</p>
+        <p className="text-[12.5px] leading-snug text-zinc-300">{reason}</p>
         {better.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-[11.5px] font-semibold text-white">As good or better ({better.length})</h3>
+            <h3 className="text-[12.5px] font-semibold text-white">As good or better ({better.length})</h3>
             {isModule ? (
-              <table className="w-full table-fixed text-[11px] text-white">
+              <table className="w-full table-fixed text-[12px] text-white">
                 <thead>
-                  <tr className="text-left text-[10px] text-zinc-400"><th className="font-normal">Same effect</th><th className="w-[72px] font-normal">This piece</th><th className="w-[72px] font-normal">Better one</th></tr>
+                  <tr className="text-left text-[12px] text-zinc-400"><th className="font-normal">Same effect</th><th className="w-[72px] font-normal">This piece</th><th className="w-[72px] font-normal">Better one</th></tr>
                 </thead>
                 <tbody>
                   {compared.flatMap((b) => compareLines(piece, b).map(({ own, other }) => (
@@ -58,13 +58,13 @@ export function SortOutPanel({ row, selected, onToggleSelect }: { row: SortedPie
               </table>
             ) : compared.map((b) => (
               <div key={b.id} data-better={b.id} className="rounded-lg border border-white/8 bg-black/20 px-2 py-1.5">
-                <div className="flex items-center gap-2 text-[11px]">
+                <div className="flex items-center gap-2 text-[12px]">
                   <EquipmentIcon piece={b.iconPiece} size={28} detail="mini" lock />
                   <span className="min-w-0 truncate" style={{ color: RARITY[b.rarity].fg }}>{b.name}</span>
                 </div>
-                <table className="mt-1 w-full table-fixed text-[11px] leading-[17px] text-white">
+                <table className="mt-1 w-full table-fixed text-[12px] leading-[17px] text-white">
                   <thead>
-                    <tr className="text-left text-[10px] text-zinc-400"><th className="font-normal">Line</th><th className="w-[72px] font-normal">This piece</th><th className="w-[72px] font-normal">Better one</th></tr>
+                    <tr className="text-left text-[12px] text-zinc-400"><th className="font-normal">Line</th><th className="w-[72px] font-normal">This piece</th><th className="w-[72px] font-normal">Better one</th></tr>
                   </thead>
                   <tbody>
                     {compareLines(piece, b).map(({ own, other }, i) => (
@@ -78,7 +78,7 @@ export function SortOutPanel({ row, selected, onToggleSelect }: { row: SortedPie
                 </table>
               </div>
             ))}
-            {more > 0 && <p className="text-[10.5px] text-zinc-400">+{more} more</p>}
+            {more > 0 && <p className="text-[12px] text-zinc-400">+{more} more</p>}
           </div>
         )}
       </div>
@@ -89,7 +89,7 @@ export function SortOutPanel({ row, selected, onToggleSelect }: { row: SortedPie
             aria-pressed={selected}
             onClick={() => onToggleSelect(piece.id)}
             className={cx(
-              "w-full rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
+              "w-full rounded-md border px-2.5 py-1.5 text-[12.5px] font-medium transition-colors",
               selected ? "border-amber-300/60 bg-amber-400/15 text-amber-100 hover:bg-amber-400/25" : "border-cyan-400/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25",
             )}
           >
@@ -104,7 +104,7 @@ export function SortOutPanel({ row, selected, onToggleSelect }: { row: SortedPie
 const isBetter = (own: ShortLine | null, other: ShortLine | null) => !!other && (own?.grade ?? 99) > (other.grade ?? 99);
 
 function Rolled({ line, better = false }: { line: ShortLine | null; better?: boolean }) {
-  if (!line) return <td className="text-white/35">–</td>;
+  if (!line) return <td className="text-white/65">–</td>;
   return (
     <td className={cx("whitespace-nowrap", better && "font-semibold text-emerald-300")}>
       {line.rank && <span className="mr-1 font-bold" style={{ color: line.rank.color }}>{line.rank.letter}</span>}{line.value}

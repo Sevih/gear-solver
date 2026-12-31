@@ -12,7 +12,7 @@ import type { OverviewStats } from "../../../lib/gear/overviewStats.js";
 export function OopartsTable({ ooparts }: { ooparts: OverviewStats["ooparts"] }) {
   const { cols, rows, colTotals, total } = ooparts;
   const max = Math.max(1, ...rows.flatMap((r) => r.counts));
-  const cell = "grid place-items-center py-1 text-[11px] tabular-nums";
+  const cell = "grid place-items-center py-1 text-[12px] tabular-nums";
   return (
     <div className="overflow-x-auto">
       <div className="grid min-w-fit gap-px" style={{ gridTemplateColumns: `48px repeat(${cols.length}, 30px) 34px` }}>
@@ -23,7 +23,7 @@ export function OopartsTable({ ooparts }: { ooparts: OverviewStats["ooparts"] })
             <StatIcon stat={c.key} size={16} />
           </span>
         ))}
-        <span className="grid place-items-center pb-1 text-[8px] font-bold uppercase tracking-wide text-zinc-500">Σ</span>
+        <span className="grid place-items-center pb-1 text-[12px] font-bold text-zinc-500">Σ</span>
 
         {/* rows — item art only; hover reveals name + effect */}
         {rows.map((r) => (
@@ -50,7 +50,7 @@ export function OopartsTable({ ooparts }: { ooparts: OverviewStats["ooparts"] })
         ))}
 
         {/* totals row */}
-        <span className="grid place-items-center py-1 text-[8px] font-bold uppercase tracking-wide text-zinc-500">Total</span>
+        <span className="grid place-items-center py-1 text-[12px] font-bold text-zinc-500">Total</span>
         {colTotals.map((n, i) => (
           <span key={i} className={cx(cell, "font-semibold", n > 0 ? "text-zinc-300" : "text-zinc-700")}>{n || "·"}</span>
         ))}

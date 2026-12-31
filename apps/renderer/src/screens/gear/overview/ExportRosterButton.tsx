@@ -52,7 +52,7 @@ export function ExportRosterButton({ inventory, game }: { inventory: Inventory |
       disabled={count === 0}
       title={count === 0 ? "Capture your account first" : `Export ${count} heroes as a hero-tracker JSON`}
       className={cx(
-        "flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors",
+        "flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[12px] font-bold transition-colors",
         count === 0
           ? "cursor-not-allowed border-white/7 text-zinc-600"
           : flash === "done"

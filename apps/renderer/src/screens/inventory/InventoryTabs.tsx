@@ -1,6 +1,7 @@
 /**
  * Inventory tab bars — the sub-tab bar and the per-tab slot bar.
  */
+import { num } from "../../lib/format.js";
 import { cx } from "../../design/cx.js";
 import { SlotIcon } from "../../design/EquipmentIcon.js";
 import { SLOTS, type SlotId } from "../../design/tokens.js";
@@ -36,18 +37,18 @@ export function SubTabBar({
             onClick={t.onClick}
             title={t.title}
             className={cx(
-              "relative px-3 py-2 text-[12px] font-semibold transition-colors",
+              "relative px-3 py-2 text-[12.5px] font-semibold transition-colors",
               active ? "text-cyan-200" : "text-white hover:text-cyan-100",
             )}
           >
             {t.label}
             {t.count !== null && <span
               className={cx(
-                "ml-1.5 rounded-sm px-1.5 py-0.5 font-mono text-[10px]",
+                "ml-1.5 rounded-sm px-1.5 py-0.5 text-[12px]",
                 active ? "bg-cyan-500/15 text-cyan-200" : "bg-white/10 text-white",
               )}
             >
-              {t.count}
+              {num(t.count)}
             </span>}
             {active && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-cyan-400" />}
           </button>
@@ -74,14 +75,14 @@ export function SlotBar({
             key={s.id}
             onClick={() => onToggle(s.id)}
             className={cx(
-              "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition-colors",
+              "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors",
               active
                 ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
                 : "border-white/7 bg-black/25 text-white hover:bg-white/10",
             )}
           >
-            <SlotIcon slot={s.id} size={14} />
-            {s.short}
+            <SlotIcon slot={s.id} size={16} />
+            {s.label}
           </button>
         );
       })}

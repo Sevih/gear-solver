@@ -19,7 +19,7 @@ export function Card({ children, className, style }: { children: React.ReactNode
 
 export function SubLabel({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+    <span className="flex items-center gap-1 text-[12px] font-bold text-zinc-400">
       <span className="text-zinc-400">{icon}</span>{children}
     </span>
   );
@@ -30,7 +30,7 @@ export function SectionLabel({ children, right, icon, tint }: {
 }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.11em] text-white/70">
+      <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/70">
         {icon && <span style={tint ? { color: tint } : undefined}>{icon}</span>}
         {children}
       </span>
@@ -39,7 +39,7 @@ export function SectionLabel({ children, right, icon, tint }: {
   );
 }
 export function Num({ children, className, color }: { children: React.ReactNode; className?: string; color?: string }) {
-  return <span className={cx("font-mono tabular-nums leading-none", className)} style={color ? { color } : undefined}>{children}</span>;
+  return <span className={cx("tabular-nums leading-none", className)} style={color ? { color } : undefined}>{children}</span>;
 }
 /** Compact segmented pill toggle — switches between the breakdown views. */
 export function Segmented<T extends string>({ value, onChange, options }: {
@@ -52,7 +52,7 @@ export function Segmented<T extends string>({ value, onChange, options }: {
           key={o.id}
           onClick={() => onChange(o.id)}
           className={cx(
-            "rounded-md px-2 py-0.75 text-[10px] font-bold uppercase tracking-wide transition-colors",
+            "rounded-md px-2 py-0.75 text-[12px] font-bold transition-colors",
             value === o.id ? "bg-white/12 text-white" : "text-zinc-400 hover:text-zinc-200",
           )}
         >
@@ -67,7 +67,7 @@ export function InfoTip({ text }: { text: string }) {
   return (
     <span
       title={text}
-      className="grid h-3.5 w-3.5 shrink-0 cursor-help place-items-center rounded-full border border-white/20 text-[8px] font-bold text-zinc-400"
+      className="grid h-3.5 w-3.5 shrink-0 cursor-help place-items-center rounded-full border border-white/20 text-[12px] font-bold text-zinc-400"
     >
       ?
     </span>
@@ -79,11 +79,11 @@ export function BarRow({ label, labelW, count, w, color, iconSrc }: { label: str
   return (
     <div className="flex items-center gap-2.5">
       {iconSrc && <img src={iconSrc} alt="" className="h-4 w-4 shrink-0" />}
-      <span className="shrink-0 text-[11px] text-zinc-400" style={{ width: labelW }}>{label}</span>
+      <span className="shrink-0 text-[12px] text-zinc-400" style={{ width: labelW }}>{label}</span>
       <div className="h-1.75 flex-1 overflow-hidden rounded-full bg-white/5">
         <div className="h-full rounded-full" style={{ width: w, background: color }} />
       </div>
-      <Num className="w-6 shrink-0 text-right text-[11px] font-semibold text-zinc-300">{count}</Num>
+      <Num className="w-6 shrink-0 text-right text-[12px] font-semibold text-zinc-300">{count}</Num>
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function BarRow({ label, labelW, count, w, color, iconSrc }: { label: str
 export function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-1 flex-col gap-0.5 rounded-lg border border-white/7 bg-white/3 px-2.5 py-2.5">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{label}</span>
+      <span className="text-[12px] font-bold text-zinc-400">{label}</span>
       <Num className="text-[18px] font-bold text-zinc-200">{num(value)}</Num>
     </div>
   );

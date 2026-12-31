@@ -105,7 +105,7 @@ describe("GearCardBody — one body for the Inventory and the Builder", () => {
       for (const i of order) expect(i).toBeGreaterThan(-1);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(html).toMatch(/<span class="min-w-0 flex-1 truncate text-white" title="Critical Damage">Critical Damage<\/span>/);
-      expect(html).toMatch(/<div class="flex items-center gap-1.5 font-mono text-\[12px\] tabular-nums">/);
+      expect(html).toMatch(/<div class="flex items-center gap-1.5 text-\[12.5px\] tabular-nums">/);
       expect(html).not.toContain("text-[13px]");
     }
   });

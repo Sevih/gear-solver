@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { Virtualizer } from "@tanstack/react-virtual";
-import { GRID_OVERSCAN, TILE_GAP, TILE_SIZE, gridColumns, gridRowOf } from "../src/screens/inventory/VirtualGearGrid.js";
+import { GRID_OVERSCAN, TILE_GAP, TILE_HEIGHT, gridColumns, gridRowOf } from "../src/screens/inventory/VirtualGearGrid.js";
 
 const PIECES = 1500;
 const WIDTH = 1000; // grid column of a ~1480px window, beside the 320px detail panel
@@ -18,7 +18,7 @@ function mountedTiles(height: number, offset = 0): number {
   const v = new Virtualizer<Element, Element>({
     count: rows,
     getScrollElement: () => ({}) as Element, // never touched: rect and offset come from the observers below
-    estimateSize: () => TILE_SIZE + TILE_GAP,
+    estimateSize: () => TILE_HEIGHT + TILE_GAP,
     overscan: GRID_OVERSCAN,
     scrollToFn: () => {},
     observeElementRect: (_i, cb) => { cb({ width: WIDTH, height }); return () => {}; },
@@ -30,10 +30,11 @@ function mountedTiles(height: number, offset = 0): number {
 
 describe("inventory grid window", () => {
   const cols = gridColumns(WIDTH);
-  const rowH = TILE_SIZE + TILE_GAP;
+  const rowH = TILE_HEIGHT + TILE_GAP;
 
-  it("packs 10 columns at 1000px", () => {
-    expect(cols).toBe(10);
+  it("packs 4 cards at 1000px, 7 across a 1600px window", () => {
+    expect(cols).toBe(4);
+    expect(gridColumns(1560)).toBe(7);
   });
 
   it("mounts every tile when the container grows to the whole list (unbounded height)", () => {

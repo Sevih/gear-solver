@@ -144,6 +144,7 @@ const find = <P>(tree: unknown, type: unknown) => {
 };
 type SlotBarProps = Parameters<typeof SlotBar>[0];
 type ModalProps = Parameters<typeof FilterModal>[0];
+const has = (tree: unknown, type: unknown) => [...walk(tree)].some((el) => el.type === type);
 type DetailProps = Parameters<typeof ItemDetail>[0];
 
 function seedSession(tab: string, f: FilterState) {
@@ -179,7 +180,6 @@ describe("InventoryScreen — Sort out", () => {
   const game = { equipment: { 1: { canSell: true, canDissolve: true } }, items: {} } as unknown as GameData;
   const draw = (lineups: Lineup[] | null = NO_LINEUPS, mode: "pieces" | "scrap" = "pieces") => runtime.render(() => InventoryScreen({ inventory: inv, game, lineups, mode }));
   type Tabs = { sortOut?: { active: boolean; count: number | null; onOpen: () => void }; setTab: (t: string) => void };
-  const has = (tree: unknown, type: unknown) => [...walk(tree)].some((el) => el.type === type);
 
   it("a tab of Pieces only, counting what it offers; another tab leaves it", () => {
     expect(find<Tabs>(draw(), SubTabBar).props.sortOut).toMatchObject({ active: false, count: 1 });
@@ -191,11 +191,13 @@ describe("InventoryScreen — Sort out", () => {
     expect(has(draw(), SortOutView)).toBe(false);
   });
 
-  it("nothing selected at first; Select all offered takes the offered pieces only", () => {
+  it("nothing selected at first; the card leaves « Tick all » to the list", () => {
     find<Tabs>(draw(), SubTabBar).props.sortOut!.onOpen();
-    const card = () => find<{ selectedCount: number; onSelectShown: () => void }>(draw(), ScrapCard).props;
+    const card = () => find<{ selectedCount: number; onSelectShown?: () => void }>(draw(), ScrapCard).props;
     expect(card().selectedCount).toBe(0);
-    card().onSelectShown();
+    expect(card().onSelectShown).toBeUndefined();
+    const view = find<{ sorted: { reactors: { piece: UiPiece }[] }; onTickMany: (p: UiPiece[], on: boolean) => void }>(draw(), SortOutView).props;
+    view.onTickMany(view.sorted.reactors.map((r) => r.piece).filter((p) => p.id === "7"), true);
     expect([...find<{ selection: Set<string> }>(draw(), SortOutView).props.selection]).toEqual(["7"]);
   });
 
@@ -211,7 +213,7 @@ describe("InventoryScreen — Sort out", () => {
     view().onShow("7");
     expect(find<{ row: { piece: UiPiece } | null }>(draw(), SortOutPanel).props.row?.piece.id).toBe("7");
     view().onGroup("keep");
-    expect(find<{ row: unknown }>(draw(), SortOutPanel).props.row).toBeNull();
+    expect(has(draw(), SortOutPanel)).toBe(false); // no empty panel
   });
 
   it("lineups not all read: nothing sorted, no count", () => {
@@ -531,7 +533,7 @@ describe("InventoryScreen — piece drill from the Worklist", () => {
   it("an unknown piece is consumed without touching the view", () => {
     seedSession("gear", { ...emptyFilters(), slots: new Set(["helmet"]) });
     const tree = drillTo("gone");
-    expect(find<DetailProps>(tree, ItemDetail).props.piece).toBeNull();
+    expect(has(tree, ItemDetail)).toBe(false); // no empty panel
     expect(find<SlotBarProps>(tree, SlotBar).props.tab).toBe("gear");
     expect(find<ModalProps>(tree, FilterModal).props.current.slots).toEqual(new Set(["helmet"]));
   });
@@ -547,7 +549,7 @@ describe("InventoryScreen — piece drill from the Worklist", () => {
 
   it("hands the wearer link to the piece card", () => {
     const onOptimizeWearer = () => {};
-    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, onOptimizeWearer }));
+    const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS, onOptimizeWearer, drill: { pieceUid: "1" } }));
     expect(find<DetailProps>(tree, ItemDetail).props.onOptimizeWearer).toBe(onOptimizeWearer);
   });
 });
@@ -582,7 +584,7 @@ describe("InventoryScreen — selection kept for the session", () => {
     session.set("gs.inv.selection", JSON.stringify(["1", "gone"]));
     session.set("gs.inv.selectMode", "true");
     const tree = runtime.render(() => InventoryScreen({ inventory, game: null, lineups: NO_LINEUPS }));
-    expect(find<DetailProps>(tree, ItemDetail).props.piece).toBeNull();
+    expect(has(tree, ItemDetail)).toBe(false); // no empty panel
     expect(session.get("gs.inv.selected")).toBe("null");
     expect(JSON.parse(session.get("gs.inv.selection")!)).toEqual(["1"]);
     expect(session.get("gs.inv.selectMode")).toBe("true");

@@ -93,7 +93,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
     <div className="mx-auto flex w-full flex-col gap-3.5 px-3.5 py-3.5" style={{ maxWidth: 1480 }}>
       {/* snapshot — a discreet line, not a card: what the capture holds and
           when it was taken */}
-      <div className="flex items-center gap-1.5 px-1 text-[11px] text-zinc-400">
+      <div className="flex items-center gap-1.5 px-1 text-[12px] text-zinc-400">
         <Num className="text-zinc-200">{num(stats.heroes)}</Num> {stats.heroes === 1 ? "hero" : "heroes"}
         <span>·</span>
         <Num className="text-zinc-200">{num(stats.gear)}</Num> pieces
@@ -112,7 +112,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
           tint="#fbbf24"
           right={
             <div className="flex items-center gap-2">
-              <Num className="text-[10px] text-zinc-400">{num(stats.totalGraded)} pieces graded by substat roll quality</Num>
+              <Num className="text-[12px] text-zinc-400">{num(stats.totalGraded)} pieces graded by substat roll quality</Num>
               <InfoTip text={QUALITY_METRIC_HINT} />
             </div>
           }
@@ -133,12 +133,12 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
                 onDrill && t.count > 0 ? "cursor-pointer hover:bg-white/5" : "cursor-help",
               )}
             >
-              <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-zinc-400">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} />
                 {t.label}
               </span>
               <Num className="text-[23px] font-bold" color={t.color}>{num(t.count)}</Num>
-              <Num className="text-[10px] text-zinc-400">{t.pct} of pool</Num>
+              <Num className="text-[12px] text-zinc-400">{t.pct} of pool</Num>
             </button>
           ))}
         </div>
@@ -155,7 +155,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
             right={
               <span className="flex items-center gap-2">
                 <ExportRosterButton inventory={inventory} game={game} />
-                <Num className="text-[10px] text-zinc-400">{counted(stats.heroes, "hero", "heroes")}</Num>
+                <Num className="text-[12px] text-zinc-400">{counted(stats.heroes, "hero", "heroes")}</Num>
               </span>
             }
           >Roster</SectionLabel>
@@ -212,8 +212,8 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
                         onDrill && s.count > 0 ? "cursor-pointer hover:border-white/20" : "",
                       )}
                     >
-                      <span className="text-[11px] text-zinc-400">{s.label}</span>
-                      <Num className="text-[11.5px] font-semibold text-zinc-300">{s.count}</Num>
+                      <span className="text-[12px] text-zinc-400">{s.label}</span>
+                      <Num className="text-[12.5px] font-semibold text-zinc-300">{s.count}</Num>
                     </button>
                   ))}
                 </div>
@@ -236,14 +236,14 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
                     {se.icon
                       ? <img src={`/img/ui/effect/${se.icon}.webp`} alt="" className="h-4.5 w-4.5 shrink-0" />
                       : <span className="h-3.5 w-3.5 shrink-0 rounded" style={{ background: se.color }} />}
-                    <span className="w-28 shrink-0 truncate text-[11px] text-zinc-300">{se.name}</span>
+                    <span className="w-28 shrink-0 truncate text-[12px] text-zinc-300">{se.name}</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
                       <div className="h-full rounded-full" style={{ width: se.w, background: se.color, opacity: 0.65 }} />
                     </div>
-                    <Num className="w-7.5 shrink-0 text-right text-[11px] font-semibold text-zinc-300">{se.count}</Num>
+                    <Num className="w-7.5 shrink-0 text-right text-[12px] font-semibold text-zinc-300">{se.count}</Num>
                   </button>
                 )) : (
-                  <span className="text-[11px] text-zinc-400">No armor sets resolved.</span>
+                  <span className="text-[12px] text-zinc-400">No armor sets resolved.</span>
                 )}
               </div>
             </div>
@@ -280,7 +280,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
                   ))}
                 </div>
               ) : (
-                <span className="text-[11px] text-zinc-400">No armor sets resolved.</span>
+                <span className="text-[12px] text-zinc-400">No armor sets resolved.</span>
               )}
             </div>
           )}

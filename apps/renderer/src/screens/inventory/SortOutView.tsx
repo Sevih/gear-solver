@@ -58,7 +58,7 @@ export interface SortOutViewProps {
 type TileProps = Pick<SortOutViewProps, "selection" | "onToggleSelect" | "selectedId" | "onShow">;
 
 export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTickMany, lineupsNeverRead = [], ...tiles }: SortOutViewProps) {
-  if (!sorted) return <p role="alert" className="py-3 text-[12px] text-amber-200">{unread}</p>;
+  if (!sorted) return <p role="alert" className="py-3 text-[12.5px] text-amber-200">{unread}</p>;
   const { selection } = tiles;
   const list = sorted[kind];
   const groups = SORT_GROUPS.flatMap((g) => {
@@ -70,7 +70,7 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {neverRead.length > 0 && (
-        <details role="alert" className="mt-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-[12px] leading-relaxed text-amber-200">
+        <details role="alert" className="mt-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-[12.5px] leading-relaxed text-amber-200">
           <summary className="cursor-pointer">
             <strong className="text-amber-50">Lineups not read yet ({neverRead.map((c) => c.name).join(", ")})</strong>: a piece you use there can be offered here.
           </summary>
@@ -106,7 +106,7 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
         </div>
       </div>
       {!shown ? <p className="py-6 text-center text-[13px] text-white">No {kind === "reactors" ? "Reactor" : "Module"} in your inventory.</p> : (<>
-        <div className="flex items-baseline gap-3 pb-2 text-[12px] leading-snug text-zinc-200">
+        <div className="flex items-baseline gap-3 pb-2 text-[12.5px] leading-snug text-zinc-200">
           <p className="min-w-0">
             {ABOUT[kind][shown.id]}
             {shown.offered && <span className="text-zinc-400"> Tick what you want to dissolve, then do it in the game.</span>}
@@ -119,7 +119,7 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
             ? moduleClasses(list, shown.id).map((c) => <ClassSection key={c.className ?? ""} cls={c} group={shown.id} offered={shown.offered} onTickMany={onTickMany} {...tiles} />)
             : (shown.id === "keep" ? byReason(shown.rows) : [["", shown.rows] as const]).map(([reason, rows]) => (
               <section key={reason}>
-                {reason && <h3 className="mb-1.5 text-[11.5px] text-zinc-300">{reason} <Count n={rows.length} /></h3>}
+                {reason && <h3 className="mb-1.5 text-[12.5px] text-zinc-300">{reason} <Count n={rows.length} /></h3>}
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-1.5">
                   {rows.map((r) => <Tile key={r.piece.id} row={r} {...tiles} />)}
                 </ul>
@@ -131,12 +131,12 @@ export function SortOutView({ sorted, unread, kind, onKind, group, onGroup, onTi
   );
 }
 
-const Count = ({ n }: { n: number }) => <span className="ml-1 font-mono text-[10px] opacity-70">{n}</span>;
+const Count = ({ n }: { n: number }) => <span className="ml-1 text-[12px] opacity-70">{n}</span>;
 
 /** The pieces ticked behind a button: the selection holds across lists and groups, only one is on screen. */
 function Ticked({ rows, selection }: { rows: readonly SortedPiece[]; selection: ReadonlySet<string> }) {
   const n = rows.filter((r) => selection.has(r.piece.id)).length;
-  return n > 0 ? <span className="ml-1.5 text-[10px] text-amber-200">{n} ticked</span> : null;
+  return n > 0 ? <span className="ml-1.5 text-[12px] text-amber-200">{n} ticked</span> : null;
 }
 
 function Choice({ on, offered = false, onClick, title, children }: { on: boolean; offered?: boolean; onClick: () => void; title?: string; children: React.ReactNode }) {
@@ -147,7 +147,7 @@ function Choice({ on, offered = false, onClick, title, children }: { on: boolean
       onClick={onClick}
       title={title}
       className={cx(
-        "h-7 rounded-md border px-2.5 text-[11px] font-medium transition-colors",
+        "h-8 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors",
         on ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
           : offered ? "border-amber-400/30 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20" : "border-white/7 bg-black/25 text-white hover:bg-white/10",
       )}
@@ -162,7 +162,7 @@ function TickAll({ rows, selection, onTickMany, what, className }: {
 }) {
   const all = rows.every((r) => selection.has(r.piece.id));
   return (
-    <button type="button" onClick={() => onTickMany(rows.map((r) => r.piece), !all)} className={cx("shrink-0 text-[11px] text-cyan-300 underline-offset-2 hover:underline", className)}>
+    <button type="button" onClick={() => onTickMany(rows.map((r) => r.piece), !all)} className={cx("h-8 shrink-0 rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-3 text-[12.5px] font-medium text-cyan-100 hover:bg-cyan-500/20", className)}>
       {all ? "Untick" : "Tick"} {what}
     </button>
   );
@@ -177,7 +177,7 @@ function ClassSection({ cls, group, offered, onTickMany, ...tiles }: TileProps &
         {cls.className ?? "Class not read"} <Count n={cls.count} />
       </h3>
       {cls.shortOf.length > 0 && (
-        <ul className="mt-1 list-disc pl-5 text-[11.5px] leading-snug text-zinc-300">
+        <ul className="mt-1 list-disc pl-5 text-[12.5px] leading-snug text-zinc-300">
           {cls.shortOf.map((s) => <li key={s}>{s}</li>)}
         </ul>
       )}
@@ -186,7 +186,7 @@ function ClassSection({ cls, group, offered, onTickMany, ...tiles }: TileProps &
           const more = row.staying.slice(STAYING_SHOWN);
           return (
             <li key={row.key} data-sort-effect={row.key} className="rounded-lg border border-white/6 bg-white/[0.012] px-2.5 py-2">
-              <div className="flex items-baseline gap-3 text-[11.5px] leading-snug text-white">
+              <div className="flex items-center gap-3 text-[12.5px] leading-snug text-white">
                 <span className="min-w-0">{row.effect ?? "Effect not read"}</span>
                 {offered && <TickAll rows={row.rows} selection={tiles.selection} onTickMany={onTickMany} what={row.rows.length === 1 ? "it" : `these ${row.rows.length}`} className="ml-auto" />}
               </div>
@@ -197,12 +197,12 @@ function ClassSection({ cls, group, offered, onTickMany, ...tiles }: TileProps &
                     <ul className="grid grid-cols-2 gap-1.5">
                       {row.staying.slice(0, STAYING_SHOWN).map((r) => <Tile key={r.piece.id} row={r} boxed={false} {...tiles} />)}
                     </ul>
-                    {more.length > 0 && <p className="mt-1 text-[10.5px] text-zinc-400" title={more.map((r) => spokenLines(r.piece)).join("\n")}>+{more.length} more</p>}
+                    {more.length > 0 && <p className="mt-1 text-[12px] text-zinc-400" title={more.map((r) => spokenLines(r.piece)).join("\n")}>+{more.length} more</p>}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
                   {row.staying.length > 0 && <Caption>{group === "reroll" ? "To reroll" : "Extra"} <Count n={row.rows.length} /></Caption>}
-                  <ul className={cx("grid gap-1.5", group === "protected" ? "grid-cols-[repeat(auto-fill,minmax(220px,1fr))]" : "grid-cols-[repeat(auto-fill,118px)]")}>
+                  <ul className={cx("grid gap-1.5", group === "protected" ? "grid-cols-[repeat(auto-fill,minmax(220px,1fr))]" : "grid-cols-[repeat(auto-fill,126px)]")}>
                     {row.rows.map((r) => <Tile key={r.piece.id} row={r} {...tiles} />)}
                   </ul>
                 </div>
@@ -215,7 +215,7 @@ function ClassSection({ cls, group, offered, onTickMany, ...tiles }: TileProps &
   );
 }
 
-const Caption = ({ children }: { children: React.ReactNode }) => <div className="mb-1 text-[10.5px] text-zinc-400">{children}</div>;
+const Caption = ({ children }: { children: React.ReactNode }) => <div className="mb-1 text-[12px] text-zinc-400">{children}</div>;
 
 export function LineShort({ line }: { line: ShortLine }) {
   return (
@@ -235,11 +235,11 @@ function Tile({ row: { piece, group, reason }, boxed = true, selection, onToggle
   const spoken = `${piece.name}${lines.length > 0 ? `: ${spokenLines(piece)}` : ""}`;
   return (
     <li className={cx("relative flex rounded-lg border", selected ? "border-amber-300/60 bg-amber-400/10" : "border-white/6 bg-black/20 hover:bg-white/5", shown && "ring-2 ring-cyan-300/80")}>
-      <button type="button" onClick={() => onShow(piece.id)} aria-pressed={shown} aria-label={`Show ${spoken}`} className={cx("flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left text-[11px] leading-[15px]", box && "pr-6")}>
+      <button type="button" onClick={() => onShow(piece.id)} aria-pressed={shown} aria-label={`Show ${spoken}`} className={cx("flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left text-[12.5px] leading-[16px]", box && "pr-6")}>
         <EquipmentIcon piece={piece.iconPiece} size={32} detail="mini" lock />
         <span className="min-w-0 flex-1">
           {lines.length > 0 ? lines.map((l, i) => <LineShort key={i} line={l} />) : <span className="text-white/60">Not read</span>}
-          {group === "protected" && boxed && <span className="block truncate text-[10.5px] text-zinc-400" title={plainReason(reason)}>{plainReason(reason)}</span>}
+          {group === "protected" && boxed && <span className="block truncate text-[12px] text-zinc-400" title={plainReason(reason)}>{plainReason(reason)}</span>}
         </span>
       </button>
       {box && (

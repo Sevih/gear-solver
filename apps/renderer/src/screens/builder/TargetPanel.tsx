@@ -111,7 +111,7 @@ export function TargetPanel({ picked, ofTeam: placed, hero, kit, team, game, rat
       title="Target"
       width="w-[32rem]"
       hintWidth={320}
-      hint="The boss this build is for: Dimensional Singularity, World Boss or Guild Raid. Damage, DPS, Max crit, Max crit DPS and Damage (HP) are then counted against it: its DEF and damage reduction, the EX Buff, the element, what the boss gives the team, and the +15 passives that work there (against the boss's element, and those of Dimensional Singularity in that mode). The results come sorted by damage, and a minimum on Dmg in Ratings reads those numbers. Stats, CP, Score and EHP don't change. The numbers follow the game's formula and haven't all been checked in battle yet: compare builds with them rather than expect the exact hit."
+      hint="The boss this build is for: Dimensional Singularity, World Boss or Guild Raid. Damage, DPS, Max crit, Max crit DPS and Damage (HP) are then counted against it: its DEF and damage reduction, the EX Buff, the element, what the boss gives the team, and the +15 passives that work there (against the boss's element, and those of Dimensional Singularity in that mode). The results come sorted by damage, and a minimum on Damage in Ratings reads those numbers. Stats, CP, Score and EHP don't change. The numbers follow the game's formula and haven't all been checked in battle yet: compare builds with them rather than expect the exact hit."
       action={choice ? (
         <button type="button" onClick={() => set(ofTeam && picked !== undefined ? undefined : ofTeam ? null : undefined)} className="text-[12px] text-white/65 hover:text-white/80 hover:underline">
           {ofTeam && picked !== undefined ? "back to the team's boss" : "no target"}

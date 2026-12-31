@@ -38,7 +38,6 @@ const SELECTION_CODEC = jsonStringSet();
 const GEAR_RULES = { codec: rulesCodec("gear"), initial: () => defaultRules("gear") };
 const SPECIAL_RULES = { codec: rulesCodec("special"), initial: () => defaultRules("special") };
 const CATEGORY_LABEL: Record<ScrapCategory, string> = { gear: "Gear", special: "Special" };
-const SELECT_OFFERED = { label: "Select all offered", title: "Add every piece offered in this list (Outclassed, Weak, Extra) to the selection" };
 const NO_FILTERS = emptyFilters();
 const NO_SLOTS: ReadonlySet<SlotId> = new Set();
 /** `set` with `s` in or out, the other way round. */
@@ -593,6 +592,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // re-renders when other tiles change.
   // A click shows the piece in the detail panel (a second click clears it);
   // in selection mode it also toggles the piece's selection and keeps it shown.
+  const columnOpen = selected !== null || showScrap;
   const onSelect = useCallback((id: string) => {
     if (selectMode) {
       setSelection((prev) => toggleSelection(prev, id));
@@ -600,7 +600,10 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
     } else {
       setSelectedId((cur) => (cur === id ? null : id));
     }
-  }, [selectMode, setSelection, setSelectedId]);
+    // The panel may open beside the grid, which then has fewer columns: the
+    // piece clicked stays in view.
+    if (!columnOpen) setScrollTo(id);
+  }, [selectMode, columnOpen, setSelection, setSelectedId]);
   const onToggleSelect = useCallback((id: string) => {
     setSelection((prev) => toggleSelection(prev, id));
   }, [setSelection]);
@@ -680,15 +683,14 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
   // GearScreen shows the first-capture steps while nothing is captured.
   if (!inventory) return null;
 
-  // 2-column layout: [ItemDetail (always shown, empty placeholder if no
-  // selection) + Scrap value card] | [tabs + slot bar + sort header + grid]. The old right-
+  // 2-column layout: [ItemDetail (once a piece is picked) + Scrap value card] | [tabs + slot bar + sort header + grid]. The old right-
   // side FilterPanel was replaced by a game-style modal triggered from the
   // SubTabBar's right slot — same source of truth (`f` + `setF`), just a
   // different surface.
   return (
     <div className="flex h-full min-h-0 flex-1 gap-3 px-4 py-3">
-      <div className="flex w-80 shrink-0 flex-col gap-3 min-h-0">
-        <div className="flex min-h-0 flex-1">
+      {(selected || scrapCard) && <div className="flex w-80 shrink-0 flex-col gap-3 min-h-0">
+        {selected && <div className="flex min-h-0 flex-1">
           {sorting ? (
             <SortOutPanel
               row={sortedOut && selectedId ? [...sortedOut.reactors, ...sortedOut.modules].find((r) => r.piece.id === selectedId) ?? null : null}
@@ -705,7 +707,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
               onOptimizeWearer={onOptimizeWearer}
             />
           )}
-        </div>
+        </div>}
         {scrapCard && (
           <ScrapCard
             scrap={scrapCard.scrap}
@@ -718,14 +720,13 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
             prismSelected={scope.selected > 0 ? scope.pieces.filter((p) => p.prisms).length : 0}
             prismLeft={prismLeft.filter((id) => selectable.has(id) && !selection.has(id)).length}
             onToggleMode={sorting ? undefined : () => setSelectMode((m) => !m)}
-            selectShown={sorting ? SELECT_OFFERED : undefined}
-            onSelectShown={onSelectShown}
+            onSelectShown={sorting ? undefined : onSelectShown}
             onSelectExcluded={excludedPieces && !sorting ? onSelectExcluded : undefined}
             offeredOnly={scrapMode}
             onClear={() => { setSelection(new Set()); setPrismLeft([]); }}
           />
         )}
-      </div>
+      </div>}
       <div className="min-w-0 flex-1 flex flex-col min-h-0">
         <div className="flex items-center justify-between">
           <SubTabBar
@@ -756,7 +757,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
               type="button"
               onClick={resetScrapRules}
               title={`Back to the filters Gear › Scrap opens on${shownDefaults.map((d) => (d.title ? ` — ${d.title}` : "")).join("")}`}
-              className="min-w-0 flex-1 text-right text-[11px] text-cyan-300 underline-offset-2 hover:underline"
+              className="min-w-0 flex-1 text-right text-[12px] text-cyan-300 underline-offset-2 hover:underline"
             >
               {shownDefaults.map((d) => d.name).join(" + ")}
             </button>
@@ -768,7 +769,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
               <span
                 key={`${c}${i}`}
                 className={cx(
-                  "inline-flex h-7 items-center rounded-md border text-[11px] font-medium transition-colors",
+                  "inline-flex h-7 items-center rounded-md border text-[12px] font-medium transition-colors",
                   c === category && i === ruleIdx
                     ? highlighted ? "border-emerald-400 bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/60" : "border-cyan-400 bg-cyan-500/30 text-cyan-100 ring-1 ring-cyan-400/60"
                     : "border-white/7 bg-black/25 text-white hover:bg-white/10",
@@ -785,7 +786,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
                   className="h-full px-2"
                 >
                   {`${tab === "all" ? `${CATEGORY_LABEL[c]} ` : ""}${i + 1} · ${ruleLabel(r)}`}
-                  <span className="ml-1.5 font-mono text-[10px] opacity-70">{ruleCounts?.[c][i]}</span>
+                  <span className="ml-1.5 text-[12px] opacity-70">{ruleCounts?.[c][i]}</span>
                 </button>
                 <button
                   type="button"
@@ -804,54 +805,54 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
                 type="button"
                 onClick={() => addScrapRule(c)}
                 title={`Add a rule for ${c === "gear" ? "Gear" : "Special Gear"}: the grid shows the pieces matching any rule`}
-                className="inline-flex h-7 items-center rounded-md border border-white/7 bg-black/25 px-2 text-[11px] font-medium text-white transition-colors hover:bg-white/10"
+                className="inline-flex h-7 items-center rounded-md border border-white/7 bg-black/25 px-2 text-[12px] font-medium text-white transition-colors hover:bg-white/10"
               >
                 {tab === "all" ? `+ ${CATEGORY_LABEL[c]} rule` : "+ Rule"}
               </button>
             ))}
             {shownRuleCount > 1 && (
-              <span className="ml-2 text-[11px] text-white/60">Pieces matching any rule</span>
+              <span className="ml-2 text-[12px] text-white/60">Pieces matching any rule</span>
             )}
           </div>
         )}
         {scrapMode && inventory && !uses && (
-          <p role="alert" className="pb-2 text-[11.5px] text-amber-200">
+          <p role="alert" className="pb-2 text-[12.5px] text-amber-200">
             {lineups
               ? <>Your presets, teams or Worklist couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing.</>
               : <>The lineups saved in the game couldn&apos;t be read: the rules with &quot;Not in a preset&quot; offer nothing. Restart the app, or open the team screens of their modes in the game again (World Boss and Guild Raid only have one while they are running).</>}
           </p>
         )}
         {scrapMode && uses && lineupsNeverRead.length > 0 && [...gearRules, ...specialRules].some((r) => r.notInPreset) && (
-          <p className="pb-2 text-[11px] text-zinc-400">
+          <p className="pb-2 text-[12px] text-zinc-400">
             Lineups not read yet: {lineupsNeverRead.join(", ")}. Their pieces can be offered here until you open the mode&apos;s team screen in the game.
             {LINEUP_CONTENTS.some((c) => c.during && lineupsNeverRead.includes(c.name)) && " World Boss and Guild Raid only have one while they are running: until then, check the pieces you use there yourself."}
           </p>
         )}
         {scrapMode && !scrapReady && (
-          <p className="pb-2 text-[11.5px] text-amber-200">
-            The loaded game tables carry no scrap prices — sync game data in Settings › Data &amp; updates.
+          <p className="pb-2 text-[12.5px] text-amber-200">
+            The loaded game data has no scrap prices — sync game data in Settings › Data &amp; updates.
           </p>
         )}
         {scrapMode && shownRuleCount === 0 && (
-          <p className="pb-2 text-[12px] text-white/70">
+          <p className="pb-2 text-[12.5px] text-white/70">
             No {tab === "special" ? "Special Gear " : tab === "gear" ? "Gear " : ""}rule: no piece is offered. Add one to list the pieces you want to sell or dissolve.
           </p>
         )}
         {!scrapMode && before && (
-          <p className="flex items-center gap-2 pb-2 text-[11.5px]">
+          <p className="flex items-center gap-2 pb-2 text-[12.5px]">
             <button type="button" onClick={backToBefore} className="text-cyan-300 underline-offset-2 hover:underline">← Back to the previous filters</button>
             <button type="button" onClick={() => setBefore(null)} aria-label="Forget the previous filters" title="Forget them" className="text-white/60 hover:text-white">×</button>
           </p>
         )}
         {offTab && (
-          <p className="pb-2 text-[11.5px] text-amber-200">
+          <p className="pb-2 text-[12.5px] text-amber-200">
             {scrapMode
               ? `This rule keeps none of the slots ${category === "gear" ? "Gear" : "Special Gear"}'s list offers: it shows nothing.`
               : "The filters keep slots this tab doesn't show."}
           </p>
         )}
         {!offTab && stray.length > 0 && (
-          <p className="pb-2 text-[11.5px] text-amber-200">
+          <p className="pb-2 text-[12.5px] text-amber-200">
             {stray.map((id) => CRITERIA[id].label).join(", ")}: active, but not for the slots shown.
             {/* A Scrap rule only loses a criterion from its own window. */}
             {!scrapMode && (
@@ -864,7 +865,7 @@ export function InventoryScreen({ inventory, game, lineups, lineupsNeverRead = [
         )}
         {/* Not on Scrap: a standing rule waits for pieces, it isn't mistaken. */}
         {!scrapMode && inventoryReady && !offTab && unavailableCount > 0 && (
-          <p className="pb-2 text-[11.5px] text-amber-200">
+          <p className="pb-2 text-[12.5px] text-amber-200">
             {unavailableCount} {unavailableCount === 1 ? "filter" : "filters"} without an available piece
           </p>
         )}

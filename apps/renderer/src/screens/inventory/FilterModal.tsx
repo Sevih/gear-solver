@@ -39,7 +39,7 @@ function FPill({
       onClick={onClick}
       title={title}
       className={cx(
-        "inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-[10.5px] font-medium transition-colors",
+        "inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-[12px] font-medium transition-colors",
         active ? "text-white" : "border-white/7 bg-black/25 text-white hover:bg-white/5",
         className,
       )}
@@ -75,8 +75,8 @@ function Checkbox({
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <div className="text-[11.5px] text-white">{label}</div>
-        {sub && <div className="text-[10px] text-white/60">{sub}</div>}
+        <div className="text-[12.5px] text-white">{label}</div>
+        {sub && <div className="text-[12px] text-white/60">{sub}</div>}
       </span>
     </button>
   );
@@ -100,14 +100,14 @@ function StatPillGrid({
             onClick={() => onToggle(s)}
             title={missing ? UNAVAILABLE_TITLE : meta?.longLabel ?? s}
             className={cx(
-              "inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-[10.5px] font-medium transition-colors",
+              "inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-[12px] font-medium transition-colors",
               active
                 ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
                 : "border-white/7 bg-black/25 text-white hover:bg-white/5",
               missing && UNAVAILABLE_CLASS,
             )}
           >
-            <StatIcon stat={s} size={12} />
+            {STAT[s]?.icon && <StatIcon stat={s} size={14} />}
             {meta?.label ?? s.toUpperCase()}
           </button>
         );
@@ -140,7 +140,7 @@ function missingFrom<T>(selected: Set<T>, available: { has: (v: T) => boolean })
  *  each gear piece has only one main). */
 function ModeBadge({ mode }: { mode: "or" | "and" }) {
   return (
-    <span className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white/70">
+    <span className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[12px] font-semibold text-white/70">
       {mode}
     </span>
   );
@@ -153,7 +153,7 @@ function ModeToggle({
   mode, onChange,
 }: { mode: "or" | "and"; onChange: (m: "or" | "and") => void }) {
   return (
-    <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider">
+    <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 text-[12px] font-semibold">
       {(["or", "and"] as const).map((m) => {
         const active = mode === m;
         return (
@@ -176,7 +176,7 @@ function ModeToggle({
 const BASE_ROLLS_OPS: [BaseRollsFilter["op"], string][] = [
   ["gte", "at least"], ["gt", "more than"], ["eq", "exactly"], ["lte", "at most"], ["lt", "less than"],
 ];
-const SELECT_CLASS = "rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 text-[12px] text-white focus:border-cyan-400/40 focus:outline-none";
+const SELECT_CLASS = "rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 text-[12.5px] text-white focus:border-cyan-400/40 focus:outline-none";
 
 /** Operator selector then four X / 0–4 selectors (X = any) for the sorted
  *  base-stage pattern, read "<op> a / b / c / d", best line first, and the
@@ -186,7 +186,7 @@ function BaseRollsInputs({
 }: { value: BaseRollsFilter; onChange: (next: BaseRollsFilter) => void }) {
   const opLabel = BASE_ROLLS_OPS.find(([op]) => op === value.op)?.[1] ?? value.op;
   return (
-    <div className="flex items-center gap-1.5 font-mono text-[12px] text-white">
+    <div className="flex items-center gap-1.5 text-[12.5px] text-white">
       <select
         value={value.op}
         aria-label="Base rolls operator"
@@ -200,7 +200,7 @@ function BaseRollsInputs({
       </select>
       {value.lines.map((v, i) => (
         <span key={i} className="flex items-center gap-1.5">
-          {i > 0 && <span className="text-white/40">/</span>}
+          {i > 0 && <span className="text-white/65">/</span>}
           <select
             value={v === null ? "x" : String(v)}
             aria-label={`Line ${i + 1} base tier`}
@@ -230,7 +230,7 @@ const LINE_KINDS: [ReactorLineKind, string][] = [["any", "Any lines"], ["element
 /** Reads as a sentence: "<lines> [no other line] <how many> <at rank>", then the stats set aside. */
 function ReactorRanksInputs({ value, onChange }: { value: ReactorRanks; onChange: (next: ReactorRanks) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-white">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-white">
       <select value={value.kind} aria-label="Kind of lines" className={SELECT_CLASS}
         onChange={(e) => onChange({ ...value, kind: e.target.value as ReactorLineKind, only: e.target.value !== "any" && value.only })}>
         {LINE_KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
@@ -285,7 +285,7 @@ export function scrapDefaultButton(selected: string, known: boolean, scrapDefaul
   return { label: "Use for Scrap", disabled: !known, title: `${where} opens on this filter set too, as one more rule` };
 }
 
-const PRESET_BTN_CLASS = "rounded-md border border-white/10 bg-white/3 px-2 py-0.5 text-[11.5px] font-semibold text-white hover:bg-white/6 disabled:pointer-events-none disabled:opacity-40";
+const PRESET_BTN_CLASS = "rounded-md border border-white/10 bg-white/3 px-2 py-0.5 text-[12.5px] font-semibold text-white hover:bg-white/6 disabled:pointer-events-none disabled:opacity-40";
 
 /** Presets row under the modal title: pick a preset ("—", the built-ins, then
  *  the user's), Load it into the draft (the user adjusts, then Apply), Save
@@ -348,7 +348,7 @@ function PresetsRow({
   const defaultMark = (id: string) => (scrapMode && SCRAP_CATEGORIES.some((c) => scrapDefaults[c].includes(id)) ? " (Scrap default)" : "");
   return (
     <div className="flex items-center gap-2 border-b border-white/8 px-4 py-2">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/70">Filter sets</span>
+      <span className="text-[12px] font-semibold text-white/70">Filter sets</span>
       <select
         value={selected}
         aria-label="Filter set"
@@ -385,7 +385,7 @@ function PresetsRow({
             }}
             placeholder="Filter set name"
             aria-label="Filter set name"
-            className="w-36 rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 text-[12px] text-white placeholder:text-white/55 focus:border-cyan-400/40 focus:outline-none"
+            className="w-36 rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 text-[12.5px] text-white placeholder:text-white/65 focus:border-cyan-400/40 focus:outline-none"
           />
           <button
             onClick={save}
@@ -404,7 +404,7 @@ function PresetsRow({
         onClick={remove}
         disabled={!userPreset}
         title={deleteNote || undefined}
-        className="ml-auto rounded-md border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 text-[11.5px] font-semibold text-rose-100 hover:bg-rose-500/20 disabled:pointer-events-none disabled:opacity-40"
+        className="ml-auto rounded-md border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 text-[12.5px] font-semibold text-rose-100 hover:bg-rose-500/20 disabled:pointer-events-none disabled:opacity-40"
       >
         Delete
       </button>
@@ -423,12 +423,12 @@ export function FilterButton({
     <button
       onClick={onClick}
       title="Filters"
-      className="relative inline-flex h-9 items-center gap-1.5 rounded-md border border-white/8 bg-white/3 px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-white/6"
+      className="relative inline-flex h-9 items-center gap-1.5 rounded-md border border-white/8 bg-white/3 px-2.5 text-[12.5px] font-medium text-white transition-colors hover:bg-white/6"
     >
       <img src="/img/ui/inven/CM_Btn_Filter.webp" alt="" className="h-5 w-5" />
       Filter
       {count > 0 && (
-        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-cyan-500/30 px-1 font-mono text-[10px] font-bold text-cyan-100">
+        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-cyan-500/30 px-1 text-[12px] font-bold text-cyan-100">
           {count}
         </span>
       )}
@@ -604,7 +604,7 @@ export function FilterModal({
   return createPortal(
     <Modal label="Gear filters" onBackdrop={keepAndClose} tint="bg-black/70 backdrop-blur-sm">
       <div
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-white/10 bg-bg-elev-2 shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-white/10 bg-bg-elev-2 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── header: title + status toggles + close ── */}
@@ -617,7 +617,7 @@ export function FilterModal({
           <div className="flex items-center gap-2">
             <img src="/img/ui/inven/CM_Btn_Filter.webp" alt="" className="h-5 w-5" />
             <span className="text-[13px] font-semibold text-white">Filters</span>
-            <span className="max-w-40 truncate text-[11px] text-white/60" title={scopeLabel}>{scopeLabel}</span>
+            <span className="max-w-40 truncate text-[12px] text-white/60" title={scopeLabel}>{scopeLabel}</span>
           </div>
           <div className="ml-8 grid flex-1 grid-cols-3 items-center gap-x-4">
             {shows("singularityOnly") && <Checkbox label="Singularity only" checked={draft.singularityOnly} tone="violet" onChange={() => setDraft({ ...draft, singularityOnly: !draft.singularityOnly })} />}
@@ -648,7 +648,7 @@ export function FilterModal({
         {/* ── body: scrollable sections ── */}
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
           {stray.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-100">
               Active, but not for these slots:
               {stray.map((id) => (
                 <FPill key={id} active color="#fbbf24" title="Remove this filter" onClick={() => setDraft(clearCriteria(draft, [id]))}>
@@ -811,7 +811,7 @@ export function FilterModal({
                 <AllPill active={draft.talismans.size === 0} onClick={() => setDraft({ ...draft, talismans: new Set() })} />
                 {talismanGroups.map(({ gives, effects }) => (
                   <div key={gives} className="flex flex-wrap items-center gap-1.5">
-                    <span className="w-36 shrink-0 text-[10.5px] text-white/70">{gives}</span>
+                    <span className="w-36 shrink-0 text-[12px] text-white/70">{gives}</span>
                     {effects.map(({ effect, text }) => (
                       <FPill
                         key={effect}
@@ -839,7 +839,7 @@ export function FilterModal({
               />
               {elementMains.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  <span className="mr-1 text-[10.5px] text-white/70">EE, by element</span>
+                  <span className="mr-1 text-[12px] text-white/70">EE, by element</span>
                   {elementMains.map((t) => (
                     <FPill
                       key={t}
@@ -907,14 +907,14 @@ export function FilterModal({
 
           {shows("copiesKept") && (
             <ModalSection label="Extra copies">
-              <label className="flex flex-wrap items-center gap-2 text-[12px] text-white">
+              <label className="flex flex-wrap items-center gap-2 text-[12.5px] text-white">
                 <select value={draft.copiesKept} aria-label="Extra copies" className={SELECT_CLASS} onChange={(e) => setDraft({ ...draft, copiesKept: Number(e.target.value) })}>
                   <option value={0}>All pieces</option>
                   {Array.from({ length: MAX_COPIES_KEPT }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>{`beyond ${n} ${n === 1 ? "copy" : "copies"}`}</option>
                   ))}
                 </select>
-                <span className="text-[10px] text-white/60">
+                <span className="text-[12px] text-white/60">
                   Copies: {[
                     slots.includes("talisman") && "the same talisman with the same main stat",
                     slots.includes("module") && "the same Module effect for the same class, Legendary then best rank kept first",
@@ -930,7 +930,7 @@ export function FilterModal({
                 {showChaosLines && (
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Reactor lines</span>
+                      <span className="text-[12px] font-semibold text-white/60">Reactor lines</span>
                       <ModeToggle mode={draft.chaosLineMode} onChange={(m) => setDraft({ ...draft, chaosLineMode: m })} />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -952,21 +952,21 @@ export function FilterModal({
                 )}
                 {shows("reactorRanks") && (
                   <div>
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/60">Reactor line ranks</div>
+                    <div className="mb-1 text-[12px] font-semibold text-white/60">Reactor line ranks</div>
                     <ReactorRanksInputs value={draft.reactorRanks} onChange={(reactorRanks) => setDraft({ ...draft, reactorRanks })} />
                   </div>
                 )}
                 {shows("betterOwned") && (
                   <div>
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/60">Outclassed Reactors</div>
-                    <label className="flex flex-wrap items-center gap-2 text-[12px] text-white">
+                    <div className="mb-1 text-[12px] font-semibold text-white/60">Outclassed Reactors</div>
+                    <label className="flex flex-wrap items-center gap-2 text-[12.5px] text-white">
                       <select value={draft.betterOwned} aria-label="Outclassed Reactors" className={SELECT_CLASS} onChange={(e) => setDraft({ ...draft, betterOwned: Number(e.target.value) })}>
                         <option value={0}>All Reactors</option>
                         {Array.from({ length: MAX_BETTER_REACTORS }, (_, i) => i + 1).map((n) => (
                           <option key={n} value={n}>{`with ${n} as good or better`}</option>
                         ))}
                       </select>
-                      <span className="text-[10px] text-white/60">
+                      <span className="text-[12px] text-white/60">
                         As good or better: every line has its match, same stat or element, at the same rank or better. Counted on your whole inventory{scrapMode ? ", without the Reactors another rule offers" : ""}.
                       </span>
                     </label>
@@ -975,14 +975,14 @@ export function FilterModal({
                 {showChaosEffects && (
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Module effect</span>
+                      <span className="text-[12px] font-semibold text-white/60">Module effect</span>
                       <ModeBadge mode="or" />
                     </div>
                     <div className="space-y-1">
                       <AllPill active={draft.chaosEffects.size === 0} onClick={() => setDraft({ ...draft, chaosEffects: new Set() })} />
                       {chaosEffectGroupsList.map(({ cls, effects }) => (
                         <div key={cls} className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex w-16 shrink-0 items-center gap-1 text-[10.5px] text-white/70">
+                          <span className="inline-flex w-16 shrink-0 items-center gap-1 text-[12px] text-white/70">
                             {cls !== "Other" && <img src={`/img/ui/class/IG_Turn_Class_${cls}.webp`} alt="" className="h-3.5 w-3.5" />}
                             {cls}
                           </span>
@@ -1003,7 +1003,7 @@ export function FilterModal({
                   </div>
                 )}
                 <div>
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/60">Minimum rank</div>
+                  <div className="mb-1 text-[12px] font-semibold text-white/60">Minimum rank</div>
                   <div className="flex flex-wrap gap-1.5">
                     {CHAOS_MIN_RANKS.map(({ grade, label, rank }) => (
                       grade === 0 ? (
@@ -1023,7 +1023,7 @@ export function FilterModal({
                     ))}
                   </div>
                 </div>
-                <div className="text-[10px] text-white/60">
+                <div className="text-[12px] text-white/60">
                   Leaves out the other pieces, unless a filter of theirs is on too. Lines pick Reactors, effects pick Modules; the rank applies to the lines or effect picked (any of them when none is). The game's ranks run SSS, SS, S, AAA, AA, A, B, C, D, E.
                 </div>
               </div>
@@ -1032,7 +1032,7 @@ export function FilterModal({
 
           {shows("baseRolls") && <ModalSection label="Base rolls">
             <BaseRollsInputs value={draft.baseRolls} onChange={(baseRolls) => setDraft({ ...draft, baseRolls })} />
-            <div className="mt-1.5 text-[10px] text-white/60">
+            <div className="mt-1.5 text-[12px] text-white/60">
               Initial tiers of the sub-stats, best line first, before reforge and enhancement. Every line must match; X = any. Not inverts the pattern. Special Gear never passes.
             </div>
           </ModalSection>}
@@ -1067,7 +1067,7 @@ export function FilterModal({
         <div className="flex items-center justify-between border-t border-white/8 px-4 py-3">
           <button
             onClick={() => setDraft(emptyFilters())}
-            className="rounded-md border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[12px] font-semibold text-rose-100 hover:bg-rose-500/25"
+            className="rounded-md border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[12.5px] font-semibold text-rose-100 hover:bg-rose-500/25"
           >
             Clear Filter
           </button>
@@ -1075,13 +1075,13 @@ export function FilterModal({
             <button
               onClick={onClose}
               title="Close without applying"
-              className="rounded-md border border-white/10 bg-white/3 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-white/6"
+              className="rounded-md border border-white/10 bg-white/3 px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-white/6"
             >
               Cancel
             </button>
             <button
               onClick={() => { onApply(draft); onClose(); }}
-              className="rounded-md border border-cyan-400/40 bg-cyan-500/20 px-4 py-1.5 text-[12px] font-semibold text-cyan-100 shadow-[0_0_18px_-6px_rgba(34,211,238,0.6)] hover:bg-cyan-500/30"
+              className="rounded-md border border-cyan-400/40 bg-cyan-500/20 px-4 py-1.5 text-[12.5px] font-semibold text-cyan-100 shadow-[0_0_18px_-6px_rgba(34,211,238,0.6)] hover:bg-cyan-500/30"
             >
               Apply
             </button>
@@ -1099,7 +1099,7 @@ function ModalSection({ label, children, right }: { label: string; children: Rea
   return (
     <div className="rounded-md border border-white/7 bg-black/20 px-3 py-2.5">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/70">{label}</span>
+        <span className="text-[12px] font-semibold text-white/70">{label}</span>
         {right}
       </div>
       {children}
@@ -1114,7 +1114,7 @@ function AllPill({ active, onClick }: { active: boolean; onClick: () => void }) 
     <button
       onClick={onClick}
       className={cx(
-        "inline-flex h-6 items-center rounded-md border px-2 text-[10.5px] font-semibold uppercase tracking-wider transition-colors",
+        "inline-flex h-6 items-center rounded-md border px-2 text-[12px] font-semibold transition-colors",
         active
           ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-100"
           : "border-white/10 bg-black/30 text-white hover:bg-white/5",
