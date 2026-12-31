@@ -69,7 +69,7 @@ import {
 import { overcapText } from "../../lib/overcap.js";
 import { bestEeGemsFor, eeGemLineKey, eeGemProposals, type EeGems } from "../../lib/presets/eeGems.js";
 import { presetWorklistFor } from "../../lib/presets/presetWorklist.js";
-import { pendingSetChoice, PRESET_KEPT_NOTE, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type BuilderPatch, type PendingSetChoice, type PresetOptimize } from "../../lib/presets/optimize.js";
+import { optimizeBlocker, pendingSetChoice, PRESET_KEPT_NOTE, presetOptimizeNote, presetOptimizePatch, setPlanLabel, withSetChoices, type BuilderPatch, type PendingSetChoice, type PresetOptimize } from "../../lib/presets/optimize.js";
 import { presetQuality, presetRolls, type PresetRoll } from "../../lib/presets/presetQuality.js";
 import { cardChoice, cardOpen, CHOICES_CODEC, forceCards, FORCED_CODEC, initialCardCommand, type CardChoices, type CardOpenCommand } from "../../lib/presets/cardOpen.js";
 import { jsonStringSet, useSessionState } from "../../hooks/usePersistedState.js";
@@ -582,7 +582,7 @@ function PresetCard({
   const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && !elsewhere?.has(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));
   const sharedWith = [...new Map(pieces.flatMap((p) => p.sharedWith).map((r) => [r.id, r])).values()];
   const pickRule = rule ?? defaultRuleOfClass(heroes.get(referenceUid ?? "")?.cls);
-  const canOptimize = !local && referenceUid != null && onOptimizePreset != null && ctx.game != null;
+  const optimizeOff = optimizeBlocker({ heroUid: referenceUid, heroKnown: referenceUid != null && heroes.has(referenceUid), hasGame: ctx.game != null });
 
   /** What is wrong with it, said on the line itself. */
   const issue = row.missingCount > 0 ? { text: `${row.missingCount} piece${row.missingCount === 1 ? "" : "s"} missing`, tone: "text-rose-300", title: "No longer in your inventory" }
@@ -627,9 +627,9 @@ function PresetCard({
           ? <span className="col-span-4 text-[13px] text-zinc-400">Empty preset</span>
           : <PresetSummaryLine row={row} heroUid={referenceUid} rule={pickRule} ctx={ctx} heroes={heroes} game={game} kept={referenceUid ? presetFilters?.[presetFiltersKey(preset, referenceUid)] : undefined} presetGems={presetGems} eeProposals={eeProposals} folded={!open} />}
         <div className="flex items-center justify-end gap-1.5">
-          {canOptimize && !open && (
-            <button type="button" onClick={() => { setOptimizeAsked(true); onChoose(true); }} title="Look for a better outfit for this preset in the Optimizer"
-              className="inline-flex h-8 items-center rounded-md border border-cyan-400/35 bg-cyan-500/10 px-2.5 text-[12.5px] font-medium text-cyan-100 transition-colors hover:bg-cyan-500/20">Optimize</button>
+          {!local && onOptimizePreset && !open && (
+            <button type="button" onClick={() => { setOptimizeAsked(true); onChoose(true); }} disabled={optimizeOff != null} title={optimizeOff ?? "Look for a better outfit for this preset in the Optimizer"}
+              className="inline-flex h-8 items-center rounded-md border border-cyan-400/35 bg-cyan-500/10 px-2.5 text-[12.5px] font-medium text-cyan-100 transition-colors hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:border-white/8 disabled:bg-white/3 disabled:text-zinc-400">Optimize</button>
           )}
         </div>
       </header>

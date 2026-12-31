@@ -262,3 +262,10 @@ export function presetOptimizeNote(r: PresetOptimize, sets?: GameData["sets"]): 
     ],
   };
 }
+
+/** Why « Optimize » on a preset's line is greyed, null when it can run. */
+export function optimizeBlocker(input: { heroUid: string | null; heroKnown: boolean; hasGame: boolean }): string | null {
+  if (!input.hasGame) return "The game data is missing. Sync it in Settings › Data & updates";
+  if (!input.heroUid) return "Pick the preset's hero first";
+  return input.heroKnown ? null : "This hero is no longer in your roster";
+}
