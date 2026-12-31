@@ -124,13 +124,13 @@ describe("PresetsScreen, Expand all", () => {
     (globalThis as { sessionStorage?: Storage }).sessionStorage = stub(session);
   });
 
-  it("shows both buttons; without a command only the filled preset is open", () => {
+  it("shows both buttons; without a command every preset is folded", () => {
     const html = render();
     expect(html).toContain(">Expand all<");
     expect(html).toContain(">Collapse all<");
     expect(html).toContain('title="Open every preset card (in-game and local)"');
     expect(html).toContain('title="Close every preset card"');
-    expect(expanded(html)).toBe(1);
+    expect(expanded(html)).toBe(0);
   });
 
   it("after Expand all, the empty preset opens too", () => {
@@ -160,7 +160,8 @@ describe("PresetsScreen, Expand all", () => {
     expect(html).toContain("No preset of the selected classes.");
   });
 
-  it("Re-optimize presets (demand 6): the header button, and Pick on a card with a reference hero only", () => {
+  it("Re-optimize presets (demand 6): the header button, and its rule on an open card with a reference hero only", () => {
+    seed.command = forceCards(null, true);
     expect(render()).not.toContain(">Re-optimize presets</button>");
     localStorage.setItem("gs.presetHeroes", JSON.stringify({ 1: { referenceUid: "A", associatedUids: [] } }));
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
@@ -175,6 +176,7 @@ describe("PresetsScreen, Expand all", () => {
   });
 
   it("the game's number shows only for a preset without a name or that shares it; always in the hover text and for screen readers", () => {
+    seed.command = forceCards(null, true);
     expect([...numberedPresets([{ id: 1, name: "Tank" }, { id: 2, name: " " }, { id: 3, name: "tank " }, { id: 4, name: "Heal" }])]).toEqual([1, 2, 3]);
     const names = ["Tank", "Heal", "  ", "heal"];
     const html = renderToStaticMarkup(createElement(PresetsScreen, {

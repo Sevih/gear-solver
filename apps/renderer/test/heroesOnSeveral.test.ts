@@ -37,6 +37,10 @@ it("heroesElsewhere: the references, picked or read from the wearer, and the ass
   expect([of(1), of(2), of(3)]).toEqual([["d1", "d2", "l"], ["d1", "l"], ["d1", "d2"]]);
 });
 
+// The three cards open: the sentences are in them, the folded line says it in short.
+const opened = new Map([["gs.presets.open", JSON.stringify({ 1: true, 2: true, 3: true })]]);
+(globalThis as { sessionStorage?: Storage }).sessionStorage = { getItem: (k: string) => opened.get(k) ?? null, setItem: () => {}, removeItem: () => {} } as unknown as Storage;
+
 it("the card names the hero in full and the other presets", () => {
   const game = { characters: { 2000074: { name: "Dianne", nickname: null }, 2000093: { name: "Dianne", nickname: "Holy Night's Blessing" }, 2000119: { name: "Luna" } }, sets: {}, equipment: {} } as unknown as GameData;
   const render = (presetHeroes: PresetHeroesMap) => renderToStaticMarkup(createElement(PresetsScreen, {

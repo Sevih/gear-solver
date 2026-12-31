@@ -107,12 +107,13 @@ import type { HeroPriority } from "../../lib/storage/heroPriority.js";
 import { classMismatchReason, heroesElsewhere, heroesOnSeveral, presetReferences, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
+import { LINE_GRID, PresetSummaryLine } from "./PresetSummaryLine.js";
 import { ReoptimizeWindow, type ReoptimizeHook } from "./ReoptimizeWindow.js";
 import { presetId } from "../../lib/presets/presetId.js";
 import { numberedPresets, presetRefLabel } from "../../lib/presets/presetNumber.js";
 import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
 import { num } from "../../lib/format.js";
-import { ChevronIcon, CloseIcon } from "../../design/Icons.js";
+import { ChevronIcon, CloseIcon, StarIcon } from "../../design/Icons.js";
 
 interface PresetsScreenProps {
   /** Preset to open and scroll to (`presetId`) — a name clicked in Heroes. */
@@ -336,9 +337,8 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-3 px-6 pt-4 text-[11.5px]">
-        <span className="font-mono uppercase tracking-wider text-zinc-400">Presets</span>
-        <div className="flex gap-1">
+      <div className="flex flex-wrap items-center gap-3 px-6 pt-3 text-[12.5px]">
+        <div className="flex gap-1" role="group" aria-label="Classes shown">
           {CLASSES.map((cl) => {
             const active = classFilter.has(cl.id);
             return (
@@ -349,7 +349,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
                 title={cl.label}
                 aria-pressed={active}
                 className={cx(
-                  "inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors",
+                  "inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors",
                   active ? "border-cyan-400/40 bg-cyan-500/10" : "border-white/7 bg-black/25 opacity-55 hover:opacity-100",
                 )}
               >
@@ -365,7 +365,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
               type="button"
               onClick={() => { setForced((f) => forceCards(f, open)); setChoices({}); }}
               title={title}
-              className="inline-flex h-6 items-center rounded px-2 text-[11px] text-zinc-400 transition-colors hover:text-zinc-200"
+              className="inline-flex h-8 items-center rounded px-2 text-[12.5px] text-zinc-300 transition-colors hover:text-white"
             >{label}</button>
           ))}
         </div>
@@ -376,7 +376,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           {reoptimize && (
             <>
               {reoptimizeEmpty && reoptimize.pass == null && (
-                <span className="text-[11px] italic text-zinc-400" data-reoptimize-empty="">{reoptimizeEmpty}</span>
+                <span className="text-[12.5px] text-zinc-400" data-reoptimize-empty="">{reoptimizeEmpty}</span>
               )}
               <span title={reoptimize.blocked ?? reoptimizeEmpty ?? REOPTIMIZE_TITLE}>
                 <CyanButton
@@ -389,7 +389,7 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           )}
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 pt-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-6 pb-6 pt-2">
         {reoptimize && (
           <ReoptimizeWindow
             key={reoptimize.runId}
@@ -400,8 +400,13 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           />
         )}
         {rows.length === 0
-          ? <span className="text-[11.5px] italic text-zinc-400">This capture holds no in-game preset.</span>
-          : shown.length === 0 && <span className="text-[11.5px] italic text-zinc-400">No preset of the selected classes.</span>}
+          ? <span className="text-[12.5px] text-zinc-400">This capture holds no in-game preset.</span>
+          : shown.length === 0 && <span className="text-[12.5px] text-zinc-400">No preset of the selected classes.</span>}
+        {shown.length > 0 && (
+          <div className={cx(LINE_GRID, "shrink-0 px-[13px] text-[12px] text-zinc-400")} aria-hidden="true">
+            <span className="pl-5">Preset</span><span>Hero</span><span>Pieces</span><span className="text-right">Result</span><span>Gems</span><span />
+          </div>
+        )}
         {shown.map(({ row, stored, classes }) => (
           <PresetCard
             key={presetId(row.preset)}
@@ -436,15 +441,15 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
           />
         ))}
 
-        <div className="mt-3 flex items-center gap-2 text-[11.5px]">
-          <span className="font-mono uppercase tracking-wider text-zinc-400">Local presets</span>
+        <div className="mt-3 flex items-center gap-2 text-[12.5px]">
+          <span className="text-[13px] font-semibold text-white">Local presets</span>
           <Pill tone="neutral">{locals.length}{localShown.length < locals.length ? ` · ${localShown.length} shown` : ""}</Pill>
           <span className="text-zinc-400">Kept in GS only — nothing is sent to the game, and they keep no piece away from a solve.</span>
         </div>
         {locals.length === 0 ? (
-          <span className="text-[11.5px] italic text-zinc-400">No local preset yet — save one from an Optimizer result (Save as local preset…) or copy an in-game preset.</span>
+          <span className="text-[12.5px] text-zinc-400">No local preset yet — save one from an Optimizer result (Save as local preset…) or copy an in-game preset.</span>
         ) : localShown.length === 0 && (
-          <span className="text-[11.5px] italic text-zinc-400">No local preset of the selected classes.</span>
+          <span className="text-[12.5px] text-zinc-400">No local preset of the selected classes.</span>
         )}
         {localShown.map(({ row, stored, classes }) => (
           <PresetCard
@@ -556,8 +561,10 @@ function PresetCard({
   local?: LocalActions;
 }) {
   const { preset, pieces, wearerUids } = row;
-  const open = cardOpen(forced, choice, !row.empty);
+  const open = cardOpen(forced, choice, false);
   const [copied, setCopied] = useState(false);
+  /** « Optimize » clicked on the folded line: the card opens and its hero line runs it. */
+  const [optimizeAsked, setOptimizeAsked] = useState(false);
   // A unique current wearer is proposed as the reference until one is picked
   // (in-game presets only — a local preset keeps the hero it was saved with).
   // Only a hero of the preset's class (its weapon / accessory, sevih 16/12).
@@ -574,75 +581,63 @@ function PresetCard({
   // Associated heroes: the same class rule as the reference (sevih 16/12), and on no other preset (30/12).
   const candidates = roster.filter((c) => c.uid !== referenceUid && !associatedUids.includes(c.uid) && !elsewhere?.has(c.uid) && (!gearClass || heroes.get(c.uid)?.cls === gearClass));
   const sharedWith = [...new Map(pieces.flatMap((p) => p.sharedWith).map((r) => [r.id, r])).values()];
+  const pickRule = rule ?? defaultRuleOfClass(heroes.get(referenceUid ?? "")?.cls);
+  const canOptimize = !local && referenceUid != null && onOptimizePreset != null && ctx.game != null;
+
+  /** What is wrong with it, said on the line itself. */
+  const issue = row.missingCount > 0 ? { text: `${row.missingCount} piece${row.missingCount === 1 ? "" : "s"} missing`, tone: "text-rose-300", title: "No longer in your inventory" }
+    : referenceMismatch ? { text: "Wrong hero class", tone: "text-amber-200", title: referenceMismatch }
+    : several.length > 0 ? { text: "Hero on several presets", tone: "text-amber-200", title: several.map(({ uid, others }) => `${heroes.get(uid)?.name ?? "A hero"} is also on ${others.map((r) => presetRefLabel(r, numbered)).join(", ")}`).join(" · ") }
+    : sharedWith.length > 0 ? { text: `Shares ${row.sharedCount} piece${row.sharedCount === 1 ? "" : "s"}`, tone: "text-amber-200", title: `With ${sharedWith.map((r) => presetRefLabel(r, numbered)).join(", ")}` }
+    : local ? { text: "Local preset", tone: "text-zinc-400", title: "Kept in GS only — not an in-game preset" } : null;
 
   return (
     // No backdrop-filter on the card: it would make it a stacking context, and
     // the HeroPicker list (z-30) would then slide under the next card.
     <section
       data-preset-card={local ? undefined : presetId(preset)}
-      className={cx("relative flex scroll-mt-2 flex-col gap-2.5 rounded-xl border bg-bg-elev-2 px-3 py-2.5", highlighted ? "border-cyan-400/60" : "border-white/7")}
+      className={cx("relative flex shrink-0 scroll-mt-2 flex-col gap-3 rounded-lg border bg-bg-elev-2 px-3", open ? "py-2.5" : "py-1.5", highlighted ? "border-cyan-400/60" : "border-white/7")}
     >
-      <header className="flex flex-wrap items-center gap-2">
+      <header className={LINE_GRID}>
         {/* No rank on the card: it lives in Settings › Presets. */}
-        {local && (
-          <span className="shrink-0 rounded border border-cyan-400/40 bg-cyan-500/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200" title="Kept in GS only — not an in-game preset">Local</span>
-        )}
-        <button
-          type="button"
-          onClick={() => onChoose(!open)}
-          title={local ? undefined : presetNumberTitle(preset.num)}
-          className="flex items-center gap-2 text-left"
-          aria-expanded={open}
-        >
-          <ChevronIcon open={open} className="h-3 w-3 text-zinc-400" />
-          {!local && <PresetNumber num={preset.num} shown={numbered.has(presetId(preset))} className="text-[11px] tabular-nums" />}
-          {classes.map((id) => {
-            const label = classLabel(id);
-            return label ? <ClassIcon key={id} label={label} /> : null;
-          })}
-          <span className="font-display text-[13px] font-semibold text-white">{preset.name.trim() || "Unnamed preset"}</span>
-          {preset.favorite && <span className="text-[12px] text-amber-300" title="Favorite in-game">★</span>}
-        </button>
-        {row.empty && <span className="text-[11px] italic text-zinc-400">Empty preset</span>}
-        {wearerUids.length > 0 && (
-          <div className="flex items-center gap-1">
-            <span className="text-[11px] uppercase tracking-wider text-zinc-400">Worn by</span>
-            {wearerUids.map((uid) => {
-              const h = heroes.get(uid);
-              return h ? <CharacterPortrait key={uid} charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={28} /> : null;
-            })}
-          </div>
-        )}
-        {local ? <LocalPresetActions name={preset.name} actions={local} /> : (
-          <>
-        {onCopyLocal && open && (
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => { if (onCopyLocal(referenceUid)) setCopied(true); }}
-            disabled={row.empty}
-            title="Save this preset's pieces as a local preset (kept in GS only, listed under Local presets), with the hero shown as its reference. The EE is left out; the name is cut to 12 characters."
-            className="ml-auto inline-flex h-7 items-center rounded-md border border-white/8 bg-white/3 px-2 text-[11px] text-zinc-400 transition-colors hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
-          >{copied ? "Copied ✓" : "Copy as local preset"}</button>
-        )}
-        {/* As soon as the card has a reference — picked, or the unique current
-         *  wearer the pass now takes (R-155). */}
-        {onSetRule && referenceUid && (
-          <RulePicker
-            rule={rule}
-            fallback={defaultRuleOfClass(heroes.get(referenceUid)?.cls)}
-            onChange={onSetRule}
-            label="How Re-optimize presets picks this preset's outfit"
-            title="How Re-optimize presets picks this preset's outfit among the results: the best Damage, DPS, EHP or EHP × SPD, or the first by Score. By default, the one of the reference hero's class."
-          />
-        )}
-          </>
-        )}
+            onClick={() => onChoose(!open)}
+            title={local ? undefined : presetNumberTitle(preset.num)}
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 text-left"
+            aria-expanded={open}
+          >
+            <ChevronIcon open={open} className="h-3 w-3 shrink-0 text-zinc-300" />
+            {classes.map((id) => {
+              const label = classLabel(id);
+              return label ? <ClassIcon key={id} label={label} /> : null;
+            })}
+            <span className="min-w-0 leading-tight">
+              <span className="flex min-w-0 items-center gap-1.5">
+                {!local && <PresetNumber num={preset.num} shown={numbered.has(presetId(preset))} className="text-[12px] tabular-nums" />}
+                <span className="truncate font-display text-[14px] font-semibold text-white" title={preset.name}>{preset.name.trim() || "Unnamed preset"}</span>
+                {preset.favorite && <span title="Favorite in-game" className="shrink-0 text-amber-300"><StarIcon filled /></span>}
+              </span>
+              {issue && <span className={cx("block truncate text-[12px]", issue.tone)} title={issue.title}>{issue.text}</span>}
+            </span>
+          </button>
+        </div>
+        {row.empty
+          ? <span className="col-span-4 text-[13px] text-zinc-400">Empty preset</span>
+          : <PresetSummaryLine row={row} heroUid={referenceUid} rule={pickRule} ctx={ctx} heroes={heroes} game={game} kept={referenceUid ? presetFilters?.[presetFiltersKey(preset, referenceUid)] : undefined} presetGems={presetGems} eeProposals={eeProposals} folded={!open} />}
+        <div className="flex items-center justify-end gap-1.5">
+          {canOptimize && !open && (
+            <button type="button" onClick={() => { setOptimizeAsked(true); onChoose(true); }} title="Look for a better outfit for this preset in the Optimizer"
+              className="inline-flex h-8 items-center rounded-md border border-cyan-400/35 bg-cyan-500/10 px-2.5 text-[12.5px] font-medium text-cyan-100 transition-colors hover:bg-cyan-500/20">Optimize</button>
+          )}
+        </div>
       </header>
 
       {open && (
         <>
           {(row.missingCount > 0 || sharedWith.length > 0 || several.length > 0 || eeInBag) && (
-            <div className="flex flex-col gap-1 rounded-md border border-amber-400/30 bg-amber-500/8 px-2 py-1 text-[11px] text-amber-100">
+            <div className="flex flex-col gap-1 rounded-md border border-amber-400/30 bg-amber-500/8 px-3 py-2 text-[12.5px] text-amber-100">
               {row.missingCount > 0 && (
                 <span>{row.missingCount} piece{row.missingCount === 1 ? " is" : "s are"} no longer in your inventory — scores use the remaining pieces.</span>
               )}
@@ -663,48 +658,74 @@ function PresetCard({
           {/* Wide: pieces left of the hero lines; the lines keep a floor
               (R-151) and drop below the pieces when the row is too narrow. */}
           <div className="flex flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-start xl:gap-4">
-            <PresetPieces pieces={pieces} chaosPieces={row.chaosPieces} game={game} ee={ee} />
-            <PresetSummary pieces={pieces} />
+            <div className="flex shrink-0 flex-col gap-3">
+              <PresetPieces pieces={pieces} chaosPieces={row.chaosPieces} game={game} ee={ee} />
+              <PresetSummary pieces={pieces} />
+            </div>
 
             {local ? (
               <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:min-w-[28rem]">
-                <span className="text-[11px] uppercase tracking-wider text-zinc-400">Reference</span>
+                <span className="text-[12.5px] text-zinc-300">Hero</span>
                 {referenceUid
                   ? <HeroLine uid={referenceUid} row={row} ctx={ctx} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} reference />
-                  : <span className="text-[11.5px] italic text-zinc-400">No reference hero — saved without one, or no longer in your roster.</span>}
+                  : <span className="text-[12.5px] text-zinc-300">No hero: saved without one, or no longer in your roster.</span>}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <LocalPresetActions name={preset.name} actions={local} />
+                </div>
               </div>
             ) : (
             <div className="flex min-w-0 flex-1 flex-col gap-2.5 xl:min-w-[28rem]">
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-20 text-[11px] uppercase tracking-wider text-zinc-400">Reference</span>
+                  <span className="w-24 text-[12.5px] text-zinc-300">Hero</span>
                   <div className="w-56">
                     <HeroPicker mode="single" heroes={referenceHeroes} game={game} value={referenceUid} onChange={onSetReference} />
                   </div>
-                  {suggested && <span className="text-[11.5px] italic text-zinc-400">current wearer</span>}
+                  {suggested && <span className="text-[12.5px] text-zinc-300">wears it now</span>}
                   {stored.referenceUid && (
-                    <button type="button" onClick={() => onSetReference(null)} className="text-[11px] text-cyan-300 hover:text-cyan-200">Clear</button>
+                    <button type="button" onClick={() => onSetReference(null)} className="px-1 text-[12.5px] text-cyan-300 hover:text-cyan-200">Clear</button>
+                  )}
+                  {/* As soon as the card has a reference — picked, or the unique current
+                   *  wearer the pass now takes (R-155). */}
+                  {onSetRule && referenceUid && (
+                    <RulePicker
+                      rule={rule}
+                      fallback={defaultRuleOfClass(heroes.get(referenceUid)?.cls)}
+                      onChange={onSetRule}
+                      caption="Best by"
+                      label="How Re-optimize presets picks this preset's outfit"
+                      title="How Re-optimize presets picks this preset's outfit among the results: the best Damage, DPS, EHP or EHP × SPD, or the first by Score. By default, the one of the reference hero's class."
+                    />
+                  )}
+                  {onCopyLocal && (
+                    <button
+                      type="button"
+                      onClick={() => { if (onCopyLocal(referenceUid)) setCopied(true); }}
+                      disabled={row.empty}
+                      title="Save this preset's pieces as a local preset (kept in GS only, listed under Local presets), with the hero shown as its reference. The EE is left out; the name is cut to 12 characters."
+                      className="ml-auto inline-flex h-8 items-center rounded-md border border-white/8 bg-white/3 px-2.5 text-[12.5px] text-zinc-200 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    >{copied ? "Copied ✓" : "Copy as local preset"}</button>
                   )}
                 </div>
                 {referenceMismatch && (
-                  <span className="text-[11px] text-amber-200" data-reference-mismatch="">{referenceMismatch} — pick a hero of its class.</span>
+                  <span className="text-[12.5px] text-amber-200" data-reference-mismatch="">{referenceMismatch} — pick a hero of its class.</span>
                 )}
-                {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} eeProposals={eeProposals} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} kept={presetFilters?.[presetFiltersKey(row.preset, referenceUid)]} presetGems={presetGems} onForgetGems={onForgetGems} reference nameAbove />}
+                {referenceUid && <HeroLine key={referenceUid} uid={referenceUid} row={row} ctx={ctx} eeProposals={eeProposals} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} onOptimizePreset={onOptimizePreset} kept={presetFilters?.[presetFiltersKey(row.preset, referenceUid)]} presetGems={presetGems} onForgetGems={onForgetGems} reference nameAbove optimizeNow={optimizeAsked} onOptimizeStarted={() => setOptimizeAsked(false)} />}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-20 text-[11px] uppercase tracking-wider text-zinc-400">Associated</span>
+                  <span className="w-24 text-[12.5px] text-zinc-300" title="Other heroes who wear this preset too">Shared with</span>
                   <div className="w-56">
                     <HeroPicker mode="single" heroes={candidates} game={game} value={null} onChange={(uid) => { if (uid) onAddAssociated(uid); }} />
                   </div>
-                  {associatedUids.length === 0 && <span className="text-[11.5px] italic text-zinc-400">Add the heroes who will share this preset</span>}
+                  {associatedUids.length === 0 && <span className="text-[12.5px] text-zinc-400">No one else</span>}
                 </div>
                 {associatedUids.map((uid) => {
                   const mismatch = mismatchOf(uid);
                   return (
                     <Fragment key={uid}>
-                      {mismatch && <span className="text-[11px] text-amber-200" data-associated-mismatch="">{mismatch} — remove it, or pick a hero of its class.</span>}
+                      {mismatch && <span className="text-[12.5px] text-amber-200" data-associated-mismatch="">{mismatch} — remove it, or pick a hero of its class.</span>}
                       <HeroLine uid={uid} row={row} ctx={ctx} eeProposals={eeProposals} heroes={heroes} lossWarnPct={lossWarnPct} worklist={worklist} onOptimize={onOptimize} referenceUid={referenceUid} kept={referenceUid ? presetFilters?.[presetFiltersKey(row.preset, referenceUid)] : undefined} presetGems={presetGems} onRemove={() => onRemoveAssociated(uid)} />
                     </Fragment>
                   );
@@ -840,30 +861,29 @@ function RollGrades({ rolls }: { rolls: PresetRoll[] }) {
     <span title={title}>
       {rolls.map((r, i) => (
         <Fragment key={r.slot}>
-          {i > 0 && " / "}
-          <span style={r.color ? { color: r.color } : undefined}>{r.grade ?? "–"}</span>
+          {i > 0 && " · "}
+          <span style={r.color ? { color: r.color } : undefined}>{r.grade ?? "none"}</span>
         </Fragment>
       ))}
     </span>
   );
 }
 
-/** Quality of the preset out of 6 × 23, then the +15 grades of its weapon /
- *  accessory and of its four armor pieces (`presetQuality`, `presetRolls`) —
- *  a column between the pieces and the hero lines. */
+/** The substat rolls out of 6 × 23, then the +15 grades of its weapon /
+ *  accessory and of its four armor pieces (`presetQuality`, `presetRolls`),
+ *  in words under the pieces. */
 function PresetSummary({ pieces }: { pieces: PresetPiece[] }) {
   const q = presetQuality(pieces);
   const rolls = presetRolls(pieces);
+  const line = (name: string, value: ReactNode, title?: string) => (
+    <div className="flex gap-3" title={title}><dt className="w-36 text-zinc-300">{name}</dt><dd className="font-medium tabular-nums text-white">{value}</dd></div>
+  );
   return (
-    <div className="flex w-max shrink-0 flex-col gap-0.5">
-      <Metric
-        label="Quality"
-        value={q.counted === 0 ? "—" : `${q.current} / ${q.max}`}
-        title={`Sum of the six pieces' rolled ticks vs 6 × 23 (ascended + fully reforged). Cap for the current investment: ${q.investedMax}.`}
-      />
-      <Metric label="Offensive" value={<RollGrades rolls={rolls.offensive} />} />
-      <Metric label="Defensive" value={<RollGrades rolls={rolls.defensive} />} />
-    </div>
+    <dl className="flex flex-col gap-1 text-[12.5px]">
+      {line("Substat rolls", q.counted === 0 ? "—" : `${q.current} of ${q.max}`, `The six pieces' rolled ticks, out of 6 × 23 (ascended and fully reforged). With what is invested today: ${q.investedMax} at most.`)}
+      {line("+15 weapon, accessory", <RollGrades rolls={rolls.offensive} />)}
+      {line("+15 armor pieces", <RollGrades rolls={rolls.defensive} />)}
+    </dl>
   );
 }
 
@@ -872,7 +892,7 @@ function Badge({ tone, title, children }: { tone: "rose" | "amber"; title: strin
     <span
       title={title}
       className={cx(
-        "pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 rounded px-1 text-[8.5px] font-semibold uppercase tracking-wider",
+        "pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 rounded px-1 text-[10px] font-semibold",
         tone === "rose" ? "bg-rose-500/90 text-white" : "bg-amber-500/90 text-black",
       )}
     >{children}</span>
@@ -890,7 +910,7 @@ const DMGS_TITLE = "Dmg × SPD at the rotation's average factor per turn.";
  *  outfit overshoots (orange line from `OVERCAP_WARN_PTS` of waste); "+ Worklist" for both, then
  *  "Optimize preset →" for the reference hero, "Optimize →" for the others. */
 function HeroLine({
-  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, presetGems, onForgetGems, eeProposals, reference = false, referenceUid = null, nameAbove = false, onRemove,
+  uid, row, ctx: heroCtx, heroes, lossWarnPct, worklist, onOptimize, onOptimizePreset, kept, presetGems, onForgetGems, eeProposals, reference = false, referenceUid = null, nameAbove = false, onRemove, optimizeNow = false, onOptimizeStarted,
 }: {
   /** `eeGemProposals` of the in-game cards. */
   eeProposals?: ReadonlyMap<string, EeGems | null>;
@@ -915,6 +935,9 @@ function HeroLine({
   /** An associated hero's line: the preset's reference hero. */
   referenceUid?: string | null;
   onRemove?: () => void;
+  /** « Optimize » was clicked on the folded line: run it once, here. */
+  optimizeNow?: boolean;
+  onOptimizeStarted?: () => void;
 }) {
   const h = heroes.get(uid);
   // Tuned on this preset: scored with that priority, not the hero's own.
@@ -963,6 +986,15 @@ function HeroLine({
   // outfit (new snapshot) closes it, never sending one hero's reco to another.
   const [pending, setPending] = useState<PendingSetChoice<PresetRow> | null>(null);
   const setChoice = pendingSetChoice(pending, uid, row);
+  const optimizeSpot = useRef<HTMLSpanElement>(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!optimizeNow) { started.current = false; return; }
+    if (started.current) return;
+    started.current = true;
+    onOptimizeStarted?.();
+    optimizeSpot.current?.querySelector("button")?.click();
+  }, [optimizeNow, onOptimizeStarted]);
   if (!h) return null;
   const canOptimizePreset = reference && !!onOptimizePreset && !!ctx.game;
   const optimizePreset = async () => {
@@ -1024,36 +1056,36 @@ function HeroLine({
     )}>
       <div className={cx("flex items-center gap-2", !nameAbove && "w-56 max-[1400px]:w-40")}>
         <CharacterPortrait charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={32} />
-        {!nameAbove && <span className="truncate text-[12px] text-white">{h.name}</span>}
+        {!nameAbove && <span className="truncate text-[13px] text-white">{h.name}</span>}
       </div>
       {!evalPreset ? (
-        <span className="text-[11px] italic text-zinc-400">Stats unavailable for this hero (missing game data).</span>
+        <span className="text-[12.5px] italic text-zinc-400">Stats unavailable for this hero (missing game data).</span>
       ) : (
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
           <Metric label="Score" value={evalPreset.score == null ? "—" : fmtNum(evalPreset.score)} title={SCORE_TITLE} />
-          {socketedScore && <span className="font-mono text-[11.5px] tabular-nums text-zinc-400" title="Score with the gems as socketed today">({socketedScore} as socketed)</span>}
-          <Metric label="Dmg" value={fmtNum(evalPreset.ratings.dmg)} title={DMG_TITLE} />
-          <Metric label="DmgS" value={fmtNum(evalPreset.ratings.dmgs)} title={DMGS_TITLE} />
+          {socketedScore && <span className="font-mono text-[12.5px] tabular-nums text-zinc-400" title="Score with the gems as socketed today">({socketedScore} as socketed)</span>}
+          <Metric label="Damage" value={fmtNum(evalPreset.ratings.dmg)} title={DMG_TITLE} />
+          <Metric label="Damage × speed" value={fmtNum(evalPreset.ratings.dmgs)} title={DMGS_TITLE} />
           {evalPreset.score == null ? (
-            <span className="text-[11px] text-zinc-300">No priority yet: set one in the Optimizer</span>
+            <span className="text-[12.5px] text-zinc-300">No priority yet: set one in the Optimizer</span>
           ) : !reference && (
             lossPct == null ? (
-              <span className="text-[11px] text-zinc-400">no score to compare against</span>
+              <span className="text-[12.5px] text-zinc-400">no score to compare against</span>
             ) : warn ? (
-              <span className="text-[11.5px] font-medium text-orange-200" title={lossTitle}>{h.name} loses {lossPct} % vs their {vs}</span>
+              <span className="text-[12.5px] font-medium text-orange-200" title={lossTitle}>{h.name} loses {lossPct} % vs their {vs}</span>
             ) : (
-              <span className="font-mono text-[11px] tabular-nums text-zinc-300" title={lossTitle}>
+              <span className="font-mono text-[12.5px] tabular-nums text-zinc-300" title={lossTitle}>
                 {lossPct > 0 ? `−${lossPct}` : `+${-lossPct}`} % vs {vs}
               </span>
             )
           )}
-          {fromSaved && <span className="text-[11.5px] italic text-zinc-400" title="No Optimizer priority kept for this hero — scored with the priority their most recent saved build was solved with">priority from saved build</span>}
+          {fromSaved && <span className="text-[12.5px] italic text-zinc-400" title="No Optimizer priority kept for this hero — scored with the priority their most recent saved build was solved with">priority from saved build</span>}
           {overcap.map((o) => (
             <span
               key={o.key}
               title={`${o.fromGems ? "Further over the cap with the proposed EE gems than as socketed. " : ""}Overflow past the cap is dead weight — it could go to another stat.`}
               className={cx(
-                "rounded-md border px-1.5 py-0.5 text-[11px]",
+                "rounded-md border px-1.5 py-0.5 text-[12.5px]",
                 o.warn ? "border-orange-400/50 bg-orange-500/15 text-orange-200" : "border-amber-400/40 bg-amber-500/10 text-amber-200",
               )}
             >{overcapText(o)}</span>
@@ -1068,7 +1100,7 @@ function HeroLine({
           title={queued.changes.length === 0
             ? `${h.name} already wears this preset with these EE gems`
             : replaces ? `Replace ${h.name}'s worklist entry with this preset` : `Queue this preset and the EE gems for ${h.name}`}
-          className="ml-auto rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[11px] text-cyan-200 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+          className="ml-auto rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[12.5px] text-cyan-200 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-40"
         >+ Worklist</button>
       )}
       {canOptimizePreset ? (
@@ -1079,17 +1111,18 @@ function HeroLine({
               onClick={() => void optimizePreset()}
               disabled={optimizing || setChoice != null}
               title="Replace the filters and priority you set on this preset with its own effects and sets and the outerpedia reco"
-              className={cx("text-[11px] text-cyan-300 hover:text-cyan-200 disabled:opacity-40", !worklist.onAdd && "ml-auto")}
+              className={cx("text-[12.5px] text-cyan-300 hover:text-cyan-200 disabled:opacity-40", !worklist.onAdd && "ml-auto")}
             >{optimizing ? "Fetching…" : "Start over"}</button>
           )}
+          <span ref={optimizeSpot} className={cx(!worklist.onAdd && !kept && "ml-auto")}>
           <CyanButton
             size="sm"
-            className={cx(!worklist.onAdd && !kept && "ml-auto")}
             disabled={optimizing || setChoice != null}
             onClick={() => { if (kept) openKept(); else void optimizePreset(); }}
           >
             {optimizing && !kept ? "Fetching…" : "Optimize preset →"}
           </CyanButton>
+          </span>
         </>
       ) : onOptimize && (
         <CyanButton size="sm" className={cx(!worklist.onAdd && "ml-auto")} onClick={() => onOptimize(uid)}>Optimize →</CyanButton>
@@ -1099,7 +1132,7 @@ function HeroLine({
           type="button"
           onClick={onRemove}
           title={`Remove ${h.name} from this preset`}
-          className={cx("grid h-6 w-6 place-items-center rounded-md border border-white/7 bg-black/40 text-[11px] text-white hover:bg-black/60", !worklist.onAdd && !onOptimize && !canOptimizePreset && "ml-auto")}
+          className={cx("grid h-6 w-6 place-items-center rounded-md border border-white/7 bg-black/40 text-[12.5px] text-white hover:bg-black/60", !worklist.onAdd && !onOptimize && !canOptimizePreset && "ml-auto")}
         ><CloseIcon /></button>
       )}
       {setChoice && (
@@ -1112,20 +1145,20 @@ function HeroLine({
         />
       )}
       {evalPreset && keptGems && (reference || keptGems.ee) && (
-        <span className="flex basis-full flex-wrap items-baseline gap-x-2 pl-10 text-[11px] text-zinc-300" data-preset-gems="" title="Kept in the app when you applied its new outfit in Re-optimize presets: the game keeps no gems in a preset. They count here, and + Worklist queues them">
-          <span className="text-[9px] uppercase tracking-wider text-cyan-300">Preset gems:</span>
+        <span className="flex basis-full flex-wrap items-baseline gap-x-2 pl-10 text-[12.5px] text-zinc-300" data-preset-gems="" title="Kept in the app when you applied its new outfit in Re-optimize presets: the game keeps no gems in a preset. They count here, and + Worklist queues them">
+          <span className="text-zinc-400">Gems kept for it:</span>
           <span>{([["Talisman", reference ? keptGems.talisman : undefined], ["EE", keptGems.ee]] as const).flatMap(([slot, ids]) => (ids ? [`${slot}: ${gemsText(ids, ctx.game)}`] : [])).join(" · ")}</span>
           {onForgetGems && <button type="button" onClick={() => onForgetGems(presetFiltersKey(row.preset, uid))} title="Go back to the gems as socketed" className="text-cyan-300 hover:text-cyan-200">Forget</button>}
         </span>
       )}
       {missed.length > 0 && (
-        <span className="basis-full pl-10 text-[11px] text-amber-200" data-preset-needs="" title="What the preset asks: the stat minimums of its filters, and the CHC its reference hero reaches with this outfit. The gems on offer for this hero's EE don't get there">
+        <span className="basis-full pl-10 text-[12.5px] text-amber-200" data-preset-needs="" title="What the preset asks: the stat minimums of its filters, and the CHC its reference hero reaches with this outfit. The gems on offer for this hero's EE don't get there">
           Still short: {needsText(missed)}
         </span>
       )}
       {evalPreset && gemNames.length > 0 && (
-        <span className="basis-full pl-10 text-[11px] text-zinc-300" title={`The gems of their own EE that ${reference ? "score best with this preset" : "reach what the preset asks — the stat minimums of its filters, its reference's CHC — then score best"} — the Talisman's stay as they are (part of the preset). Picked among all the gems you own, except those a preset ranked above holds, those on heroes in this preset's "Don't take from…", and those on "Never use" pieces`}>
-          <span className="text-[9px] uppercase tracking-wider text-zinc-400">EE gems:</span> {gemNames.join(", ")}
+        <span className="basis-full pl-10 text-[12.5px] text-zinc-300" title={`The gems of their own EE that ${reference ? "score best with this preset" : "reach what the preset asks — the stat minimums of its filters, its reference's CHC — then score best"} — the Talisman's stay as they are (part of the preset). Picked among all the gems you own, except those a preset ranked above holds, those on heroes in this preset's "Don't take from…", and those on "Never use" pieces`}>
+          <span className="text-zinc-400">Best EE gems:</span> {gemNames.join(", ")}
         </span>
       )}
     </div>
@@ -1147,8 +1180,8 @@ function SetChoicePanel({ choice, sets, onChange, onGo, onCancel }: {
   const toggle = (i: number) => onChange(withSetChoices(choice, choice.setChoices.map((c, j) => (j === i ? !c.checked : c.checked))));
   const checked = choice.setChoices.filter((c) => c.checked).length;
   return (
-    <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[11px] text-zinc-300" role="group" aria-label="Sets to require">
-      <span className="text-[9px] uppercase tracking-wider text-zinc-400" title="Checked sets are required in the Optimizer (any one of them when several are checked); none checked leaves the sets open">Sets to require:</span>
+    <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[12.5px] text-zinc-300" role="group" aria-label="Sets to require">
+      <span className="text-zinc-300" title="Checked sets are required in the Optimizer (any one of them when several are checked); none checked leaves the sets open">Sets to require:</span>
       {choice.setChoices.map((c, i) => (
         <label key={i} className="flex cursor-pointer items-center gap-1.5">
           <input type="checkbox" checked={c.checked} onChange={() => toggle(i)} className="accent-cyan-400" />
@@ -1161,7 +1194,7 @@ function SetChoicePanel({ choice, sets, onChange, onGo, onCancel }: {
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-white/7 bg-black/40 px-2 py-0.5 text-[11px] text-white hover:bg-black/60"
+          className="rounded-md border border-white/7 bg-black/40 px-2 py-0.5 text-[12.5px] text-white hover:bg-black/60"
         >Cancel</button>
         <CyanButton size="sm" onClick={onGo}>Optimize →</CyanButton>
       </span>
@@ -1187,8 +1220,8 @@ function ClassIcon({ label }: { label: string }) {
  *  `title` = hover help (help cursor). */
 function Metric({ label, value, title }: { label: string; value: ReactNode; title?: string }) {
   return (
-    <span title={title} className={cx("flex min-w-20 items-baseline gap-1 font-mono text-[11.5px] tabular-nums", title && "cursor-help")}>
-      <span className="text-[9px] uppercase tracking-wider text-zinc-400">{label}</span>
+    <span title={title} className={cx("flex items-baseline gap-1.5 text-[13px] tabular-nums", title && "cursor-help")}>
+      <span className="text-[12px] text-zinc-400">{label}</span>
       <span className="text-white">{value}</span>
     </span>
   );
