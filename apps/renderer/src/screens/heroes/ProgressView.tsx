@@ -2,9 +2,9 @@
  * Heroes › Progress — the followed heroes as a portrait grid, as in game: the
  * preset heroes first in rank order, then the others; the hero picked shows
  * each axis against its maximum and what it still costs, next to the shopping
- * list of them all. Under each hero, one mark per axis in a fixed order
- * (board B, sevih 18/12): what the stock can max now, the heroes before
- * served first, what is almost there, maxed, short or left out.
+ * list of them all. Under each hero, in words, what is left to raise: what
+ * the stock can max now (the heroes before served first), what is almost
+ * there, what is short.
  */
 import { useMemo } from "react";
 import type { AccountStock, GameData, Inventory } from "@gear-solver/core";
@@ -20,7 +20,7 @@ import type { PresetHeroesMap } from "../../lib/storage/presetHeroes.js";
 import type { PresetRank } from "../../lib/storage/presetPriority.js";
 import { isTracked, type TrackedHeroes } from "../../lib/storage/trackedHeroes.js";
 import { FarmPanel, GoodsIcon, goodsOf } from "./FarmPanel.js";
-import { AxisMarks } from "./AxisMarks.js";
+import { AxisLegend, AxisMarks } from "./AxisMarks.js";
 import { num } from "../../lib/format.js";
 import { jsonOneOf, useSessionState } from "../../hooks/usePersistedState.js";
 import { useScrollMemory } from "../../hooks/useScrollMemory.js";
@@ -88,13 +88,13 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 px-6 pb-6 pt-4">
-      <div className="flex shrink-0 flex-wrap items-center gap-3 text-[11.5px]">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 text-[13px]">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search hero…"
           aria-label="Search hero"
-          className="h-7 w-40 rounded-md border border-white/7 bg-black/30 px-2 text-zinc-200 outline-none placeholder:text-zinc-400 focus:border-cyan-400/40"
+          className="h-8 w-44 rounded-md border border-white/7 bg-black/30 px-2 text-zinc-200 outline-none placeholder:text-zinc-400 focus:border-cyan-400/40"
         />
         <div className="inline-flex overflow-hidden rounded-md border border-white/12">
           {SHOWN.map((s) => (
@@ -103,7 +103,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
               type="button"
               aria-pressed={shown === s.id}
               onClick={() => setShown(s.id)}
-              className={cx("px-3 py-1 font-semibold", shown === s.id ? "bg-cyan-400/14 text-cyan-300" : "text-zinc-400 hover:text-zinc-200")}
+              className={cx("h-8 px-3 font-semibold", shown === s.id ? "bg-cyan-400/14 text-cyan-300" : "text-zinc-400 hover:text-zinc-200")}
             >{s.label}</button>
           ))}
         </div>
@@ -111,6 +111,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
         {game && inventory.characters.length > 0 && (
           <>
             <span className="text-zinc-300">{toRaise} to raise, {followed.length - toRaise} maxed</span>
+            {farm && <AxisLegend />}
             <button type="button" onClick={onOpenHeroSettings} className="ml-auto text-zinc-300 underline underline-offset-2 hover:text-white">
               {followed.length} of {inventory.characters.length} heroes followed
             </button>
@@ -121,7 +122,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
       <div className="flex min-h-0 flex-1 gap-4">
         <div {...scroll} className="min-h-0 min-w-0 flex-1 overflow-y-auto pr-2">
           {list.length === 0 && (
-            <p className="py-16 text-center text-[12px] italic text-white/65">
+            <p className="py-16 text-center text-[12.5px] text-white/65">
               {inventory.characters.length === 0 ? "No hero in the last capture."
                 : !game ? "The game data is missing. Sync it in Settings › Data & updates."
                 : followed.length === 0 ? "No hero followed. Choose them in Settings › Heroes."
@@ -145,7 +146,7 @@ export function ProgressView({ inventory, game, presetRank, presetHeroes, stock,
             <div className="xl:w-100 xl:overflow-y-auto">
               {farm
                 ? <FarmPanel game={game} preset={farm.preset} all={farm.all} drawn={farm.drawn} chestGold={farm.chestGold} />
-                : <p className="rounded-xl border border-white/8 bg-white/3 p-4 text-[12px] text-zinc-300">The costs arrive with a game data update (Settings › Data & updates).</p>}
+                : <p className="rounded-xl border border-white/8 bg-white/3 p-4 text-[12.5px] text-zinc-300">The costs arrive with a game data update (Settings › Data & updates).</p>}
             </div>
           </div>
         )}
@@ -165,8 +166,8 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
   if (rows.length === 0) return null;
   return (
     <section className="mb-4">
-      <h2 className="mb-2 text-[12px] font-semibold text-white">{title} <span className="font-normal text-zinc-400">{rows.length}</span></h2>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+      <h2 className="mb-2 text-[12.5px] font-semibold text-white">{title} <span className="font-normal text-zinc-400">{rows.length}</span></h2>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2">
         {rows.map((r) => {
           const maxed = r.left.length === 0;
           const cost = costs?.get(r.char.uid);
@@ -188,11 +189,9 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
                 level={r.level} transStar={r.char.stars} basicStar={r.baseStar} size={64}
                 className={cx(maxed && "opacity-60")}
               />
-              <span className="line-clamp-2 w-full px-1 text-[11px] leading-tight text-white">{r.rank != null && <span className="font-mono text-zinc-400">{r.rank} </span>}{r.name}</span>
-              <span className={cx("text-[10.5px] font-semibold", maxed ? "text-emerald-300" : status === "short" ? "text-zinc-400" : status === "ready" ? "text-emerald-300" : "text-amber-300")}>
-                {maxed ? "Max" : status === "ready" ? "Ready" : status === "short" ? "Stock short" : `${r.left.length} to raise`}
-              </span>
-              {marks.length > 0 && <span className="mt-auto"><AxisMarks marks={marks} /></span>}
+              <span className="w-full px-1 text-[12.5px] leading-tight text-white">{r.rank != null && <span className="text-zinc-400">{r.rank} </span>}{r.name}</span>
+              {(maxed || status === "ready") && <span title={maxed ? "Nothing left to raise" : "Your stock is enough for everything left"} className="text-[12px] font-semibold text-emerald-300">{maxed ? "Maxed" : "Ready"}</span>}
+              <AxisMarks marks={marks} />
             </button>
           );
         })}
@@ -200,6 +199,9 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
     </section>
   );
 }
+
+/** At its maximum, nothing to set: listed last, on one line. */
+const isDone = (a: HeroProgressRow["axes"][number]) => a.done >= 1 && !a.excluded && a.max == null;
 
 function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExcludeGift, onTarget }: {
   game: GameData;
@@ -227,27 +229,27 @@ function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExclude
         <h2 className="min-w-0 flex-1 text-[15px] font-bold text-white">{row.name}</h2>
         <CyanButton size="sm" onClick={() => onOptimize(row.char.uid)}>Optimize →</CyanButton>
       </div>
-      {row.left.length === 0 && <p className="mb-3 text-[12px] text-emerald-300">Nothing left to raise.</p>}
+      {row.left.length === 0 && <p className="mb-3 text-[12.5px] text-emerald-300">Nothing left to raise.</p>}
       {cost?.status === "unknown" && (
-        <p className="mb-3 text-[12px] text-zinc-300">The app can't tell if your stock is enough for everything here.</p>
+        <p className="mb-3 text-[12.5px] text-zinc-300">The app can't tell if your stock is enough for everything here.</p>
       )}
       <ul className="flex flex-col gap-2.5">
-        {row.axes.map((a) => (
+        {[...row.axes].sort((a, b) => Number(isDone(a)) - Number(isDone(b))).map((a) => (
           <li key={a.id} className={cx(a.excluded && "opacity-60")}>
-            <div className="flex justify-between text-[12px]">
-              <span className="text-white">{a.label}{payable.has(a.id) && <span className="text-[11px] text-emerald-300"> enough in stock</span>}</span>
+            <div className="flex justify-between text-[12.5px]">
+              <span className="text-white">{a.label}{payable.has(a.id) && <span className="text-[12px] text-emerald-300"> enough in stock</span>}</span>
               {a.done < 1
-                ? <span className="font-mono text-zinc-300">{a.now} → <span className="font-semibold text-amber-300">{a.goal}</span>{a.max && <span className="text-zinc-400"> / {a.max}</span>}</span>
-                : <span className="font-mono text-emerald-300">{a.now}{a.max && <span className="text-zinc-400"> / {a.max}</span>}</span>}
+                ? <span className="text-zinc-300">{a.now} → <span className="font-semibold text-amber-300">{a.goal}</span>{a.max && <span className="text-zinc-400"> / {a.max}</span>}</span>
+                : <span className="text-emerald-300">{a.now}{a.max && <span className="text-zinc-400"> / {a.max}</span>}</span>}
             </div>
-            <div className="mt-1 h-1 rounded-full bg-white/10">
+            {!isDone(a) && <div className="mt-1 h-1 rounded-full bg-white/10">
               <div className={cx("h-1 rounded-full", a.done < 1 ? "bg-cyan-400" : "bg-emerald-400/70")} style={{ width: `${a.done * 100}%` }} />
-            </div>
-            {cost && a.done < 1 && !a.excluded && !cost.axes[a.id] && <p className="mt-1.5 text-[11px] text-zinc-400">Cost not in the game data.</p>}
+            </div>}
+            {cost && a.done < 1 && !a.excluded && !cost.axes[a.id] && <p className="mt-1.5 text-[12px] text-zinc-400">Cost not in the game data.</p>}
             {!a.excluded && <CostLines game={game} lines={cost?.axes[a.id]} />}
             {a.choices && (a.done < 1 || a.excluded || a.max) && (
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300">
-                <span>{a.excluded ? "Not counted: no icon, no cost." : a.max ? "Target below the maximum." : ""}</span>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-zinc-300">
+                <span>{a.excluded ? "Not counted: struck through, no cost." : a.max ? "Target below the maximum." : ""}</span>
                 <label className="flex items-center gap-1.5">
                   Aim for
                   <select
@@ -268,8 +270,8 @@ function HeroDetail({ game, row, cost, onOptimize, axisOff, onExclude, onExclude
               </div>
             )}
             {!a.choices && (a.done < 1 || a.excluded) && (
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300">
-                <span>{a.excluded ? "Not counted: no icon, no cost." : ""}</span>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-zinc-300">
+                <span>{a.excluded ? "Not counted: struck through, no cost." : ""}</span>
                 <label className="flex cursor-pointer items-center gap-1.5">
                   <input type="checkbox" checked={!axisOff(a.id)} onChange={(e) => onExclude(a.id, !e.target.checked)} className="accent-cyan-400" />
                   Aim for max
@@ -301,7 +303,7 @@ function GiftTrees({ nodes, onExclude }: { nodes: readonly GiftNodeState[]; onEx
         const left = own.filter((n) => !n.excluded).reduce((s, n) => s + n.goal - n.now, 0);
         return (
           <div key={tree} className={cx("rounded-lg border border-white/8 px-2 py-1.5", treeOff && "opacity-60")}>
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-[12px]">
               <span className="text-white">{TREE_LABEL[tree] ?? tree} <span className="text-zinc-400">{treeOff ? "not counted" : left > 0 ? `${left} level${left === 1 ? "" : "s"} to go` : "maxed"}</span></span>
               <label className="flex cursor-pointer items-center gap-1.5 text-zinc-300">
                 <input type="checkbox" aria-label={`${TREE_LABEL[tree] ?? tree} tree`} checked={!treeOff} onChange={(e) => setTree(e.target.checked)} className="accent-cyan-400" />
@@ -316,7 +318,7 @@ function GiftTrees({ nodes, onExclude }: { nodes: readonly GiftNodeState[]; onEx
                     title={n.excluded ? `${n.name}: not counted, click to aim for it again` : `${n.name}: click to leave it out`}
                     onClick={() => onExclude(n.id, !n.excluded)}
                     className={cx(
-                      "rounded border px-1.5 py-px text-[10.5px]",
+                      "rounded border px-1.5 py-px text-[12px]",
                       n.excluded ? "border-white/10 text-zinc-400 line-through" : n.now >= n.goal ? "border-emerald-400/40 text-emerald-300" : "border-cyan-400/40 text-white",
                     )}
                   >
@@ -339,11 +341,11 @@ function CostLines({ game, lines }: { game: GameData; lines: PaidLine[] | undefi
       {lines.map((l) => {
         const { label, icon } = goodsOf(game, l.kind, l.id);
         return (
-          <li key={`${l.kind}${l.id ?? ""}`} className="flex items-center gap-1.5 text-[11px]">
+          <li key={`${l.kind}${l.id ?? ""}`} className="flex items-center gap-1.5 text-[12px]">
             <GoodsIcon icon={icon} className="h-5 w-5" />
-            <span><span className="font-mono text-white">{num(l.need)}</span> <span className="text-zinc-400">{label}</span>
-              {l.short == null ? <span className="font-mono text-zinc-300"> ? in stock</span> : null}
-              {l.short ? <span className="font-mono text-rose-300"> {l.short === l.need ? "none left" : `${num(l.short)} short`}</span> : null}</span>
+            <span><span className="text-white">{num(l.need)}</span> <span className="text-zinc-400">{label}</span>
+              {l.short == null ? <span className="text-zinc-300"> ? in stock</span> : null}
+              {l.short ? <span className="text-rose-300"> {l.short === l.need ? "none left" : `${num(l.short)} short`}</span> : null}</span>
           </li>
         );
       })}

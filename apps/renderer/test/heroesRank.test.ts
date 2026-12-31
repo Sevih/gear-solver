@@ -16,7 +16,7 @@ describe("Heroes: rank", () => {
     expect(src).toContain("byRank: filtersRaw.byRank ?? true");
     expect(src).toContain('() => ({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: true })');
     for (const gone of ["RankInput", "RankDragHandle", "onSetRank", "onDropRank", "editRanks", "onHeroPriorityChange"]) expect(src).not.toContain(gone);
-    expect(src).toMatch(/\{rank != null && \(\s*<div[^>]*>\s*<span[^>]*>Rank<\/span>/);
+    expect(src).toMatch(/\{rank != null && <span title=\{HERO_RANK_TITLE\}>Rank \{rank\}<\/span>\}/);
     expect(src).toContain("Set it in Settings › Presets");
   });
 

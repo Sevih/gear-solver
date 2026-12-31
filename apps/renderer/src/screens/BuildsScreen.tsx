@@ -16,7 +16,7 @@ import { CharacterPortrait, SlotMini, StatIcon } from "../design/EquipmentIcon.j
 import { RichTooltip } from "../design/RichTooltip.js";
 import { GearCardBody } from "../design/GearCard.js";
 import { Pill } from "../design/Chips.js";
-import { TOKENS, toDesignSlot, type SlotId } from "../design/tokens.js";
+import { TOKENS, STAT, toDesignSlot, type SlotId } from "../design/tokens.js";
 import { GearGrid } from "../design/GearGrid.js";
 import { toUiPiece } from "../design/adapter.js";
 import { presetSignature, presetsByOutfit, type PresetRef } from "../lib/presets/presetRows.js";
@@ -139,7 +139,7 @@ function StatBlock({ stats, baseline, locked, onToggleLock }: {
   onToggleLock?: (key: SheetStatKey) => void;
 }) {
   return (
-    <div className="grid grid-cols-4 gap-x-3 font-mono text-[12px] tabular-nums">
+    <div className="grid grid-cols-[repeat(4,auto)] gap-x-4 whitespace-nowrap text-[12.5px] tabular-nums">
       {STAT_COLUMNS.map((col, ci) => (
         <div key={ci} className="flex flex-col gap-1">
           {col.map((row) => (
@@ -191,14 +191,15 @@ function StatCell({ row, stats, baseline, locked, onToggleLock }: {
       )}
     >
       <StatIcon stat={row.iconKey} size={14} />
-      <span className={valColor}>{v}{unit}</span>
+      <span className="text-white/65">{STAT[row.iconKey]?.label}</span>
+      <span className={valColor}>{num(v)}{unit}</span>
       {delta !== 0 && (
-        <span className="text-[10.5px]" style={{ color: TOKENS.gold }}>
-          ({delta > 0 ? "+" : ""}{delta}{unit})
+        <span className="text-[12px]" style={{ color: TOKENS.gold }}>
+          {delta > 0 ? "+" : ""}{num(delta)}{unit}
         </span>
       )}
       {isDrift && (
-        <span className="text-[10.5px] text-rose-400">
+        <span className="text-[12px] text-rose-400">
           Δ{drift > 0 ? "+" : ""}{drift}
         </span>
       )}
@@ -255,9 +256,9 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
     return n;
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 px-6 pt-4 text-[11.5px]">
-      <span className="font-mono uppercase tracking-wider text-zinc-400">Filter</span>
-      <div className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/7 bg-black/30 px-2">
+    <div className="flex flex-wrap items-center gap-3 px-6 pt-4 text-[12.5px]">
+      <span className="text-zinc-400">Filter</span>
+      <div className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/7 bg-black/30 px-2">
         <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-zinc-400" fill="none" stroke="currentColor" strokeWidth={1.4}>
           <circle cx={6} cy={6} r={4} />
           <path d="M9 9 L12 12" strokeLinecap="round" />
@@ -266,7 +267,7 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
           value={f.query}
           onChange={(e) => setF({ ...f, query: e.target.value })}
           placeholder="Search hero…"
-          className="w-32 bg-transparent text-[11.5px] text-zinc-200 outline-none placeholder:text-zinc-400"
+          className="w-32 bg-transparent text-[12.5px] text-zinc-200 outline-none placeholder:text-zinc-400"
         />
       </div>
       <div className="flex gap-1">
@@ -279,14 +280,14 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
               onClick={() => setF({ ...f, elements: toggle(f.elements, el.id) })}
               title={el.label}
               className={cx(
-                "inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors",
-                active ? "border-cyan-400/40 bg-cyan-500/10" : "border-white/7 bg-black/25 opacity-55 hover:opacity-100",
+                "inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors",
+                active ? "border-cyan-400/40 bg-cyan-500/10" : "border-white/7 bg-black/25 opacity-75 hover:opacity-100",
               )}
             >
               <img
                 src={`/img/ui/elem/IG_Turn_Element_${el.label}.webp`}
                 alt={el.label}
-                className="h-4 w-4 object-contain"
+                className="h-5 w-5 object-contain"
                 loading="lazy"
                 draggable={false}
               />
@@ -304,14 +305,14 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
               onClick={() => setF({ ...f, classes: toggle(f.classes, cl.id) })}
               title={cl.label}
               className={cx(
-                "inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors",
-                active ? "border-cyan-400/40 bg-cyan-500/10" : "border-white/7 bg-black/25 opacity-55 hover:opacity-100",
+                "inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors",
+                active ? "border-cyan-400/40 bg-cyan-500/10" : "border-white/7 bg-black/25 opacity-75 hover:opacity-100",
               )}
             >
               <img
                 src={`/img/ui/class/IG_Turn_Class_${cl.label}.webp`}
                 alt={cl.label}
-                className="h-4 w-4 object-contain"
+                className="h-5 w-5 object-contain"
                 loading="lazy"
                 draggable={false}
               />
@@ -322,8 +323,8 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
       {/* Sort selector — explicit CP / Rank segmented control (was a single
           "# Rank" toggle that read like a filter and hid that CP was the sort). */}
       <div className="inline-flex items-center gap-1.5">
-        <span className="font-mono uppercase tracking-wider text-zinc-400">Sort</span>
-        <div role="radiogroup" aria-label="Sort roster" className="inline-flex h-7 items-center rounded-md border border-white/7 bg-black/30 p-0.5">
+        <span className="text-zinc-400">Sort</span>
+        <div role="radiogroup" aria-label="Sort roster" className="inline-flex h-8 items-center rounded-md border border-white/7 bg-black/30 p-0.5">
           <button
             type="button"
             role="radio"
@@ -331,7 +332,7 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
             onClick={() => { if (f.byRank) setF({ ...f, byRank: false }); }}
             title="Sort by Combat Power (highest first)"
             className={cx(
-              "inline-flex h-6 items-center rounded px-2 text-[11px] transition-colors",
+              "inline-flex h-7 items-center rounded px-2 text-[12px] transition-colors",
               !f.byRank ? "bg-cyan-500/15 text-cyan-300" : "text-zinc-400 hover:text-zinc-200",
             )}
           >
@@ -344,11 +345,10 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
             onClick={() => { if (!f.byRank) setF({ ...f, byRank: true }); }}
             title="Sort by rank (rank 1 first, unranked last, CP as tiebreaker) — the default. The ranks come from the presets: set them in Settings › Presets"
             className={cx(
-              "inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] transition-colors",
+              "inline-flex h-7 items-center gap-1 rounded px-2 text-[12px] transition-colors",
               f.byRank ? "bg-cyan-500/15 text-cyan-300" : "text-zinc-400 hover:text-zinc-200",
             )}
           >
-            <span aria-hidden className="font-mono">#</span>
             <span>Rank</span>
           </button>
         </div>
@@ -366,7 +366,7 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
               ? "Showing heroes with locked stats — click to filter to DRIFT only"
               : "Showing heroes with a DRIFTED locked stat — click to reset"}
           className={cx(
-            "inline-flex h-7 items-center gap-1.5 rounded-md border bg-black/30 px-2 text-[11px]",
+            "inline-flex h-8 items-center gap-1.5 rounded-md border bg-black/30 px-2 text-[12px]",
             f.locks === "drift" ? "border-rose-400/50 text-rose-300"
               : f.locks === "locked" ? "border-amber-400/40 text-amber-300"
               : "border-white/7 text-zinc-400 hover:text-zinc-200",
@@ -386,7 +386,7 @@ export function FilterBar({ f, setF, debug, trailing }: { f: RosterFilters; setF
         <button
           type="button"
           onClick={() => setF({ query: "", elements: new Set(), classes: new Set(), locks: "all", byRank: f.byRank })}
-          className="ml-1 text-[11px] text-cyan-300 hover:text-cyan-200"
+          className="ml-1 text-[12px] text-cyan-300 hover:text-cyan-200"
         >Reset</button>
       ) : null}
       {trailing && <div className="ml-auto">{trailing}</div>}
@@ -545,7 +545,7 @@ interface BuildCardProps {
 const NO_PRESETS: readonly PresetRef[] = [];
 
 /** A card's usual height, before it is measured (it wraps on a narrow window). */
-const CARD_HEIGHT = 140;
+const CARD_HEIGHT = 162;
 const CARD_GAP = 8;
 /** The cards' heights as last measured, for the next visit: with estimates the
  *  remembered scroll position would fall on another hero. */
@@ -576,10 +576,10 @@ function NoteField({ value, onChange }: { value: string; onChange: (next: string
         onBlur={() => setFocused(false)}
         maxLength={NOTE_MAX}
         placeholder="Notes…"
-        className="field-sizing-content min-w-20 max-w-60 resize-none rounded-md border border-white/8 bg-black/30 px-2 py-1 text-[11px] text-white placeholder:text-white/55 focus:border-cyan-400/40 focus:outline-none"
+        className="field-sizing-content min-w-20 max-w-60 resize-none rounded-md border border-white/8 bg-black/30 px-2 py-1 text-[12px] text-white placeholder:text-white/65 focus:border-cyan-400/40 focus:outline-none"
       />
       {focused && (
-        <div className={cx("text-right font-mono text-[9.5px]", tight ? "text-amber-300" : "text-white/65")}>
+        <div className={cx("text-right text-[12px]", tight ? "text-amber-300" : "text-white/65")}>
           {value.length}/{NOTE_MAX}
         </div>
       )}
@@ -599,7 +599,7 @@ function AdviceList({ items }: { items: AdviceItem[] }) {
           : a.tone === "tip" ? "border-cyan-400/30 bg-cyan-500/10 text-cyan-100"
           : "border-white/10 bg-white/4 text-white";
         return (
-          <div key={i} className={cx("rounded-md border px-1.5 py-0.5 text-[10.5px] leading-tight", cls)}>
+          <div key={i} className={cx("rounded-md border px-1.5 py-0.5 text-[12px] leading-tight", cls)}>
             {a.text}
           </div>
         );
@@ -699,35 +699,6 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
           basicStar={meta?.star ?? null}
           size={72}
         />
-        {rank != null && (
-          <div
-            className="rounded-md border border-white/10 bg-white/4 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-zinc-300"
-            title={HERO_RANK_TITLE}
-          >
-            <span className="text-[8.5px] uppercase tracking-wider text-zinc-500">Rank</span>{" "}
-            {rank}
-          </div>
-        )}
-        {bp != null && (
-          <div
-            className="rounded-md border border-cyan-400/30 bg-cyan-500/6 px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-cyan-200"
-            title={`Combat Power: ${num(bp)}`}
-          >
-            <span className="text-[8.5px] uppercase tracking-wider text-cyan-400/80">CP</span>{" "}
-            {num(bp)}
-          </div>
-        )}
-        {presets.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onOpenPreset(p.id)}
-            className="max-w-22 truncate rounded-md border border-white/12 bg-white/4 px-1.5 py-0.5 text-center text-[10px] text-white transition-colors hover:border-cyan-400/40 hover:text-cyan-100"
-            title={`Wears preset #${p.num} ${p.name || "(unnamed)"} — open it in Presets`}
-          >
-            {p.name || `Preset #${p.num}`}
-          </button>
-        ))}
       </div>
 
       <div className="relative shrink-0">
@@ -752,84 +723,95 @@ const BuildCard = memo(function BuildCard({ entry, lockEntry, setLocks, game, de
           // Roster lists every hero, so unequipped ones show an empty grid —
           // label it instead of leaving a silent blank.
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <span className="rounded-md border border-white/12 bg-black/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/70">
+            <span className="rounded-md border border-white/12 bg-black/70 px-2 py-0.5 text-[12px] font-semibold text-white/70">
               No gear
             </span>
           </div>
         )}
       </div>
 
-      {/* A floor on the stat block's width (R-151): narrower, its four
-          columns overlap; the card (flex-wrap) moves it to the next line. */}
-      <div className="min-w-[min(460px,100%)] flex-1">
-        {stats && baseline && <StatBlock stats={stats} baseline={baseline} locked={locked} onToggleLock={debug ? toggleStatLock : undefined} />}
-      </div>
-
-      <div className="shrink-0">
-        <NoteField value={note} onChange={(v) => onChangeNote(char.uid, v)} />
-      </div>
-
-      <div className="shrink-0">
-        <AdviceList items={advice} />
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1.5">
-        {debug && stats && hasDrift && (
-          <button
-            type="button"
-            title="Accept current values for all drifted stats (refresh their locks)"
-            onClick={acceptDrift}
-            className="grid h-6 w-6 place-items-center rounded-md border border-emerald-400/40 bg-black/40 text-emerald-300 hover:bg-black/60"
-          >
-            <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.6}>
-              <path d="M3 7 L6 10 L11 4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        )}
-        {debug && stats && (
-          <button
-            type="button"
-            title={hasAnyLock
-              ? (hasDrift ? `Drift on ${driftCount}/${lockedKeys.length} locked — click to UNLOCK ALL`
-                          : `Locked ${lockedKeys.length} stat${lockedKeys.length === 1 ? "" : "s"} ✓ — click to UNLOCK ALL`)
-              : "Lock ALL stats as the regression baseline (click a single stat to lock just that one)"}
-            onClick={toggleAllLocks}
-            className={cx(
-              "grid h-6 w-6 place-items-center rounded-md border bg-black/40 hover:bg-black/60",
-              hasAnyLock
-                ? (hasDrift ? "border-rose-400/50 text-rose-300" : "border-amber-400/40 text-amber-300")
-                : "border-white/7 text-white hover:text-white",
+      {/* The stats take their own width, never overlapping (R-151): too narrow,
+          the card (flex-wrap) moves them, then the advice, to the next line. */}
+      <div className="min-w-[min(600px,100%)] flex-1">
+        <div className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] tabular-nums text-zinc-300">
+          <h3 className="text-[14px] font-semibold text-white">{displayName}</h3>
+          {rank != null && <span title={HERO_RANK_TITLE}>Rank {rank}</span>}
+          {bp != null && <span title={`Combat Power: ${num(bp)}`} className="text-cyan-200">{num(bp)} CP</span>}
+          {presets.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onOpenPreset(p.id)}
+              className="rounded-md border border-white/12 bg-white/4 px-2 text-[12px] leading-5 text-white transition-colors hover:border-cyan-400/40 hover:text-cyan-100"
+              title={`Wears preset #${p.num} ${p.name || "(unnamed)"} — open it in Presets`}
+            >
+              {p.name || `Preset #${p.num}`}
+            </button>
+          ))}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <NoteField value={note} onChange={(v) => onChangeNote(char.uid, v)} />
+            {debug && stats && hasDrift && (
+              <button
+                type="button"
+                title="Accept current values for all drifted stats (refresh their locks)"
+                onClick={acceptDrift}
+                className="grid h-8 w-8 place-items-center rounded-md border border-emerald-400/40 bg-black/40 text-emerald-300 hover:bg-black/60"
+              >
+                <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.6}>
+                  <path d="M3 7 L6 10 L11 4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
             )}
-          >
-            <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
-              {hasAnyLock ? (
-                <>
-                  <rect x={3} y={6.5} width={8} height={6} rx={1} />
-                  <path d="M5 6.5 V4 a2 2 0 0 1 4 0 V6.5" />
-                </>
-              ) : (
-                <>
-                  <rect x={3} y={6.5} width={8} height={6} rx={1} />
-                  <path d="M5 6.5 V4 a2 2 0 0 1 4 0" />
-                </>
-              )}
-            </svg>
-          </button>
-        )}
-        {debug && scaling && (
-          <button
-            type="button"
-            title="Copy stat-debug dump to clipboard"
-            onClick={copyDump}
-            className="grid h-6 w-6 place-items-center rounded-md border border-white/7 bg-black/40 text-white hover:bg-black/60"
-          >
-            <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
-              <rect x={3} y={3} width={8} height={9} rx={1.2} />
-              <path d="M5 3 V2 a1 1 0 0 1 1-1 h2 a1 1 0 0 1 1 1 V3" />
-            </svg>
-          </button>
-        )}
-        <CyanButton size="sm" onClick={() => onOptimize(char.uid)}>Optimize →</CyanButton>
+            {debug && stats && (
+              <button
+                type="button"
+                title={hasAnyLock
+                  ? (hasDrift ? `Drift on ${driftCount}/${lockedKeys.length} locked — click to UNLOCK ALL`
+                              : `Locked ${lockedKeys.length} stat${lockedKeys.length === 1 ? "" : "s"} ✓ — click to UNLOCK ALL`)
+                  : "Lock ALL stats as the regression baseline (click a single stat to lock just that one)"}
+                onClick={toggleAllLocks}
+                className={cx(
+                  "grid h-8 w-8 place-items-center rounded-md border bg-black/40 hover:bg-black/60",
+                  hasAnyLock
+                    ? (hasDrift ? "border-rose-400/50 text-rose-300" : "border-amber-400/40 text-amber-300")
+                    : "border-white/7 text-white hover:text-white",
+                )}
+              >
+                <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
+                  {hasAnyLock ? (
+                    <>
+                      <rect x={3} y={6.5} width={8} height={6} rx={1} />
+                      <path d="M5 6.5 V4 a2 2 0 0 1 4 0 V6.5" />
+                    </>
+                  ) : (
+                    <>
+                      <rect x={3} y={6.5} width={8} height={6} rx={1} />
+                      <path d="M5 6.5 V4 a2 2 0 0 1 4 0" />
+                    </>
+                  )}
+                </svg>
+              </button>
+            )}
+            {debug && scaling && (
+              <button
+                type="button"
+                title="Copy stat-debug dump to clipboard"
+                onClick={copyDump}
+                className="grid h-8 w-8 place-items-center rounded-md border border-white/7 bg-black/40 text-white hover:bg-black/60"
+              >
+                <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
+                  <rect x={3} y={3} width={8} height={9} rx={1.2} />
+                  <path d="M5 3 V2 a1 1 0 0 1 1-1 h2 a1 1 0 0 1 1 1 V3" />
+                </svg>
+              </button>
+            )}
+            <CyanButton size="sm" onClick={() => onOptimize(char.uid)}>Optimize →</CyanButton>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          {stats && baseline && <StatBlock stats={stats} baseline={baseline} locked={locked} onToggleLock={debug ? toggleStatLock : undefined} />}
+          <AdviceList items={advice} />
+        </div>
       </div>
     </div>
   );
@@ -1069,10 +1051,10 @@ export function BuildsScreen({ inventory, game, userGeasLevels, userCodexLevel, 
             {inventory.characters.length === 0 ? (
               <>
                 <span className="font-display text-[14px] font-semibold text-white">No characters captured yet</span>
-                <span className="max-w-sm text-[12px] text-white/70">Your gear imported, but no roster. Play to the lobby and reload so the character list is captured too.</span>
+                <span className="max-w-sm text-[12.5px] text-white/70">Your gear imported, but no roster. Play to the lobby and reload so the character list is captured too.</span>
               </>
             ) : (
-              <span className="text-[12px] italic text-white/65">No hero matches the current filters.</span>
+              <span className="text-[12.5px] text-white/65">No hero matches the current filters.</span>
             )}
           </div>
         ) : (

@@ -52,7 +52,7 @@ export function FarmPanel({ game, preset, all, drawn, chestGold }: {
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-[13px] font-semibold text-white">To farm</h2>
         {preset && (
-          <div className="inline-flex overflow-hidden rounded-md border border-white/12 text-[11.5px]">
+          <div className="inline-flex overflow-hidden rounded-md border border-white/12 text-[12.5px]">
             {([["preset", "Presets"], ["all", "All followed"]] as const).map(([id, label]) => (
               <button
                 key={id}
@@ -66,11 +66,11 @@ export function FarmPanel({ game, preset, all, drawn, chestGold }: {
         )}
       </div>
       {shown.length === 0
-        ? <p className="py-4 text-[12px] text-emerald-300">Nothing left to raise.</p>
+        ? <p className="py-4 text-[12.5px] text-emerald-300">Nothing left to raise.</p>
         : (
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[12.5px]">
             <thead>
-              <tr className="text-left text-[11px] text-zinc-400">
+              <tr className="text-left text-[12px] text-zinc-400">
                 <th className="py-1 font-medium">Item</th>
                 <th className="py-1 pl-2 text-right font-medium">Need</th>
                 <th className="py-1 pl-2 text-right font-medium">Have</th>
@@ -88,17 +88,17 @@ export function FarmPanel({ game, preset, all, drawn, chestGold }: {
                         <div className="min-w-0 text-white">
                           {label}
                           {r.missing.length > 0 && (
-                            <div className="text-[10.5px] text-zinc-400">
+                            <div className="text-[12px] text-zinc-400">
                               {r.missing.map((m) => `${elementOf(itemLabel(game, m.id))} ${num(m.short)}`).join(", ")}
                             </div>
                           )}
-                          {r.kind === "gold" && chestGold > 0 && <div className="text-[10.5px] text-zinc-400">{num(chestGold)} of it in chests</div>}
+                          {r.kind === "gold" && chestGold > 0 && <div className="text-[12px] text-zinc-400">{num(chestGold)} of it in chests</div>}
                         </div>
                       </div>
                     </td>
-                    <td className="py-2 pl-2 text-right font-mono text-white">{num(r.need)}</td>
-                    <td className="py-2 pl-2 text-right font-mono text-zinc-300">{r.have == null ? "?" : num(r.have)}</td>
-                    <td className={cx("py-2 pl-2 text-right font-mono", r.short ? "text-rose-300" : r.short === 0 ? "text-emerald-300" : "text-zinc-300")}>
+                    <td className="py-2 pl-2 text-right text-white">{num(r.need)}</td>
+                    <td className="py-2 pl-2 text-right text-zinc-300">{r.have == null ? "?" : num(r.have)}</td>
+                    <td className={cx("py-2 pl-2 text-right", r.short ? "text-rose-300" : r.short === 0 ? "text-emerald-300" : "text-zinc-300")}>
                       {r.short == null ? "?" : num(r.short)}
                     </td>
                   </tr>
@@ -107,11 +107,11 @@ export function FarmPanel({ game, preset, all, drawn, chestGold }: {
             </tbody>
           </table>
         )}
-      <p className="mt-3 text-[11px] leading-snug text-zinc-400">
+      <p className="mt-3 text-[12px] leading-snug text-zinc-400">
         The stock goes to the heroes in the list's order, preset heroes first. Selection chests are counted.
       </p>
       {drawn.size > 0 && (
-        <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">
+        <p className="mt-1.5 text-[12px] leading-snug text-zinc-400">
           What these chests always give, like gold, is counted; what they draw at random is not: {[...drawn].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${itemLabel(game, id)} ×${num(n)}`).join(", ")}.
         </p>
       )}

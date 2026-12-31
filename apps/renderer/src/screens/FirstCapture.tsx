@@ -35,12 +35,12 @@ export function FirstCapture({ steam, onOpenSetup }: {
         </p>
         <div className="flex max-w-105 flex-col items-center gap-2 rounded-[10px] border border-white/10 bg-white/4 px-5 py-3" title={badge.title}>
           <span className="text-[13px] font-bold tracking-tight text-white">Capture · {badge.label}</span>
-          <span className="text-[12px] leading-relaxed text-zinc-400">{next}</span>
-          <button onClick={onOpenSetup} className="text-[12px] font-semibold text-cyan-300 underline-offset-2 hover:underline">
+          <span className="text-[12.5px] leading-relaxed text-zinc-400">{next}</span>
+          <button onClick={onOpenSetup} className="text-[12.5px] font-semibold text-cyan-300 underline-offset-2 hover:underline">
             Step by step in Settings › Setup
           </button>
         </div>
-        <div className="mt-6 flex items-center gap-2.5 font-mono text-[11px] text-zinc-400">
+        <div className="mt-6 flex items-center gap-2.5 text-[12px] text-zinc-400">
           <span>install plugin</span><span className="text-zinc-400">→</span><span>launch game</span><span className="text-zinc-400">→</span><span>reach the lobby</span>
         </div>
       </div>

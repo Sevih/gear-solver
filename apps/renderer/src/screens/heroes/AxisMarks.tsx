@@ -1,52 +1,46 @@
 /**
- * The marks under a hero in Heroes › Progress (board B, sevih 18/12): one
- * glyph per axis, always in the same place, its state in its colour — green
- * filled the stock maxes it now, amber dashed almost (`NEAR`), dim green
- * maxed, dim green in a dotted box at a target set below the maximum, grey
- * short or not known, struck through when left out.
+ * What a hero still has to raise, under their portrait in Heroes › Progress:
+ * one word per axis, always in the same order, its state in its colour — green
+ * the stock maxes it now, amber almost (`NEAR`), grey short or not known,
+ * struck through when left out. What is done is not listed.
  */
 import { cx } from "../../design/cx.js";
 import type { AxisMark, MarkSlot, MarkState } from "../../lib/heroes/heroCosts.js";
 
-const GLYPH: Record<MarkSlot, string> = {
-  level: "M5 10l5-5 5 5M5 15l5-5 5 5",
-  skills: "M3 5c2-1 5-1 7 1 2-2 5-2 7-1v11c-2-1-5-1-7 1-2-2-5-2-7-1zM10 6v11",
-  affinity: "M10 16.5s-6-3.6-6-8a3.4 3.4 0 0 1 6-2.3 3.4 3.4 0 0 1 6 2.3c0 4.4-6 8-6 8z",
-  gift: "M3 7.5h14v3H3zM4.2 10.5h11.6v6.5H4.2zM10 7.5v9.5M10 7.5C9 4.5 5.5 3.8 5.5 5.8S8.5 7.5 10 7.5zm0 0c1-3 4.5-3.7 4.5-1.7S11.5 7.5 10 7.5z",
-  ee: "M3.5 16.5l7-7M8.5 3.5l8 8M10.5 2.5l6.5 6.5-2 2-6.5-6.5z",
-  transcend: "M10 2.8l2.2 4.6 5 .7-3.6 3.5.9 5L10 14.2l-4.5 2.4.9-5L2.8 8.1l5-.7z",
+const WORD: Record<MarkSlot, string> = { level: "Level", skills: "Skills", affinity: "Affinity", gift: "Gift", ee: "EE", transcend: "Transcend" };
+
+type Listed = Exclude<MarkState, "max" | "target">;
+const STATE: Record<Listed, { look: string; says: string }> = {
+  pay: { look: "bg-emerald-500/20 text-emerald-200", says: "your stock is enough, the heroes before this one served first" },
+  near: { look: "bg-amber-500/15 text-amber-200", says: "almost: every cost at least 80 % in stock" },
+  short: { look: "text-zinc-300", says: "not enough in stock" },
+  unknown: { look: "text-zinc-300", says: "stock or cost not known" },
+  excluded: { look: "text-zinc-400 line-through", says: "not aimed for (hero's detail)" },
 };
 
-const STATE: Record<MarkState, { box: string; stroke: string; heart: string; says: string }> = {
-  pay: { box: "border-emerald-400 bg-emerald-800", stroke: "#a7f3d0", heart: "#f472b6", says: "your stock is enough, the heroes before this one served first" },
-  near: { box: "border-dashed border-amber-400", stroke: "#fcd34d", heart: "#fcd34d", says: "almost: every cost at least 80 % in stock" },
-  max: { box: "border-transparent", stroke: "#4b8f73", heart: "#4b8f73", says: "maxed" },
-  target: { box: "border-dotted border-[#4b8f73]", stroke: "#4b8f73", heart: "#4b8f73", says: "target reached" },
-  short: { box: "border-transparent", stroke: "#71717a", heart: "#71717a", says: "stock short" },
-  unknown: { box: "border-transparent", stroke: "#71717a", heart: "#71717a", says: "stock or cost not known" },
-  excluded: { box: "border-transparent", stroke: "#52525b", heart: "#52525b", says: "not aimed for (hero's detail)" },
-};
+/** The three colours in words, once above the heroes. */
+export function AxisLegend() {
+  return (
+    <span className="flex flex-wrap items-center gap-1.5 text-zinc-300">
+      Left to raise:
+      <span className={cx("rounded px-1.5", STATE.pay.look)}>enough in stock</span>
+      <span className={cx("rounded px-1.5", STATE.near.look)}>almost</span>
+      <span className="px-1">not enough</span>
+    </span>
+  );
+}
 
 export function AxisMarks({ marks }: { marks: readonly AxisMark[] }) {
   return (
-    <span className="flex justify-center gap-px">
+    <span className="flex flex-wrap justify-center gap-x-0.5 gap-y-0.5 text-[12px] leading-4">
       {marks.map((m) => {
+        if (m.state === "max" || m.state === "target") return null;
         const st = STATE[m.state];
-        const heart = m.slot === "affinity";
-        const label = `${m.axes.map((a) => `${a.label} ${a.now} → ${a.goal}${m.state === "target" && a.max != null ? ` (max ${a.max})` : ""}`).join(", ")}: ${st.says}`;
         return (
           <span
-            key={m.slot} role="img" aria-label={label} title={label} data-mark={m.state}
-            className={cx("flex h-3.5 w-3.5 items-center justify-center rounded border", st.box)}
-          >
-            <svg width="10" height="10" viewBox="0 0 20 20" aria-hidden="true">
-              <path
-                d={GLYPH[m.slot]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                stroke={heart ? st.heart : st.stroke} fill={heart && (m.state === "pay" || m.state === "max" || m.state === "target") ? st.heart : "none"}
-              />
-              {m.state === "excluded" && <path d="M3 17L17 3" stroke="#a1a1aa" strokeWidth="2" strokeLinecap="round" />}
-            </svg>
-          </span>
+            key={m.slot} data-mark={m.state} className={cx("rounded px-1", st.look)}
+            title={`${m.axes.map((a) => `${a.label} ${a.now} → ${a.goal}`).join(", ")}: ${st.says}`}
+          >{WORD[m.slot]}</span>
         );
       })}
     </span>

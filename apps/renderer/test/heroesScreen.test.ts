@@ -85,7 +85,7 @@ describe("HeroesScreen", () => {
     expect(h).toContain("4,999 short");
     expect(h).toContain("Adventurer Chest ×3,026");
     expect(h).not.toContain("none left");
-    expect(h).toContain("Stock short");
+    expect(h).toMatch(/data-mark="short"[^>]*>EE</); // what is left, in words
   });
 
   it("an axis can be left out of the maximum, or aimed below it, in the hero's detail (sevih, 18/12)", () => {
@@ -93,7 +93,7 @@ describe("HeroesScreen", () => {
     expect(screen(ALL_TRACKED)).not.toContain("Not counted:");
     expect(screen(ALL_TRACKED)).not.toContain('data-mark="excluded"');
     const h = screen(ALL_TRACKED, inventory, game, { items: {}, gold: 0 }, { "2000002": { axes: ["ee"] } });
-    expect(h).toContain("Not counted: no icon, no cost.");
+    expect(h).toContain("Not counted: struck through, no cost.");
     expect(h).toContain('data-mark="excluded"');
     expect(h).toMatch(/aria-label="Exclusive Equipment: aim for"[^]*?<option value="off" selected="">/);
     const t = screen(ALL_TRACKED, inventory, game, { items: {}, gold: 0 }, { "2000002": { targets: { ee: 5 } } });
@@ -132,7 +132,7 @@ describe("HeroesScreen", () => {
     expect(h).toContain("? in stock");
     expect(h).toContain("The app can&#x27;t tell if your stock is enough");
     expect(h).toContain("1 to raise");
-    expect(h).not.toMatch(/>Ready<|>Stock short</);
+    expect(h).not.toMatch(/>Ready<|data-mark="(short|pay)"/);
   });
 
   it("the gold counted from chests is said (R-193)", () => {

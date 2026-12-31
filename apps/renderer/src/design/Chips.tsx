@@ -14,7 +14,7 @@ export function Pill({
   };
   return (
     <span className={cx(
-      "inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[10px] font-medium uppercase tracking-wider",
+      "inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[12px] font-medium",
       tones[tone], className,
     )}>{children}</span>
   );
