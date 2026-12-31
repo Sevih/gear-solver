@@ -130,8 +130,7 @@ describe("TeamsScreen — mode › boss › teams", () => {
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain('src="/img/ui/guides/CM_Adventure_WorldBoss.webp"');
-    expect(html).toContain(">1 team<");
-    expect(html).toContain("1 of 2 bosses with a team");
+    expect(html).toContain(">1 team · 1 of 2 bosses<");
     expect(html).toContain("Live now: Drakhan");
     expect(html).not.toContain(">Unsorted<");
     expect(html).not.toContain("+ New team");
@@ -150,7 +149,7 @@ describe("TeamsScreen — mode › boss › teams", () => {
     const gone = createTeam("Gone", "b", 0, { mode: "world-boss", boss: "nope" })!;
     const hub = render([old, gone], GAME);
     expect(hub).toContain(">Unsorted<");
-    expect(hub).toContain(">2 teams<");
+    expect(hub).toContain(">2 teams · ");
     expect(hub).toContain("Teams without a boss");
     stubStorage({ unsorted: true });
     const html = render([old, gone], GAME);

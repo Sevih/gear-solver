@@ -45,7 +45,7 @@ export function GameTeams({ gameTeams, lineups, game, heroes, pieceByUid, onImpo
         {shown.length === 0 ? (
           <p className="text-[11.5px] italic text-zinc-400">No team read yet. They come with the game's login.</p>
         ) : (
-          <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
+          <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))" }}>
             {shown.map((t) => (
               <div key={t.num} className="flex items-center gap-3 rounded-xl border border-white/7 bg-bg-elev-2 px-3 py-2.5">
                 <Diamond uids={t.heroes} heroes={heroes} chain={null} />

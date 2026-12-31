@@ -13,6 +13,7 @@ import { cx } from "../../design/cx.js";
 import {
   ART_RATIO, MODE_NAME_MAX, artShape, bossCardShape, bossLabel, liveWindow, validModeName, type BossView, type ModeView,
 } from "../../lib/teams/teamModes.js";
+import { CloseIcon } from "../../design/Icons.js";
 
 /** `/img/<path>.webp` (the app's image cache). */
 const imgSrc = (path: string) => `/img/${path}.webp`;
@@ -137,6 +138,7 @@ function HubCard({ color, art, name, count, stats, live, onOpen }: {
   name: string;
   /** « 2 teams ». */
   count: string;
+  /** What follows the count, empty for nothing. */
   stats: string;
   live: string | null;
   onOpen: () => void;
@@ -152,12 +154,9 @@ function HubCard({ color, art, name, count, stats, live, onOpen }: {
         {art}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-[13.5px] font-semibold text-white">{name}</span>
-          <span className="shrink-0 rounded-full border border-(--accent)/40 bg-(--accent)/12 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-(--accent)">{count}</span>
-        </span>
-        <span className="text-[11px] text-zinc-400">{stats}</span>
-        {live && <span className="truncate text-[10.5px] text-amber-200/90">{live}</span>}
+        <span className="truncate text-[13.5px] font-semibold text-white">{name}</span>
+        <span className="text-[11px] text-zinc-400">{[count, stats].filter(Boolean).join(" · ")}</span>
+        {live && <span className="line-clamp-2 text-[11px] text-amber-200/90">{live}</span>}
       </span>
     </button>
   );
@@ -186,7 +185,7 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
   return (
     <section aria-label="Game modes" className="flex flex-col gap-3">
       <p className="max-w-3xl text-[11.5px] text-zinc-400">
-        Pick a game mode, then a boss: each boss holds its own teams. A team is built for one fight — up to 4 heroes in order, each next member gets everything but the builds of the members before.
+        Pick a mode, then a boss: each boss holds its own teams. In a team, each hero is built with what the ones before leave.
       </p>
       {gameModesMissing && (
         <p className="max-w-3xl rounded-md border border-amber-400/30 bg-amber-500/8 px-2.5 py-1.5 text-[11.5px] text-amber-100/90">
@@ -204,10 +203,10 @@ export function ModeHub({ modes, teamCount, unsortedCount, now, gameModesMissing
               color={modeColor(m)}
               art={<TileArt path={m.icon} name={m.name} />}
               name={m.name}
-              count={plural(n, "team")}
+              count={n === 0 ? "No team yet" : plural(n, "team")}
               stats={m.bosses.length === 0
                 ? (m.custom ? "Custom mode · its teams sit in it" : "No boss yet")
-                : `${m.custom ? "Custom mode · " : ""}${withTeams} of ${m.bosses.length} boss${m.bosses.length === 1 ? "" : "es"} with a team`}
+                : `${m.custom ? "Custom mode · " : ""}${n === 0 ? "" : `${withTeams} of ${m.bosses.length} boss${m.bosses.length === 1 ? "" : "es"}`}`}
               live={live ? `Live now: ${bossLabel(live, m)}` : null}
               onOpen={() => onOpenMode(m.id)}
             />
@@ -371,7 +370,7 @@ export function BossGrid({ mode, teamCount, now, drawn = null, onOpenBoss, onAdd
               onBlur={() => setConfirm(null)}
               title={confirm === b.id ? "Click again to delete this boss" : "Delete this boss (its teams go to Unsorted)"}
               className={cx("absolute right-1.5 top-1.5 rounded px-1.5 text-[10px]", confirm === b.id ? "bg-rose-500/20 text-rose-200" : "text-zinc-500 hover:text-rose-300")}
-            >{confirm === b.id ? "Delete?" : "✕"}</button>
+            >{confirm === b.id ? "Delete?" : <CloseIcon className="h-3 w-3" />}</button>
           )}
         </div>
       ))}

@@ -32,6 +32,7 @@ import { POSITION_NAMES, Positions } from "./GameTeams.js";
 import { CharacterPortrait } from "../../design/EquipmentIcon.js";
 import { PlaceArt } from "./TeamsModes.js";
 import type { SupporterProposal, TeamBuildState } from "./useTeamBuild.js";
+import { CloseIcon } from "../../design/Icons.js";
 
 const CLASS_NAME: Record<string, string> = { CCT_ATTACKER: "Striker", CCT_DEFENDER: "Defender", CCT_RANGER: "Ranger", CCT_MAGE: "Mage", CCT_PRIEST: "Healer" };
 const elementName = (e: string) => e.replace(/^CET_/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -219,7 +220,7 @@ export function WorldBossPlan(props: WorldBossPlanProps) {
   const detail = (part: PlanPart, slot: number) => {
     const team = plan[part];
     const m = positionsOf(team)[slot];
-    const close = <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-zinc-400 hover:bg-white/6 hover:text-zinc-200">✕</button>;
+    const close = <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-zinc-400 hover:bg-white/6 hover:text-zinc-200"><CloseIcon /></button>;
     const where = `${TITLE[part]}, ${placeName(part, slot)}`;
     if (!team || !m) {
       return (
