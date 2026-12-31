@@ -127,7 +127,7 @@ describe("results table — pin for compare", () => {
         showScore: false, showUpg: false, showWpn: false, showAcc: false, effects: undefined, setTags: undefined,
         index: 0, onSelect: () => {},
       }))));
-    expect(row(true)).toMatch(/^<table><tbody><tr[^>]*><td[^>]*><span[^>]*><span[^>]*title="Pinned for compare"[^>]*><svg/);
+    expect(row(true)).toMatch(/^<table><tbody><tr[^>]*><td[^>]*><div[^>]*><span[^>]*title="Pinned for compare"[^>]*><svg/);
     expect(row(false)).not.toContain("data-pin");
   });
 });

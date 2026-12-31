@@ -117,7 +117,7 @@ export const SETTINGS: { readonly [N in SettingName]: SettingSpec<SettingValues[
     max: 5000,
     step: 100,
     label: "Result count",
-    help: "How many ranked builds the results table keeps. A Score solve adds the best of each rating column (HPS, EHP, Dmg…).",
+    help: "How many ranked builds the results table keeps. A Score solve adds the best of each rating column (EHP, Damage, DPS…).",
     appliesNextSolve: true,
   },
   topK: {

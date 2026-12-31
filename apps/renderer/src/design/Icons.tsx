@@ -32,4 +32,5 @@ export const ChevronIcon = ({ className = "h-3 w-3", open = false }: IconProps &
 export const CaretIcon = ({ className = "h-2.5 w-2.5", open = false }: IconProps & { open?: boolean }) => (
   <Icon className={cx(className, "transition-transform", open && "rotate-180")}><path d="M3.5 6L8 10.5 12.5 6" /></Icon>
 );
+export const GemIcon = ({ className = "h-3 w-3" }: IconProps) => <Icon className={className}><path d="M5 3h6l3 3.5L8 13.5 2 6.5zM2 6.5h12" /></Icon>;
 export const PinIcon = ({ className = "h-3 w-3" }: IconProps) => <Icon className={className}><path d="M6 2.5h4M6.5 2.5v4L4.5 9h7l-2-2.5v-4M8 9v4.5" /></Icon>;

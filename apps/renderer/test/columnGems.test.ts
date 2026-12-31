@@ -143,8 +143,8 @@ describe("the gems of the column", () => {
       build: b, upg: 0, ranges: computeColumnRanges([b], []), statCols: [], ratingCols: [], showScore: false, showUpg: false, showWpn: false, showAcc: false,
       effects: undefined, setTags: undefined, index: 0, onSelect: () => {},
     }))));
-    expect(row(best)).toMatch(/data-gems-for="ehp"[^>]*>gems: EHP</);
-    expect(row({ ...best, gemsFor: undefined })).not.toContain("gems:");
+    expect(row(best)).toMatch(/data-gems-for="ehp"[^>]*title="Gems picked for the best EHP\./);
+    expect(row({ ...best, gemsFor: undefined })).not.toContain("data-gems-for");
   });
 
   it("the sheet, the CP and the team's buffs are the solver's own", async () => {

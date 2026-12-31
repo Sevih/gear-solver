@@ -23,7 +23,7 @@ import type { ReforgeContext } from "../../lib/solver/reforge.js";
 import { countedPassivesOfBuild, countedPassivesTitle, type CountedPassive } from "../../lib/singularityPassives.js";
 import { num } from "../../lib/format.js";
 import { buildTodoOf, buildTodoTitle, type BuildTodo } from "./buildTodo.js";
-import { CaretIcon, PinIcon } from "../../design/Icons.js";
+import { CaretIcon, GemIcon, PinIcon } from "../../design/Icons.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Middle area — results table + right sidebar
@@ -481,6 +481,7 @@ export function ResultsTable({
   const colSpan = 1 + (showWpn ? 1 : 0) + (showAcc ? 1 : 0) + statCols.length + statCols.filter((c) => halfHpKeys.has(c.key)).length + ratingCols.length + (showScore ? 1 : 0) + (showUpg ? 1 : 0) + (showTodo ? 1 : 0);
   // The boss of the solve, which the toolbar may have left since.
   const against = builds.length > 0 ? targetLabel(game, reforge.target) : null;
+  const gemsFor = builds.find((b) => b.gemsFor)?.gemsFor;
   const buffs = builds.length > 0 ? GIVEN_BUFFS.filter((b) => reforge.buffs?.[b.key]).map((b) => b.name) : [];
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/8 bg-bg-elev-2">
@@ -490,6 +491,7 @@ export function ResultsTable({
           <span className="text-[12px] text-white/65">
             {solving ? "Solving…" : error ? "Solver error — see below." : heatmap && builds.length > 1 ? "The greener, the higher in its column" : builds.length > 0 ? "Click a row to see its gear" : ""}
           </span>
+          {gemsFor && <span className="flex items-center gap-1 text-[12px] text-cyan-300"><GemIcon />{`gems picked for ${ratingLabel(gemsFor)}`}</span>}
           {against && <span className="text-[12px] text-cyan-200/90" data-results-target="">Damage against {against}</span>}
           {buffs.length > 0 && <span className="text-[12px] text-cyan-200/90" data-results-buffs="" title={`Counted for every build (Context): ${buffs.join(", ")}`}>{`${buffs.length} buff${buffs.length > 1 ? "s" : ""} in force`}</span>}
         </div>
@@ -840,23 +842,17 @@ export const ResultRow = memo(function ResultRow({
         selected && "bg-cyan-500/15 shadow-[inset_3px_0_0_#22d3ee] hover:bg-cyan-500/20",
       )}
     >
-      <td className={cx("px-1.5 py-0 text-left", build.gemsFor && "relative")}>
-        {build.gemsFor && <GemsForMark column={build.gemsFor} />}
-        {setTags && setTags.length > 0 ? (
+      <td className="px-1.5 py-0 text-left">
           <div className="flex items-center gap-1.5 whitespace-nowrap">
             {pinned && <PinMark />}
-            {setTags.map((t, i) => (
+            {setTags && setTags.length > 0 ? setTags.map((t, i) => (
               <span key={i} className="inline-flex items-center gap-0.5" title={`${t.name} ·${t.count}pc`}>
                 <img src={`/img/ui/effect/${t.icon}.webp`} alt={t.name} className="h-4 w-4 max-w-none shrink-0 object-contain" />
                 <span className="text-[12px] text-white/60">{t.count}</span>
               </span>
-            ))}
+            )) : <span className="text-white/65">—</span>}
+            {build.gemsFor && <GemsForMark column={build.gemsFor} />}
           </div>
-        ) : (
-          pinned
-            ? <span className="flex items-center gap-1"><PinMark /><span className="text-white/65">—</span></span>
-            : <span className="text-white/65">—</span>
-        )}
       </td>
       {showWpn && <EffectCell chip={effects?.weapon ?? null} />}
       {showAcc && <EffectCell chip={effects?.accessory ?? null} />}
@@ -929,17 +925,18 @@ function PinMark() {
   return <span className="text-[12px] leading-none" title="Pinned for compare" data-pin><PinIcon className="h-3 w-3 text-violet-300" /></span>;
 }
 
-/** The tag of a row whose gems follow a rating column (`SolveBuild.gemsFor`):
- *  the same pieces can also be listed with the priority's gems. Laid over the
- *  corner of the first cell: the column keeps its width. */
+const ratingLabel = (column: NonNullable<SolveBuild["gemsFor"]>) => TABLE_RATINGS.find((r) => r.key === column)?.label ?? column;
+
+/** The mark of a row whose gems follow a rating column (`SolveBuild.gemsFor`):
+ *  the same pieces can also be listed with the priority's gems. After the
+ *  sets, on their line; the table's heading says what it stands for. */
 function GemsForMark({ column }: { column: NonNullable<SolveBuild["gemsFor"]> }) {
-  const label = TABLE_RATINGS.find((r) => r.key === column)?.label ?? column;
   return (
     <span
       data-gems-for={column}
-      className="absolute right-0 top-0 rounded-bl-sm bg-bg-app/85 px-0.5 text-[12px] leading-[9px] text-cyan-300"
-      title={`Gems picked for the best ${label}. The same pieces can also be listed with the gems of your priority.`}
-    >{`gems: ${label}`}</span>
+      className="flex text-cyan-300"
+      title={`Gems picked for the best ${ratingLabel(column)}. The same pieces can also be listed with the gems of your priority.`}
+    ><GemIcon /></span>
   );
 }
 
