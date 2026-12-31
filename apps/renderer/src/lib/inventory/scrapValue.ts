@@ -18,6 +18,7 @@
 import type { ChaosEquipmentData, EquipmentTable, ItemsTable, ScrapFields } from "@gear-solver/core";
 import type { UiPiece } from "../../design/adapter.js";
 import { itemLabel } from "../../data.js";
+import { num } from "../format.js";
 
 /** The slice of a piece the scrap rules read. `enhance` and
  *  `fed` (some experience at +0) stand in for `EnchantExp`. */
@@ -121,12 +122,8 @@ export function scrapValue(
   };
 }
 
-/** Thousands separated by a narrow no-break space (U+202F), no locale. */
-export function formatGold(n: number): string {
-  const s = String(Math.round(Math.abs(n)));
-  const grouped = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return n < 0 ? `-${grouped}` : grouped;
-}
+/** An amount as everywhere in the app (`num`). */
+export const formatGold = (n: number): string => num(Math.round(n));
 
 /** `a` when min == max, `a–b` otherwise. */
 export function formatRange(r: ScrapRange, fmt: (n: number) => string = formatGold): string {

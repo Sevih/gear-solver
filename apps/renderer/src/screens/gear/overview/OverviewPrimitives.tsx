@@ -19,7 +19,7 @@ export function Card({ children, className, style }: { children: React.ReactNode
 
 export function SubLabel({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className="flex items-center gap-1 text-[8.5px] font-bold uppercase tracking-widest text-zinc-400">
+    <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
       <span className="text-zinc-400">{icon}</span>{children}
     </span>
   );
@@ -30,7 +30,7 @@ export function SectionLabel({ children, right, icon, tint }: {
 }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.11em] text-white/70">
+      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.11em] text-white/70">
         {icon && <span style={tint ? { color: tint } : undefined}>{icon}</span>}
         {children}
       </span>
@@ -52,7 +52,7 @@ export function Segmented<T extends string>({ value, onChange, options }: {
           key={o.id}
           onClick={() => onChange(o.id)}
           className={cx(
-            "rounded-md px-2 py-0.75 text-[9px] font-bold uppercase tracking-wide transition-colors",
+            "rounded-md px-2 py-0.75 text-[10px] font-bold uppercase tracking-wide transition-colors",
             value === o.id ? "bg-white/12 text-white" : "text-zinc-400 hover:text-zinc-200",
           )}
         >
@@ -89,18 +89,11 @@ export function BarRow({ label, labelW, count, w, color, iconSrc }: { label: str
 }
 
 // ── small gear-state stat tile (ascended / +15 / locked) ─────────────────
-export function Stat({ label, value, gradient }: { label: string; value: number; gradient?: boolean }) {
+export function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className={cx(
-      "flex flex-1 flex-col gap-0.5 rounded-lg px-2.5 py-2.5",
-      gradient ? "border border-cyan-400/20 bg-cyan-400/5" : "border border-white/7 bg-white/3",
-    )}>
-      {gradient ? (
-        <span className="bg-linear-to-r from-cyan-400 via-violet-500 to-pink-500 bg-clip-text text-[9px] font-bold uppercase tracking-wider text-transparent">{label}</span>
-      ) : (
-        <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400">{label}</span>
-      )}
-      <Num className={cx("text-[18px] font-bold", gradient ? "text-cyan-300" : "text-zinc-200")}>{num(value)}</Num>
+    <div className="flex flex-1 flex-col gap-0.5 rounded-lg border border-white/7 bg-white/3 px-2.5 py-2.5">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{label}</span>
+      <Num className="text-[18px] font-bold text-zinc-200">{num(value)}</Num>
     </div>
   );
 }

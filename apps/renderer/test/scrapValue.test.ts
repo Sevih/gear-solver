@@ -113,15 +113,15 @@ describe("hasScrapFields (shows the Inventory scrap line)", () => {
 });
 
 describe("formatGold / formatRange", () => {
-  it("groups thousands with a narrow no-break space", () => {
+  it("groups thousands with commas, as everywhere", () => {
     expect(formatGold(0)).toBe("0");
     expect(formatGold(999)).toBe("999");
-    expect(formatGold(12400)).toBe("12 400");
-    expect(formatGold(1234567)).toBe("1 234 567");
+    expect(formatGold(12400)).toBe("12,400");
+    expect(formatGold(1234567)).toBe("1,234,567");
   });
 
   it("a single value when min == max, `min–max` otherwise", () => {
     expect(formatRange({ min: 50, max: 50 })).toBe("50");
-    expect(formatRange({ min: 2100, max: 3400 })).toBe("2 100–3 400");
+    expect(formatRange({ min: 2100, max: 3400 })).toBe("2,100–3,400");
   });
 });

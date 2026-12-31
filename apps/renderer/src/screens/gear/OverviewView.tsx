@@ -236,7 +236,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
                     {se.icon
                       ? <img src={`/img/ui/effect/${se.icon}.webp`} alt="" className="h-4.5 w-4.5 shrink-0" />
                       : <span className="h-3.5 w-3.5 shrink-0 rounded" style={{ background: se.color }} />}
-                    <span className="w-13 shrink-0 truncate text-[11px] text-zinc-300">{se.name}</span>
+                    <span className="w-28 shrink-0 truncate text-[11px] text-zinc-300">{se.name}</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
                       <div className="h-full rounded-full" style={{ width: se.w, background: se.color, opacity: 0.65 }} />
                     </div>
@@ -293,7 +293,7 @@ export function OverviewView({ inventory, game, capStatus, onDrill }: OverviewVi
           )}
 
           <div className="mt-auto flex gap-2">
-            <Stat label="Ascended" value={stats.ascended} gradient />
+            <Stat label="Ascended" value={stats.ascended} />
             <Stat label="Singularity" value={stats.maxed} />
             <Stat label="Locked" value={stats.locked} />
           </div>
