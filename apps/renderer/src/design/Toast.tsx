@@ -1,5 +1,5 @@
 /**
- * Toasts — short floating notices, stacked bottom-right, each gone after
+ * Toasts — short floating notices, stacked bottom-left (a window's buttons are on the right), each gone after
  * ~4 s. For changes the app makes on its own (the Worklist pruning lines as
  * pieces move in-game) or whose result isn't on screen (a build queued from
  * the Builder lands on the Worklist tab).
@@ -73,12 +73,12 @@ export function useToasts() {
   return { toasts, notify: store.notify, dismiss: store.dismiss };
 }
 
-/** The stack itself — bottom-right, above the Builder's fixed footer. A click
+/** The stack itself — bottom-left, above the Builder's fixed footer. A click
  *  dismisses a toast early. */
 export function ToastStack({ toasts, onDismiss }: { toasts: readonly Toast[]; onDismiss: (id: number) => void }) {
   if (toasts.length === 0) return null;
   return (
-    <div className="pointer-events-none fixed bottom-12 right-4 z-60 flex w-80 flex-col items-end gap-1.5" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed bottom-12 left-4 z-60 flex w-80 flex-col items-start gap-1.5" role="status" aria-live="polite">
       {toasts.map((t) => (
         <button
           key={t.id}

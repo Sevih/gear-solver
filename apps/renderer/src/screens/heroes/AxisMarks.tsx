@@ -29,7 +29,7 @@ const STATE: Record<MarkState, { box: string; stroke: string; heart: string; say
 
 export function AxisMarks({ marks }: { marks: readonly AxisMark[] }) {
   return (
-    <span className="flex justify-center gap-0.5">
+    <span className="flex justify-center gap-px">
       {marks.map((m) => {
         const st = STATE[m.state];
         const heart = m.slot === "affinity";

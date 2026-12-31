@@ -71,7 +71,7 @@ describe("HeroPicker — multi", () => {
     }));
     expect(html).toContain("Don&#x27;t take from…");
     expect(html).toContain("1 selected");
-    expect(html).toContain("✕");
+    expect(html).toContain('<path d="M4 4l8 8M12 4l-8 8"></path>');
   });
 
   it("no counter nor clear when nothing is ticked", () => {
@@ -79,7 +79,7 @@ describe("HeroPicker — multi", () => {
       mode: "multi", heroes: [ame, rin], game, values: new Set<string>(), onToggle: noop, onClear: noop, label: "Don't take from…", showCount: true,
     }));
     expect(html).not.toContain("selected");
-    expect(html).not.toContain("✕");
+    expect(html).not.toContain('<path d="M4 4l8 8M12 4l-8 8"></path>');
   });
 
   it("lists every hero with a checkbox and a portrait when open, ticked ones checked", () => {

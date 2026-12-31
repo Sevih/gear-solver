@@ -77,9 +77,23 @@ option, optgroup { background-color: #18181b; color: #fafafa; }
 optgroup { color: #67e8f9; }
 option:disabled { color: #71717a; }
 
-/* hide all scrollbars in the app (matches the design's gs-scope styling) */
-.gs-scope ::-webkit-scrollbar { width: 0; height: 0; }
-.gs-scope * { scrollbar-width: none; }
+/* The browser's own widgets (scrollbars, checkboxes, lists) in the dark set,
+   the windows mounted outside the app's root included. */
+:root { color-scheme: dark; }
+
+/* Thin scrollbars, quiet but there: they say there is more. */
+* { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.22) transparent; }
+
+/* Where the keyboard is. Not on the windows themselves (tabindex -1), which
+   take the focus when they open. */
+:is(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
 
 /* Singularity gradient utilities — vertical (icons/text) and horizontal (chips) */
 .gs-singularity-bg { background: linear-gradient(180deg, #16ebf1 0%, #9d51ff 50%, #e02bcd 100%); }

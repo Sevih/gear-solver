@@ -15,6 +15,7 @@ import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { SLOT_LABEL, slotChoices } from "../../lib/heroes/slotChoices.js";
 import { Modal } from "../../design/Modal.js";
 import { VirtualGearGrid } from "../inventory/VirtualGearGrid.js";
+import { CloseIcon } from "../../design/Icons.js";
 
 const BUTTON = "rounded-md border px-3 py-1.5 text-[11.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -71,7 +72,7 @@ export function SlotPicker({ hero, slot, inventory, game, claimedBy, blockedReas
             Only pieces nobody wears
           </label>
           <span className="text-[11px] text-white/65">{shown.length} piece{shown.length === 1 ? "" : "s"}</span>
-          <button type="button" onClick={onClose} disabled={busy} className="ml-auto text-white/65 hover:text-white disabled:opacity-40" aria-label="Close">✕</button>
+          <button type="button" onClick={onClose} disabled={busy} className="-my-1.5 -mr-1.5 ml-auto grid h-7 w-7 place-items-center rounded-md text-white/65 hover:bg-white/8 hover:text-white disabled:opacity-40" aria-label="Close"><CloseIcon /></button>
         </div>
         <div className="mt-3 flex min-h-0 flex-1 gap-3">
           <div className="w-64 shrink-0">

@@ -166,7 +166,7 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
   return (
     <section className="mb-4">
       <h2 className="mb-2 text-[12px] font-semibold text-white">{title} <span className="font-normal text-zinc-400">{rows.length}</span></h2>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
         {rows.map((r) => {
           const maxed = r.left.length === 0;
           const cost = costs?.get(r.char.uid);
@@ -179,7 +179,7 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
               aria-pressed={r.char.uid === selectedUid}
               onClick={() => onPick(r.char.uid)}
               className={cx(
-                "flex min-w-0 flex-col items-center gap-1 rounded-lg border p-1.5 text-center",
+                "flex min-w-0 flex-col items-center gap-1 rounded-lg border px-0.5 py-1.5 text-center",
                 r.char.uid === selectedUid ? "border-cyan-400/70 bg-cyan-500/10" : "border-transparent bg-white/4 hover:bg-white/8",
               )}
             >
@@ -188,11 +188,11 @@ function HeroGrid({ game, title, rows, costs, selectedUid, onPick }: {
                 level={r.level} transStar={r.char.stars} basicStar={r.baseStar} size={64}
                 className={cx(maxed && "opacity-60")}
               />
-              <span className="line-clamp-2 w-full text-[11px] leading-tight text-white">{r.rank != null && <span className="font-mono text-zinc-400">{r.rank} </span>}{r.name}</span>
-              <span className={cx("text-[10.5px] font-semibold", maxed ? "text-emerald-300" : status === "short" ? "text-rose-300" : "text-amber-300")}>
+              <span className="line-clamp-2 w-full px-1 text-[11px] leading-tight text-white">{r.rank != null && <span className="font-mono text-zinc-400">{r.rank} </span>}{r.name}</span>
+              <span className={cx("text-[10.5px] font-semibold", maxed ? "text-emerald-300" : status === "short" ? "text-zinc-400" : status === "ready" ? "text-emerald-300" : "text-amber-300")}>
                 {maxed ? "Max" : status === "ready" ? "Ready" : status === "short" ? "Stock short" : `${r.left.length} to raise`}
               </span>
-              {marks.length > 0 && <AxisMarks marks={marks} />}
+              {marks.length > 0 && <span className="mt-auto"><AxisMarks marks={marks} /></span>}
             </button>
           );
         })}

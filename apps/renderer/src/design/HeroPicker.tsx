@@ -14,6 +14,7 @@ import { CrossedOut } from "./CrossedOut.js";
 import { cx } from "./cx.js";
 import { displayNameOf, heroesMatching } from "../lib/heroes/heroName.js";
 import { useClickOutside } from "../screens/builder/useClickOutside.js";
+import { CaretIcon, CloseIcon } from "./Icons.js";
 
 interface CommonProps {
   /** Heroes in display order — already sorted by the caller. */
@@ -154,7 +155,7 @@ function MultiPicker({
         <span className="truncate">{label}</span>
         <span className="flex shrink-0 items-center gap-1.5">
           {showCount && values.size > 0 && <span className="text-cyan-200">{values.size} selected</span>}
-          <span className="text-white/55">▾</span>
+          <CaretIcon className="h-3 w-3 text-white/65" />
         </span>
       </button>
       {onClear && values.size > 0 && (
@@ -164,7 +165,7 @@ function MultiPicker({
           className="px-1.5 py-1 text-white/65 hover:text-rose-300 focus:outline-none"
           title="Clear all"
           aria-label={`Clear: ${label}`}
-        >✕</button>
+        ><CloseIcon /></button>
       )}
       {open && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1 flex max-h-72 flex-col overflow-hidden rounded-md border border-white/10 bg-zinc-900 shadow-lg">
