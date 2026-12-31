@@ -12,7 +12,24 @@
 
 ## [Unreleased]
 
-_Nothing yet — user-facing notes for the next release go here._
+### A clearer look
+- **Every screen has been redrawn to be easier to read**: larger text, names in full instead of short codes, thin dark scrollbars, and a visible
+  outline when you move with the keyboard.
+- **Heroes**: under each hero you now see only what is left to raise, in green when your stock covers it, in orange when it almost does.
+- **Optimizer**: the settings you change at each solve stay at the top; the others open with **More**, and **Also set: …** reminds you of what is set
+  there. The result columns have real names (EHP, Damage, DPS…).
+- **Presets**: one line per preset, with its hero, its pieces, its result and whether its gems are set. Click it to open the card. **Optimize** is on the
+  line; when it is greyed, hover it to see why.
+- **Re-optimize presets**: a sentence says first what changes, only the stats that move are shown, and **Skip** and **Apply** are always in view.
+- **Gear**: each piece shows its main stats and substats without a click.
+- **Teams**: the modes running now come first.
+- **Settings**: Presets and Heroes are one page, **Presets & heroes**, and the loss from which a hero turns orange is set there. **Copy debug info**
+  is in **Advanced**.
+
+### Fixes
+- **Scrap value** now counts the gold of the Astral Prisms on your Chaos pieces.
+- **On Windows, a new capture could fail to be saved** while the app was reading the previous one. It is now retried.
+- **Teams** now says when the World Boss screen can't be opened: outside a season, and in its last two weeks if you didn't fight in the first ones.
 
 ## [2.13.0] — 2026-12-30
 

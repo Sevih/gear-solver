@@ -540,8 +540,8 @@ expensive computation not available at compile time.
   one, with portraits, ↑/↓ + Enter to tick, "N selected") writes `excludedHeroes` through `toggleHeroExcluded` /
   `clearExcludedHeroes`.
 
-#### reset filters
-The link at the end of row 2 sends `resetAll` with `to: filterDefaults(defaultReforgeMode,
+#### Reset filters
+The link at the end of row 2 (shown with **More**) sends `resetAll` with `to: filterDefaults(defaultReforgeMode,
 defaultRerollPotential)`: it **restores the defaults** — `INITIAL_FILTERS` with the default reforge mode and
 Transistone of Settings › Solver — and doesn't empty the reducer (Top % back to 60, Equipped items to ≤ Lower,
 Allow broken sets to true). The "Never use" pieces (`excludedPieceUids`, global) and the preset ranks aren't
@@ -767,14 +767,13 @@ column's "Effects" panel shows them), the EE shows only its image and gems, and 
 
 ### Pinned footer (`screens/builder/FilterFooter.tsx`)
 - Per-slot chips with **hit/total (%)** — fed by `poolSizes` of the precompute (`precomputeContext`, main thread).
-- **P**: total permutations explored (sum across workers).
-- **S**: permutations that passed every filter (scored).
+- **N possible**: total permutations explored (sum across workers); its tooltip gives how many passed every filter (scored).
 - **Results**: size of the returned top-N (or of what the client Filter keeps).
 - A `solving…` indicator (cyan, animated) during a run; once done, the last solve's **⏱ duration** (wall-clock of
   the whole `solve()`, precompute included, `< 1 s` in ms otherwise in s) — the orchestrator reports `durationMs`
   through `onResult`. A glance at the solver's speed.
 - **⚙ N workers**: the resolved search pool size (Settings › Solver › Worker threads).
-- **Copy Debug Info**: only with Settings › Advanced › Solver fan-out logging (`gs.debug.solver`) — copies the
+- **Copy debug info** (Settings › Advanced, no longer in the footer; `lib/solver/lastDebug.ts`) — copies the
   last solve's diagnostic (precompute vs search, pool sizes, P/S, top vs current CP) as JSON.
 
 ### Presets tab
@@ -822,7 +821,7 @@ class icon shows next to the name. The chips, the last
 
 **Rank.** Each in-game preset has a **rank** (`gs.presets.rank`, `lib/storage/presetPriority.ts`, a
 positional 1..N model like the heroes'), the order presets are processed in, not shown on the cards: it is
-edited in **Settings › Presets** (`PresetsPane`, the **Re-optimize order** list `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts`: the
+edited in **Settings › Presets & heroes** (`PresetsPane`, the **Re-optimize order** list `ReoptimizeOrderPanel`, `lib/presets/reoptimizeOrder.ts`: the
 in-game presets by rank, unranked last; ⠿ drag, ↑ / ↓ on the handle, ✕ unranks, `rankAfterDrop` /
 `rankAfterStep` over `reorderRank`). By default (`gs.presets.rankFollowsOrder`, the panel's "Same order as the
 presets" switch) the rank **is** the in-game order, read again at every import (`effectivePresetRank`); turned
@@ -848,7 +847,7 @@ reference), stored app-local in `gs.presetHeroes` (`lib/storage/presetHeroes.ts`
 export / import, a preset that already has heroes here keeping its own). For the reference and each
 associated hero, `evaluatePresetFor` (`lib/presets/evaluate.ts`) composes the hero with the preset's pieces
 + **their own** current EE through `computeFinalStats`, then `computeCheapRatings` (the hero's skill
-factors) and `computeScore` with their priority; the card shows Score, Dmg and DmgS, each with its tooltip
+factors) and `computeScore` with their priority; the card shows Score, Damage and DPS, each with its tooltip
 (the final stats weighted by the Optimizer priority; the strongest hit vs DEF 2000, crit and PEN included;
 Dmg × SPD at the rotation's average factor). On an in-game preset's card the reference's line shows the
 portrait only: the name is already in the Reference picker right above (a local preset's card, without a

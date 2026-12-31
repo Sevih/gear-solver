@@ -11,6 +11,17 @@
 
 ## Items de backlog clôturés (index)
 
+### 🎨 Interface refaite, écran par écran (2026-12-31)
+
+- ✅ **Partout** : rien sous 12 px, noms entiers, icônes dessinées (`design/Icons.tsx`), barres de défilement fines, contour visible au clavier.
+- ✅ **Heroes** : ce qui reste à monter, en mots, sous chaque héros ; vert quand le stock suffit, orange quand il y est presque.
+- ✅ **Optimizer** : les réglages de chaque calcul en haut, le reste derrière « More » (`gs.builder.moreOpen`), avec « Also set: … » quand c'est replié ; colonnes nommées ; « N possible » à la place de P et S. Une ligne dont les gemmes suivent une colonne porte une petite gemme, expliquée au-dessus de la table : l'ancienne étiquette couvrait les sets.
+- ✅ **Presets** : une ligne par preset (`PresetSummaryLine`), carte repliée au départ ; « Optimize » grisé avec sa raison (`optimizeBlocker`) ; « Copy as local preset » dans la carte ouverte. Fenêtre de la passe : une phrase dit ce qui change, seules les stats qui bougent.
+- ✅ **Gear** : une petite carte par pièce (`GearTile`), stats visibles sans clic. **Teams** : les modes en cours d'abord. **Settings** : sept onglets, les héros suivis et le seuil de perte dans « Presets & heroes », « Copy debug info » dans « Advanced ».
+- ✅ **Scrap value** : l'or des Astral Prisms d'une pièce Chaos compte, à la vente comme à la dissolution (`prismGold`).
+- ✅ **Capture sous Windows** : le remplacement d'un fichier en cours de lecture est retenté (`atomic-write.ts`), et l'appli lit d'un coup ce qu'elle sert.
+- ✅ **Teams** : le message dit aussi que l'écran du World Boss ferme les deux dernières semaines d'une saison à qui n'a pas combattu avant (R-597).
+
 ### 🔁 Re-optimize presets : quatre demandes de sevih (2026-12-29)
 
 - ✅ **Changer ce que le preset demande, sans quitter la passe** : « Change what it requires… » ouvre les panneaux Unique gear et Sets de l'Optimizer (`ReoptimizeEdit`) sur les filtres du calcul, puis résout le même preset (`{ retry }` dans `ReoptimizeDecision`). La tenue trouvée s'affiche même si elle fait moins bien qu'aujourd'hui ; sans tenue à 100 % de CHC, résolu sans ce plancher, dit dans la fenêtre. « Back to its own filters » revient en arrière. Apply garde ces filtres pour le preset, sauf si la case « On Apply, keep these filters… » est décochée (cochée à chaque preset : sevih, 30/12).

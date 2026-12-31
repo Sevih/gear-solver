@@ -58,14 +58,15 @@ Fusion tier), affinity, transcendence and Exclusive Equipment. The heroes of you
 first, in rank order, then the others, the closest to done first. Click a hero to see each step
 and what it still costs.
 
-- **Ready** — your stock covers everything the hero still needs. **Stock short** — something is
-  missing; the hero's panel says what. **N to raise** — N steps are left and the app can't tell if
-  you have enough: part of your stock isn't read (hero pieces, for instance), marked **?**.
+- Under each hero, only what is **left to raise**, in words (Level, Skills, Affinity, Gift, EE,
+  Transcend): green when your stock covers it, orange when it almost does, plain otherwise. The
+  legend is above the list. Something the app can't read in your stock (hero pieces, for instance)
+  is marked **?** in the hero's panel, which shows what is left first and what is maxed at the bottom.
 - **To farm** — what you need, have and miss, for the **Presets** heroes or for **All followed**.
   The stock goes to the heroes in the list's order: what one takes is gone for the next.
 - **Chests** — the ones where you pick the content are counted. For the random ones, only what
   they always give, like gold, is counted; they are listed under the table.
-- **Heroes followed** — click the count at the top right, or open **Settings › Heroes**: a switch
+- **Heroes followed** — click the count at the top right, or open **Settings › Presets & heroes**: a switch
   per rarity (1★, 2★, 3★), then hero by hero.
 
 ### Stats and gear
@@ -102,7 +103,7 @@ in-game preset they wear when their loadout matches one (EE aside).
 ## Optimizer — optimize a hero
 
 The heart of the app: pick a hero and it searches *your* gear for the best combinations. The
-layout is dense (Fribbels-style): two rows of controls at the top, the results table under them,
+layout: one row of controls at the top (**More** opens a second one), the results table under it,
 the selected build's piece cards under the table, a column of panels on the right and a status
 footer at the bottom. Each hero keeps their own filters (priority, sets, mains, effects, bands,
 options, reforge mode), saved as you change them and kept across relaunches.
@@ -126,7 +127,7 @@ options, reforge mode), saved as you change them and kept across relaunches.
 - **Cancel** — the Solve button turns into **Cancel** while a solve runs. You usually get no
   partial results — only work chunks that had already fully finished are kept (most cancels
   happen mid-chunk, so typically none).
-- **Filter** — after a solve, re-applies the **Stat filters** and **Ratings** bands to the
+- **Filter results** — shown after a solve: re-applies the **Stat filters** and **Ratings** bands to the
   results you already have, without solving again (instant). **✕** next to it shows every result
   again, the selected build staying selected.
 
@@ -139,7 +140,11 @@ reco, "— Solve will use Combat Power"), with **Load reco** (the whole reco, as
 Once Solve has set the reco's weights, it reads **Priority from outerpedia reco · Edit · Clear**
 until you change them (**Clear** puts every weight back to 0).
 
-### Toolbar, second row: reforge and quick toggles
+### Toolbar, second row: More
+
+**More**, at the right end of the first row, opens and closes this row; it stays the way you left it. Closed,
+**Also set: …** says what is set in it. It holds **Options**, **Reforge**, **Maxed only**, **Transistone potential**,
+**Ratings**, **Empty slots**, **Target**, **Context** and **Reset filters**.
 
 - **Reforge** — four modes: **Off** / **+10R6** (preview pieces at +10, not ascended — 6
   reforge ticks) / **+10R9** (preview at +10 ascended — 9 ticks, same main stat as +10R6, no
@@ -179,8 +184,8 @@ until you change them (**Clear** puts every weight back to 0).
   damage are listed). Unless you pick, it is the last phase of the hardest league, or the main boss, at the highest rank
   or stage; a member given per class or element (« per Striker in the team ») is counted from the team, or typed without
   one. The +15 passives of Dimensional Singularity do nothing there. **Dimensional Singularity**: the boss and the EX Buff you fight it with
-  (★ = the boss's own; a green one boosts this hero; **None** = up to rank SSS). **Dmg**, **DmgS**,
-  **Mcd**, **McdS** and **DmgH** are then counted against that boss: its DEF and damage reduction, the
+  (★ = the boss's own; a green one boosts this hero; **None** = up to rank SSS). **Damage**, **DPS**,
+  **Max crit**, **Max crit DPS** and **Damage (HP)** are then counted against that boss: its DEF and damage reduction, the
   element, the EX Buff, and the +15 passives that work there (DMG in Dimensional Singularity, its
   Ultimate one, DMG against the boss's element), marked **+15** on the damage. Under **In this
   fight**, tick what applies (boss enraged, broken, a debuff on it, a state this hero's own skills or EE ask for, the Quirk Infusion of the day…). For a hero who transforms, **Form rated** picks which form the damage is
@@ -195,9 +200,8 @@ until you change them (**Clear** puts every weight back to 0).
 ### The filter popovers
 
 The buttons on the right of the first row, on one line (below the hero in a narrow window) —
-**Stat filters**, **Ratings**, **Priority**, **Sets**, **Unique gear**, **+15 passives**, **Chaos** — and
-**Options**, first on the second row ahead of
-**Reforge**, open one popover each; the number on a button
+**Stat filters**, **Priority**, **Sets**, **Unique gear**, **+15 passives**, **Chaos** — and
+**Options** and **Ratings**, on the second row, open one popover each; the number on a button
 is how many rules it holds. Esc or a click outside closes it.
 
 - **Priority** — a slider per stat (−1 to 3): higher = the solver values it more; **(clear)**
@@ -265,8 +269,8 @@ is how many rules it holds. Esc or a click outside closes it.
   is served before the priority — a build short of it gets that stat's gems first, the priority
   fills the remaining slots; a build that only passes with its socketed gems keeps them (its
   cards then show the pieces' own gems).
-- **Ratings** — the same on the computed ratings (Cp, HpS, Ehp, EhpS, Dmg, DmgS, Mcd, McdS,
-  DmgH), on **Score** and on **Swaps** — hover a name for what it measures.
+- **Ratings** — the same on the computed ratings (CP, HP × SPD, EHP, EHP × SPD, Damage, DPS, Max crit, Max crit DPS,
+  Damage (HP)), on **Score** and on **Swaps** — hover a name for what it measures.
 - **Options** — **Equipped items**, which gear worn by *other* heroes the solver may take:
   **None** (only the hero's own gear + free gear), **≤ Lower** (default — also gear on heroes
   ranked strictly lower, the ranks coming from the presets; with no ranks set this falls back to own +
@@ -283,28 +287,28 @@ is how many rules it holds. Esc or a click outside closes it.
 
 Pieces you marked **Never use** (in Gear, or on a result card) never enter a solve.
 
-**reset filters**, at the right end of the row, puts every filter back to the defaults (the
+**Reset filters**, at the right end of the second row, puts every filter back to the defaults (the
 reforge mode and Transistone potential of **Settings › Solver**).
 
 ### The results table
 
-- One row per build, with a red→green **heatmap** per column (**Settings › Display** turns it
+- One row per build, each column shaded in green: the greener, the higher in its column (**Settings › Display** turns it
   off): sets, the stats, the ratings, **Score**, **Swaps** (how many slots change vs the
   hero's loadout — not upgrades to do) and **to do** (how many of the six gear pieces still have
   to be enhanced, reforged or ascended to reach the build in the solve's reforge mode — talisman
   and EE not counted; 0 = the build is reached as is; hover for the detail, e.g. *3 pieces — 2 to
   enhance (+10 → +15), 5 reforges, 1 to ascend*; hidden with reforge **Off**). The first row is
   selected after a solve.
-- Besides the best Scores, a **Score** solve lists the 100 best builds of each rating column (HpS, Ehp,
-  EhpS, Dmg, DmgS): sort on one to see the best the search found for it. For the column the hero is
-  judged on (Dmg for Strikers, Rangers and Mages, Ehp for Defenders, or the **Pick** of the preset or team
+- Besides the best Scores, a **Score** solve lists the 100 best builds of each rating column (HP × SPD, EHP,
+  EHP × SPD, Damage, DPS): sort on one to see the best the search found for it. For the column the hero is
+  judged on (Damage for Strikers, Rangers and Mages, EHP for Defenders, or the **Pick** of the preset or team
   member), the best builds also get the gems that raise it, within your filters: the same pieces can then show
-  up twice, with the gems of your priority and with those (tagged **gems: Ehp** in the row's corner).
+  up twice, with the gems of your priority and with those (a small gem beside the row's sets; the line above the table says which column they were picked for).
 - Click a column header to sort; **right-click** a header (or the **columns** button) to show or
   hide columns. **Right-click a value** (a stat, a rating or CP) → **Min ≥** / **Max ≤** that value:
   the bound lands in the filter popovers and the solve re-runs, the row you clicked kept in the results
   (a SOLVE you run again later with the same bound may drop it at Top % below 100).
-- **Compare two builds** — right-click a row → **Pin for compare** (📌 in its first cell; one pin at
+- **Compare two builds** — right-click a row → **Pin for compare** (a pin in its first cell; one pin at
   a time, the same entry on the pinned row unpins it). A **Compare** panel opens above the piece
   cards: the pinned build on the left, the selected row on the right — or the hero's current
   loadout (gear as captured) with **vs loadout**, or when no row is selected. Every stat, Score, CP
@@ -435,15 +439,16 @@ Gloves, Boots — and
 the heroes **currently wearing** it (**Worn by**: a loadout identical to the preset, EE aside). The
 EE is never part of a preset — each hero keeps their own: its cell shows the reference hero's EE,
 dimmed. On a wide window an open card shows the pieces on the left and the heroes on the right.
-Hover a tile for its main stats, substats and set. Between the pieces and the heroes, three lines: **Quality** (the
+Hover a tile for its main stats, substats and set. Between the pieces and the heroes, three lines: **Substat rolls** (the
 six pieces' rolled substat ticks out of 6 × 23 = 138, each piece ascended and fully reforged;
-hover for the cap at the pieces' current investment), **Offensive** (the +15 roll grade of the
-weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" for a piece without a
+hover for the cap at the pieces' current investment), **+15 weapon, accessory** (the grade of their
++15 roll) and **+15 armor pieces** (helmet / armor / gloves / boots), **none** for a piece without a
 +15 roll. Nothing is sent to the game.
 
-- **The top line** — what a preset is, and the **loss threshold**: a **−/+** stepper inside the
-  sentence (15 % by default, 5 to 50 % by steps of 5) sets when a hero's loss turns orange (see
-  Scores below).
+- **One line per preset**, closed at first: its name, its hero and what they wear of it (**Equipped**,
+  **2 of 9 pieces on**, **Worn by …**), its pieces, the result on its rule, and whether its gems are set.
+  **Optimize** at the end of the line is **Optimize preset →** below; greyed, hover it for the reason. Click the
+  line to open the card.
 - **Class filter** — the cards always come in the game's order; the class chips show only the
   presets of the ticked classes (**Clear** resets them). A preset's class comes from its class-restricted weapon
   or accessory, else from its reference hero, its wearers or its associated heroes.
@@ -451,13 +456,13 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   not). A card you open or close by hand afterwards keeps it until the next Expand all / Collapse
   all. The chips and the open cards stay when you switch tabs, and reset on the next
   launch.
-- **Reference** — the hero the preset was built for (solve them in the Optimizer as usual). The
-  picker (and the **Associated** one) offers only the heroes of the preset's class, read from its class-restricted weapon and
+- **Hero** — its reference: the hero the preset was built for (solve them in the Optimizer as usual). The
+  picker (and the **Shared with** one) offers only the heroes of the preset's class, read from its class-restricted weapon and
   accessory (all heroes when neither is restricted, or they disagree); a reference of another class
   picked earlier stays, flagged (« … can't wear this preset's Striker weapon and accessory »), and
   Re-optimize presets leaves that preset as it is with the same reason. If a
   single hero wears the preset, they're proposed by default.
-- **Associated** — the heroes you plan to share the preset with (add with the picker, which leaves out
+- **Shared with** — the associated heroes: those you plan to share the preset with (add with the picker, which leaves out
   those already on another preset; remove with ✕). They wear it as-is and adjust through their own EE gems.
 - **EE gems** — the Talisman and its gems are part of the preset, but each hero keeps their own
   EE: the line lists the **EE gems** that score best for that hero with this preset (picked from
@@ -466,13 +471,13 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   the preset's filters that the EE can reach. **Still short** names what is missing. Re-optimize presets keeps these gems on **Apply**.
 - **Scores** — for the reference and each associated hero: the preset's **Score** (with that
   hero's priority and the EE gems proposed for them — the score with the gems as socketed today
-  is shown in brackets when it differs), **Dmg** and **DmgS** — hover each for what it measures.
+  is shown in brackets when it differs), **Damage** and **DPS** — hover each for what it measures.
   An associated hero also shows how much they lose versus their own best known build — their
   latest **saved build**, or their current loadout without one. Both sides are scored on their
   real rolls: the saved build is rebuilt from its pieces as they are in your capture today (not
   the projected stats it was solved with), with the gems it allocated; if one of its pieces is
-  gone (sold, dissolved), the current loadout is the comparison instead. Past the threshold the
-  line turns orange: "Ame loses 23 % vs their saved build". The priority is the one set in the
+  gone (sold, dissolved), the current loadout is the comparison instead. Past the loss set in
+  **Settings › Presets & heroes** (15 % by default) the line turns orange: "Ame loses 23 % vs their saved build". The priority is the one set in the
   Optimizer for that hero — kept across relaunches, and a weight you change there counts here
   right away — else the one the hero's latest saved build was solved with ("priority from saved
   build"); a hero with neither gets no score — open them in the Optimizer and set one.
@@ -498,7 +503,7 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   Heroes tab.
 - **Rank** — each preset has a **rank**, the order presets are processed in (1 = most
   important; unranked = lowest). By default it is the order of the cards, the game's: favorites
-  first, then your own order. **Settings › Presets › Re-optimize order** lists the in-game presets by rank,
+  first, then your own order. **Settings › Presets & heroes › Re-optimize order** lists the in-game presets by rank,
   with the hero Re-optimize would solve each for. Turn **Same order as the presets** off there to
   set another order: drag the ⠿ handle (or ↑ / ↓ on it) to reorder, ✕ to unrank. While the two
   orders differ, that pane and the Re-optimize window say so.
@@ -539,23 +544,23 @@ weapon / accessory) and **Defensive** (helmet / armor / gloves / boots), "–" f
   When today's Reactor or Module holds more Astral Prisms than the new one, a line reminds you to move them in the game; the pick stays the same.
   The **Chaos reactor and module** are picked too, as in the Optimizer and under the same rules as the other
   pieces; *Before* counts the ones the preset holds, or the ones the hero wears when it holds none. Presets go by hero rank,
-  then preset rank (**Settings › Presets**; a hero's rank is their best preset's place, so each hero's
-  presets come together). Each preset gets the best result on its rule: **Pick** on
+  then preset rank (**Settings › Presets & heroes**; a hero's rank is their best preset's place, so each hero's
+  presets come together). Each preset gets the best result on its rule: **Best by** on
   the card, shown as soon as it has a reference (Damage, DPS, EHP, EHP × SPD or Score; by default the
   reference hero's class's — Striker, Ranger, Mage: Damage; Defender: EHP; Healer: Score).
 
   **One preset at a time.** A window opens on the first preset: its name, the reference hero (portrait
-  at the top right), its rule; its outfit today and the new one side by side, in the game's grid
+  at the top right), its rule; a sentence saying what changes; its outfit today and the new one side by side (one outfit when nothing changes), in the game's grid
   (5 × 2: Weapon, EE, Reactor, Helmet, Armor / Accessory, Talisman, Module, Gloves, Boots), the
   pieces that change highlighted (amber leaving, cyan coming); the stats below, each with its icon,
-  before → after: the rule's value first, then the CP, then every stat, PEN and CDMG RED included. **Apply** queues the new outfit in the Worklist at once and
+  before → after: the rule's value first, then the CP and the stats that move; the others unfold under them. **Apply** queues the new outfit in the Worklist at once and
   keeps its pieces for the presets after it; **Skip** leaves the preset as it is and keeps its pieces.
   **Change what it requires…** opens the Optimizer's Unique gear, Sets and Chaos panels on the preset at hand: pick another
   weapon, accessory, Talisman, set or Chaos effect, then **Solve again** — the pass stays where it is, and the outfit found shows even
   when it does worse than today's. **Back to its own filters** undoes it. On **Apply**, those filters become the preset's own:
   untick **On Apply, keep these filters for this preset's next solves** to use them this once (ticked again at the next preset).
   **Gems**: the window lists those of the new outfit. The game keeps none in a preset, so **Apply** makes the app
-  remember them for that preset and its reference hero: its card shows them (*Preset gems*), scores the preset with them
+  remember them for that preset and its reference hero: its card shows them (*Gems kept for it*), scores the preset with them
   and **+ Worklist** queues them, and the next pass counts them in *Before*. They hold as long as the preset has the
   same Talisman and the hero the same EE; **Forget** on the card goes back to the gems as socketed.
   Then the next preset is solved. The recommended button is highlighted: Apply when the new outfit
@@ -581,13 +586,13 @@ For the fights that call for their own team and builds (a World Boss, a Dimensio
 a guild raid boss…): build each hero for that fight without regard for the rest of your roster.
 
 **Game mode › boss › teams.** The tab opens on one card per game mode — **World Boss**, **Guild
-Raid**, **Chaos Rift**, **Dimensional Singularity**, **Pursuit Operation** —, with how many teams it holds and the boss
+Raid**, **Chaos Rift**, **Dimensional Singularity**, **Pursuit Operation** — the ones running now first, with how many teams it holds and the boss
 of the current rotation (« Live now: Drakhan »). A mode shows its bosses as cards, those with a team
 first, « Live now » on the current one (Chaos Rift and the Pursuit Operation have no rotation); a boss shows its teams. The breadcrumb at the top
 (« Teams › World Boss › Drakhan ») goes back up. The modes and bosses come with the game data
 (Settings › Data); until the update that brings them, the tab says so.
 
-- **+ Custom mode** (on the hub) adds a mode of your own for a fight the list doesn't have (Arena,
+- **Custom mode** (a link on the hub, under the modes) adds a mode of your own for a fight the list doesn't have (Arena,
   a tower floor…). Give it bosses (**+ Add boss**), or keep its teams in the mode itself. **Delete
   mode** and a boss's ✕ ask for one more click; their teams go to **Unsorted**.
 - **In-game teams** (on the hub, under the modes) shows the teams of the game's preparation screen:
@@ -759,7 +764,8 @@ The capture state and its button are in the header, **Sync game data** and the a
 
 ### Pieces
 
-A dense, searchable grid of every gear piece you own.
+A searchable grid of every gear piece you own. Each one is a small card with its enhancement, main stats and substats (its lines for a
+Reactor, its effect for a Module, its gems for a Talisman or an EE) and its wearer. Click one to open its panel on the left.
 
 - **Sub-tabs**: **All**, **Gear** (the six rolled-substat slots), **Special Gear** (Talisman, EE,
   Chaos Reactor and Module) and **Sort out** (below).
@@ -890,7 +896,7 @@ Click a piece to see it on the left, with the better ones under it, line facing 
 you keep on the left, the extra ones on the right.
 
 Nothing is ticked for you: tick pieces one by one (the box on the tile, or the button on the left), a row (**Tick these …**), a whole
-group (**Tick all …**) or **Select all offered**, and the Scrap value card
+group (**Tick all …**), and the Scrap value card
 says what they return. The app dissolves nothing, you do it in the game. While your presets, teams or lineups can't all be read, nothing
 is sorted and the tab says why. A mode whose lineups were never read doesn't stop the sort: an amber alert at the top names it and says its
 pieces can be offered; open the alert for the screen to visit in the game. The rules of Gear › Scrap are separate.
@@ -969,9 +975,9 @@ passed).
   under the Optimizer's results; Gear and tooltips unchanged) and **Result rows**, the height of the
   Optimizer's results table (5 to 15 rows, 5 by default — the **height** slider above the table sets
   the same value). **Reset display settings to defaults** puts these three back.
-- **Presets** — applied at once: **Re-optimize order**, the order Re-optimize presets works in. It follows the
-  game's; turn **Same order as the presets** off to set your own.
-- **Heroes** — the heroes followed in **Heroes › Progress**: a switch per rarity, then hero by hero.
+- **Presets & heroes** — applied at once: **Re-optimize order**, the order Re-optimize presets works in. It follows the
+  game's; turn **Same order as the presets** off to set your own. **Orange past a loss of (%)**: from how much a hero losing on a
+  shared preset is flagged (15 % by default, 5 to 50 %). Then the heroes followed in **Heroes › Progress**: a switch per rarity, then hero by hero.
 - **Backup** — **Export backup / Import backup**: one JSON file with everything you set up in the
   app — saved builds, filter sets (Optimizer and Gear), local presets, the heroes of your in-game
   presets, preset ranks (and the hero ranks set by hand before they came from the presets), never-use pieces, the worklist, your teams, hero notes, the followed heroes, the
@@ -995,11 +1001,9 @@ passed).
   **Restore**. The worker count stays per PC. Between two versions of the app, only the settings both know
   are compared and replaced. A file holding nothing you made (a fresh install's) is never offered over yours.
 - **Advanced** — developer toggles (stat-lock tooling on Heroes, solver fan-out logging; safe to
-  ignore), **Reset onboarding prompt** (shows Settings as the setup wizard on next launch), then the
+  ignore), **Copy debug info** (the last solve, as text for a bug report), **Reset onboarding prompt** (shows Settings as the setup wizard on next launch), then the
   app journal (**Logs**: plugin install lines and every status message, kept for this session only)
   with **Copy** and **Clear**.
-
-The Presets loss threshold is not in Settings: it is set on the Presets screen (see above).
 
 ---
 
