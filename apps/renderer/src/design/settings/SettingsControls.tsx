@@ -22,8 +22,8 @@ export function stepBy(name: "topN" | "topK" | "resultRows" | "presetLossWarn", 
 
 export function SectionStrip({ title, note }: { title: string; note?: string | null }) {
   return (
-    <div className="flex items-center justify-between rounded-md border border-white/6 bg-white/2 px-3 py-2">
-      <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-white/70">{title}</span>
+    <div className="flex items-baseline justify-between border-b border-white/8 pb-1.5 pt-1">
+      <span className="text-[13px] font-semibold text-white">{title}</span>
       {note && <span className="font-mono text-[10px] text-zinc-400">{note}</span>}
     </div>
   );

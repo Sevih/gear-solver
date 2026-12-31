@@ -8,7 +8,6 @@
  * at once live in Settings › Display (`DisplayPane.tsx`).
  */
 import { useEffect, useState } from "react";
-import { cx } from "../cx.js";
 import type { Core, CpuCoresStatus } from "../../lib/cpuCores.js";
 import { resolveWorkerCount } from "../../lib/solver/orchestrator.js";
 import { REFORGE_MODES } from "../../lib/solver/reforge.js";
@@ -18,6 +17,7 @@ import {
 } from "../../lib/settings.js";
 import type { CpuCoresSetting } from "../../hooks/useCpuCores.js";
 import { SectionStrip, Divider, SegButton, Stepper, Switch, HelpText, stepBy, type Setter } from "./SettingsControls.js";
+import { ChevronIcon } from "../Icons.js";
 
 /** Solver tuning settings — owned by App (persisted), edited here. Value
  *  meanings: `SettingValues` in lib/settings.ts. */
@@ -210,7 +210,7 @@ export function SolverPane({
           onClick={onToggleAdvanced}
           className="flex w-fit items-center gap-1.5 text-[11px] font-semibold text-zinc-400 hover:text-zinc-200"
         >
-          <span className={cx("inline-block text-[9px] transition-transform", showAdvanced && "rotate-90")}>▸</span>
+          <ChevronIcon open={showAdvanced} />
           <span className="tracking-[0.04em]">{showAdvanced ? "Hide advanced" : "Show advanced"}</span>
         </button>
         {showAdvanced && (

@@ -98,7 +98,9 @@ export function ReoptimizeWindow({ hook, game, ownOrder = false, hero }: {
   // The pass's own presets and evaluation (its inventory at the start, R-161).
   const { rows, ctx } = pass;
   const total = pass.targets.length;
-  const at = pass.phase === "done" ? total : pass.index;
+  // Stopped before the end: the bar and the label say so.
+  const stopped = pass.phase === "done" && pass.records.length < total;
+  const at = pass.phase === "done" ? pass.records.length : pass.index;
   const target = pass.targets[pass.index];
   const body = (
     <Modal label="Re-optimize presets" tint="bg-black/70 backdrop-blur-sm">
@@ -108,8 +110,8 @@ export function ReoptimizeWindow({ hook, game, ownOrder = false, hero }: {
       >
         <div className="flex items-center gap-3">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-zinc-400">Re-optimize presets</span>
-          <span className={cx("rounded-md border px-2 py-0.5 font-mono text-[11px]", pass.phase === "done" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")}>
-            {pass.phase === "done" ? `Done · ${pass.records.length} of ${total}` : `Preset ${pass.index + 1} of ${total}`}
+          <span className={cx("rounded-md border px-2 py-0.5 font-mono text-[11px]", stopped ? "border-amber-400/40 bg-amber-500/10 text-amber-200" : pass.phase === "done" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-cyan-400/30 bg-cyan-500/10 text-cyan-200")}>
+            {pass.phase === "done" ? `${stopped ? "Stopped" : "Done"} · ${pass.records.length} of ${total}` : `Preset ${pass.index + 1} of ${total}`}
           </span>
           {ownOrder && <span data-own-order="" title="The presets come in the order you set, not the one of your presets. Change it in Settings › Presets" className="rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200">Your own order, not the presets'</span>}
           <div className="h-1 flex-1 overflow-hidden rounded bg-white/7" aria-hidden="true">
@@ -460,7 +462,7 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
     return pass.targets.map((t) => {
       const rec = recordOf(t);
       const name = hero(t.heroUid)?.name ?? "Unknown hero";
-      if (!rec) return { t, name, status: "Not reached", tone: "text-zinc-500", detail: "" };
+      if (!rec) return { t, name, status: "Not reached", tone: "text-zinc-400", detail: "" };
       const line = reoptimizeLine(rec, rowOf.get(t.presetNum), ctx);
       if (rec.decision === "apply") {
         return queued.has(t.presetNum)
@@ -479,11 +481,10 @@ function Summary({ pass, rows, ctx, hero, onClose }: {
     }).map((l) => { const rec = recordOf(l.t); return { ...l, detail: [l.detail, rec?.recoFailed ? "reco not loaded" : ""].filter(Boolean).join(" · "), onKept: rec != null && solvedOnKept(rec) }; });
   }, [pass, rows, ctx, hero]);
   const applied = lines.filter((l) => l.status === "Applied").length;
-  const stopped = pass.records.length < pass.targets.length;
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-display text-[19px] font-bold text-white">
-        {`${applied} preset${applied === 1 ? "" : "s"} applied`}{stopped ? ` · stopped after ${pass.records.length} of ${pass.targets.length}` : ""}
+        {applied === 0 ? "No preset applied" : `${applied} preset${applied === 1 ? "" : "s"} applied`}
       </h2>
       <ul className="flex flex-col gap-1.5" data-reoptimize-summary="">
         {lines.map((l) => (

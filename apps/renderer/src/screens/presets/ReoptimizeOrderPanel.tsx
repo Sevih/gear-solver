@@ -12,6 +12,7 @@ import { dropsBelow, rankAfterDrop, rankAfterStep, type OrderRow } from "../../l
 import { presetIdNum } from "../../lib/presets/presetId.js";
 import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
 import { reorderRank, type PriorityRank } from "../../lib/storage/rankPriority.js";
+import { CloseIcon } from "../../design/Icons.js";
 
 export const REOPTIMIZE_ORDER_HINT =
   "The order Re-optimize presets solves your presets in, after the hero ranks (a better-ranked hero's presets go first); Optimize preset → never takes a piece from a preset above. Drag the ⠿ handle (↑ / ↓ on it work too); ✕ unranks; unranked ones come last.";
@@ -126,7 +127,7 @@ export function ReoptimizeOrderPanel({ follows, onFollowsChange, differs, rows, 
                     title="Unrank — last, with the lowest priority"
                     className="shrink-0 px-0.5 text-[11px] text-white/40 hover:text-white/80"
                   >
-                    ✕
+                    <CloseIcon className="h-3 w-3" />
                   </button>
                 )}
               </div>

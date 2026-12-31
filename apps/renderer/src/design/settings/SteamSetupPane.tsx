@@ -10,6 +10,7 @@ import { useDataVersion } from "../../hooks/useDataVersion.js";
 import { dataVersionLabel } from "../../lib/dataVersion.js";
 import { SectionStrip } from "./SettingsControls.js";
 import { useMountedRef, useConfirmClick } from "./useConfirmClick.js";
+import { ChevronIcon } from "../Icons.js";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Panes
@@ -91,7 +92,7 @@ export function SteamSetupPane({ steam, loading, busy, onInstall, onLaunch, onPr
                 <span className="ml-auto shrink-0 font-mono text-[10px] text-cyan-300/70">step {i + 1} of {steps.length}</span>
               </div>
               <p className="text-[12px] leading-relaxed text-zinc-300">{st.fix}</p>
-              {st.detail && <span className="font-mono text-[10.5px] text-zinc-500">{st.detail}</span>}
+              {st.detail && <span className="font-mono text-[10.5px] text-zinc-400">{st.detail}</span>}
               <div className="flex items-center gap-2 pt-0.5">
                 {st.id === "plugin" && (
                   <button
@@ -109,7 +110,7 @@ export function SteamSetupPane({ steam, loading, busy, onInstall, onLaunch, onPr
                     className="inline-flex h-7 items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-3 text-[11.5px] font-semibold text-cyan-100 hover:bg-cyan-500/25"
                   >Launch game</button>
                 )}
-                <span className="text-[11px] text-zinc-500">
+                <span className="text-[11px] text-zinc-400">
                   {loading ? "Re-checking…" : <>then click <b className="text-cyan-300">Re-check</b> below.</>}
                 </span>
               </div>
@@ -159,7 +160,7 @@ function SteamRemoveSection({ steam, busy, onDone, onStatus }: { steam: SteamSta
   return (
     <div className="flex flex-col gap-2 border-t border-white/6 pt-3">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-fit items-center gap-1.5 text-[11px] font-semibold text-zinc-400 hover:text-zinc-200">
-        <span className={cx("inline-block text-[9px] transition-transform", open && "rotate-90")}>▸</span>
+        <ChevronIcon open={open} />
         <span className="tracking-[0.04em]">Remove plugin</span>
       </button>
       {open && (

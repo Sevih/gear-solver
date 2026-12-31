@@ -56,7 +56,6 @@ import { RichTooltip } from "../../design/RichTooltip.js";
 import { Pill } from "../../design/Chips.js";
 import { CyanButton } from "../../design/Shell.js";
 import { cx } from "../../design/cx.js";
-import { Stepper, stepBy } from "../../design/settings/SettingsControls.js";
 import { toUiPiece } from "../../design/adapter.js";
 import { toDesignSlot, toEngineSlot } from "../../design/tokens.js";
 import { GearGrid } from "../../design/GearGrid.js";
@@ -105,7 +104,6 @@ import { HeroPicker } from "../../design/HeroPicker.js";
 import { displayNameOf } from "../../lib/heroes/heroName.js";
 import { heroListOrder } from "../../lib/heroes/heroListOrder.js";
 import type { HeroPriority } from "../../lib/storage/heroPriority.js";
-import { SETTINGS, settingRange } from "../../lib/settings.js";
 import { classMismatchReason, heroesElsewhere, heroesOnSeveral, presetReferences, reoptimizeEmptyReason, storedPresetRule, withPresetRule, type PresetRules } from "../../lib/presets/reoptimize.js";
 import { defaultRuleOfClass, type PickRule } from "../../lib/solver/pickRule.js";
 import { RulePicker } from "../../design/RulePicker.js";
@@ -114,6 +112,7 @@ import { presetId } from "../../lib/presets/presetId.js";
 import { numberedPresets, presetRefLabel } from "../../lib/presets/presetNumber.js";
 import { PresetNumber, presetNumberTitle } from "./PresetNumber.js";
 import { num } from "../../lib/format.js";
+import { ChevronIcon, CloseIcon } from "../../design/Icons.js";
 
 interface PresetsScreenProps {
   /** Preset to open and scroll to (`presetId`) — a name clicked in Heroes. */
@@ -126,9 +125,6 @@ interface PresetsScreenProps {
   userCodexLevel: number | null;
   /** Loss (percent) past which an associated hero's line turns orange. */
   lossWarnPct: number;
-  /** Set that threshold (App's `presetLossWarn` setting, `lib/settings.ts`) —
-   *  the stepper in the header. */
-  onLossWarnChange: Dispatch<SetStateAction<number>>;
   /** Heroes with a queued worklist entry — "+ Worklist" then replaces it. */
   worklistHeroUids?: ReadonlySet<string>;
   /** Queue an entry (one per hero, App's `addToWorklist` — toast included). */
@@ -174,8 +170,6 @@ interface PresetsScreenProps {
   onOptimizePreset?: (heroUid: string, patch: BuilderPatch["patch"], note: BuilderPatch["note"], preset: BuilderPatch["preset"]) => void;
 }
 
-/** How a hero line is scored — the hover text of the loss threshold. */
-const LOSS_SCORE_TITLE = "Scores use the priority each hero has in the Optimizer (else their latest saved build's) with the EE gems proposed for them, in real rolls on both sides: a saved build is recomposed from its pieces as captured, with the gems it allocated. A line turns orange past this loss.";
 
 /** Hover help of « Re-optimize presets ». */
 const REOPTIMIZE_TITLE = "Solve again every in-game preset with a reference hero, as Optimize preset → does (the outfit's effects and sets, the hero's stat filters and +15 passives), by hero rank then preset rank; a preset never takes a piece of a preset solved before it, applied or skipped, nor of one ranked above it. Each preset gets the best result on its rule (Pick on the card). One preset at a time: Apply sends its new outfit to the Worklist at once, Skip keeps it as it is, Stop ends the pass.";
@@ -197,7 +191,7 @@ interface HeroView {
 
 const classLabel = (id: string): string | null => CLASSES.find((c) => c.id === id)?.label ?? null;
 
-export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, onLossWarnChange, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, presetGems, presetHolds, onForgetGems, heroPriority, rankFollowsOrder, presetRank, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
+export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, game, userGeasLevels, userCodexLevel, lossWarnPct, worklistHeroUids, worklistClaims, excludedPieces, heroFilters, presetFilters, presetGems, presetHolds, onForgetGems, heroPriority, rankFollowsOrder, presetRank, presetHeroes, onPresetHeroesChange: setPresetHeroes, presetRules = {}, onPresetRulesChange, reoptimize, onAddToWorklist, onOptimize, onOptimizePreset }: PresetsScreenProps) {
   // Read once per mount — the screen remounts on every tab switch, so a build
   // saved in the Builder is picked up on the way back. The Builder's kept
   // filters come live from App (`heroFilters`).
@@ -344,19 +338,6 @@ export function PresetsScreen({ focusPreset = null, onFocusConsumed, inventory, 
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-3 px-6 pt-4 text-[11.5px]">
         <span className="font-mono uppercase tracking-wider text-zinc-400">Presets</span>
-        {/* The loss threshold only — what a preset is, the game says (16/12).
-         *  How a line is scored stays in the hover text. */}
-        <span className="text-zinc-400" title={LOSS_SCORE_TITLE}>
-          Orange past{" "}
-          <span className="inline-flex align-middle" title={`${SETTINGS.presetLossWarn.help} ${settingRange("presetLossWarn")}`}>
-            <Stepper
-              value={lossWarnPct}
-              onDec={() => onLossWarnChange(stepBy("presetLossWarn", -1))}
-              onInc={() => onLossWarnChange(stepBy("presetLossWarn", 1))}
-            />
-          </span>{" "}
-          % loss.
-        </span>
         <div className="flex gap-1">
           {CLASSES.map((cl) => {
             const active = classFilter.has(cl.id);
@@ -613,7 +594,7 @@ function PresetCard({
           className="flex items-center gap-2 text-left"
           aria-expanded={open}
         >
-          <span className={cx("inline-block text-[9px] text-zinc-400 transition-transform", open && "rotate-90")}>▸</span>
+          <ChevronIcon open={open} className="h-3 w-3 text-zinc-400" />
           {!local && <PresetNumber num={preset.num} shown={numbered.has(presetId(preset))} className="text-[11px] tabular-nums" />}
           {classes.map((id) => {
             const label = classLabel(id);
@@ -634,7 +615,7 @@ function PresetCard({
         )}
         {local ? <LocalPresetActions name={preset.name} actions={local} /> : (
           <>
-        {onCopyLocal && (
+        {onCopyLocal && open && (
           <button
             type="button"
             onClick={() => { if (onCopyLocal(referenceUid)) setCopied(true); }}
@@ -1041,20 +1022,20 @@ function HeroLine({
       "flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-2 py-1.5",
       warn || overcap.some((o) => o.warn) ? "border-orange-400/50 bg-orange-500/10" : "border-white/6 bg-black/20",
     )}>
-      <div className={cx("flex items-center gap-2", !nameAbove && "w-56")}>
+      <div className={cx("flex items-center gap-2", !nameAbove && "w-56 max-[1400px]:w-40")}>
         <CharacterPortrait charId={h.displayCharId} name={h.name} cls={h.cls} element={h.element} size={32} />
         {!nameAbove && <span className="truncate text-[12px] text-white">{h.name}</span>}
       </div>
       {!evalPreset ? (
         <span className="text-[11px] italic text-zinc-400">Stats unavailable for this hero (missing game data).</span>
       ) : (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
           <Metric label="Score" value={evalPreset.score == null ? "—" : fmtNum(evalPreset.score)} title={SCORE_TITLE} />
           {socketedScore && <span className="font-mono text-[11.5px] tabular-nums text-zinc-400" title="Score with the gems as socketed today">({socketedScore} as socketed)</span>}
           <Metric label="Dmg" value={fmtNum(evalPreset.ratings.dmg)} title={DMG_TITLE} />
           <Metric label="DmgS" value={fmtNum(evalPreset.ratings.dmgs)} title={DMGS_TITLE} />
           {evalPreset.score == null ? (
-            <span className="text-[11px] text-zinc-300">no priority set for {h.name} — set one in the Optimizer</span>
+            <span className="text-[11px] text-zinc-300">No priority yet: set one in the Optimizer</span>
           ) : !reference && (
             lossPct == null ? (
               <span className="text-[11px] text-zinc-400">no score to compare against</span>
@@ -1119,7 +1100,7 @@ function HeroLine({
           onClick={onRemove}
           title={`Remove ${h.name} from this preset`}
           className={cx("grid h-6 w-6 place-items-center rounded-md border border-white/7 bg-black/40 text-[11px] text-white hover:bg-black/60", !worklist.onAdd && !onOptimize && !canOptimizePreset && "ml-auto")}
-        >✕</button>
+        ><CloseIcon /></button>
       )}
       {setChoice && (
         <SetChoicePanel
@@ -1206,7 +1187,7 @@ function ClassIcon({ label }: { label: string }) {
  *  `title` = hover help (help cursor). */
 function Metric({ label, value, title }: { label: string; value: ReactNode; title?: string }) {
   return (
-    <span title={title} className={cx("flex min-w-24 items-baseline gap-1 font-mono text-[11.5px] tabular-nums", title && "cursor-help")}>
+    <span title={title} className={cx("flex min-w-20 items-baseline gap-1 font-mono text-[11.5px] tabular-nums", title && "cursor-help")}>
       <span className="text-[9px] uppercase tracking-wider text-zinc-400">{label}</span>
       <span className="text-white">{value}</span>
     </span>

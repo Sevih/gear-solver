@@ -15,7 +15,7 @@
  *                     hero's first solve.
  *  - Display        — results heatmap, compact result cards, result rows:
  *                     applied at once.
- *  - Presets        — the order Re-optimize presets goes in.
+ *  - Presets        — the order Re-optimize presets goes in, the loss warning.
  *  - Heroes         — the heroes followed in Heroes › Progress, by rarity
  *                     then hero by hero.
  *  - Backup         — Export / Import backup (JSON).
@@ -23,8 +23,8 @@
  *                     logging) · Reset onboarding · the app journal (install
  *                     lines, timestamped status messages): Copy · Clear.
  *
- * Solver and Display edit persisted settings owned by App (`lib/settings.ts`);
- * the Presets screen's loss threshold is set on that screen.
+ * Solver, Display and Presets edit persisted settings owned by App
+ * (`lib/settings.ts`).
  *
  * The nav stays put; the content pane scrolls. The footer is contextual —
  * Re-check lives only in the Setup pane, Close is global. Escape closes the
@@ -49,6 +49,7 @@ import { SteamSetupPane } from "./SteamSetupPane.js";
 import { DataPane } from "./DataPane.js";
 import { BackupPane } from "./BackupPane.js";
 import { Modal } from "../Modal.js";
+import { CloseIcon } from "../Icons.js";
 import { AdvancedPane } from "./AdvancedPane.js";
 
 type SettingsTab = SettingsPane;
@@ -203,20 +204,17 @@ export function SettingsModal({
   return (
     <Modal label="Settings" onBackdrop={onClose} tint="bg-black/65 backdrop-blur-sm">
       <div
-        className="flex h-150 max-h-[88vh] w-full max-w-220 flex-col overflow-hidden rounded-xl border border-white/9 bg-zinc-950 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.85)]"
+        className="flex h-180 max-h-[88vh] w-full max-w-220 flex-col overflow-hidden rounded-xl border border-white/9 bg-zinc-950 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* HEADER */}
         <header className="flex shrink-0 items-center justify-between border-b border-white/8 bg-zinc-950/80 px-4.5 py-3.5">
-          <div className="leading-tight">
-            <div className="font-display text-[15px] font-bold tracking-[-0.01em] text-zinc-100">Settings</div>
-            <div className="text-[11px] text-zinc-400">Setup, data &amp; updates, solver, display, presets, heroes, backup &amp; advanced</div>
-          </div>
+          <div className="font-display text-[15px] font-bold tracking-[-0.01em] text-zinc-100">Settings</div>
           <button
             onClick={onClose}
             className="grid h-7 w-7 place-items-center rounded-md border border-white/10 bg-zinc-900 text-zinc-400 hover:bg-white/6 hover:text-zinc-200"
             aria-label="Close"
-          >✕</button>
+          ><CloseIcon /></button>
         </header>
 
         {/* MAIN: nav rail + content column */}
@@ -234,7 +232,7 @@ export function SettingsModal({
                   className={cx(
                     "relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12px] transition-colors",
                     active
-                      ? "bg-cyan-400/8 font-semibold text-cyan-300 shadow-[inset_3px_0_0_#22d3ee]"
+                      ? "bg-cyan-400/14 font-semibold text-cyan-300"
                       : "font-medium text-zinc-400 hover:bg-white/4 hover:text-zinc-200",
                   )}
                 >

@@ -475,7 +475,7 @@ describe("the window (sevih 16/12: gear in the game's 5 × 2 grid, stats below, 
     expect(render(state({ phase: "solving" }))).toContain("Solving <strong class=\"text-white\">Mage 1</strong> for Demiurge Luna");
     const applied: ReoptimizeRecord = { ...outcome(1, ["w2", "h1"]), decision: "apply" };
     const done = render(state({ phase: "done", records: [applied], queued: [1] }));
-    expect(done).toContain("1 preset applied · stopped after 1 of 2");
+    expect(done).toContain("Stopped · 1 of 2");
     expect(done).toContain(">Applied<");
     expect(done).toContain(">Not reached<");
     // R-143: the preset itself is saved again in-game.

@@ -23,7 +23,7 @@ export function BackupPane({ importInputRef, onStatus, bosses = null }: { import
           actionLabel="Export"
           onClick={() => exportBackupFile(onStatus)}
         />
-        <div className="px-3 text-[11px] leading-snug text-zinc-500">
+        <div className="px-3 text-[11px] leading-snug text-zinc-400">
           <div className="text-zinc-400">{backupLabels().join(" · ")}</div>
           <div>Never the captured gear: that comes from the game.</div>
         </div>
@@ -92,7 +92,7 @@ function SyncBetweenPcs({ onStatus }: { onStatus: (message: string) => void }) {
           className="h-7 min-w-0 flex-1 rounded-md border border-white/12 bg-black/20 px-2 font-mono text-[11px] text-white placeholder:text-zinc-500 disabled:opacity-60"
         />
       </label>
-      <div className="text-[11px] leading-snug text-zinc-500" data-settings-sync-status="">
+      <div className="text-[11px] leading-snug text-zinc-400" data-settings-sync-status="">
         {error ? <span className="text-rose-300/80">{error}</span> : listing && (
           listing.folder == null
             ? <span className={config.folder ? "text-rose-300/80" : undefined}>{listing.error}</span>

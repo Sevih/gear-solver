@@ -106,7 +106,7 @@ describe("PresetsScreen, Expand all", () => {
     presets: [preset(1, ["w", "ac", "h", "a", "g", "b", "0", "t"]), preset(2, ["0", "0", "0", "0", "0", "0", "0", "0"])],
   };
   const render = () => renderToStaticMarkup(createElement(PresetsScreen, {
-    inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
+    inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, heroFilters: {}, heroPriority: {},
     rankFollowsOrder: true, presetRank: {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
   }));
   const expanded = (html: string) => html.split('aria-expanded="true"').length - 1;
@@ -164,7 +164,7 @@ describe("PresetsScreen, Expand all", () => {
     expect(render()).not.toContain(">Re-optimize presets</button>");
     localStorage.setItem("gs.presetHeroes", JSON.stringify({ 1: { referenceUid: "A", associatedUids: [] } }));
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
-      inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
+      inventory, game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, heroFilters: {}, heroPriority: {},
       rankFollowsOrder: true, presetRank: {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
       presetRules: { 1: "ehps" }, onPresetRulesChange: () => {},
       reoptimize: { pass: null, runId: 0, blocked: null, onStart: () => {}, onApply: () => {}, onSkip: () => {}, onStop: () => {}, onClose: () => {} },
@@ -179,7 +179,7 @@ describe("PresetsScreen, Expand all", () => {
     const names = ["Tank", "Heal", "  ", "heal"];
     const html = renderToStaticMarkup(createElement(PresetsScreen, {
       inventory: { ...inventory, presets: names.map((name, i) => ({ ...preset(i + 1, inventory.presets![0]!.itemUids), name, sortOrder: i })) },
-      game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, onLossWarnChange: () => {}, heroFilters: {}, heroPriority: {},
+      game: null, userGeasLevels: null, userCodexLevel: null, lossWarnPct: 5, heroFilters: {}, heroPriority: {},
       rankFollowsOrder: true, presetRank: {}, presetHeroes: loadPresetHeroes(), onPresetHeroesChange: () => {},
     }));
     const seen = (n: number) => !html.includes(`<span class="sr-only">#${n}</span>`);

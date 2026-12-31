@@ -64,7 +64,7 @@ function modal(pane: SettingsPane): string {
     open: true, onClose: noop, onboardingDone: true, onResetOnboarding: noop, onImportFiles: noop,
     onSyncData: async () => ({}) as never, onStatus: noop, status: "",
     debugStatLocks: false, onToggleDebugStatLocks: noop, debugSolver: false, onToggleDebugSolver: noop,
-    solver: solverSettings(rec), display: displaySettings(rec), presets: { inventory: null, game: null, presetHeroes: {}, follows: true, setFollows: () => {}, rank: {}, setRank: () => {} }, heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: noop },
+    solver: solverSettings(rec), display: displaySettings(rec), presets: { inventory: null, game: null, presetHeroes: {}, follows: true, setFollows: () => {}, rank: {}, setRank: () => {}, lossWarn: 15, setLossWarn: () => {} }, heroes: { inventory: null, game: null, tracked: ALL_TRACKED, setTracked: noop },
     update: UP_TO_DATE, onCheckUpdate: noop, onInstallUpdate: noop,
     steam: null, onRefreshSteam: async () => null, onSteamInstall: noop, onSteamLaunch: noop, steamBusy: false,
     log: [], onClearLog: noop,
@@ -111,7 +111,7 @@ describe("SettingsModal — eight panes", () => {
   it("Presets: the Re-optimize order, that it isn't the presets' own, and what the caller adds before it", () => {
     const preset = (num: number) => ({ num, name: `P${num}`, itemUids: ["x"], favorite: false, presetType: 0, sortOrder: 0 });
     const pane = (follows: boolean, rank: Record<string, number>) => renderToStaticMarkup(createElement(PresetsPane, { presets: {
-      inventory: { gear: [], characters: [], presets: [preset(1), preset(2)] } as unknown as Inventory, game: null, presetHeroes: {}, follows, setFollows: noop, rank, setRank: noop, gameOrder: "GAME ORDER",
+      inventory: { gear: [], characters: [], presets: [preset(1), preset(2)] } as unknown as Inventory, game: null, presetHeroes: {}, follows, setFollows: noop, rank, setRank: noop, lossWarn: 15, setLossWarn: () => {}, gameOrder: "GAME ORDER",
     } }));
     expect(content(modal("presets"))).toContain("No presets captured yet.");
     expect(pane(true, { 1: 1, 2: 2 })).toContain('aria-checked="true" aria-label="Same order as the presets"');
