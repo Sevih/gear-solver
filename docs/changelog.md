@@ -9709,6 +9709,10 @@
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_
 
+## [2.14.0] — 2027-01-01
+
+_(rien en attente — les nouvelles entrées de session se mettent ici)_
+
 ## [2.13.0] — 2026-12-30
 
 _(rien en attente — les nouvelles entrées de session se mettent ici)_

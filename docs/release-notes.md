@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+_Nothing yet — user-facing notes for the next release go here._
+
+## [2.14.0] — 2027-01-01
+
 ### A clearer look
 - **Every screen has been redrawn to be easier to read**: larger text, names in full instead of short codes, thin dark scrollbars, and a visible
   outline when you move with the keyboard.
